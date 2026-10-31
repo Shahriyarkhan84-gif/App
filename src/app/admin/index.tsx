@@ -373,6 +373,7 @@ function SettingsSection() {
   const act = useAct();
   const [rate, setRate] = useState('');
   const [minCoins, setMinCoins] = useState('');
+  const [beanValue, setBeanValue] = useState('');
   const { data, error, loading, reload } = useFocusedAsync(async () => {
     const { data, error } = await supabase.from('platform_settings').select('key,value');
     if (error) throw error;
@@ -380,7 +381,10 @@ function SettingsSection() {
   }, []);
   const w = data?.withdrawal;
   const rateNum = Number(rate);
+  const valueNum = Number(beanValue);
+  const paidRate = rate ? rateNum : Number(w?.pkr_per_coin ?? 0);
   const settingError = rate && (!Number.isFinite(rateNum) || rateNum <= 0 || rateNum > 1000) ? `PKR per ${U.earnOne} must be a number above 0`
+    : beanValue && (!Number.isFinite(valueNum) || valueNum < paidRate || valueNum > 1000) ? `${U.EarnOne} value must be at least what the host gets (Rs ${paidRate})`
     : minCoins && Number(minCoins) < 1 ? `Minimum ${U.earn} must be at least 1` : null;
 
   return (
@@ -389,21 +393,22 @@ function SettingsSection() {
         <Card>
           <Text variant="h3">Withdrawal rate ({U.earnOne} → PKR)</Text>
           <Text muted>
-            Bridges the gift economy (90/5/5 in coins) and the PKR revenue split. Withdrawals stay disabled until this is set.
-            Current: {w?.pkr_per_coin ?? 'not set'} · min {w?.min_coins ?? '–'} {U.earn}
+            What a {U.earnOne} is worth and what the host is paid for it; the difference is the withdrawal fee. Withdrawals stay disabled until the host rate is set.
+            Current: worth Rs {w?.value_pkr_per_coin ?? w?.pkr_per_coin ?? 'not set'} · host gets Rs {w?.pkr_per_coin ?? 'not set'} · min {w?.min_coins ?? '–'} {U.earn}
           </Text>
-          <Input label={`PKR per ${U.earnOne}`} value={rate} onChangeText={setRate} keyboardType="decimal-pad" placeholder={String(w?.pkr_per_coin ?? '0.5')} />
+          <Input label={`${U.EarnOne} value before fee (PKR)`} value={beanValue} onChangeText={setBeanValue} keyboardType="decimal-pad" placeholder={String(w?.value_pkr_per_coin ?? w?.pkr_per_coin ?? '0.03')} />
+          <Input label={`Host gets PKR per ${U.earnOne} (after fee)`} value={rate} onChangeText={setRate} keyboardType="decimal-pad" placeholder={String(w?.pkr_per_coin ?? '0.025')} />
           <Input label={`Minimum ${U.earn}`} value={minCoins} onChangeText={(t) => setMinCoins(t.replace(/\D/g, ''))} keyboardType="number-pad" placeholder={String(w?.min_coins ?? 1000)} />
           {settingError && <Text variant="caption" color={c.danger}>{settingError}</Text>}
           <Button
             title="Save"
-            disabled={(!rate && !minCoins) || !!settingError}
+            disabled={(!rate && !minCoins && !beanValue) || !!settingError}
             onPress={() =>
               act('set_platform_setting', {
                 p_key: 'withdrawal',
                 // The setting is replaced whole, so keep its other keys (e.g. hold_days).
-                p_value: { ...(w ?? {}), pkr_per_coin: rate ? Number(rate) : w?.pkr_per_coin ?? null, min_coins: minCoins ? Number(minCoins) : w?.min_coins ?? 1000 },
-              }, () => { setRate(''); setMinCoins(''); reload(); })
+                p_value: { ...(w ?? {}), pkr_per_coin: rate ? Number(rate) : w?.pkr_per_coin ?? null, value_pkr_per_coin: beanValue ? Number(beanValue) : w?.value_pkr_per_coin ?? null, min_coins: minCoins ? Number(minCoins) : w?.min_coins ?? 1000 },
+              }, () => { setRate(''); setMinCoins(''); setBeanValue(''); reload(); })
             }
           />
         </Card>

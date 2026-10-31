@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.4 — Full gifts to hosts, withdrawal fee
+
+- **Live settings:**
+  - Gifts go 100% to the host; nothing goes to the stream pool or owner share at gift time.
+  - 100,000 beans are worth Rs 3,000, and the host is paid Rs 2,500. That is a 16.67% withdrawal fee.
+- **Withdrawal setting:** a new optional `value_pkr_per_coin` holds the bean value before the fee. `pkr_per_coin` stays the rate actually paid, so payouts and limits are unchanged.
+- **Earnings:** shows "1 bean = Rs 0.03 · withdrawal fee 16.7% · you get Rs 0.025". For an amount, it shows "Value Rs 3,000 · fee Rs 500 · You get Rs 2,500".
+- **Admin → Settings:** edits both the bean value and the host rate. The bean value can't be set below the host rate.
+
 ## 0.13.3 — Environment templates
 
 - New `supabase/functions/.env.example` lists every Edge Function secret in groups: required, payments, host verification, optional. One `supabase secrets set --env-file` uploads them all.

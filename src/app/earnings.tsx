@@ -26,6 +26,11 @@ const METHODS = [
 
 type Withdrawal = { id: string; coins: number; amount_minor: number; currency: string; status: string; auto: boolean; review_note: string | null; created_at: string };
 
+/** Rupees to the paisa, rounded down like the server (floor of amount × rate × 100). */
+function pkr(n: number) {
+  return (Math.floor(n * 100 + 1e-6) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 });
+}
+
 /** What the host sees for each withdrawal; automatic payouts read "Sending" until they're paid. */
 function statusLabel(w: Withdrawal) {
   if (w.status === 'sending' || (w.status === 'approved' && w.auto)) return 'Sending';
@@ -60,11 +65,14 @@ export default function EarningsScreen() {
     // A failed load must show an error, not a zero balance.
     if (earnings.error) throw earnings.error;
     if (withdrawals.error) throw withdrawals.error;
-    const cfg = settings.data?.value as { pkr_per_coin: number | null; min_coins: number } | undefined;
+    // pkr_per_coin is what the host is paid per bean; value_pkr_per_coin (optional) is the bean's value
+    // before the withdrawal fee, so the difference is the fee.
+    const cfg = settings.data?.value as { pkr_per_coin: number | null; value_pkr_per_coin?: number | null; min_coins: number } | undefined;
     return {
       earnings: earnings.data ?? { balance: 0, held: 0, lifetime: 0 },
       withdrawals: (withdrawals.data ?? []) as Withdrawal[],
       rate: cfg?.pkr_per_coin ?? null,
+      value: cfg?.value_pkr_per_coin && cfg.pkr_per_coin && cfg.value_pkr_per_coin > cfg.pkr_per_coin ? cfg.value_pkr_per_coin : null,
       minCoins: cfg?.min_coins ?? 0,
       withdrawable: withdrawable.error ? null : Number(withdrawable.data ?? 0),
     };
@@ -137,12 +145,23 @@ export default function EarningsScreen() {
                 <Text muted>Withdrawals open soon — the payout rate is being finalised.</Text>
               ) : (
                 <>
-                  <Text muted>1 {U.earnOne} = Rs {data.rate} · minimum {units(data.minCoins, 'earn')}</Text>
+                  {data.value ? (
+                    <Text muted>
+                      1 {U.earnOne} = Rs {data.value} · withdrawal fee {Math.round((1 - data.rate / data.value) * 1000) / 10}% · you get Rs {data.rate} per {U.earnOne} · minimum {units(data.minCoins, 'earn')}
+                    </Text>
+                  ) : (
+                    <Text muted>1 {U.earnOne} = Rs {data.rate} · minimum {units(data.minCoins, 'earn')}</Text>
+                  )}
                   {data.withdrawable !== null && data.withdrawable < data.earnings.balance && (
                     <Text variant="caption" muted>{units(data.withdrawable, 'earn')} can be withdrawn now; newer gifts unlock after the hold period.</Text>
                   )}
                   <Input label={U.Earn} value={coins} onChangeText={(t) => setCoins(t.replace(/\D/g, '').slice(0, 9))} keyboardType="number-pad" placeholder={String(data.minCoins)} error={amountError ?? undefined} />
-                  {Number.isFinite(amount) && amount > 0 && <Text variant="label">≈ Rs {(amount * data.rate).toLocaleString()}</Text>}
+                  {Number.isFinite(amount) && amount > 0 && (data.value ? (
+                    <View style={{ gap: 2 }}>
+                      <Text variant="caption" muted>Value Rs {pkr(amount * data.value)} · fee Rs {pkr(amount * (data.value - data.rate))}</Text>
+                      <Text variant="label">You get Rs {pkr(amount * data.rate)}</Text>
+                    </View>
+                  ) : <Text variant="label">≈ Rs {pkr(amount * data.rate)}</Text>)}
                   <Row gap={8} style={{ flexWrap: 'wrap' }}>
                     {METHODS.map((m) => <Chip key={m.id} label={m.label} selected={method === m.id} onPress={() => setMethod(m.id)} />)}
                   </Row>

@@ -180,6 +180,14 @@ owner (Retry payout, or reject / pay by hand if the provider never got it). A pa
 in 'sending' after the last try, or one queued while no provider is connected, also goes to the owner. Hosts see "Sending",
 then "Paid".
 
+**Live rates (set 2026-10-31 by the owner):** `gift_split` is 100 / 0 / 0, so every
+gifted diamond becomes one bean for the host, and the stream pool and owner share get nothing at gift
+time. `withdrawal.value_pkr_per_coin` = 0.03 (100,000 beans are worth Rs 3,000) and
+`withdrawal.pkr_per_coin` = 0.025 (the host is paid Rs 2,500 for them), so the platform's cut is a
+16.67% withdrawal fee. `pkr_per_coin` is always the rate actually paid: `request_withdrawal` and
+automatic payouts use it. `value_pkr_per_coin` is optional and only for display: Earnings shows
+value, fee and "you get"; Admin → Settings edits both.
+
 **Open question (from the architecture):** the coin → PKR rate that bridges
 the gift tree and the PKR revenue tree is not defined. It is a setting
 (`platform_settings.withdrawal.pkr_per_coin`, editable in the command center)
