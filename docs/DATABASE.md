@@ -84,3 +84,10 @@ Architecture table names map 1:1 except: `users` → Clerk + `profiles`;
 - `resellers.stock` (bigint, ≥ 0): diamonds a reseller holds to sell on.
 - `reseller_stock_entries`: every movement (`stock_added`, `stock_removed`, `sent`), with `stock_after`, the recipient, rupees received and an idempotency key unique per reseller. RLS on, no client grants; read through `my_reseller_stock()`.
 - `coin_transactions.kind` adds `reseller`.
+
+## Agency diamond balance (`20261031040000_agency_balance.sql`)
+
+- `agencies.diamond_balance` (bigint, ≥ 0).
+- `agency_balance_entries`: `topup`, `taken_back`, `sent`, with `balance_after`, recipient, rupees received and an idempotency key unique per agency. RLS on, no client grants; read through `agency_balance()`.
+- `private.agency_role(agency, user)`: `admin` for the manager of record, else the member role.
+- `coin_transactions.kind` adds `agency`.

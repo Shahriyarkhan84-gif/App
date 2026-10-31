@@ -138,6 +138,11 @@ records the shortfall and flags the account.
   shows "Pay with JazzCash or Easypaisa · 30% off", which lists the owner's official resellers
   (`public.resellers`, read with `list_resellers()`, managed in Admin → Resellers). Users message a
   reseller on WhatsApp, pay them, and the reseller sends the diamonds from their **reseller stock**.
+- **Agency diamond balance** (`agencies.diamond_balance`, `agency_balance_entries`): the same model for a whole
+  agency. The owner tops it up with `add_agency_balance(agency, diamonds, pkr_received)` (Admin → Agencies), and
+  the agency's admins and managers (not agents) send to buyers' IDs from the Agency portal with
+  `agency_send_diamonds` (one send per key, never more than the balance, not while the agency is suspended). The
+  buyer gets a `coin_transactions` row of kind `agency` and a notification naming the agency.
 - **Reseller stock** (`resellers.stock`, `reseller_stock_entries`): the owner sells diamonds to a reseller or agency
   at a wholesale price (Rs 3,000 per 100,000 today) and records it with `add_reseller_stock(user_number, diamonds,
   pkr_received)` (Admin → Resellers → Add stock; a negative amount takes stock back). The reseller sends diamonds to a

@@ -1474,6 +1474,52 @@ reset role;
 drop table rs;
 
 
+-- Agency diamond balance: only the owner tops it up; the agency's admin/manager sends from it once per
+-- key, never more than it holds; agents and outsiders can't; a suspended agency can't send.
+insert into public.profiles (id, username, display_name, signup_country) values
+  ('ab_mgr', 'ab_mgr', 'Agency Boss', 'PK'), ('ab_agent', 'ab_agent', 'Agency Agent', 'PK'), ('ab_buyer', 'ab_buyer', 'Buyer', 'PK');
+insert into public.agencies (name, status, code, manager_id) values ('Balance Agency', 'active', '5517', 'ab_mgr');
+insert into public.agency_members (agency_id, user_id, member_role)
+  select id, 'ab_agent', 'agent' from public.agencies where name = 'Balance Agency';
+create temp table ab as select (select id from public.agencies where name = 'Balance Agency') as agency,
+  (select user_number from public.profiles where id = 'ab_buyer') as buyer;
+grant select on ab to authenticated;
+select set_config('request.jwt.claims', '{"sub":"ab_mgr"}', false);
+set role authenticated;
+select tests.fails($$select public.add_agency_balance((select agency from ab), 1000)$$, '%forbidden%', 'an agency cannot top itself up');
+select tests.fails($$select public.agency_send_diamonds((select agency from ab), (select buyer from ab), 10, 'ab-key-0001')$$, '%insufficient_balance%', 'an empty agency cannot send');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"owner"}', false);
+set role authenticated;
+select tests.ok(public.add_agency_balance((select agency from ab), 100000, 3000, 'first top-up') = 100000, 'the owner tops up the agency balance');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"ab_agent"}', false);
+set role authenticated;
+select tests.fails($$select public.agency_send_diamonds((select agency from ab), (select buyer from ab), 10, 'ab-key-0002')$$, '%forbidden%', 'agents cannot send diamonds');
+select tests.fails($$select public.agency_balance((select agency from ab))$$, '%forbidden%', 'agents cannot see the balance');
+select tests.fails($$select * from public.agency_balance_entries$$, '%permission denied%', 'the balance log is not readable directly');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"alice"}', false);
+set role authenticated;
+select tests.fails($$select public.agency_send_diamonds((select agency from ab), (select buyer from ab), 10, 'ab-key-0003')$$, '%forbidden%', 'outsiders cannot send from an agency');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"ab_mgr"}', false);
+set role authenticated;
+select tests.fails($$select public.agency_send_diamonds((select agency from ab), (select buyer from ab), 100001, 'ab-key-0004')$$, '%insufficient_balance%', 'an agency cannot send more than it holds');
+select tests.ok((public.agency_send_diamonds((select agency from ab), (select buyer from ab), 40000, 'ab-key-0005') ->> 'balance')::bigint = 60000, 'sending takes the diamonds from the agency balance');
+select tests.ok((public.agency_send_diamonds((select agency from ab), (select buyer from ab), 40000, 'ab-key-0005') ->> 'balance')::bigint = 60000, 'a retried agency send moves nothing twice');
+select tests.ok((public.agency_balance((select agency from ab)) ->> 'balance')::bigint = 60000, 'the agency manager sees the balance');
+reset role;
+select tests.ok(tests.balance('ab_buyer') = 40000, 'the buyer gets the agency''s diamonds exactly once');
+select tests.ok((select count(*) = 1 from public.coin_transactions where user_id = 'ab_buyer' and kind = 'agency'), 'the buyer''s ledger shows one agency credit');
+update public.agencies set status = 'suspended' where id = (select agency from ab);
+select set_config('request.jwt.claims', '{"sub":"ab_mgr"}', false);
+set role authenticated;
+select tests.fails($$select public.agency_send_diamonds((select agency from ab), (select buyer from ab), 10, 'ab-key-0006')$$, '%agency_inactive%', 'a suspended agency cannot send');
+reset role;
+drop table ab;
+
+
 -- Social profile: gallery only through the RPCs (own folder, max 6), visitors counted once per
 -- viewer per day and never readable, and the profile card shows the host's agency by name.
 insert into public.profiles (id, username, signup_country) values ('sp_host', 'sp_host', 'PK'), ('sp_fan', 'sp_fan', 'PK'), ('sp_fan2', 'sp_fan2', 'PK');

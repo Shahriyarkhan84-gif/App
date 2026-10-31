@@ -6,6 +6,7 @@ import { ScrollView, View } from 'react-native';
 
 import { brand, U } from '@/lib/brand';
 import { FadeIn, Pop, PressScale } from '@/components/Motion';
+import { DiamondBalanceCard, SendDiamondsCard, TransferHistory, type TransferEntry } from '@/components/DiamondTransfer';
 import { resolveState, StateView } from '@/components/StateView';
 import { AgencyOwnerBadge, Avatar, Bean, Card, Chip, Coin, compactNumber, HostBadge, Row, Screen, Text } from '@/components/ui';
 import { rpc } from '@/lib/api';
@@ -86,6 +87,9 @@ export default function AgencyPortalScreen() {
                 )}
               </LinearGradient>
             </FadeIn>
+
+            {/* Diamond balance the agency bought from the owner; admins and managers send it to buyers. */}
+            {(data.role === 'admin' || data.role === 'manager') && <AgencyBalanceSection agencyId={data.agency.id} active={data.agency.status === 'active'} />}
 
             {data.agency.status === 'active' && (
               <FadeIn delay={90}>
@@ -200,5 +204,36 @@ function Empty({ icon, title, body }: { icon: 'people-outline' | 'document-text-
       <Text variant="h3">{title}</Text>
       <Text muted style={{ textAlign: 'center' }}>{body}</Text>
     </Card>
+  );
+}
+
+type AgencyBalance = { balance: number; can_send: boolean; entries: (Omit<TransferEntry, 'after'> & { balance_after: number })[] };
+
+/** Agency diamond balance: top-ups from the owner and sends to buyers' Zynalive IDs. */
+function AgencyBalanceSection({ agencyId, active }: { agencyId: string; active: boolean }) {
+  const supabase = useSupabase();
+  const { data, error, loading, reload } = useFocusedAsync(
+    () => rpc<AgencyBalance>(supabase, 'agency_balance', { p_agency: agencyId }), [agencyId], `agency-balance:${agencyId}`);
+  if (loading && !data) return null;
+  if (error || !data) return <Text variant="caption" muted>Couldn&apos;t load the agency balance.</Text>;
+  return (
+    <View style={{ gap: 14 }}>
+      <DiamondBalanceCard label={`Agency ${U.spend} balance`} amount={data.balance}
+        warning={active ? null : `The agency is suspended, so it can't send ${U.spend}.`} />
+      {data.can_send && (
+        <SendDiamondsCard
+          available={data.balance}
+          disabled={!active}
+          send={async (userNumber, diamonds, key) => {
+            const r = await rpc<{ diamonds: number; balance: number; recipient: string }>(supabase, 'agency_send_diamonds', {
+              p_agency: agencyId, p_user_number: userNumber, p_diamonds: diamonds, p_idempotency_key: key,
+            });
+            return { diamonds: r.diamonds, recipient: r.recipient, left: r.balance };
+          }}
+          onSent={reload}
+        />
+      )}
+      <TransferHistory entries={data.entries.map((e) => ({ ...e, after: e.balance_after }))} />
+    </View>
   );
 }

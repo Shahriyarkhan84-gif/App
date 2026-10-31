@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.13.6 — Agency diamond balance
+
+- **Agencies have their own diamond balance.**
+  - The owner tops it up in Admin → Agencies, recording the rupees received (Rs 3,000 per 100,000 today). A negative amount takes diamonds back.
+  - The agency's admins and managers see the balance in the Agency portal and send diamonds to buyers' Zynalive IDs from there. Agents can't.
+- **Server rules:**
+  - A send never goes over the balance, and a retried send never doubles.
+  - A suspended agency can't send, and every movement is logged.
+  - The buyer is notified "… added to your wallet by <agency>", and the Wallet history shows "Diamonds from an agency".
+- **Shared form:** the send form and history are now one component (`DiamondTransfer.tsx`), used by both the Agency portal and the Reseller center.
+- **Tests:** must-pass tests cover all of the above.
+
 ## 0.13.5 — Reseller stock
 
 - Agencies and resellers now sell diamonds inside the app.

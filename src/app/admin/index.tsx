@@ -256,7 +256,7 @@ function HostApplicationsSection() {
   );
 }
 
-type AgencyRow = { id: string; name: string; code: string; status: string; manager_id: string | null; created_at: string };
+type AgencyRow = { id: string; name: string; code: string; status: string; manager_id: string | null; created_at: string; diamond_balance?: number };
 
 /** Owner creates agencies (manager by 8-digit user ID); each owner gets one agency with a permanent random 4-digit code. */
 function AgenciesSection() {
@@ -267,7 +267,7 @@ function AgenciesSection() {
   const [name, setName] = useState('');
   const [manager, setManager] = useState('');
   const { data, error, loading, reload } = useFocusedAsync(async () => {
-    const { data, error } = await supabase.from('agencies').select('id,name,code,status,manager_id,created_at').order('created_at', { ascending: false }).limit(200);
+    const { data, error } = await supabase.from('agencies').select('id,name,code,status,manager_id,created_at,diamond_balance').order('created_at', { ascending: false }).limit(200);
     if (error) throw error;
     return data as AgencyRow[];
   }, []);
@@ -291,6 +291,8 @@ function AgenciesSection() {
               <Text variant="h3" color={c.gold} selectable style={{ letterSpacing: 4 }}>{a.code}</Text>
             </Row>
             <Text variant="caption" muted>{a.status} · since {new Date(a.created_at).toLocaleDateString()}</Text>
+            <Text variant="label">Balance: {(a.diamond_balance ?? 0).toLocaleString()} {U.spend}</Text>
+            <TopUpForm name={a.name} current={a.diamond_balance ?? 0} rpcName="add_agency_balance" args={{ p_agency: a.id }} onDone={reload} />
           </Card>
         ))}
       </ScrollView>
@@ -463,7 +465,7 @@ function ResellersSection() {
             <Text variant="h3">{r.display_name} · {r.discount_pct}% off{r.active ? '' : ' · hidden'}</Text>
             <Text muted>ID {r.user_number} · WhatsApp +{r.whatsapp}{r.note ? ` · ${r.note}` : ''}</Text>
             <Text variant="label">Stock: {(r.stock ?? 0).toLocaleString()} {U.spend}</Text>
-            <StockForm reseller={r} onDone={reload} />
+            <TopUpForm name={r.display_name} current={r.stock ?? 0} rpcName="add_reseller_stock" args={{ p_user_number: r.user_number }} onDone={reload} />
             <Row>
               <Button title={r.active ? 'Hide' : 'Show'} size="sm" variant="secondary" onPress={() => save(r, !r.active)} />
               <Button title="Remove" size="sm" variant="secondary"
@@ -477,25 +479,27 @@ function ResellersSection() {
 }
 
 /**
- * Sells diamond stock to a reseller (they send it on to buyers from the Reseller center). Enter the
- * rupees they paid so the stock log shows it; a negative amount takes stock back.
+ * Sells diamonds to a reseller or an agency at the wholesale price. Enter the rupees they paid so the
+ * log shows it; a negative amount takes diamonds back (never below zero).
  */
-function StockForm({ reseller, onDone }: { reseller: ResellerRow; onDone: () => void }) {
+function TopUpForm({ name, current, rpcName, args, onDone }: {
+  name: string; current: number; rpcName: 'add_reseller_stock' | 'add_agency_balance'; args: Record<string, unknown>; onDone: () => void;
+}) {
   const act = useAct();
   const offline = useOffline();
   const [amount, setAmount] = useState('');
   const [pkr, setPkr] = useState('');
   const n = Number(amount);
-  const ok = /^-?\d{1,9}$/.test(amount) && n !== 0 && (n > 0 || -n <= (reseller.stock ?? 0)) && (!pkr || Number(pkr) >= 0);
+  const ok = /^-?\d{1,10}$/.test(amount) && n !== 0 && (n > 0 || -n <= current) && (!pkr || Number(pkr) >= 0);
   return (
     <View style={{ gap: 8 }}>
       <Row gap={8}>
-        <View style={{ flex: 1 }}><Input label={`Add ${U.spend}`} value={amount} onChangeText={(t) => setAmount(t.replace(/[^\d-]/g, '').slice(0, 10))} keyboardType="numbers-and-punctuation" placeholder="100000" /></View>
+        <View style={{ flex: 1 }}><Input label={`Add ${U.spend}`} value={amount} onChangeText={(t) => setAmount(t.replace(/[^\d-]/g, '').slice(0, 11))} keyboardType="numbers-and-punctuation" placeholder="100000" /></View>
         <View style={{ flex: 1 }}><Input label="Rupees received" value={pkr} onChangeText={(t) => setPkr(t.replace(/[^\d.]/g, ''))} keyboardType="decimal-pad" placeholder="3000" /></View>
       </Row>
-      <Button title={n < 0 ? 'Take back stock' : 'Add stock'} size="sm" disabled={!ok || offline}
-        onPress={() => confirmThen(n < 0 ? 'Take back stock?' : 'Add stock?', `${Math.abs(n).toLocaleString()} ${U.spend} ${n < 0 ? 'from' : 'to'} ${reseller.display_name}${pkr ? ` for Rs ${Number(pkr).toLocaleString()}` : ''}.`, 'Confirm',
-          () => act('add_reseller_stock', { p_user_number: reseller.user_number, p_diamonds: n, p_pkr_received: pkr ? Number(pkr) : null, p_note: null }, () => { setAmount(''); setPkr(''); onDone(); }))} />
+      <Button title={n < 0 ? 'Take back' : 'Add'} size="sm" disabled={!ok || offline}
+        onPress={() => confirmThen(n < 0 ? 'Take back diamonds?' : 'Add diamonds?', `${Math.abs(n).toLocaleString()} ${U.spend} ${n < 0 ? 'from' : 'to'} ${name}${pkr ? ` for Rs ${Number(pkr).toLocaleString()}` : ''}.`, 'Confirm',
+          () => act(rpcName, { ...args, p_diamonds: n, p_pkr_received: pkr ? Number(pkr) : null, p_note: null }, () => { setAmount(''); setPkr(''); onDone(); }))} />
     </View>
   );
 }
