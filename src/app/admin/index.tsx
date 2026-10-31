@@ -423,7 +423,7 @@ function SettingsSection() {
   );
 }
 
-type ResellerRow = { user_number: number; display_name: string; whatsapp: string; note: string | null; discount_pct: number; active: boolean };
+type ResellerRow = { user_number: number; display_name: string; whatsapp: string; note: string | null; discount_pct: number; active: boolean; stock?: number };
 
 /** Official resellers users contact to pay with JazzCash / Easypaisa (listed in the Wallet, outside store builds). */
 function ResellersSection() {
@@ -435,9 +435,10 @@ function ResellersSection() {
   const [note, setNote] = useState('');
   const [discount, setDiscount] = useState('30');
   const { data, error, loading, reload } = useFocusedAsync(async () => {
-    const { data, error } = await supabase.rpc('list_resellers');
-    if (error) throw error;
-    return (data ?? []) as ResellerRow[];
+    const [list, stock] = await Promise.all([supabase.rpc('list_resellers'), supabase.rpc('reseller_stock_list')]);
+    if (list.error) throw list.error;
+    const stockBy = new Map(((stock.data ?? []) as { user_number: number; stock: number }[]).map((r) => [Number(r.user_number), Number(r.stock)]));
+    return ((list.data ?? []) as ResellerRow[]).map((r) => ({ ...r, stock: stockBy.get(Number(r.user_number)) ?? 0 }));
   }, []);
   const pct = Number(discount);
   const canSave = /^[1-9]\d{7}$/.test(id) && phone.replace(/\D/g, '').length >= 10 && Number.isInteger(pct) && pct >= 1 && pct <= 90;
@@ -454,13 +455,15 @@ function ResellersSection() {
           <Input label="Discount (%)" value={discount} onChangeText={(v) => setDiscount(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" />
           <Button title="Save reseller" disabled={!canSave || offline}
             onPress={() => save({ user_number: Number(id), whatsapp: phone, note: note.trim() || null, discount_pct: pct }, true, () => { setId(''); setPhone(''); setNote(''); setDiscount('30'); })} />
-          <Text variant="caption" muted>Users see active resellers in the Wallet (website and downloadable app; hidden in Google Play and App Store builds) and message them on WhatsApp. Payment and {U.spend} are handled by the reseller.</Text>
+          <Text variant="caption" muted>Users see active resellers in the Wallet (website and downloadable app; hidden in Google Play and App Store builds) and message them on WhatsApp. Resellers buy {U.spend} stock from you (Add stock below) and send it to buyers&apos; IDs from their Reseller center.</Text>
         </Card>
         {(data ?? []).length === 0 && <Text muted style={{ textAlign: 'center' }}>No resellers yet.</Text>}
         {(data ?? []).map((r) => (
           <Card key={r.user_number}>
             <Text variant="h3">{r.display_name} · {r.discount_pct}% off{r.active ? '' : ' · hidden'}</Text>
             <Text muted>ID {r.user_number} · WhatsApp +{r.whatsapp}{r.note ? ` · ${r.note}` : ''}</Text>
+            <Text variant="label">Stock: {(r.stock ?? 0).toLocaleString()} {U.spend}</Text>
+            <StockForm reseller={r} onDone={reload} />
             <Row>
               <Button title={r.active ? 'Hide' : 'Show'} size="sm" variant="secondary" onPress={() => save(r, !r.active)} />
               <Button title="Remove" size="sm" variant="secondary"
@@ -470,6 +473,30 @@ function ResellersSection() {
         ))}
       </ScrollView>
     </StateView>
+  );
+}
+
+/**
+ * Sells diamond stock to a reseller (they send it on to buyers from the Reseller center). Enter the
+ * rupees they paid so the stock log shows it; a negative amount takes stock back.
+ */
+function StockForm({ reseller, onDone }: { reseller: ResellerRow; onDone: () => void }) {
+  const act = useAct();
+  const offline = useOffline();
+  const [amount, setAmount] = useState('');
+  const [pkr, setPkr] = useState('');
+  const n = Number(amount);
+  const ok = /^-?\d{1,9}$/.test(amount) && n !== 0 && (n > 0 || -n <= (reseller.stock ?? 0)) && (!pkr || Number(pkr) >= 0);
+  return (
+    <View style={{ gap: 8 }}>
+      <Row gap={8}>
+        <View style={{ flex: 1 }}><Input label={`Add ${U.spend}`} value={amount} onChangeText={(t) => setAmount(t.replace(/[^\d-]/g, '').slice(0, 10))} keyboardType="numbers-and-punctuation" placeholder="100000" /></View>
+        <View style={{ flex: 1 }}><Input label="Rupees received" value={pkr} onChangeText={(t) => setPkr(t.replace(/[^\d.]/g, ''))} keyboardType="decimal-pad" placeholder="3000" /></View>
+      </Row>
+      <Button title={n < 0 ? 'Take back stock' : 'Add stock'} size="sm" disabled={!ok || offline}
+        onPress={() => confirmThen(n < 0 ? 'Take back stock?' : 'Add stock?', `${Math.abs(n).toLocaleString()} ${U.spend} ${n < 0 ? 'from' : 'to'} ${reseller.display_name}${pkr ? ` for Rs ${Number(pkr).toLocaleString()}` : ''}.`, 'Confirm',
+          () => act('add_reseller_stock', { p_user_number: reseller.user_number, p_diamonds: n, p_pkr_received: pkr ? Number(pkr) : null, p_note: null }, () => { setAmount(''); setPkr(''); onDone(); }))} />
+    </View>
   );
 }
 

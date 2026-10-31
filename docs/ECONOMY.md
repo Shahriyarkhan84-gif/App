@@ -137,7 +137,14 @@ records the shortfall and flags the account.
 - **JazzCash / Easypaisa: through official resellers** (no JazzCash/Easypaisa integration). The Wallet
   shows "Pay with JazzCash or Easypaisa · 30% off", which lists the owner's official resellers
   (`public.resellers`, read with `list_resellers()`, managed in Admin → Resellers). Users message a
-  reseller on WhatsApp, pay them, and the reseller sends the diamonds; nothing is credited by the app.
+  reseller on WhatsApp, pay them, and the reseller sends the diamonds from their **reseller stock**.
+- **Reseller stock** (`resellers.stock`, `reseller_stock_entries`): the owner sells diamonds to a reseller or agency
+  at a wholesale price (Rs 3,000 per 100,000 today) and records it with `add_reseller_stock(user_number, diamonds,
+  pkr_received)` (Admin → Resellers → Add stock; a negative amount takes stock back). The reseller sends diamonds to a
+  buyer's Zynalive ID from **Me → Reseller center** (`reseller_send_diamonds`, one send per idempotency key, never more
+  than the stock, only while the listing is active). The buyer gets an ordinary `coin_transactions` row of kind
+  `reseller`. This is the one way diamonds reach a wallet without a payment provider: the owner creates the stock
+  (recorded with the rupees received and audited), and resellers only move it.
   Hidden in Google Play / App Store builds (`EXPO_PUBLIC_DISTRIBUTION=store`, the `production`
   update channel, and every iPhone build), whose rules forbid
   pointing buyers to other ways to pay; shown on the website and in the downloadable APK.

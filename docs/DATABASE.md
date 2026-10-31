@@ -78,3 +78,9 @@ Architecture table names map 1:1 except: `users` → Clerk + `profiles`;
 - Errors: RPCs `raise exception '<code>'` (e.g. `insufficient_coins`); the app
   maps codes to copy in `src/lib/errors.ts`.
 - Every privileged action writes `audit_logs` (`actor_kind` user/ai/system).
+
+## Reseller stock (`20261031030000_reseller_stock.sql`)
+
+- `resellers.stock` (bigint, ≥ 0): diamonds a reseller holds to sell on.
+- `reseller_stock_entries`: every movement (`stock_added`, `stock_removed`, `sent`), with `stock_after`, the recipient, rupees received and an idempotency key unique per reseller. RLS on, no client grants; read through `my_reseller_stock()`.
+- `coin_transactions.kind` adds `reseller`.

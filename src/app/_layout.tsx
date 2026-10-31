@@ -171,6 +171,7 @@ function RootNavigator() {
         <Stack.Screen name="chat/[userId]" options={{ title: 'Chat' }} />
         <Stack.Screen name="wallet" options={{ title: U.Spend }} />
         <Stack.Screen name="resellers" options={{ title: 'Official resellers' }} />
+        <Stack.Screen name="reseller-center" options={{ title: 'Reseller center' }} />
         <Stack.Protected guard={hasFeature('frames')}>
           <Stack.Screen name="frames" options={{ title: 'Profile frames' }} />
         </Stack.Protected>

@@ -36,14 +36,17 @@ export default function ProfileScreen() {
   // Balances shown beside Wallet and Earnings.
   const stats = useFocusedAsync(async () => {
     if (!profile) return null;
-    const [wallet, earnings] = await Promise.all([
+    const [wallet, earnings, reseller] = await Promise.all([
       supabase.from('wallets').select('coin_balance').eq('user_id', profile.id).maybeSingle(),
       host ? supabase.from('creator_earnings').select('balance').eq('host_id', profile.id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+      // Official resellers get a Reseller center row; anyone else gets null (ignored if it fails).
+      supabase.rpc('my_reseller_stock'),
     ]);
     for (const r of [wallet, earnings]) if (r.error) throw r.error;
     return {
       coins: wallet.data?.coin_balance ?? 0,
       earnings: (earnings.data as { balance: number } | null)?.balance ?? 0,
+      resellerStock: reseller.error || !reseller.data ? null : Number((reseller.data as { stock: number }).stock),
     };
   }, [profile?.id, !!host], profile ? `me:${profile.id}` : undefined);
   useRealtime('wallets', profile ? `user_id=eq.${profile.id}` : undefined, () => stats.reload(), !!profile);
@@ -127,6 +130,7 @@ export default function ProfileScreen() {
             <Group>
               <MenuRow icon="wallet-outline" label="Wallet" detail={stats.data ? `${compactNumber(stats.data.coins)} ${U.spend}` : undefined} onPress={() => router.push('/wallet')} />
               {host && <MenuRow icon="cash-outline" label="Earnings" detail={stats.data ? `${compactNumber(stats.data.earnings)} ${U.earn}` : undefined} onPress={() => router.push('/earnings')} />}
+              {stats.data?.resellerStock != null && <MenuRow icon="storefront-outline" label="Reseller center" detail={`${compactNumber(stats.data.resellerStock)} in stock`} onPress={() => router.push('/reseller-center')} />}
               {hasFeature('frames') && <MenuRow icon="briefcase-outline" label={t('menu.itemBag')} onPress={() => router.push('/item-bag')} />}
               {hasFeature('videos') && <MenuRow icon="create-outline" label="Post" detail="Share a video" onPress={() => router.push('/videos/upload')} />}
             </Group>

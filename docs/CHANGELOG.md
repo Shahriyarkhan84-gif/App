@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.13.5 — Reseller stock
+
+- Agencies and resellers now sell diamonds inside the app.
+  - The owner sells them stock at a wholesale price (Rs 3,000 per 100,000 today) in Admin → Resellers → Add stock. The rupees received are recorded, and a negative amount takes stock back.
+  - The reseller sends diamonds to a buyer's Zynalive ID from **Me → Reseller center**. It shows their stock, the send form and their history.
+- Server rules:
+  - Only the owner creates stock, and only active resellers can send.
+  - A send can't exceed the stock, and a retried send never doubles.
+  - Every movement is logged, and the buyer gets a notification.
+- The Wallet history shows "Diamonds from an official reseller".
+- Must-pass tests cover all of the above.
+
 ## 0.13.4 — Full gifts to hosts, withdrawal fee
 
 - **Live settings:**

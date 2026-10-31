@@ -28,6 +28,7 @@ type Tx = { id: number; delta: number; kind: string; created_at: string };
 const KIND_LABEL: Record<string, string> = {
   purchase: `${U.Spend} purchased`, refund: 'Refund reversal', chargeback: 'Chargeback reversal',
   gift_sent: 'Gift sent', frame_purchase: 'Profile frame', adjustment: 'Adjustment by support',
+  reseller: `${U.Spend} from an official reseller`, promotion: 'Live promotion',
 };
 
 export default function WalletScreen() {

@@ -58,3 +58,14 @@ All return `{ error: { code, message } }` on failure. User-facing functions requ
 | Worker (`x-internal-secret`) | `POST /internal/media/:id/{started,probed,ready,failed,subtitles}`, `POST /internal/media/recordings` (IVS Recording End → replay), `POST /internal/events/finalize-due` |
 
 Sign-up (`/auth/register`, `/auth/otp/verify`, `/auth/google`, `/auth/apple`) records `signupCountry` once from `cloudfront-viewer-country` / `cf-ipcountry`, else the optional `region` field.
+
+## Reseller stock (0.13.5)
+
+| RPC | Who | Does |
+|---|---|---|
+| `add_reseller_stock(p_user_number, p_diamonds, p_pkr_received, p_note)` | owner / platform admin | Adds stock to a reseller (negative takes it back); returns the new stock |
+| `reseller_send_diamonds(p_user_number, p_diamonds, p_idempotency_key)` | active reseller | Moves diamonds from stock to a buyer's wallet; returns `{diamonds, stock, recipient}`; a retried key moves nothing twice |
+| `my_reseller_stock()` | anyone | The caller's stock and last 50 movements, or null if not a reseller |
+| `reseller_stock_list()` | owner / platform admin | Every reseller's stock |
+
+Errors: `not_a_reseller`, `insufficient_stock`, `cannot_send_to_self`, `recipient_restricted`, `invalid_amount`, `user_not_found`.
