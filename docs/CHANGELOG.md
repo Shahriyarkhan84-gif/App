@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.3 — Environment templates
+
+- New `supabase/functions/.env.example` lists every Edge Function secret in groups: required, payments, host verification, optional. One `supabase secrets set --env-file` uploads them all.
+- The root `.env.example` points to each template and adds `EXPO_PUBLIC_DISTRIBUTION`.
+
 ## 0.13.2 — Aurora loading screen
 
 - The loading page sits on the Aurora background. The Kitty logo, unchanged, is inside a cyan-to-violet ring that slowly breathes, with three loading dots in cyan, violet and gold.

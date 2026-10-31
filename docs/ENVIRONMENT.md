@@ -20,6 +20,8 @@ token plus `LIVEKIT_URL`.
 
 ## Supabase Edge Function secrets (`npx supabase secrets set …`)
 
+Template: `supabase/functions/.env.example`. Copy it to `supabase/functions/.env` (git-ignored), fill it in, delete empty lines, then upload everything at once with `npx supabase secrets set --env-file supabase/functions/.env --project-ref <ref>`.
+
 | Name | Used by |
 |---|---|
 | `CLERK_ISSUER` | all user-facing functions (JWT verification), e.g. `https://xxx.clerk.accounts.dev` |
