@@ -139,3 +139,8 @@ revoke all on function public.add_agency_balance(uuid, bigint, numeric, text), p
   public.agency_balance(uuid), public.agency_balance_list() from public, anon;
 grant execute on function public.add_agency_balance(uuid, bigint, numeric, text), public.agency_send_diamonds(uuid, bigint, bigint, text),
   public.agency_balance(uuid), public.agency_balance_list() to authenticated;
+
+-- The balance is read only through agency_balance() / agency_balance_list(): agents can see their
+-- agency's row but not its balance.
+revoke select on public.agencies from authenticated;
+grant select (id, code, name, manager_id, status, created_at) on public.agencies to authenticated;

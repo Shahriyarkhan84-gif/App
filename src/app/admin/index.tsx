@@ -267,9 +267,14 @@ function AgenciesSection() {
   const [name, setName] = useState('');
   const [manager, setManager] = useState('');
   const { data, error, loading, reload } = useFocusedAsync(async () => {
-    const { data, error } = await supabase.from('agencies').select('id,name,code,status,manager_id,created_at,diamond_balance').order('created_at', { ascending: false }).limit(200);
-    if (error) throw error;
-    return data as AgencyRow[];
+    const [list, balances] = await Promise.all([
+      supabase.from('agencies').select('id,name,code,status,manager_id,created_at').order('created_at', { ascending: false }).limit(200),
+      // The balance column isn't readable directly; owners read it through this RPC.
+      supabase.rpc('agency_balance_list'),
+    ]);
+    if (list.error) throw list.error;
+    const byId = new Map(((balances.data ?? []) as { agency_id: string; diamond_balance: number }[]).map((b) => [b.agency_id, Number(b.diamond_balance)]));
+    return ((list.data ?? []) as AgencyRow[]).map((a) => ({ ...a, diamond_balance: byId.get(a.id) ?? 0 }));
   }, []);
   const canCreate = name.trim().length >= 2 && /^[1-9]\d{7}$/.test(manager);
   return (

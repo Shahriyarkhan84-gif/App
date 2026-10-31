@@ -1498,6 +1498,8 @@ set role authenticated;
 select tests.fails($$select public.agency_send_diamonds((select agency from ab), (select buyer from ab), 10, 'ab-key-0002')$$, '%forbidden%', 'agents cannot send diamonds');
 select tests.fails($$select public.agency_balance((select agency from ab))$$, '%forbidden%', 'agents cannot see the balance');
 select tests.fails($$select * from public.agency_balance_entries$$, '%permission denied%', 'the balance log is not readable directly');
+select tests.fails($$select diamond_balance from public.agencies$$, '%permission denied%', 'agents cannot read the balance column');
+select tests.ok((select count(*) = 1 from public.agencies where name = 'Balance Agency'), 'agents still see their agency');
 reset role;
 select set_config('request.jwt.claims', '{"sub":"alice"}', false);
 set role authenticated;
