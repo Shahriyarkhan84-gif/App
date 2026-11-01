@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.14 — Featured row holds 27
+
+- Pin limit and Featured row raised to 27 so all 25 Zynalive Official accounts show with two real IDs (`20261101050000_pin_limit_27.sql`). Real people first, live hosts still push official cards out.
+
 ## 0.13.13 — New Welcome sign-in screen
 
 - Welcome (signed out) redesigned as a sign-in sheet over a dimmed wall of Zynalive covers: logo, wordmark, "Sign in to go live, chat and send gifts", big buttons (Google white, email on the Aurora gradient, Apple on iOS/web), a gold "Last used" tag, an OR row of round buttons (New account, Forgot password) and the 18+ terms line.

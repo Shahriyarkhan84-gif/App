@@ -31,7 +31,7 @@ export type Pinned = {
 };
 
 /** Home's Featured row always has this many cards. */
-export const FEATURED_SLOTS = 25;
+export const FEATURED_SLOTS = 27;
 
 /**
  * Home's Featured row, filled in this order: real IDs the owner pinned (blue tick only when the owner

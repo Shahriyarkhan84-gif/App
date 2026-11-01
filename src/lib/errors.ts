@@ -102,7 +102,7 @@ const MESSAGES: Record<string, string> = {
   room_not_found: 'This room no longer exists.',
   not_verified: 'Verify this ID first, then pin it.',
   not_pinned: 'Pin this ID to Home first.',
-  pin_limit: 'Home can show up to 25 pinned IDs. Unpin one first.',
+  pin_limit: 'Home can show up to 27 pinned IDs. Unpin one first.',
   invalid_request: 'Something was missing from that request. Please update the app and try again.',
   connection_lost: 'The connection to the stream was lost.',
   too_long: 'That video is longer than the limit.',

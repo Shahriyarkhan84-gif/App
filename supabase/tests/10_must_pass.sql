@@ -725,12 +725,12 @@ select public.set_pinned_cover('dave', 'galaxy');
 reset role;
 select tests.ok((select cover = 'galaxy' from public.pinned_profiles where user_id = 'dave'), 'the owner picked a cover');
 select tests.ok(has_column_privilege('anon', 'public.pinned_profiles', 'cover', 'select'), 'covers are public');
-insert into public.profiles (id, username) select 'pin' || g, 'pin' || g from generate_series(1, 25) g;
+insert into public.profiles (id, username) select 'pin' || g, 'pin' || g from generate_series(1, 27) g;
 select set_config('request.jwt.claims', '{"sub":"owner"}', false);
 set role authenticated;
-select public.set_profile_pinned('pin' || g, true) from generate_series(1, 24) g;
-select tests.fails($$select public.set_profile_pinned('pin25', true)$$, '%pin_limit%', 'at most 25 IDs on Home');
-select public.set_profile_pinned('pin' || g, false) from generate_series(1, 24) g;
+select public.set_profile_pinned('pin' || g, true) from generate_series(1, 26) g;
+select tests.fails($$select public.set_profile_pinned('pin27', true)$$, '%pin_limit%', 'at most 27 IDs on Home');
+select public.set_profile_pinned('pin' || g, false) from generate_series(1, 26) g;
 reset role;
 delete from public.profiles where id like 'pin%' and id ~ '^pin[0-9]+$';
 -- Official brand accounts: only the owner makes them; they carry the Official flag, get a real ID,
