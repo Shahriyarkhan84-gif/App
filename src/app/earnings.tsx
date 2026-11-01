@@ -56,7 +56,8 @@ export default function EarningsScreen() {
     // Best-effort: an older server without this RPC still shows the stored balance.
     await supabase.rpc('settle_my_earnings');
     const [earnings, withdrawals, settings, withdrawable] = await Promise.all([
-      supabase.from('creator_earnings').select('balance,held,lifetime,commission_balance').eq('host_id', userId!).maybeSingle(),
+      // '*' so the screen still loads before commission_balance exists on the server.
+      supabase.from('creator_earnings').select('*').eq('host_id', userId!).maybeSingle(),
       supabase.from('withdrawals').select('*').eq('host_id', userId!).order('created_at', { ascending: false }).limit(30),
       supabase.from('platform_settings').select('value').eq('key', 'withdrawal').single(),
       // Gifts still inside the hold window can't be withdrawn yet; the server enforces this too.
