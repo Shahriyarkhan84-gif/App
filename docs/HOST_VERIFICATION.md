@@ -61,8 +61,13 @@ Create tab → "Verify identity" → didit-session (edge fn)
    → app opens Didit's hosted URL → user scans ID + selfie
    → Didit redirects to SITE_URL/verify-return?to=zynalive://… (closes the in-app browser)
 Didit → didit-webhook (edge fn)
-   → verify X-Signature (HMAC-SHA256 of "{X-Timestamp}:{canonical JSON}") or X-Signature-Simple, ≤ 5 min old
-   → replay check (processed_webhook_events)
+   → read the raw body, then verify (constant-time HMAC-SHA256, current or rotated -Previous secret):
+       X-Signature-V2 = canonical JSON (sorted keys, compact, Unicode kept) → X-Signature = exact raw
+       bytes → deprecated X-Signature-Simple = "{timestamp}:{session_id}:{status}:{webhook_type}"
+   → freshness from the SIGNED body `timestamp` (≤ 5 min), never the unsigned X-Timestamp header
+   → status.updated / data.updated for our sessions only; entity/transaction/activity events acknowledged
+   → atomic claim on event_id (fallback session:status:type) in processed_webhook_events;
+     released on failure and answered 500 so Didit retries (~1 min, then ~4 min)
    → GET /v3/session/{id}/decision/  ← authoritative status, never trust the body alone
    → internal_apply_host_verification() → hosts.verification_status + notification
 ```
@@ -86,7 +91,8 @@ rows; owners can read all.
    (decline threshold 50). Copy its workflow ID.
 3. API & Webhooks: copy the API key; add a webhook destination
    `https://<project>.supabase.co/functions/v1/didit-webhook`, version v3,
-   event `status.updated`; copy its signing secret.
+   events `status.updated` and `data.updated`; copy its signing secret (`secret_shared_key`).
+   Test with API & Webhooks → Try Webhook. If the endpoint sits behind Cloudflare, allow 18.203.201.92.
 4. Set Supabase secrets `DIDIT_API_KEY`, `DIDIT_WORKFLOW_ID`, `DIDIT_WEBHOOK_SECRET`
    (and `SITE_URL`, already used by Stripe returns).
 
@@ -94,6 +100,8 @@ rows; owners can read all.
 
 - `supabase/tests/20_host_verification.sql`: clients can't set their own status,
   gating, idempotent replays, stale-session protection, RLS.
-- `supabase/functions/_shared/didit_test.ts`: webhook signature verification against
-  vectors produced by Didit's reference Python implementation (Unicode, escapes,
-  whole-number floats), plus tamper / wrong-secret / stale-timestamp rejection.
+- `supabase/functions/_shared/didit_test.ts`: V2, raw and Simple signatures against vectors from an
+  independent Python implementation of Didit's documented algorithms (Unicode, escapes, whole-number
+  floats); V2 survives re-encoding while raw does not; rotated secrets; tamper / wrong-secret /
+  unsigned / malformed rejection; a replay with a refreshed X-Timestamp is still rejected by the signed
+  body timestamp.

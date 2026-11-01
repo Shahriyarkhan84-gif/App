@@ -19,6 +19,18 @@ export async function markEventProcessed(provider: string, eventId: string) {
   return (data ?? []).length > 0;
 }
 
+/**
+ * Atomically claims a webhook event: true only for the first caller (insert … on conflict do nothing),
+ * so two concurrent deliveries of the same event can't both apply it. Durable: the claim is a row.
+ */
+export const claimEvent = markEventProcessed;
+
+/** Gives a claim back after processing failed, so the provider's retry is processed. */
+export async function releaseEvent(provider: string, eventId: string) {
+  const { error } = await adminClient().from('processed_webhook_events').delete().eq('provider', provider).eq('event_id', eventId);
+  if (error) console.error('releaseEvent failed', provider, eventId, error.message);
+}
+
 export async function alreadyProcessed(provider: string, eventId: string) {
   const { data, error } = await adminClient()
     .from('processed_webhook_events')

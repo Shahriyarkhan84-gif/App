@@ -64,46 +64,73 @@ function timingSafeEqual(a: string, b: string) {
   return diff === 0;
 }
 
-/**
- * Canonical JSON used by Didit's X-Signature: keys sorted recursively, compact
- * separators, non-ASCII unescaped (Python json.dumps(sort_keys=True,
- * ensure_ascii=False, separators=(",", ":")) with whole floats as ints —
- * JSON.parse already yields 1 for 1.0, so JSON.stringify matches).
- */
-export function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
-  if (value && typeof value === 'object') {
-    const obj = value as Record<string, unknown>;
-    return `{${Object.keys(obj).sort().map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(',')}}`;
-  }
-  return JSON.stringify(value);
+/** Whole-valued floats become ints, as in Didit's canonical form (JSON.parse already does this). */
+function shortenFloats(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(shortenFloats);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, shortenFloats(v)]));
+  if (typeof value === 'number' && Number.isFinite(value) && Number.isInteger(value)) return Math.trunc(value);
+  return value;
 }
 
-export type DiditWebhook = { session_id: string; status: string; webhook_type: string; vendor_data?: string; event_id?: string };
+/**
+ * Canonical JSON signed by Didit's X-Signature-V2: keys sorted recursively, compact separators,
+ * Unicode left unescaped (Python json.dumps(shorten_floats(body), sort_keys=True,
+ * separators=(",", ":"), ensure_ascii=False)).
+ */
+export function canonicalJson(value: unknown): string {
+  const v = shortenFloats(value);
+  if (Array.isArray(v)) return `[${v.map(canonicalJson).join(',')}]`;
+  if (v && typeof v === 'object') {
+    const obj = v as Record<string, unknown>;
+    return `{${Object.keys(obj).sort().map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(v);
+}
+
+export type DiditWebhook = {
+  event_id?: string; session_id?: string; status?: string; webhook_type: string; vendor_data?: string;
+  timestamp?: number; transaction_id?: string; [key: string]: unknown;
+};
+
+export type VerifiedWebhook = {
+  body: DiditWebhook;
+  /** Which header matched. 'simple' only authenticates timestamp/session/status/type, never the decision. */
+  method: 'v2' | 'raw' | 'simple';
+};
 
 /**
- * Verifies a Didit webhook. Accepts X-Signature (HMAC of `{timestamp}:{canonical body}`)
- * or, as Didit's documented fallback, X-Signature-Simple (HMAC of the key fields).
- * Rejects timestamps more than 5 minutes old.
+ * Verifies a Didit webhook against the destination secret (and, during a 24-hour rotation, the
+ * *-Previous headers). Order, per Didit: X-Signature-V2 (canonical JSON), then X-Signature (exact raw
+ * bytes), then the deprecated X-Signature-Simple. Constant-time comparison throughout. Only after a
+ * signature matches is freshness checked, and against the SIGNED body `timestamp` (within 5 minutes),
+ * never the unsigned X-Timestamp header, which a replay could refresh without breaking the signature.
+ * Returns null when nothing verifies or the event is stale.
  */
-export async function verifyWebhook(headers: Headers, rawBody: string, secret: string, nowSeconds = Date.now() / 1000) {
-  const timestamp = headers.get('x-timestamp') ?? '';
-  if (!/^\d+$/.test(timestamp) || Math.abs(nowSeconds - Number(timestamp)) > 300) return null;
-
+export async function verifyWebhook(headers: Headers, rawBody: string, secret: string, nowSeconds = Date.now() / 1000): Promise<VerifiedWebhook | null> {
   let body: DiditWebhook;
   try {
     body = JSON.parse(rawBody);
   } catch {
     return null;
   }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
 
-  const signature = headers.get('x-signature');
-  if (signature && timingSafeEqual(await hmacHex(secret, `${timestamp}:${canonicalJson(body)}`), signature)) return body;
+  const header = (name: string) => [headers.get(name), headers.get(`${name}-previous`)].filter((v): v is string => !!v).map((v) => v.trim().toLowerCase());
+  const matches = async (message: string, sigs: string[]) => {
+    if (!sigs.length) return false;
+    const expected = await hmacHex(secret, message);
+    let ok = false;
+    for (const sig of sigs) ok = timingSafeEqual(expected, sig) || ok; // check every candidate
+    return ok;
+  };
 
-  const simple = headers.get('x-signature-simple');
-  if (simple) {
-    const expected = await hmacHex(secret, `${timestamp}:${body.session_id}:${body.status}:${body.webhook_type}`);
-    if (timingSafeEqual(expected, simple)) return body;
-  }
-  return null;
+  let method: VerifiedWebhook['method'] | null = null;
+  if (await matches(canonicalJson(body), header('x-signature-v2'))) method = 'v2';
+  else if (await matches(rawBody, header('x-signature'))) method = 'raw';
+  else if (await matches(`${body.timestamp ?? ''}:${body.session_id ?? ''}:${body.status ?? ''}:${body.webhook_type ?? ''}`, header('x-signature-simple'))) method = 'simple';
+  if (!method) return null;
+
+  const ts = Number(body.timestamp);
+  if (!Number.isInteger(ts) || Math.abs(nowSeconds - ts) > 300) return null;
+  return { body, method };
 }

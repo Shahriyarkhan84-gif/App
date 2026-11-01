@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.13.7 — Didit webhook to the current spec
+
+- **Signature checks now follow Didit's current scheme:**
+  - `X-Signature-V2` (canonical JSON) first, then `X-Signature` (exact raw bytes), then the deprecated `X-Signature-Simple`.
+  - The previous code computed `X-Signature` the old way, so real deliveries only matched the Simple fallback.
+  - Rotated secrets (`*-Previous` headers) are accepted.
+- **Freshness** now comes from the signed body `timestamp`, not the unsigned `X-Timestamp` header that a replay could refresh.
+- **Dedupe is atomic:** an event is claimed first and released if processing fails, so Didit's retry is processed.
+- **Events:** `data.updated` is handled like `status.updated`, by re-reading the decision. Entity, transaction and activity events are acknowledged and ignored.
+- **Logs:** rejected deliveries record only the size and which headers were present, never identity data.
+
 ## 0.13.6 — Agency diamond balance
 
 - **Agencies have their own diamond balance.**

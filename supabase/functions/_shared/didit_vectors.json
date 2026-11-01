@@ -1,14 +1,26 @@
 [
  {
-  "raw": "{\n  \"session_id\": \"ses_1\",\n  \"status\": \"Approved\",\n  \"webhook_type\": \"status.updated\",\n  \"vendor_data\": \"user_2abc\",\n  \"timestamp\": 1790270000,\n  \"decision\": {\n    \"id_verifications\": [\n      {\n        \"document_type\": \"Identity Card\",\n        \"issuing_country\": \"PAK\",\n        \"score\": 98.0,\n        \"age\": 27.5\n      }\n    ],\n    \"z\": null,\n    \"a\": true\n  }\n}",
-  "canonical": "{\"decision\":{\"a\":true,\"id_verifications\":[{\"age\":27.5,\"document_type\":\"Identity Card\",\"issuing_country\":\"PAK\",\"score\":98}],\"z\":null},\"session_id\":\"ses_1\",\"status\":\"Approved\",\"timestamp\":1790270000,\"vendor_data\":\"user_2abc\",\"webhook_type\":\"status.updated\"}",
-  "signature": "cb8254ec97c95dab7e40b073b124f475c96c183de7a6f16a2fc9ebde6f6a81b6",
+  "raw": "{\"created_at\":1790269995,\"decision\":{\"a\":true,\"id_verifications\":[{\"age\":27.5,\"document_type\":\"Identity Card\",\"issuing_country\":\"PAK\",\"node_id\":\"n1\",\"score\":98.0}],\"z\":null},\"event_id\":\"7b0b8f6e-1d2c-4a8b-9a51-1c2d3e4f5a6b\",\"session_id\":\"ses_1\",\"status\":\"Approved\",\"timestamp\":1790270000,\"vendor_data\":\"user_2abc\",\"webhook_type\":\"status.updated\"}",
+  "pretty": "{\n  \"event_id\": \"7b0b8f6e-1d2c-4a8b-9a51-1c2d3e4f5a6b\",\n  \"session_id\": \"ses_1\",\n  \"status\": \"Approved\",\n  \"webhook_type\": \"status.updated\",\n  \"vendor_data\": \"user_2abc\",\n  \"created_at\": 1790269995,\n  \"timestamp\": 1790270000,\n  \"decision\": {\n    \"id_verifications\": [\n      {\n        \"document_type\": \"Identity Card\",\n        \"issuing_country\": \"PAK\",\n        \"score\": 98.0,\n        \"age\": 27.5,\n        \"node_id\": \"n1\"\n      }\n    ],\n    \"z\": null,\n    \"a\": true\n  }\n}",
+  "canonical_v2": "{\"created_at\":1790269995,\"decision\":{\"a\":true,\"id_verifications\":[{\"age\":27.5,\"document_type\":\"Identity Card\",\"issuing_country\":\"PAK\",\"node_id\":\"n1\",\"score\":98}],\"z\":null},\"event_id\":\"7b0b8f6e-1d2c-4a8b-9a51-1c2d3e4f5a6b\",\"session_id\":\"ses_1\",\"status\":\"Approved\",\"timestamp\":1790270000,\"vendor_data\":\"user_2abc\",\"webhook_type\":\"status.updated\"}",
+  "signature": "775a510fa97ddbf1f0778e9cef29d715d6fd4a1fc2f756b9bc243f9686e6f301",
+  "signature_v2": "480353a7b3b16e2550a24434370ec0307378671f376e6d6e46bb03b4b6680fbb",
   "simple": "fe05169e858613535ad379dd245d1e809720f7f19d1e21290732007951ff585e"
  },
  {
-  "raw": "{\n  \"session_id\": \"ses_2\",\n  \"status\": \"In Review\",\n  \"webhook_type\": \"status.updated\",\n  \"vendor_data\": \"\\u0645\\u0633\\u062a\\u062e\\u062f\\u0645 \\u2728 \\u00dcn\\u00efc\\u00f8d\\u00e9\",\n  \"timestamp\": 1790270000,\n  \"decision\": {\n    \"notes\": \"line\\nbreak \\\"quoted\\\" / slash\",\n    \"nested\": {\n      \"b\": [\n        1,\n        2.0,\n        {\n          \"y\": 0.1,\n          \"x\": -3\n        }\n      ],\n      \"a\": []\n    }\n  }\n}",
-  "canonical": "{\"decision\":{\"nested\":{\"a\":[],\"b\":[1,2,{\"x\":-3,\"y\":0.1}]},\"notes\":\"line\\nbreak \\\"quoted\\\" / slash\"},\"session_id\":\"ses_2\",\"status\":\"In Review\",\"timestamp\":1790270000,\"vendor_data\":\"مستخدم ✨ Ünïcødé\",\"webhook_type\":\"status.updated\"}",
-  "signature": "ab093100ae99121576ec6da595ffabe71f08de8ee5859b8529549533ab17287f",
+  "raw": "{\"decision\":{\"nested\":{\"a\":[],\"b\":[1,2.0,{\"x\":-3,\"y\":0.1}]},\"notes\":\"line\\nbreak \\\"quoted\\\" / slash\"},\"event_id\":\"a1b2c3d4-0000-4000-8000-000000000002\",\"session_id\":\"ses_2\",\"status\":\"In Review\",\"timestamp\":1790270000,\"vendor_data\":\"\\u0645\\u0633\\u062a\\u062e\\u062f\\u0645 \\u2728 \\u00dcn\\u00efc\\u00f8d\\u00e9\",\"webhook_type\":\"status.updated\"}",
+  "pretty": "{\n  \"event_id\": \"a1b2c3d4-0000-4000-8000-000000000002\",\n  \"session_id\": \"ses_2\",\n  \"status\": \"In Review\",\n  \"webhook_type\": \"status.updated\",\n  \"vendor_data\": \"مستخدم ✨ Ünïcødé\",\n  \"timestamp\": 1790270000,\n  \"decision\": {\n    \"notes\": \"line\\nbreak \\\"quoted\\\" / slash\",\n    \"nested\": {\n      \"b\": [\n        1,\n        2.0,\n        {\n          \"y\": 0.1,\n          \"x\": -3\n        }\n      ],\n      \"a\": []\n    }\n  }\n}",
+  "canonical_v2": "{\"decision\":{\"nested\":{\"a\":[],\"b\":[1,2,{\"x\":-3,\"y\":0.1}]},\"notes\":\"line\\nbreak \\\"quoted\\\" / slash\"},\"event_id\":\"a1b2c3d4-0000-4000-8000-000000000002\",\"session_id\":\"ses_2\",\"status\":\"In Review\",\"timestamp\":1790270000,\"vendor_data\":\"مستخدم ✨ Ünïcødé\",\"webhook_type\":\"status.updated\"}",
+  "signature": "12a685ea350071e0aa3ef44be391c352c28626ac27189de4debf5c2054108c1c",
+  "signature_v2": "3397cda971fdc548227e55a60383a93bdf5af7065ef6637582aeafff84a27c02",
   "simple": "a70e0fc00c96a932f5b8bf24cdb369af84c6cc4139e287f24621eafef8d32433"
+ },
+ {
+  "raw": "{\"amount\":125.0,\"currency\":\"PKR\",\"event_id\":\"a1b2c3d4-0000-4000-8000-000000000003\",\"status\":\"APPROVED\",\"timestamp\":1790270000,\"transaction_id\":\"tx_9\",\"webhook_type\":\"transaction.created\"}",
+  "pretty": "{\n  \"event_id\": \"a1b2c3d4-0000-4000-8000-000000000003\",\n  \"transaction_id\": \"tx_9\",\n  \"status\": \"APPROVED\",\n  \"webhook_type\": \"transaction.created\",\n  \"amount\": 125.0,\n  \"currency\": \"PKR\",\n  \"timestamp\": 1790270000\n}",
+  "canonical_v2": "{\"amount\":125,\"currency\":\"PKR\",\"event_id\":\"a1b2c3d4-0000-4000-8000-000000000003\",\"status\":\"APPROVED\",\"timestamp\":1790270000,\"transaction_id\":\"tx_9\",\"webhook_type\":\"transaction.created\"}",
+  "signature": "f444e96482b02c1e3d704804bbcdec7997d566477b0ac6b7ac4f06bc8dd21b1a",
+  "signature_v2": "b15636bb53ae4514605c649352c4ae2e231ba5a2830c836bfd33224d6b14fc5e",
+  "simple": "ac046ad77b6d4c6db2c8b71d5cc31f82de3792bd87b8bfabac4be1a91978ea6e"
  }
 ]
