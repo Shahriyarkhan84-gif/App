@@ -21,13 +21,15 @@ export type Pinned = {
   username: string | null;
   avatar_url: string | null;
   room: { id: string; mode: string | null } | null;
+  /** The owner's blue tick (pins no longer need it). */
+  owner_verified_at?: string | null;
   /** Owner-picked cover name, else the person's own cover photo URL, else a cover from their ID. */
   cover?: string | null;
   coverUrl?: string | null;
 };
 
 /**
- * Verified IDs the owner pinned to Home. Shown whether or not they're live: tapping opens their
+ * Real IDs the owner pinned to Home (featured; the blue tick only when the owner verified them). Shown whether or not they're live: tapping opens their
  * live room when they're live, otherwise their profile. Hidden when nothing is pinned.
  */
 export function PinnedProfiles({ refreshKey }: { refreshKey?: unknown }) {
@@ -55,8 +57,7 @@ export function PinnedProfiles({ refreshKey }: { refreshKey?: unknown }) {
     const photoOf = new Map(((photos.error ? [] : photos.data ?? []) as { user_id: string; url: string }[]).map((p) => [p.user_id, p.url]));
     return ids.flatMap((id) => {
       const p = byId.get(id);
-      // Only owner-verified accounts show, even if a pin outlived its verification.
-      if (!p?.owner_verified_at) return [];
+      if (!p) return []; // deleted accounts lose their pin
       const r = live.get(id);
       return [{ ...p, room: r ? { id: r.id, mode: r.mode } : null, cover: coverOf.get(id) ?? null, coverUrl: photoOf.get(id) ?? null }];
     });
@@ -66,7 +67,7 @@ export function PinnedProfiles({ refreshKey }: { refreshKey?: unknown }) {
   return <PinnedRow items={data} />;
 }
 
-/** The Verified row itself (also used by previews with sample data). */
+/** The Featured row itself (also used by previews with sample data). */
 export function PinnedRow({ items }: { items: Pinned[] }) {
   const { c } = useTheme();
   const open = (p: Pinned) => {
@@ -82,7 +83,7 @@ export function PinnedRow({ items }: { items: Pinned[] }) {
     <View style={{ gap: 8 }}>
       <Row gap={6}>
         <Ionicons name="pin" size={14} color={c.primary} />
-        <Text variant="label">Verified</Text>
+        <Text variant="label">Featured</Text>
       </Row>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 4 }}>
         {items.map((p) => {
@@ -93,7 +94,7 @@ export function PinnedRow({ items }: { items: Pinned[] }) {
               scaleTo={0.95}
               onPress={() => open(p)}
               accessibilityRole="button"
-              accessibilityLabel={`${name}, verified${p.room ? ', live now' : ''}`}
+              accessibilityLabel={`${name}${p.owner_verified_at ? ', verified' : ''}${p.room ? ', live now' : ''}`}
               style={{ width: 132, height: 176, borderRadius: 18, overflow: 'hidden', backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, ...glassShadow }}
             >
               <Image
@@ -113,7 +114,7 @@ export function PinnedRow({ items }: { items: Pinned[] }) {
                 {p.room ? <LiveAvatar uri={p.avatar_url} name={name} size={48} /> : <Avatar uri={p.avatar_url} name={name} size={48} ring={c.primary} />}
                 <Row gap={3} style={{ maxWidth: '100%' }}>
                   <Text variant="label" color="#FFFFFF" numberOfLines={1} style={{ flexShrink: 1, fontSize: 13 }}>{name}</Text>
-                  <VerifiedTick size={14} />
+                  {p.owner_verified_at ? <VerifiedTick size={14} /> : null}
                 </Row>
                 {p.user_number != null && <Text variant="caption" color="rgba(255,255,255,0.8)">ID {p.user_number}</Text>}
               </View>

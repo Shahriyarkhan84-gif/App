@@ -1,4 +1,6 @@
--- Home shows up to 25 pinned verified IDs (was 20), each on a cover picture. The owner picks a
+-- Home shows up to 25 pinned real IDs (was 20 verified ones), each on a cover picture. The owner
+-- can pin any active account (not deleted, banned or restricted); the owner's verified tick is no
+-- longer needed, and removing it no longer unpins. The owner picks a
 -- cover from Zynalive's own set (drawn for the app, no third-party images; the files ship in the
 -- app under assets/covers); with none picked, the app uses the person's own cover photo, then a
 -- cover chosen from their ID. Only the cover's name is stored.
@@ -14,12 +16,11 @@ as $$
 begin
   if not public.is_platform_admin() then raise exception 'forbidden'; end if;
   if p_pinned then
-    if not exists (select 1 from public.profiles where id = p_user and owner_verified_at is not null and deleted_at is null) then
-      raise exception 'not_verified';
-    end if;
+    if not exists (select 1 from public.profiles where id = p_user and deleted_at is null) then raise exception 'user_not_found'; end if;
+    if public.user_status(p_user) <> 'active' then raise exception 'account_restricted'; end if;
     -- Only pins that actually show on Home count towards the limit.
     if (select count(*) from public.pinned_profiles pp join public.profiles p on p.id = pp.user_id
-        where pp.user_id <> p_user and p.owner_verified_at is not null and p.deleted_at is null) >= 25 then
+        where pp.user_id <> p_user and p.deleted_at is null) >= 25 then
       raise exception 'pin_limit';
     end if;
     insert into public.pinned_profiles (user_id, position, pinned_by) values (p_user, coalesce(p_position, 0), public.requesting_user_id())
@@ -44,3 +45,15 @@ begin
 end $$;
 revoke all on function public.set_pinned_cover(text, text) from public, anon;
 grant execute on function public.set_pinned_cover(text, text) to authenticated;
+
+-- The owner's tick is separate from Home pins now: removing it keeps the pin.
+create or replace function public.set_profile_verified(p_user text, p_verified boolean)
+returns void language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.is_platform_admin() then raise exception 'forbidden'; end if;
+  update public.profiles set owner_verified_at = case when p_verified then coalesce(owner_verified_at, now()) end
+    where id = p_user and deleted_at is null;
+  if not found then raise exception 'user_not_found'; end if;
+  perform private.audit(case when p_verified then 'profile_verified' else 'profile_unverified' end, 'user', p_user);
+end $$;

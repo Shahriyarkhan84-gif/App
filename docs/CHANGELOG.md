@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.13.10 — 25 verified IDs on Home, on cover pictures
+## 0.13.10 — 25 real IDs on Home, on cover pictures
 
-- Home's Verified row holds up to 25 pinned IDs (was 20), shown as cover cards (cover picture, avatar, name, ID, LIVE tag).
+- Home's Featured row (was Verified) holds up to 25 pinned real IDs (was 20). Any active account can be pinned; the owner's verified tick is optional (shown when given) and removing it no longer unpins, shown as cover cards (cover picture, avatar, name, ID, LIVE tag).
 - 12 cover pictures drawn for Zynalive by `make_covers.py` (aurora, galaxy, neon bokeh, synthwave, sunset, ocean, forest, desert, blossom, rain, brand mesh); no third-party images. Files in `assets/covers/`, names in `src/lib/covers.ts`.
 - Owner picks a cover per pinned ID on their profile (Home cover); "Auto" uses the person's own cover photo, else a cover chosen from their ID.
 - `pinned_profiles.cover` (name only, public read) and owner-only `set_pinned_cover(user, cover)`; must-pass tests for the limit and covers.

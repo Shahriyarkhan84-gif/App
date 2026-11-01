@@ -87,7 +87,7 @@ Architecture table names map 1:1 except: `users` → Clerk + `profiles`;
 
 ## Pinned covers (`20261101030000_pinned_covers.sql`)
 
-- Up to 25 pinned verified IDs on Home (`set_profile_pinned` limit).
+- Up to 25 pinned IDs on Home (`set_profile_pinned`): any active account (not deleted, banned or restricted); the owner's tick is no longer required and `set_profile_verified(false)` keeps the pin.
 - `pinned_profiles.cover`: name of one of the app's own covers (`^[a-z0-9-]{1,40}$`, public read); `set_pinned_cover(user, cover | null)` owner only.
 
 ## Agency commission and owner share (`20261101010000_agency_commission.sql`, `20261101020000_commission_beans.sql`)

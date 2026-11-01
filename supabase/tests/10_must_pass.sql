@@ -703,29 +703,29 @@ select tests.fails($$insert into public.pinned_profiles (user_id) values ('alice
 reset role;
 select set_config('request.jwt.claims', '{"sub":"owner"}', false);
 set role authenticated;
-select public.set_profile_verified('frank', false);
-select tests.fails($$select public.set_profile_pinned('frank', true)$$, '%not_verified%', 'only verified accounts can be pinned');
-select public.set_profile_verified('frank', true);
-select public.set_profile_pinned('frank', true, 1);
+select tests.fails($$select public.set_profile_pinned('nobody', true)$$, '%user_not_found%', 'only real accounts can be pinned');
+select tests.fails($$select public.set_profile_pinned('frank', true)$$, '%account_restricted%', 'banned accounts cannot be pinned');
+select public.set_profile_pinned('dave', true, 1); -- no verified tick needed
+select public.set_profile_verified('dave', true);
 reset role;
-select tests.ok((select owner_verified_at is not null from public.profiles where id = 'frank'), 'owner verified the account');
-select tests.ok((select verified_at is null from public.profiles where id = 'frank'), 'owner tick is not the Host (Didit) badge');
-select tests.ok(exists (select 1 from public.pinned_profiles where user_id = 'frank'), 'frank is pinned');
+select tests.ok((select owner_verified_at is not null from public.profiles where id = 'dave'), 'owner verified the account');
+select tests.ok((select verified_at is null from public.profiles where id = 'dave'), 'owner tick is not the Host (Didit) badge');
+select tests.ok(exists (select 1 from public.pinned_profiles where user_id = 'dave'), 'frank is pinned');
 select tests.ok(has_column_privilege('anon', 'public.pinned_profiles', 'user_id', 'select'), 'pins are public');
 -- Covers: only the owner picks one, by name, for a pinned ID; up to 25 pins show on Home.
 select set_config('request.jwt.claims', '{"sub":"alice"}', false);
 set role authenticated;
-select tests.fails($$select public.set_pinned_cover('frank', 'galaxy')$$, '%forbidden%', 'users cannot pick a pinned cover');
+select tests.fails($$select public.set_pinned_cover('dave', 'galaxy')$$, '%forbidden%', 'users cannot pick a pinned cover');
 reset role;
 select set_config('request.jwt.claims', '{"sub":"owner"}', false);
 set role authenticated;
-select tests.fails($$select public.set_pinned_cover('frank', 'https://evil.example/x.jpg')$$, '%invalid_cover%', 'covers are names from the app''s own set, not URLs');
-select tests.fails($$select public.set_pinned_cover('alice', 'galaxy')$$, '%not_pinned%', 'only pinned IDs get a Home cover');
-select public.set_pinned_cover('frank', 'galaxy');
+select tests.fails($$select public.set_pinned_cover('dave', 'https://evil.example/x.jpg')$$, '%invalid_cover%', 'covers are names from the app''s own set, not URLs');
+select tests.fails($$select public.set_pinned_cover('carol', 'galaxy')$$, '%not_pinned%', 'only pinned IDs get a Home cover');
+select public.set_pinned_cover('dave', 'galaxy');
 reset role;
-select tests.ok((select cover = 'galaxy' from public.pinned_profiles where user_id = 'frank'), 'the owner picked a cover');
+select tests.ok((select cover = 'galaxy' from public.pinned_profiles where user_id = 'dave'), 'the owner picked a cover');
 select tests.ok(has_column_privilege('anon', 'public.pinned_profiles', 'cover', 'select'), 'covers are public');
-insert into public.profiles (id, username, owner_verified_at) select 'pin' || g, 'pin' || g, now() from generate_series(1, 25) g;
+insert into public.profiles (id, username) select 'pin' || g, 'pin' || g from generate_series(1, 25) g;
 select set_config('request.jwt.claims', '{"sub":"owner"}', false);
 set role authenticated;
 select public.set_profile_pinned('pin' || g, true) from generate_series(1, 24) g;
@@ -735,9 +735,9 @@ reset role;
 delete from public.profiles where id like 'pin%' and id ~ '^pin[0-9]+$';
 select set_config('request.jwt.claims', '{"sub":"owner"}', false);
 set role authenticated;
-select public.set_profile_verified('frank', false);
+select public.set_profile_verified('dave', false);
 reset role;
-select tests.ok(not exists (select 1 from public.pinned_profiles where user_id = 'frank'), 'removing verification unpins');
+select tests.ok(exists (select 1 from public.pinned_profiles where user_id = 'dave'), 'removing the tick keeps the Home pin');
 
 ---------------------------------------------------------------------------------------
 -- Blocking works both ways; a ban clears the owner tick and pin; disputes unfreeze

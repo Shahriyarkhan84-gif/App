@@ -259,7 +259,7 @@ export default function UserProfileScreen() {
                     size="sm"
                     loading={ownerBusy}
                     onPress={() => ownerAction('set_profile_verified', { p_verified: !ownerVerified },
-                      ownerVerified ? { verified: false, pinned: false } : { verified: true }, ownerVerified ? 'Verification removed' : 'Account verified')}
+                      ownerVerified ? { verified: false } : { verified: true }, ownerVerified ? 'Verification removed' : 'Account verified')}
                     style={{ flex: 1 }}
                   />
                   <Button
@@ -267,12 +267,10 @@ export default function UserProfileScreen() {
                     variant="secondary"
                     size="sm"
                     loading={ownerBusy}
-                    disabled={!ownerVerified && !ownerPinned}
                     onPress={() => ownerAction('set_profile_pinned', { p_pinned: !ownerPinned }, { pinned: !ownerPinned }, ownerPinned ? 'Removed from Home' : 'Pinned to Home')}
                     style={{ flex: 1 }}
                   />
                 </Row>
-                {!ownerVerified && <Text variant="caption" muted>Verify the ID first to pin it to Home.</Text>}
                 {ownerPinned && <PinnedCoverPicker userId={id!} />}
               </View>
             )}
