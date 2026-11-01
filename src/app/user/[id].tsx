@@ -19,6 +19,7 @@ import { Alert } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
 import { rpc } from '@/lib/api';
 import { countryName, flag } from '@/lib/country';
+import { COVER_NAMES, COVERS, type CoverName } from '@/lib/covers';
 import { friendlyError } from '@/lib/errors';
 import { useAsync, useOffline } from '@/lib/hooks';
 import { useProfile } from '@/lib/profile';
@@ -272,6 +273,7 @@ export default function UserProfileScreen() {
                   />
                 </Row>
                 {!ownerVerified && <Text variant="caption" muted>Verify the ID first to pin it to Home.</Text>}
+                {ownerPinned && <PinnedCoverPicker userId={id!} />}
               </View>
             )}
 
@@ -353,4 +355,44 @@ function InfoChip({ icon, label }: { icon: 'location-outline' | 'language-outlin
 const LANGUAGES: Record<string, string> = { en: 'English', ur: 'اردو Urdu', hi: 'Hindi', bn: 'Bangla', ar: 'Arabic', id: 'Indonesian', ms: 'Malay', tr: 'Turkish', ne: 'Nepali', tl: 'Filipino' };
 function languageName(code: string) {
   return LANGUAGES[code.slice(0, 2).toLowerCase()] ?? code.toUpperCase();
+}
+
+/** Owner: pick the cover this pinned ID shows on Home (Zynalive's own set; "Auto" uses theirs). */
+function PinnedCoverPicker({ userId }: { userId: string }) {
+  const supabase = useSupabase();
+  const { c } = useTheme();
+  const [busy, setBusy] = useState(false);
+  const { data, reload } = useAsync(async () => {
+    const r = await supabase.from('pinned_profiles').select('cover').eq('user_id', userId).maybeSingle();
+    return r.error ? undefined : ((r.data as { cover: string | null } | null)?.cover ?? null);
+  }, [userId], `pinned-cover:${userId}`);
+  if (data === undefined) return null; // server without covers yet
+  const pick = async (cover: CoverName | null) => {
+    setBusy(true);
+    try {
+      await rpc(supabase, 'set_pinned_cover', { p_user: userId, p_cover: cover });
+      reload();
+    } catch (e) {
+      Alert.alert('Could not update', friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View style={{ gap: 6 }}>
+      <Text variant="label">Home cover</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        <PressScale onPress={() => void pick(null)} disabled={busy} accessibilityRole="button" accessibilityLabel="Automatic cover" accessibilityState={{ selected: data === null }}
+          style={{ width: 72, height: 54, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface, borderWidth: 2, borderColor: data === null ? c.primary : c.glassBorder }}>
+          <Text variant="caption">Auto</Text>
+        </PressScale>
+        {COVER_NAMES.map((n) => (
+          <PressScale key={n} onPress={() => void pick(n)} disabled={busy} accessibilityRole="button" accessibilityLabel={`Cover ${n.replace(/-/g, ' ')}`} accessibilityState={{ selected: data === n }}
+            style={{ width: 72, height: 54, borderRadius: 10, overflow: 'hidden', borderWidth: 2, borderColor: data === n ? c.primary : 'transparent' }}>
+            <Image source={COVERS[n]} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+          </PressScale>
+        ))}
+      </ScrollView>
+    </View>
+  );
 }

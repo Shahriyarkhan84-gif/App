@@ -712,6 +712,27 @@ select tests.ok((select owner_verified_at is not null from public.profiles where
 select tests.ok((select verified_at is null from public.profiles where id = 'frank'), 'owner tick is not the Host (Didit) badge');
 select tests.ok(exists (select 1 from public.pinned_profiles where user_id = 'frank'), 'frank is pinned');
 select tests.ok(has_column_privilege('anon', 'public.pinned_profiles', 'user_id', 'select'), 'pins are public');
+-- Covers: only the owner picks one, by name, for a pinned ID; up to 25 pins show on Home.
+select set_config('request.jwt.claims', '{"sub":"alice"}', false);
+set role authenticated;
+select tests.fails($$select public.set_pinned_cover('frank', 'galaxy')$$, '%forbidden%', 'users cannot pick a pinned cover');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"owner"}', false);
+set role authenticated;
+select tests.fails($$select public.set_pinned_cover('frank', 'https://evil.example/x.jpg')$$, '%invalid_cover%', 'covers are names from the app''s own set, not URLs');
+select tests.fails($$select public.set_pinned_cover('alice', 'galaxy')$$, '%not_pinned%', 'only pinned IDs get a Home cover');
+select public.set_pinned_cover('frank', 'galaxy');
+reset role;
+select tests.ok((select cover = 'galaxy' from public.pinned_profiles where user_id = 'frank'), 'the owner picked a cover');
+select tests.ok(has_column_privilege('anon', 'public.pinned_profiles', 'cover', 'select'), 'covers are public');
+insert into public.profiles (id, username, owner_verified_at) select 'pin' || g, 'pin' || g, now() from generate_series(1, 25) g;
+select set_config('request.jwt.claims', '{"sub":"owner"}', false);
+set role authenticated;
+select public.set_profile_pinned('pin' || g, true) from generate_series(1, 24) g;
+select tests.fails($$select public.set_profile_pinned('pin25', true)$$, '%pin_limit%', 'at most 25 IDs on Home');
+select public.set_profile_pinned('pin' || g, false) from generate_series(1, 24) g;
+reset role;
+delete from public.profiles where id like 'pin%' and id ~ '^pin[0-9]+$';
 select set_config('request.jwt.claims', '{"sub":"owner"}', false);
 set role authenticated;
 select public.set_profile_verified('frank', false);

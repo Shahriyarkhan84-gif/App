@@ -1,7 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
+import { COVERS, defaultCover, isCoverName } from '@/lib/covers';
 import { useFocusedAsync } from '@/lib/hooks';
 import { useSupabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
@@ -18,6 +21,9 @@ export type Pinned = {
   username: string | null;
   avatar_url: string | null;
   room: { id: string; mode: string | null } | null;
+  /** Owner-picked cover name, else the person's own cover photo URL, else a cover from their ID. */
+  cover?: string | null;
+  coverUrl?: string | null;
 };
 
 /**
@@ -28,24 +34,31 @@ export function PinnedProfiles({ refreshKey }: { refreshKey?: unknown }) {
   const supabase = useSupabase();
   // refreshKey: Home's pull-to-refresh and live-room updates also refresh this row.
   const { data } = useFocusedAsync<Pinned[]>(async () => {
-    const { data: pins, error } = await supabase.from('pinned_profiles').select('user_id,position').order('position').order('created_at');
-    if (error) throw error;
-    const ids = (pins ?? []).map((p) => p.user_id);
+    // `cover` arrives with 20261101030000_pinned_covers.sql; older servers fall back to no cover.
+    let pinsRes = await supabase.from('pinned_profiles').select('user_id,position,cover').order('position').order('created_at');
+    if (pinsRes.error) pinsRes = await supabase.from('pinned_profiles').select('user_id,position').order('position').order('created_at') as typeof pinsRes;
+    if (pinsRes.error) throw pinsRes.error;
+    const pins = (pinsRes.data ?? []) as { user_id: string; cover?: string | null }[];
+    const ids = pins.map((p) => p.user_id);
     if (!ids.length) return [];
-    const [profiles, rooms] = await Promise.all([
+    const coverOf = new Map(pins.map((p) => [p.user_id, p.cover ?? null]));
+    const [profiles, rooms, photos] = await Promise.all([
       supabase.from('profiles').select('id,user_number,display_name,username,avatar_url,owner_verified_at').in('id', ids),
       supabase.from('rooms').select('id,host_id,mode').in('host_id', ids).eq('status', 'live'),
+      // Their own cover photo (gallery position 0), used when the owner picked no cover.
+      supabase.from('profile_photos').select('user_id,url').in('user_id', ids).eq('position', 0),
     ]);
     if (profiles.error) throw profiles.error;
     if (rooms.error) throw rooms.error;
     const live = new Map(((rooms.data ?? []) as { id: string; host_id: string; mode: string | null }[]).map((r) => [r.host_id, r]));
     const byId = new Map((profiles.data ?? []).map((p) => [p.id, p]));
+    const photoOf = new Map(((photos.error ? [] : photos.data ?? []) as { user_id: string; url: string }[]).map((p) => [p.user_id, p.url]));
     return ids.flatMap((id) => {
       const p = byId.get(id);
       // Only owner-verified accounts show, even if a pin outlived its verification.
       if (!p?.owner_verified_at) return [];
       const r = live.get(id);
-      return [{ ...p, room: r ? { id: r.id, mode: r.mode } : null }];
+      return [{ ...p, room: r ? { id: r.id, mode: r.mode } : null, cover: coverOf.get(id) ?? null, coverUrl: photoOf.get(id) ?? null }];
     });
   }, [refreshKey], 'pinned');
 
@@ -81,14 +94,29 @@ export function PinnedRow({ items }: { items: Pinned[] }) {
               onPress={() => open(p)}
               accessibilityRole="button"
               accessibilityLabel={`${name}, verified${p.room ? ', live now' : ''}`}
-              style={{ width: 112, alignItems: 'center', gap: 6, paddingVertical: 12, paddingHorizontal: 8, borderRadius: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, ...glassShadow }}
+              style={{ width: 132, height: 176, borderRadius: 18, overflow: 'hidden', backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, ...glassShadow }}
             >
-              {p.room ? <LiveAvatar uri={p.avatar_url} name={name} size={64} /> : <Avatar uri={p.avatar_url} name={name} size={64} ring={c.primary} />}
-              <Row gap={3} style={{ maxWidth: '100%', marginTop: p.room ? 4 : 0 }}>
-                <Text variant="label" numberOfLines={1} style={{ flexShrink: 1, fontSize: 13 }}>{name}</Text>
-                <VerifiedTick size={14} />
-              </Row>
-              {p.user_number != null && <Text variant="caption" faint>ID {p.user_number}</Text>}
+              <Image
+                source={isCoverName(p.cover) ? COVERS[p.cover] : p.coverUrl ? { uri: p.coverUrl } : COVERS[defaultCover(p.id)]}
+                style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+                contentFit="cover"
+                transition={150}
+                accessible={false}
+              />
+              <LinearGradient colors={['rgba(7,11,20,0)', 'rgba(7,11,20,0.85)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 96 }} />
+              {p.room && (
+                <View style={{ position: 'absolute', top: 8, left: 8, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: c.live }}>
+                  <Text variant="caption" color="#FFFFFF" style={{ fontWeight: '700' }}>LIVE</Text>
+                </View>
+              )}
+              <View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center', gap: 4, padding: 10 }}>
+                {p.room ? <LiveAvatar uri={p.avatar_url} name={name} size={48} /> : <Avatar uri={p.avatar_url} name={name} size={48} ring={c.primary} />}
+                <Row gap={3} style={{ maxWidth: '100%' }}>
+                  <Text variant="label" color="#FFFFFF" numberOfLines={1} style={{ flexShrink: 1, fontSize: 13 }}>{name}</Text>
+                  <VerifiedTick size={14} />
+                </Row>
+                {p.user_number != null && <Text variant="caption" color="rgba(255,255,255,0.8)">ID {p.user_number}</Text>}
+              </View>
             </PressScale>
           );
         })}

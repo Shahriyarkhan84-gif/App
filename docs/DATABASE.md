@@ -85,6 +85,11 @@ Architecture table names map 1:1 except: `users` → Clerk + `profiles`;
 - `reseller_stock_entries`: every movement (`stock_added`, `stock_removed`, `sent`), with `stock_after`, the recipient, rupees received and an idempotency key unique per reseller. RLS on, no client grants; read through `my_reseller_stock()`.
 - `coin_transactions.kind` adds `reseller`.
 
+## Pinned covers (`20261101030000_pinned_covers.sql`)
+
+- Up to 25 pinned verified IDs on Home (`set_profile_pinned` limit).
+- `pinned_profiles.cover`: name of one of the app's own covers (`^[a-z0-9-]{1,40}$`, public read); `set_pinned_cover(user, cover | null)` owner only.
+
 ## Agency commission and owner share (`20261101010000_agency_commission.sql`, `20261101020000_commission_beans.sql`)
 
 - `withdrawals.agency_id`, `agency_amount_minor`, `owner_amount_minor`, `commission_coins`: set by `request_withdrawal` (shares only on gift beans).
