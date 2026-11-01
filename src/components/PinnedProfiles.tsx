@@ -126,11 +126,7 @@ export function FeaturedGrid({ width, refreshKey, hideLive }: { width: number; r
   const data = hideLive ? all?.filter((p) => !p.room || p.is_test) : all;
   if (!data?.length) return null;
   return (
-    <View style={{ gap: 8 }}>
-      <Row gap={6} style={{ paddingHorizontal: 4 }}>
-        <Ionicons name="sparkles" size={14} color={c.primary} />
-        <Text variant="label">Discover</Text>
-      </Row>
+    <View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {data.map((p) => {
           const name = displayName(p);
@@ -139,7 +135,6 @@ export function FeaturedGrid({ width, refreshKey, hideLive }: { width: number; r
               accessibilityLabel={`${name}${p.is_test ? ', test account' : ''}${p.is_official ? ', Zynalive official account' : ''}${p.room ? ', live now' : ''}`}
               style={{ width, aspectRatio: 0.78, borderRadius: 14, overflow: 'hidden', backgroundColor: c.surface }}>
               <Image source={coverSource(p)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={150} accessible={false} />
-              <LinearGradient colors={['rgba(7,11,20,0)', 'rgba(7,11,20,0.88)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%' }} />
               {p.room && !p.is_test && (
                 <View style={{ position: 'absolute', top: 8, left: 8, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: c.live }}>
                   <Text variant="caption" color="#FFFFFF" style={{ fontWeight: '700' }}>LIVE</Text>
@@ -150,12 +145,12 @@ export function FeaturedGrid({ width, refreshKey, hideLive }: { width: number; r
                   <Avatar uri={p.avatar_url} name={name} size={34} ring={c.primary} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Row gap={3}>
-                      <Text variant="label" color="#FFFFFF" numberOfLines={1} style={{ flexShrink: 1, fontSize: 13 }}>{name}</Text>
+                      <Text variant="label" color="#FFFFFF" numberOfLines={1} style={{ flexShrink: 1, fontSize: 13, textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 }}>{name}</Text>
                       {p.owner_verified_at ? <VerifiedTick size={13} /> : null}
                     </Row>
                     {p.is_test ? <View style={{ alignSelf: 'flex-start' }}><TestBadge /></View>
                       : p.is_official ? <View style={{ alignSelf: 'flex-start' }}><OfficialBadge /></View>
-                      : p.user_number != null && <Text variant="caption" color="rgba(255,255,255,0.8)">ID {p.user_number}</Text>}
+                      : p.user_number != null && <Text variant="caption" color="rgba(255,255,255,0.92)" style={{ textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 }}>ID {p.user_number}</Text>}
                   </View>
                 </Row>
               </View>

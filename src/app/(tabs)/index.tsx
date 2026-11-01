@@ -7,7 +7,7 @@ import { RefreshControl, ScrollView, View, type NativeScrollEvent, type NativeSy
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { LiveEventBanner } from '@/components/EventRow';
-import { FeaturedGrid, PinnedProfiles } from '@/components/PinnedProfiles';
+import { FeaturedGrid } from '@/components/PinnedProfiles';
 import { RoomCard } from '@/components/RoomCard';
 import { LiveBell } from '@/components/FollowingLive';
 import { useTabBarSpace } from '@/components/Menus';
@@ -183,6 +183,13 @@ export default function HomeScreen() {
           // A tall screen (tablet, web) may show a whole page without scrolling: fill it.
           onContentSizeChange={(_w, h) => nearEnd(viewHeight.current, h)}
         >
+          {/* The event and PK banners lead the page, right under the chips. */}
+          {showBanners && (
+            <>
+              {hasFeature('events') && <FadeIn><LiveEventBanner /></FadeIn>}
+              {hasFeature('pkBattles') && <FadeIn><PkBattleBanner room={battleRoom} /></FadeIn>}
+            </>
+          )}
           {rooms.length === 0 ? (
             <>
               {/* Nobody live here: a slim "go live" card, then featured people fill the page. */}
@@ -201,27 +208,11 @@ export default function HomeScreen() {
             </>
           ) : (
             <>
-              {/* Featured IDs (pinned, live, official, test) above the live grid. */}
-              {showBanners && <PinnedProfiles refreshKey={data} />}
               {/* Aurora dark: a row of who's live, each in a glowing ring, above the grid. */}
               {rooms.length > 2 && <LiveStories rooms={allRooms.slice(0, 12)} />}
-              {/* The chips lead into the grid; the event and PK banners sit after the first two rows. */}
-              {grid(rooms.slice(0, columns * 2), 0)}
-              {showBanners && (
-                <>
-                  {hasFeature('events') && <FadeIn><LiveEventBanner /></FadeIn>}
-                  {hasFeature('pkBattles') && <FadeIn><PkBattleBanner room={battleRoom} /></FadeIn>}
-                </>
-              )}
-              {rooms.length > columns * 2 && grid(rooms.slice(columns * 2), columns * 2)}
+              {grid(rooms, 0)}
               {/* The featured IDs keep Home full below the lives. */}
               {showBanners && <FeaturedGrid width={cardWidth} refreshKey={data} hideLive />}
-            </>
-          )}
-          {rooms.length === 0 && showBanners && (
-            <>
-              {hasFeature('events') && <FadeIn><LiveEventBanner /></FadeIn>}
-              {hasFeature('pkBattles') && <FadeIn><PkBattleBanner room={battleRoom} /></FadeIn>}
             </>
           )}
         </ScrollView>

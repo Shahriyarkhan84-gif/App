@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.19 — Cleaner Home
+
+- The event and PK banners sit at the top of Home, under the chips.
+- The Featured row and the "Discover" heading are gone; featured IDs show as cover cards straight after the lives (and fill the page when nobody is live).
+- Room and Discover cards drop the dark fade over the photo; names and titles carry a soft text shadow instead.
+
 ## 0.13.18 — TEST account avatars
 
 - 25 drawn avatars (Aurora gradient orbs with the username's initial, `scripts/make_test_avatars.py`) served from `zynalive.com/avatars/test/`, set as the TEST accounts' photos. No photos of people.

@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import { Link } from 'expo-router';
 import { View } from 'react-native';
@@ -42,19 +41,19 @@ export function RoomCard({ room, width, reason, rank }: { room: Room; width: num
               </View>
             )}
           </View>
-          {/* LinearGradient renders on every platform (CSS background images don't on web). */}
-          <LinearGradient colors={['transparent', 'rgba(0,0,0,0.8)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 8, paddingTop: 36, paddingBottom: 8, gap: 1 }}>
+          {/* No dark fade over the photo: the name and title carry a soft text shadow instead. */}
+          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 8, paddingTop: 36, paddingBottom: 8, gap: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Text variant="label" color="#fff" style={{ fontSize: 14, flexShrink: 1 }} numberOfLines={1}>{name}</Text>
+              <Text variant="label" color="#fff" style={{ fontSize: 14, flexShrink: 1, textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 }} numberOfLines={1}>{name}</Text>
               <RoleBadges profile={room.host} small />
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               {country ? <Text variant="caption" style={{ fontSize: 12 }}>{flag(country)}</Text> : null}
-              <Text variant="caption" color="rgba(255,255,255,0.7)" numberOfLines={1} style={{ flex: 1 }}>{room.title || categoryLabel(room.category)}</Text>
+              <Text variant="caption" color="rgba(255,255,255,0.92)" numberOfLines={1} style={{ flex: 1, textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 }}>{room.title || categoryLabel(room.category)}</Text>
               <Ionicons name="eye-outline" size={12} color="rgba(255,255,255,0.85)" />
-              <Text variant="caption" color="rgba(255,255,255,0.85)" style={{ fontWeight: '700' }}>{compactNumber(room.viewer_count)}</Text>
+              <Text variant="caption" color="rgba(255,255,255,0.85)" style={{ fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 }}>{compactNumber(room.viewer_count)}</Text>
             </View>
-          </LinearGradient>
+          </View>
         </View>
         {reason && <Text variant="caption" faint numberOfLines={1} style={{ marginTop: 4 }}>{reason}</Text>}
       </PressScale>
