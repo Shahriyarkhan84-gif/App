@@ -43,9 +43,15 @@ export const FEATURED_SLOTS = 27;
  * people are ever shown. Tapping a person opens their live room when live, otherwise their profile.
  */
 export function PinnedProfiles({ refreshKey }: { refreshKey?: unknown }) {
+  const { data } = useFeatured(refreshKey);
+  const people = (data ?? []).filter((p) => !p.is_test).length;
+  return <PinnedRow items={data ?? []} invites={Math.max(0, FEATURED_SLOTS - people)} />;
+}
+
+/** Everyone Home features, in order (see PinnedProfiles). refreshKey: pull-to-refresh / live updates. */
+export function useFeatured(refreshKey?: unknown) {
   const supabase = useSupabase();
-  // refreshKey: Home's pull-to-refresh and live-room updates also refresh this row.
-  const { data } = useFocusedAsync<Pinned[]>(async () => {
+  return useFocusedAsync<Pinned[]>(async () => {
     // `cover` arrives with 20261101030000_pinned_covers.sql; older servers fall back to no cover.
     let pinsRes = await supabase.from('pinned_profiles').select('user_id,position,cover').order('position').order('created_at');
     if (pinsRes.error) pinsRes = await supabase.from('pinned_profiles').select('user_id,position').order('position').order('created_at') as typeof pinsRes;
@@ -92,22 +98,76 @@ export function PinnedProfiles({ refreshKey }: { refreshKey?: unknown }) {
     // Test accounts (TEST badge) have their own places after everyone else.
     return [...order.flatMap(card).slice(0, FEATURED_SLOTS), ...pinIds.filter(isTest).flatMap(card)];
   }, [refreshKey], 'pinned');
+}
 
-  const people = (data ?? []).filter((p) => !p.is_test).length;
-  return <PinnedRow items={data ?? []} invites={Math.max(0, FEATURED_SLOTS - people)} />;
+/** Tapping a featured person: their live room when live (never for test IDs), otherwise their profile. */
+export function openFeatured(p: Pinned) {
+  if (p.room && !p.is_test) {
+    if (p.room.mode === 'voice' || p.room.mode === 'video') router.push({ pathname: '/party/[roomId]', params: { roomId: p.room.id } });
+    else router.push({ pathname: '/live/[roomId]', params: { roomId: p.room.id } });
+  } else {
+    router.push({ pathname: '/user/[id]', params: { id: p.id } });
+  }
+}
+
+function coverSource(p: Pinned) {
+  return isCoverName(p.cover) ? COVERS[p.cover] : p.coverUrl ? { uri: p.coverUrl } : COVERS[defaultCover(p.id)];
+}
+
+/**
+ * Home when nobody is live: the same featured people as big cover cards in the live grid's place,
+ * so the page is never empty. Live hosts appear here too (with LIVE) and open their room.
+ */
+export function FeaturedGrid({ width, refreshKey }: { width: number; refreshKey?: unknown }) {
+  const { c } = useTheme();
+  const { data } = useFeatured(refreshKey);
+  if (!data?.length) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      <Row gap={6} style={{ paddingHorizontal: 4 }}>
+        <Ionicons name="sparkles" size={14} color={c.primary} />
+        <Text variant="label">Discover</Text>
+      </Row>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        {data.map((p) => {
+          const name = displayName(p);
+          return (
+            <PressScale key={p.id} scaleTo={0.97} onPress={() => openFeatured(p)} accessibilityRole="button"
+              accessibilityLabel={`${name}${p.is_test ? ', test account' : ''}${p.is_official ? ', Zynalive official account' : ''}${p.room ? ', live now' : ''}`}
+              style={{ width, aspectRatio: 0.78, borderRadius: 14, overflow: 'hidden', backgroundColor: c.surface }}>
+              <Image source={coverSource(p)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={150} accessible={false} />
+              <LinearGradient colors={['rgba(7,11,20,0)', 'rgba(7,11,20,0.88)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%' }} />
+              {p.room && !p.is_test && (
+                <View style={{ position: 'absolute', top: 8, left: 8, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: c.live }}>
+                  <Text variant="caption" color="#FFFFFF" style={{ fontWeight: '700' }}>LIVE</Text>
+                </View>
+              )}
+              <View style={{ flex: 1, justifyContent: 'flex-end', padding: 10, gap: 6 }}>
+                <Row gap={8}>
+                  <Avatar uri={p.avatar_url} name={name} size={34} ring={c.primary} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Row gap={3}>
+                      <Text variant="label" color="#FFFFFF" numberOfLines={1} style={{ flexShrink: 1, fontSize: 13 }}>{name}</Text>
+                      {p.owner_verified_at ? <VerifiedTick size={13} /> : null}
+                    </Row>
+                    {p.is_test ? <View style={{ alignSelf: 'flex-start' }}><TestBadge /></View>
+                      : p.is_official ? <View style={{ alignSelf: 'flex-start' }}><OfficialBadge /></View>
+                      : p.user_number != null && <Text variant="caption" color="rgba(255,255,255,0.8)">ID {p.user_number}</Text>}
+                  </View>
+                </Row>
+              </View>
+            </PressScale>
+          );
+        })}
+      </View>
+    </View>
+  );
 }
 
 /** The Featured row itself (also used by previews with sample data). */
 export function PinnedRow({ items, invites = 0 }: { items: Pinned[]; invites?: number }) {
   const { c } = useTheme();
-  const open = (p: Pinned) => {
-    if (p.room && !p.is_test) {
-      if (p.room.mode === 'voice' || p.room.mode === 'video') router.push({ pathname: '/party/[roomId]', params: { roomId: p.room.id } });
-      else router.push({ pathname: '/live/[roomId]', params: { roomId: p.room.id } });
-    } else {
-      router.push({ pathname: '/user/[id]', params: { id: p.id } });
-    }
-  };
+  const open = openFeatured;
 
   return (
     <View style={{ gap: 8 }}>
@@ -128,7 +188,7 @@ export function PinnedRow({ items, invites = 0 }: { items: Pinned[]; invites?: n
               style={{ width: 132, height: 176, borderRadius: 18, overflow: 'hidden', backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, ...glassShadow }}
             >
               <Image
-                source={isCoverName(p.cover) ? COVERS[p.cover] : p.coverUrl ? { uri: p.coverUrl } : COVERS[defaultCover(p.id)]}
+                source={coverSource(p)}
                 style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
                 contentFit="cover"
                 transition={150}

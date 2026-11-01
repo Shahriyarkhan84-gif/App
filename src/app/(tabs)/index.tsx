@@ -7,6 +7,7 @@ import { RefreshControl, ScrollView, View, type NativeScrollEvent, type NativeSy
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { LiveEventBanner } from '@/components/EventRow';
+import { FeaturedGrid, PinnedProfiles } from '@/components/PinnedProfiles';
 import { RoomCard } from '@/components/RoomCard';
 import { LiveBell } from '@/components/FollowingLive';
 import { useTabBarSpace } from '@/components/Menus';
@@ -183,13 +184,25 @@ export default function HomeScreen() {
           onContentSizeChange={(_w, h) => nearEnd(viewHeight.current, h)}
         >
           {rooms.length === 0 ? (
-            <View style={{ paddingVertical: 32, paddingHorizontal: 16, alignItems: 'center', gap: 6, borderRadius: 12, backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, ...glassShadow }}>
-              <Ionicons name="videocam-outline" size={28} color={c.textFaint} />
-              <Text variant="label" style={{ textAlign: 'center' }}>{emptyState.title}</Text>
-              {emptyState.body && <Text variant="bodySmall" muted style={{ textAlign: 'center' }}>{emptyState.body}</Text>}
-            </View>
+            <>
+              {/* Nobody live here: a slim "go live" card, then featured people fill the page. */}
+              <PressScale onPress={() => router.push('/create')} accessibilityRole="button" accessibilityLabel={`${emptyState.title}. Go live`}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, ...glassShadow }}>
+                <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: c.live }}>
+                  <Ionicons name="videocam" size={20} color="#FFFFFF" />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text variant="label">{emptyState.title}</Text>
+                  {emptyState.body && <Text variant="bodySmall" muted>{emptyState.body}</Text>}
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={c.textFaint} />
+              </PressScale>
+              {category === 'all' && <FeaturedGrid width={cardWidth} refreshKey={data} />}
+            </>
           ) : (
             <>
+              {/* Featured IDs (pinned, live, official, test) above the live grid. */}
+              {showBanners && <PinnedProfiles refreshKey={data} />}
               {/* Aurora dark: a row of who's live, each in a glowing ring, above the grid. */}
               {rooms.length > 2 && <LiveStories rooms={allRooms.slice(0, 12)} />}
               {/* The chips lead into the grid; the event and PK banners sit after the first two rows. */}

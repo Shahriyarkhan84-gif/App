@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.16 — Home shows the Featured people
+
+- Fix: the Featured row (`PinnedProfiles`) was never placed on Home. It now sits above the live grid on Popular · All.
+- When nobody is live, Home shows a slim "Go live" card and a **Discover** grid of big cover cards (pinned IDs, live hosts, Official and TEST accounts) instead of an empty box. `useFeatured()` / `openFeatured()` are shared by the row and the grid.
+
 ## 0.13.15 — Test accounts on Home
 
 - `profiles.is_test` and owner-only `create_test_account(name, bio)`: test IDs with a **TEST** badge (no email, no sign-in, never live).
