@@ -234,6 +234,38 @@ function AgencyBalanceSection({ agencyId, active }: { agencyId: string; active: 
         />
       )}
       <TransferHistory entries={data.entries.map((e) => ({ ...e, after: e.balance_after }))} />
+      <CommissionCard agencyId={agencyId} />
     </View>
+  );
+}
+
+type AgencyCommission = {
+  earned_minor: number; pending_minor: number; paid_minor: number; owed_minor: number; pkr_per_coin: number | null;
+  payouts: { id: number; amount_minor: number; payout_ref: string; created_at: string }[];
+};
+
+const rs = (minor: number) => `Rs ${(Number(minor) / 100).toLocaleString()}`;
+
+/** What the agency earns when its hosts withdraw (Rs 100 per 100,000 today), and what has been paid to it. */
+function CommissionCard({ agencyId }: { agencyId: string }) {
+  const supabase = useSupabase();
+  const { c } = useTheme();
+  const { data, error } = useFocusedAsync(
+    () => rpc<AgencyCommission>(supabase, 'agency_commission', { p_agency: agencyId }), [agencyId], `agency-commission:${agencyId}`);
+  if (error) return <Text variant="caption" muted>Couldn&apos;t load the commission.</Text>;
+  if (!data) return null;
+  return (
+    <Card style={{ gap: 8 }}>
+      <Text variant="h3">Host withdrawal commission</Text>
+      <Text variant="caption" muted>
+        {data.pkr_per_coin ? `Your agency earns Rs ${Math.round(data.pkr_per_coin * 100000).toLocaleString()} for every 100,000 ${U.earn} your hosts withdraw, once the withdrawal is paid.` : 'No commission is set right now.'}
+      </Text>
+      <Row style={{ justifyContent: 'space-between' }}><Text muted>Owed to you</Text><Text variant="label" color={c.success}>{rs(data.owed_minor)}</Text></Row>
+      <Row style={{ justifyContent: 'space-between' }}><Text muted>Pending (not paid to hosts yet)</Text><Text variant="label">{rs(data.pending_minor)}</Text></Row>
+      <Row style={{ justifyContent: 'space-between' }}><Text muted>Paid to you so far</Text><Text variant="label">{rs(data.paid_minor)}</Text></Row>
+      {data.payouts.map((p) => (
+        <Text key={p.id} variant="caption" faint>{new Date(p.created_at).toLocaleDateString()} · {rs(p.amount_minor)} · {p.payout_ref}</Text>
+      ))}
+    </Card>
   );
 }

@@ -77,6 +77,9 @@ Errors: `not_a_reseller`, `insufficient_stock`, `cannot_send_to_self`, `recipien
 | `add_agency_balance(p_agency, p_diamonds, p_pkr_received, p_note)` | owner / platform admin | Tops up an agency's diamond balance (negative takes it back); returns the new balance |
 | `agency_send_diamonds(p_agency, p_user_number, p_diamonds, p_idempotency_key)` | the agency's admin or manager | Moves diamonds from the agency balance to a buyer's wallet; returns `{diamonds, balance, recipient}` |
 | `agency_balance(p_agency)` | the agency's admin or manager, or the owner | Balance, `can_send`, last 50 movements |
+| `agency_commission(p_agency)` | the agency's admin or manager, or the owner | Withdrawal commission in paisa: `earned_minor`, `pending_minor`, `paid_minor`, `owed_minor`, `pkr_per_coin`, last 20 payouts |
+| `agency_commission_list()` | owner / platform admin | Every agency's commission totals |
+| `record_agency_commission_payout(p_agency, p_amount_minor, p_payout_ref)` | owner / platform admin | Records a commission paid by hand; refuses more than owed (`more_than_owed`); returns what is still owed |
 | `agency_balance_list()` | owner / platform admin | Every agency's balance |
 
 Errors: `forbidden`, `insufficient_balance`, `agency_inactive`, `cannot_send_to_self`, `recipient_restricted`, `invalid_amount`, `user_not_found`.

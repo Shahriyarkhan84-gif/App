@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.8 — Agency commission on withdrawals
+
+- Per 100,000 beans withdrawn: host Rs 2,500, the host's agency Rs 100, owner Rs 400 (Rs 500 when the host has no agency).
+- New setting `withdrawal.agency_pkr_per_coin` (0.001), editable in Admin → Settings with a live split preview.
+- `withdrawals.agency_id` / `agency_amount_minor` recorded by `request_withdrawal`; earned once the withdrawal is paid.
+- Agency portal: "Host withdrawal commission" card (owed, pending, paid). Admin → Agencies: commission totals and "Record commission paid".
+- New table `agency_commission_payouts` (RLS on, no client access) and RPCs `agency_commission`, `agency_commission_list`, `record_agency_commission_payout`. Must-pass tests added.
+
 ## 0.13.7 — Didit webhook to the current spec
 
 - **Signature checks now follow Didit's current scheme:**

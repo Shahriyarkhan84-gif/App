@@ -200,6 +200,21 @@ time. `withdrawal.value_pkr_per_coin` = 0.03 (100,000 beans are worth Rs 3,000) 
 automatic payouts use it. `value_pkr_per_coin` is optional and only for display: Earnings shows
 value, fee and "you get"; Admin → Settings edits both.
 
+**Agency commission (2026-11-01):** of the Rs 500 fee per 100,000 beans, Rs 100 goes to the host's
+agency (`withdrawal.agency_pkr_per_coin` = 0.001) and the owner keeps Rs 400. A host without an
+agency: the owner keeps the full Rs 500. `request_withdrawal` records the share on the withdrawal
+(`withdrawals.agency_id`, `agency_amount_minor`, the host's active agency at request time); it is
+earned only once the withdrawal is paid, and a rejected withdrawal earns nothing. The Agency portal
+shows owed / pending / paid (`agency_commission`). The owner pays agencies by hand and records it in
+Admin → Agencies (`record_agency_commission_payout`, never more than owed, audited).
+
+```
+100,000 beans withdrawn (worth Rs 3,000)
+ ├─ Host      Rs 2,500   pkr_per_coin 0.025
+ ├─ Agency    Rs   100   agency_pkr_per_coin 0.001 (only if the host has an active agency)
+ └─ Owner     Rs   400   the rest (Rs 500 with no agency)
+```
+
 **Open question (from the architecture):** the coin → PKR rate that bridges
 the gift tree and the PKR revenue tree is not defined. It is a setting
 (`platform_settings.withdrawal.pkr_per_coin`, editable in the command center)

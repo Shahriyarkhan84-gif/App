@@ -23,6 +23,8 @@ const MESSAGES: Record<string, string> = {
   invalid_amount: 'Enter a valid amount.',
   insufficient_stock: `Not enough ${U.spend} in stock.`,
   insufficient_balance: `Not enough ${U.spend} in the agency balance.`,
+  invalid_ref: 'Enter the payout reference.',
+  more_than_owed: 'That is more than the agency is owed.',
   agency_inactive: 'This agency is suspended.',
   cannot_send_to_self: `You can't send ${U.spend} to yourself.`,
   recipient_restricted: 'This account can\'t receive diamonds right now.',
