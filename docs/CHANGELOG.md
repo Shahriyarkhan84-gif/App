@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.11 — Featured row always full, real hosts first
+
+- Home's Featured row always shows 25 cards: pinned IDs, then real hosts live right now (added automatically, most watched first), then "Your spot — go live" invite cards (tap → Go live).
+- A host going live takes an invite card's place. No made-up accounts or people are shown.
+
 ## 0.13.10 — 25 real IDs on Home, on cover pictures
 
 - Home's Featured row (was Verified) holds up to 25 pinned real IDs (was 20). Any active account can be pinned; the owner's verified tick is optional (shown when given) and removing it no longer unpins, shown as cover cards (cover picture, avatar, name, ID, LIVE tag).

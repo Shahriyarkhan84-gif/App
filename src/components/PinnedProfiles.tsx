@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
-import { COVERS, defaultCover, isCoverName } from '@/lib/covers';
+import { COVER_NAMES, COVERS, defaultCover, isCoverName } from '@/lib/covers';
 import { useFocusedAsync } from '@/lib/hooks';
 import { useSupabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
@@ -28,9 +28,14 @@ export type Pinned = {
   coverUrl?: string | null;
 };
 
+/** Home's Featured row always has this many cards. */
+export const FEATURED_SLOTS = 25;
+
 /**
- * Real IDs the owner pinned to Home (featured; the blue tick only when the owner verified them). Shown whether or not they're live: tapping opens their
- * live room when they're live, otherwise their profile. Hidden when nothing is pinned.
+ * Home's Featured row, filled in this order: real IDs the owner pinned (blue tick only when the owner
+ * verified them), then real hosts who are live now (added automatically), then "Your spot — go live"
+ * invite cards for the empty places. A host going live takes an invite card's place; no made-up
+ * people are ever shown. Tapping a person opens their live room when live, otherwise their profile.
  */
 export function PinnedProfiles({ refreshKey }: { refreshKey?: unknown }) {
   const supabase = useSupabase();
@@ -41,7 +46,11 @@ export function PinnedProfiles({ refreshKey }: { refreshKey?: unknown }) {
     if (pinsRes.error) pinsRes = await supabase.from('pinned_profiles').select('user_id,position').order('position').order('created_at') as typeof pinsRes;
     if (pinsRes.error) throw pinsRes.error;
     const pins = (pinsRes.data ?? []) as { user_id: string; cover?: string | null }[];
-    const ids = pins.map((p) => p.user_id);
+    // Real hosts live right now fill the places after the pins, most watched first.
+    const liveNow = await supabase.from('rooms').select('host_id').eq('status', 'live').order('viewer_count', { ascending: false }).limit(FEATURED_SLOTS);
+    const pinned = new Set(pins.map((p) => p.user_id));
+    const extra = ((liveNow.error ? [] : liveNow.data ?? []) as { host_id: string }[]).map((r) => r.host_id).filter((h) => !pinned.has(h));
+    const ids = [...pins.map((p) => p.user_id), ...extra].slice(0, FEATURED_SLOTS);
     if (!ids.length) return [];
     const coverOf = new Map(pins.map((p) => [p.user_id, p.cover ?? null]));
     const [profiles, rooms, photos] = await Promise.all([
@@ -63,12 +72,11 @@ export function PinnedProfiles({ refreshKey }: { refreshKey?: unknown }) {
     });
   }, [refreshKey], 'pinned');
 
-  if (!data?.length) return null;
-  return <PinnedRow items={data} />;
+  return <PinnedRow items={data ?? []} invites={Math.max(0, FEATURED_SLOTS - (data?.length ?? 0))} />;
 }
 
 /** The Featured row itself (also used by previews with sample data). */
-export function PinnedRow({ items }: { items: Pinned[] }) {
+export function PinnedRow({ items, invites = 0 }: { items: Pinned[]; invites?: number }) {
   const { c } = useTheme();
   const open = (p: Pinned) => {
     if (p.room) {
@@ -121,6 +129,26 @@ export function PinnedRow({ items }: { items: Pinned[] }) {
             </PressScale>
           );
         })}
+        {Array.from({ length: invites }, (_, i) => (
+          <PressScale
+            key={`invite-${i}`}
+            scaleTo={0.95}
+            onPress={() => router.push('/create')}
+            accessibilityRole="button"
+            accessibilityLabel="Free spot. Go live to be featured here"
+            style={{ width: 132, height: 176, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: c.glassBorder, borderStyle: 'dashed' }}
+          >
+            <Image source={COVERS[COVER_NAMES[(items.length + i) % COVER_NAMES.length]]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.55 }} contentFit="cover" accessible={false} />
+            <LinearGradient colors={['rgba(7,11,20,0.1)', 'rgba(7,11,20,0.85)']} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 10 }}>
+              <View style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.7)' }}>
+                <Ionicons name="videocam" size={22} color="#FFFFFF" />
+              </View>
+              <Text variant="label" color="#FFFFFF" style={{ fontSize: 13 }}>Your spot</Text>
+              <Text variant="caption" color="rgba(255,255,255,0.8)" style={{ textAlign: 'center' }}>Go live to be featured</Text>
+            </View>
+          </PressScale>
+        ))}
       </ScrollView>
     </View>
   );
