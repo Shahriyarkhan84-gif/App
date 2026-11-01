@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.12 — Zynalive Official accounts
+
+- `profiles.is_official` and owner-only `create_official_account(name, bio, avatar_url)`: Zynalive's own brand accounts (no email, no sign-in), with a real 8-digit ID and an **Official** badge on Home cards and profiles.
+- Featured row order: real pinned IDs → hosts live now → official accounts → "Your spot" cards. A host going live pushes the last official card out automatically.
+- 25 official accounts created and pinned (Zynalive Music, Gaming, Talent, …). Must-pass tests: only the owner creates them, nobody can mark themselves official.
+
 ## 0.13.11 — Featured row always full, real hosts first
 
 - Home's Featured row always shows 25 cards: pinned IDs, then real hosts live right now (added automatically, most watched first), then "Your spot — go live" invite cards (tap → Go live).

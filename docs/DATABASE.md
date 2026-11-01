@@ -85,6 +85,11 @@ Architecture table names map 1:1 except: `users` → Clerk + `profiles`;
 - `reseller_stock_entries`: every movement (`stock_added`, `stock_removed`, `sent`), with `stock_after`, the recipient, rupees received and an idempotency key unique per reseller. RLS on, no client grants; read through `my_reseller_stock()`.
 - `coin_transactions.kind` adds `reseller`.
 
+## Official accounts (`20261101040000_official_accounts.sql`)
+
+- `profiles.is_official` (public read, not client-writable): Zynalive's own brand accounts, shown with an Official badge.
+- `create_official_account(name, bio, avatar_url)` owner only: inserts a profile with id `official_<uuid>` (no Clerk user, so no sign-in), a real 8-digit ID and a generated username; audited.
+
 ## Pinned covers (`20261101030000_pinned_covers.sql`)
 
 - Up to 25 pinned IDs on Home (`set_profile_pinned`): any active account (not deleted, banned or restricted); the owner's tick is no longer required and `set_profile_verified(false)` keeps the pin.

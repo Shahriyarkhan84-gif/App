@@ -21,6 +21,8 @@ export type Pinned = {
   username: string | null;
   avatar_url: string | null;
   room: { id: string; mode: string | null } | null;
+  /** Zynalive's own brand account (Official badge). */
+  is_official?: boolean;
   /** The owner's blue tick (pins no longer need it). */
   owner_verified_at?: string | null;
   /** Owner-picked cover name, else the person's own cover photo URL, else a cover from their ID. */
@@ -33,7 +35,8 @@ export const FEATURED_SLOTS = 25;
 
 /**
  * Home's Featured row, filled in this order: real IDs the owner pinned (blue tick only when the owner
- * verified them), then real hosts who are live now (added automatically), then "Your spot — go live"
+ * verified them), then real hosts who are live now (added automatically), then Zynalive's Official
+ * brand accounts, then "Your spot — go live"
  * invite cards for the empty places. A host going live takes an invite card's place; no made-up
  * people are ever shown. Tapping a person opens their live room when live, otherwise their profile.
  */
@@ -46,30 +49,42 @@ export function PinnedProfiles({ refreshKey }: { refreshKey?: unknown }) {
     if (pinsRes.error) pinsRes = await supabase.from('pinned_profiles').select('user_id,position').order('position').order('created_at') as typeof pinsRes;
     if (pinsRes.error) throw pinsRes.error;
     const pins = (pinsRes.data ?? []) as { user_id: string; cover?: string | null }[];
-    // Real hosts live right now fill the places after the pins, most watched first.
+    // Real hosts live right now, most watched first.
     const liveNow = await supabase.from('rooms').select('host_id').eq('status', 'live').order('viewer_count', { ascending: false }).limit(FEATURED_SLOTS);
     const pinned = new Set(pins.map((p) => p.user_id));
-    const extra = ((liveNow.error ? [] : liveNow.data ?? []) as { host_id: string }[]).map((r) => r.host_id).filter((h) => !pinned.has(h));
-    const ids = [...pins.map((p) => p.user_id), ...extra].slice(0, FEATURED_SLOTS);
-    if (!ids.length) return [];
+    const liveIds = ((liveNow.error ? [] : liveNow.data ?? []) as { host_id: string }[]).map((r) => r.host_id).filter((h) => !pinned.has(h));
+    const candidates = [...pins.map((p) => p.user_id), ...liveIds];
+    if (!candidates.length) return [];
     const coverOf = new Map(pins.map((p) => [p.user_id, p.cover ?? null]));
-    const [profiles, rooms, photos] = await Promise.all([
-      supabase.from('profiles').select('id,user_number,display_name,username,avatar_url,owner_verified_at').in('id', ids),
-      supabase.from('rooms').select('id,host_id,mode').in('host_id', ids).eq('status', 'live'),
+    const cols = 'id,user_number,display_name,username,avatar_url,owner_verified_at';
+    const [profilesRes, rooms, photos] = await Promise.all([
+      // `is_official` arrives with 20261101040000_official_accounts.sql; older servers: nobody is official.
+      supabase.from('profiles').select(`${cols},is_official`).in('id', candidates)
+        .then((r) => (r.error ? supabase.from('profiles').select(cols).in('id', candidates) : r)),
+      supabase.from('rooms').select('id,host_id,mode').in('host_id', candidates).eq('status', 'live'),
       // Their own cover photo (gallery position 0), used when the owner picked no cover.
-      supabase.from('profile_photos').select('user_id,url').in('user_id', ids).eq('position', 0),
+      supabase.from('profile_photos').select('user_id,url').in('user_id', candidates).eq('position', 0),
     ]);
-    if (profiles.error) throw profiles.error;
+    if (profilesRes.error) throw profilesRes.error;
     if (rooms.error) throw rooms.error;
     const live = new Map(((rooms.data ?? []) as { id: string; host_id: string; mode: string | null }[]).map((r) => [r.host_id, r]));
-    const byId = new Map((profiles.data ?? []).map((p) => [p.id, p]));
+    const byId = new Map(((profilesRes.data ?? []) as Omit<Pinned, 'room'>[]).map((p) => [p.id, p]));
     const photoOf = new Map(((photos.error ? [] : photos.data ?? []) as { user_id: string; url: string }[]).map((p) => [p.user_id, p.url]));
-    return ids.flatMap((id) => {
+    const card = (id: string): Pinned[] => {
       const p = byId.get(id);
       if (!p) return []; // deleted accounts lose their pin
       const r = live.get(id);
       return [{ ...p, room: r ? { id: r.id, mode: r.mode } : null, cover: coverOf.get(id) ?? null, coverUrl: photoOf.get(id) ?? null }];
-    });
+    };
+    // Real people first (pinned, then live now), then Zynalive's official accounts: a host going
+    // live pushes the last official card out of the row.
+    const isOfficial = (id: string) => !!byId.get(id)?.is_official;
+    const order = [
+      ...pins.map((p) => p.user_id).filter((id) => !isOfficial(id)),
+      ...liveIds,
+      ...pins.map((p) => p.user_id).filter(isOfficial),
+    ];
+    return order.flatMap(card).slice(0, FEATURED_SLOTS);
   }, [refreshKey], 'pinned');
 
   return <PinnedRow items={data ?? []} invites={Math.max(0, FEATURED_SLOTS - (data?.length ?? 0))} />;
@@ -102,7 +117,7 @@ export function PinnedRow({ items, invites = 0 }: { items: Pinned[]; invites?: n
               scaleTo={0.95}
               onPress={() => open(p)}
               accessibilityRole="button"
-              accessibilityLabel={`${name}${p.owner_verified_at ? ', verified' : ''}${p.room ? ', live now' : ''}`}
+              accessibilityLabel={`${name}${p.is_official ? ', Zynalive official account' : ''}${p.owner_verified_at ? ', verified' : ''}${p.room ? ', live now' : ''}`}
               style={{ width: 132, height: 176, borderRadius: 18, overflow: 'hidden', backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, ...glassShadow }}
             >
               <Image
@@ -124,7 +139,7 @@ export function PinnedRow({ items, invites = 0 }: { items: Pinned[]; invites?: n
                   <Text variant="label" color="#FFFFFF" numberOfLines={1} style={{ flexShrink: 1, fontSize: 13 }}>{name}</Text>
                   {p.owner_verified_at ? <VerifiedTick size={14} /> : null}
                 </Row>
-                {p.user_number != null && <Text variant="caption" color="rgba(255,255,255,0.8)">ID {p.user_number}</Text>}
+                {p.is_official ? <OfficialBadge /> : p.user_number != null && <Text variant="caption" color="rgba(255,255,255,0.8)">ID {p.user_number}</Text>}
               </View>
             </PressScale>
           );
@@ -150,6 +165,16 @@ export function PinnedRow({ items, invites = 0 }: { items: Pinned[]; invites?: n
           </PressScale>
         ))}
       </ScrollView>
+    </View>
+  );
+}
+
+/** Marks Zynalive's own brand accounts so nobody takes them for a person. */
+export function OfficialBadge() {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: 'rgba(103,232,249,0.22)', borderWidth: 1, borderColor: 'rgba(103,232,249,0.6)' }}>
+      <Ionicons name="shield-checkmark" size={11} color="#67E8F9" />
+      <Text variant="caption" color="#E0FBFF" style={{ fontWeight: '700', fontSize: 11 }}>Official</Text>
     </View>
   );
 }

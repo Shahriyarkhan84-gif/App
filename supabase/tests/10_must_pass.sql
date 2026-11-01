@@ -733,6 +733,25 @@ select tests.fails($$select public.set_profile_pinned('pin25', true)$$, '%pin_li
 select public.set_profile_pinned('pin' || g, false) from generate_series(1, 24) g;
 reset role;
 delete from public.profiles where id like 'pin%' and id ~ '^pin[0-9]+$';
+-- Official brand accounts: only the owner makes them; they carry the Official flag, get a real ID,
+-- can be pinned, and nobody can give themselves the flag.
+select set_config('request.jwt.claims', '{"sub":"alice"}', false);
+set role authenticated;
+select tests.fails($$select public.create_official_account('Zynalive Music')$$, '%forbidden%', 'users cannot create official accounts');
+select tests.fails($$update public.profiles set is_official = true where id = 'alice'$$, '%permission denied%', 'users cannot mark themselves official');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"owner"}', false);
+set role authenticated;
+select tests.fails($$select public.create_official_account('Zynalive Music', null, 'javascript:alert(1)')$$, '%invalid_photo%', 'official avatars are https URLs');
+create temp table oa as select public.create_official_account('Zynalive Music & Beats Channel', 'Music lives') as r;
+select public.set_profile_pinned((select r ->> 'id' from oa), true, 50);
+reset role;
+select tests.ok((select is_official and user_number between 10000000 and 99999999 and username ~ '^[a-z0-9_.]{3,24}$'
+                 from public.profiles where id = (select r ->> 'id' from oa)), 'official account has the flag, a real ID and a valid username');
+select tests.ok(exists (select 1 from public.pinned_profiles where user_id = (select r ->> 'id' from oa)), 'official accounts can be pinned');
+select tests.ok(has_column_privilege('anon', 'public.profiles', 'is_official', 'select'), 'the Official flag is public');
+delete from public.pinned_profiles where user_id = (select r ->> 'id' from oa);
+drop table oa;
 select set_config('request.jwt.claims', '{"sub":"owner"}', false);
 set role authenticated;
 select public.set_profile_verified('dave', false);

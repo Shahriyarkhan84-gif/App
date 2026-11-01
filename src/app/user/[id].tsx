@@ -12,6 +12,7 @@ import { svipProgress } from '@/lib/svip';
 import { ContributionsCard } from '@/components/Contributions';
 import { FanClubCard } from '@/components/FanClub';
 import { PressScale } from '@/components/Motion';
+import { OfficialBadge } from '@/components/PinnedProfiles';
 import { resolveState, StateView } from '@/components/StateView';
 import { Button, compactNumber, glassShadow, IconButton, RoleBadges, Row, Screen, Text, TextTabs } from '@/components/ui';
 import { ProfileMedia } from '@/components/ProfileMedia';
@@ -42,7 +43,7 @@ export default function UserProfileScreen() {
   const insets = useSafeAreaInsets();
 
   const { data, error, loading, reload } = useAsync(async () => {
-    const [profile, host, room, followers, follow, followingList, pin, hideLocation, card, photos] = await Promise.all([
+    const [profile, host, room, followers, follow, followingList, pin, hideLocation, card, photos, official] = await Promise.all([
       supabase.from('profiles').select('id,user_number,verified_at,owner_verified_at,username,display_name,avatar_url,bio,country,signup_country,language,role,status,status_until,deleted_at,active_frame_id,created_at').eq('id', id).maybeSingle(),
       supabase.from('hosts').select('host_code,total_live_seconds').eq('user_id', id).maybeSingle(),
       supabase.from('rooms').select('id,status,title,viewer_count').eq('host_id', id).maybeSingle(),
@@ -54,6 +55,8 @@ export default function UserProfileScreen() {
       // Beans, diamonds, VIP, visitors and agency name (null until 20261031020000_social_profile.sql is applied).
       supabase.rpc('profile_card', { p_user: id }),
       supabase.from('profile_photos').select('id,url').eq('user_id', id).order('position').order('id'),
+      // Official flag (null until 20261101040000_official_accounts.sql is applied).
+      supabase.from('profiles').select('is_official').eq('id', id).maybeSingle(),
     ]);
     if (profile.error) throw profile.error;
     if (!profile.data || (profile.data as { deleted_at?: string | null }).deleted_at) return null; // unknown or removed user
@@ -67,6 +70,7 @@ export default function UserProfileScreen() {
       following: followingList.count ?? 0, friends, pinned: !!pin.data, hideLocation,
       card: (card.error ? null : card.data) as ProfileCardData | null,
       photos: (photos.error ? [] : photos.data ?? []) as { id: number; url: string }[],
+      official: !official.error && !!(official.data as { is_official?: boolean } | null)?.is_official,
     };
   }, [id, userId], `user:${id}`);
 
@@ -201,6 +205,7 @@ export default function UserProfileScreen() {
                   <View style={{ alignItems: 'center', gap: 6, paddingHorizontal: 20, marginTop: live ? 26 : 16, maxWidth: 640, width: '100%' }}>
                     <Row gap={8}>
                       <Text variant="display" numberOfLines={1} style={{ flexShrink: 1 }}>{displayName(data.profile)}</Text>
+                      {data.official && <OfficialBadge />}
                       <RoleBadges profile={data.profile} />
                     </Row>
                     <Text variant="bodySmall" muted selectable style={{ textAlign: 'center' }}>
