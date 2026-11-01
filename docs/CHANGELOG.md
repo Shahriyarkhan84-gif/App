@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.20 — Updates apply straight away
+
+- `useAutoUpdate()` (`src/lib/updates.ts`): the app checks for a new update when it opens and when it returns to the foreground (every 2 minutes at most), downloads it and reloads, so a published update no longer needs two restarts.
+
 ## 0.13.19 — Cleaner Home
 
 - The event and PK banners sit at the top of Home, under the chips.

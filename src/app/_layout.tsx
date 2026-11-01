@@ -15,6 +15,7 @@ import { PostHogProvider, usePostHog } from 'posthog-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 
+import { useAutoUpdate } from '@/lib/updates';
 import { LaunchScreen } from '@/components/LaunchScreen';
 import { Text } from '@/components/ui';
 import { hasFeature, U } from '@/lib/brand';
@@ -244,6 +245,8 @@ function MissingConfig() {
 
 function RootLayout() {
   const { c } = useTheme();
+  // New updates apply when the app opens or returns to the foreground (no double restart).
+  useAutoUpdate();
   // A font that fails to load falls back to the system face; never block on it.
   const [fontsLoaded, fontError] = useFonts({ BricolageGrotesque_800ExtraBold, DMSans_400Regular, DMSans_500Medium, DMSans_700Bold });
   const fontsReady = fontsLoaded || !!fontError;
