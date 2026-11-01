@@ -1,4 +1,5 @@
 import { isClerkAPIResponseError, useAuth, useClerk, useSSO } from '@clerk/clerk-expo';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as AuthSession from 'expo-auth-session';
 import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
@@ -139,10 +140,22 @@ export function FormError({ message }: { message: string | null }) {
   return <Text color={c.danger} accessibilityRole="alert" accessibilityLiveRegion="polite">{message}</Text>;
 }
 
+/** Remembers how this device last signed in, for the "Last used" tag on Welcome. */
+export type AuthMethod = 'oauth_google' | 'oauth_apple' | 'email';
+const LAST_METHOD_KEY = 'auth.lastMethod';
+export async function rememberAuthMethod(m: AuthMethod) {
+  try { await AsyncStorage.setItem(LAST_METHOD_KEY, m); } catch { /* storage unavailable: no tag */ }
+}
+export function useLastAuthMethod() {
+  const [m, setM] = useState<AuthMethod | null>(null);
+  useEffect(() => {
+    AsyncStorage.getItem(LAST_METHOD_KEY).then((v) => setM(v === 'oauth_google' || v === 'oauth_apple' || v === 'email' ? v : null)).catch(() => {});
+  }, []);
+  return m;
+}
+
 /** Google / Apple sign-in through Clerk's SSO flow. */
-/** `divider`: an "or" line below the buttons (default), above them, or none. */
-export function SocialButtons({ onError, divider = true }: { onError: (message: string) => void; divider?: boolean | 'above' | 'below' }) {
-  const { c } = useTheme();
+export function useSSOSignIn(onError: (message: string) => void) {
   useWarmUpBrowser();
   useRedirectWhenSignedIn();
   const { startSSOFlow } = useSSO();
@@ -158,6 +171,7 @@ export function SocialButtons({ onError, divider = true }: { onError: (message: 
       });
       if (createdSessionId) {
         await setActive?.({ session: createdSessionId });
+        void rememberAuthMethod(strategy);
         if (clerk.session?.currentTask) return onError(pendingTaskMessage(clerk.session.currentTask));
         // See sign-up.tsx: push home explicitly rather than rely solely on
         // Stack.Protected's guard re-evaluation.
@@ -165,15 +179,13 @@ export function SocialButtons({ onError, divider = true }: { onError: (message: 
       } else if (signUp?.status === 'missing_requirements') {
         // New account, but the Clerk instance requires fields Google/Apple don't
         // provide (username, phone, password…): collect them in the app.
+        void rememberAuthMethod(strategy);
         router.replace('/complete-sign-up');
       } else if (authSessionResult?.type === 'cancel' || authSessionResult?.type === 'dismiss') {
         // User closed the browser sheet before finishing — not an error, just stop quietly.
       } else {
-        // The browser session ended but Clerk didn't hand back a session — this used to
-        // fail silently (button just stopped loading, no feedback). Surface *why* so it's
-        // debuggable instead of looking like the app "did nothing": either the sign-in
-        // needs another step Clerk requires (status), or the redirect didn't carry a
-        // result back to the app at all (authSessionResult.type).
+        // The browser session ended but Clerk didn't hand back a session: say why instead of
+        // looking like the app "did nothing" (an extra Clerk step, or no result at all).
         const status = signUp?.status ?? signIn?.status;
         onError(
           status
@@ -187,6 +199,13 @@ export function SocialButtons({ onError, divider = true }: { onError: (message: 
       setPending(null);
     }
   };
+  return { start, pending };
+}
+
+/** `divider`: an "or" line below the buttons (default), above them, or none. */
+export function SocialButtons({ onError, divider = true }: { onError: (message: string) => void; divider?: boolean | 'above' | 'below' }) {
+  const { c } = useTheme();
+  const { start, pending } = useSSOSignIn(onError);
 
   const buttons = (
     <View style={{ gap: 10 }}>

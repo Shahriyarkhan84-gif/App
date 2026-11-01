@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.13 — New Welcome sign-in screen
+
+- Welcome (signed out) redesigned as a sign-in sheet over a dimmed wall of Zynalive covers: logo, wordmark, "Sign in to go live, chat and send gifts", big buttons (Google white, email on the Aurora gradient, Apple on iOS/web), a gold "Last used" tag, an OR row of round buttons (New account, Forgot password) and the 18+ terms line.
+- The device remembers the last sign-in method (`auth.lastMethod` in AsyncStorage). Google/Apple sign-in moved into `useSSOSignIn()`, shared with the email screens' buttons.
+
 ## 0.13.12 — Zynalive Official accounts
 
 - `profiles.is_official` and owner-only `create_official_account(name, bio, avatar_url)`: Zynalive's own brand accounts (no email, no sign-in), with a real 8-digit ID and an **Official** badge on Home cards and profiles.
