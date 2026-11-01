@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.18 — TEST account avatars
+
+- 25 drawn avatars (Aurora gradient orbs with the username's initial, `scripts/make_test_avatars.py`) served from `zynalive.com/avatars/test/`, set as the TEST accounts' photos. No photos of people.
+
 ## 0.13.17 — Discover grid always on Home
 
 - Popular · All shows the Discover grid of featured IDs below the live grid too (live hosts left out there, they're already above), so Home is always full.
