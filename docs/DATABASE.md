@@ -85,11 +85,13 @@ Architecture table names map 1:1 except: `users` → Clerk + `profiles`;
 - `reseller_stock_entries`: every movement (`stock_added`, `stock_removed`, `sent`), with `stock_after`, the recipient, rupees received and an idempotency key unique per reseller. RLS on, no client grants; read through `my_reseller_stock()`.
 - `coin_transactions.kind` adds `reseller`.
 
-## Agency commission (`20261101010000_agency_commission.sql`)
+## Agency commission and owner share (`20261101010000_agency_commission.sql`, `20261101020000_commission_beans.sql`)
 
-- `withdrawals.agency_id`, `withdrawals.agency_amount_minor` (≥ 0): the host's active agency and its share, set by `request_withdrawal` from `withdrawal.agency_pkr_per_coin`.
-- `agency_commission_payouts`: payouts the owner made by hand (amount, reference, who). RLS on, no client grants.
-- `agency_commission(agency)` (agency admins/managers, owner), `agency_commission_list()` and `record_agency_commission_payout(agency, amount_minor, ref)` (owner; `more_than_owed` when above earned − paid).
+- `withdrawals.agency_id`, `agency_amount_minor`, `owner_amount_minor`, `commission_coins`: set by `request_withdrawal` (shares only on gift beans).
+- `creator_earnings.commission_balance`: the part of the balance that came from shares (spent first, no host checks, no further shares).
+- Trigger `withdrawals_credit_shares` (status → `paid`): `private.credit_commission()` adds the agency share to the agency owner and the owner share to `withdrawal.owner_user_id`, as beans at `pkr_per_coin` (earning entry kinds `agency_commission`, `owner_share`).
+- `creator_earnings`, `earning_entries`, `withdrawals` reference `profiles` (not `hosts`).
+- `agency_commission(agency)`: earned and pending, for the agency's admins/managers and the owner.
 
 ## Agency diamond balance (`20261031040000_agency_balance.sql`)
 

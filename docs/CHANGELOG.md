@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.9 — Owner and agency owners withdraw like hosts
+
+- When a host's withdrawal is paid, the agency's Rs 100 and the owner's Rs 400 (per 100,000 beans) are added to their Earnings as beans (4,000 and 16,000).
+- They withdraw from the Earnings screen like hosts; commission beans need no host verification and create no second share. A rejected withdrawal returns them.
+- Earnings, earning entries and withdrawals now reference profiles (an agency owner doesn't need to host). Me shows Earnings to anyone with an Earnings balance.
+- Agency portal: the commission card shows earned / pending and links to Earnings. The hand-recorded agency payouts from 0.13.8 are removed.
+
 ## 0.13.8 — Agency commission on withdrawals
 
 - Per 100,000 beans withdrawn: host Rs 2,500, the host's agency Rs 100, owner Rs 400 (Rs 500 when the host has no agency).

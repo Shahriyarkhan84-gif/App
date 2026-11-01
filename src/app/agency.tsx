@@ -239,14 +239,14 @@ function AgencyBalanceSection({ agencyId, active }: { agencyId: string; active: 
   );
 }
 
-type AgencyCommission = {
-  earned_minor: number; pending_minor: number; paid_minor: number; owed_minor: number; pkr_per_coin: number | null;
-  payouts: { id: number; amount_minor: number; payout_ref: string; created_at: string }[];
-};
+type AgencyCommission = { earned_minor: number; pending_minor: number; pkr_per_coin: number | null };
 
 const rs = (minor: number) => `Rs ${(Number(minor) / 100).toLocaleString()}`;
 
-/** What the agency earns when its hosts withdraw (Rs 100 per 100,000 today), and what has been paid to it. */
+/**
+ * What the agency earns when its hosts withdraw (Rs 100 per 100,000 today). Once a host is paid, the
+ * share lands in the agency owner's Earnings as beans, withdrawn like a host's.
+ */
 function CommissionCard({ agencyId }: { agencyId: string }) {
   const supabase = useSupabase();
   const { c } = useTheme();
@@ -258,14 +258,16 @@ function CommissionCard({ agencyId }: { agencyId: string }) {
     <Card style={{ gap: 8 }}>
       <Text variant="h3">Host withdrawal commission</Text>
       <Text variant="caption" muted>
-        {data.pkr_per_coin ? `Your agency earns Rs ${Math.round(data.pkr_per_coin * 100000).toLocaleString()} for every 100,000 ${U.earn} your hosts withdraw, once the withdrawal is paid.` : 'No commission is set right now.'}
+        {data.pkr_per_coin ? `Your agency earns Rs ${Math.round(data.pkr_per_coin * 100000).toLocaleString()} for every 100,000 ${U.earn} your hosts withdraw. It goes to the agency owner's Earnings as ${U.earn} once the host is paid.` : 'No commission is set right now.'}
       </Text>
-      <Row style={{ justifyContent: 'space-between' }}><Text muted>Owed to you</Text><Text variant="label" color={c.success}>{rs(data.owed_minor)}</Text></Row>
-      <Row style={{ justifyContent: 'space-between' }}><Text muted>Pending (not paid to hosts yet)</Text><Text variant="label">{rs(data.pending_minor)}</Text></Row>
-      <Row style={{ justifyContent: 'space-between' }}><Text muted>Paid to you so far</Text><Text variant="label">{rs(data.paid_minor)}</Text></Row>
-      {data.payouts.map((p) => (
-        <Text key={p.id} variant="caption" faint>{new Date(p.created_at).toLocaleDateString()} · {rs(p.amount_minor)} · {p.payout_ref}</Text>
-      ))}
+      <Row style={{ justifyContent: 'space-between' }}><Text muted>Earned</Text><Text variant="label" color={c.success}>{rs(data.earned_minor)}</Text></Row>
+      <Row style={{ justifyContent: 'space-between' }}><Text muted>Pending (hosts not paid yet)</Text><Text variant="label">{rs(data.pending_minor)}</Text></Row>
+      <PressScale onPress={() => router.push('/earnings')} accessibilityRole="button" accessibilityLabel="Withdraw in Earnings"
+        style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, minHeight: 40, borderRadius: 999, backgroundColor: c.violetSurface }}>
+        <Ionicons name="cash-outline" size={16} color={c.primary} />
+        <Text variant="label" color={c.primary}>Withdraw in Earnings</Text>
+      </PressScale>
     </Card>
   );
 }
+

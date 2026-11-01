@@ -41,7 +41,7 @@ All return `{ error: { code, message } }` on failure. User-facing functions requ
 | Blocks & payouts | `block_user(p_user)` / `unblock_user(p_user)` (also removes follows both ways), `my_withdrawable_coins()` (balance plus unfolded gift tallies, minus gifts still on hold), `settle_my_earnings()` (folds the caller's pending gift tallies so `creator_earnings` is exact; the Earnings screen calls it first) |
 | Room moderation | `room_moderate(p_room, p_target, p_action, p_minutes)` (`mute/kick/block/unmute/unblock`), `set_room_admin(p_user, p_enabled)` |
 | Chat & social | `send_chat_message(p_room, p_body)`, `send_direct_message(p_recipient, p_body)`, `request_translation(p_message_id, p_language)`, `report_content(p_target_type, p_target_id, p_reason)`, `create_support_ticket(p_subject, p_body)` |
-| Economy | `buy_frame(p_frame_id, p_idempotency_key)` → `frame_purchases` row (price from `frame_catalog`), `equip_frame(p_frame_id \| null)`, `send_gift(p_room_id, p_gift_id, p_quantity, p_idempotency_key)`, `request_refund(p_payment_id, p_reason)`, `request_withdrawal(p_coins, p_payout_method)` |
+| Economy | `buy_frame(p_frame_id, p_idempotency_key)` → `frame_purchases` row (price from `frame_catalog`), `equip_frame(p_frame_id \| null)`, `send_gift(p_room_id, p_gift_id, p_quantity, p_idempotency_key)`, `request_refund(p_payment_id, p_reason)`, `request_withdrawal(p_coins, p_payout_method)` (hosts, and agency owners / the owner for commission beans) |
 | Discovery | `get_rankings(p_kind: live/creator/gifter/country, p_period: day/week/month)` (shared cache: 60 s, 15 s for `live`), `host_contributions(p_host, p_period: day/week/month/overall)` → `rank, user_id, display_name, username, avatar_url, user_number, coins, since` |
 | Agency portal | `agency_portal(p_agency?)` → `{ agency{id,name,code,status}, role, stats{hosts,verified,live_now,in_review,earnings_lifetime}, hosts[], applications[] }` (money and applicant phones only for admins/managers) (codes are permanent; there is no rotation RPC) |
 | Owner/admin | `create_agency_by_user_number(p_name, p_user_number)`, `review_withdrawal`, `mark_withdrawal_paid`, `review_refund`, `apply_moderation_action`, `dismiss_report`, `review_ai_action`, `request_ceo_briefing`, `set_platform_setting`, `set_user_role` (super admin), `create_agency`, `add_agency_member`, `assign_host_to_agency` |
@@ -77,9 +77,7 @@ Errors: `not_a_reseller`, `insufficient_stock`, `cannot_send_to_self`, `recipien
 | `add_agency_balance(p_agency, p_diamonds, p_pkr_received, p_note)` | owner / platform admin | Tops up an agency's diamond balance (negative takes it back); returns the new balance |
 | `agency_send_diamonds(p_agency, p_user_number, p_diamonds, p_idempotency_key)` | the agency's admin or manager | Moves diamonds from the agency balance to a buyer's wallet; returns `{diamonds, balance, recipient}` |
 | `agency_balance(p_agency)` | the agency's admin or manager, or the owner | Balance, `can_send`, last 50 movements |
-| `agency_commission(p_agency)` | the agency's admin or manager, or the owner | Withdrawal commission in paisa: `earned_minor`, `pending_minor`, `paid_minor`, `owed_minor`, `pkr_per_coin`, last 20 payouts |
-| `agency_commission_list()` | owner / platform admin | Every agency's commission totals |
-| `record_agency_commission_payout(p_agency, p_amount_minor, p_payout_ref)` | owner / platform admin | Records a commission paid by hand; refuses more than owed (`more_than_owed`); returns what is still owed |
+| `agency_commission(p_agency)` | the agency's admin or manager, or the owner | Withdrawal commission in paisa: `earned_minor` (already in the agency owner's Earnings), `pending_minor`, `pkr_per_coin` |
 | `agency_balance_list()` | owner / platform admin | Every agency's balance |
 
 Errors: `forbidden`, `insufficient_balance`, `agency_inactive`, `cannot_send_to_self`, `recipient_restricted`, `invalid_amount`, `user_not_found`.

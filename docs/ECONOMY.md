@@ -200,19 +200,24 @@ time. `withdrawal.value_pkr_per_coin` = 0.03 (100,000 beans are worth Rs 3,000) 
 automatic payouts use it. `value_pkr_per_coin` is optional and only for display: Earnings shows
 value, fee and "you get"; Admin → Settings edits both.
 
-**Agency commission (2026-11-01):** of the Rs 500 fee per 100,000 beans, Rs 100 goes to the host's
-agency (`withdrawal.agency_pkr_per_coin` = 0.001) and the owner keeps Rs 400. A host without an
-agency: the owner keeps the full Rs 500. `request_withdrawal` records the share on the withdrawal
-(`withdrawals.agency_id`, `agency_amount_minor`, the host's active agency at request time); it is
-earned only once the withdrawal is paid, and a rejected withdrawal earns nothing. The Agency portal
-shows owed / pending / paid (`agency_commission`). The owner pays agencies by hand and records it in
-Admin → Agencies (`record_agency_commission_payout`, never more than owed, audited).
+**Agency commission and owner share (2026-11-01):** of the Rs 500 fee per 100,000 beans, Rs 100
+goes to the host's agency (`withdrawal.agency_pkr_per_coin` = 0.001) and Rs 400 to the owner
+(`withdrawal.owner_user_id`). A host without an active agency: the owner gets the full Rs 500.
+`request_withdrawal` records both on the withdrawal (`agency_id`, `agency_amount_minor`,
+`owner_amount_minor`). When the withdrawal is **paid** (by hand or automatically), a trigger adds each
+share to the agency owner's and the owner's Earnings **as beans at the host rate** (Rs 100 ÷ 0.025 =
+4,000 beans; Rs 400 = 16,000 beans). A rejected withdrawal earns nothing.
+
+They withdraw these beans like hosts, from the Earnings screen. Commission beans are tracked apart
+(`creator_earnings.commission_balance`, spent first): withdrawing them creates no further agency or
+owner share (so no money is counted twice) and needs no host verification. Earnings no longer need a
+host row, so an agency owner who doesn't host still has Earnings.
 
 ```
-100,000 beans withdrawn (worth Rs 3,000)
- ├─ Host      Rs 2,500   pkr_per_coin 0.025
- ├─ Agency    Rs   100   agency_pkr_per_coin 0.001 (only if the host has an active agency)
- └─ Owner     Rs   400   the rest (Rs 500 with no agency)
+100,000 beans withdrawn by a host (worth Rs 3,000)
+ ├─ Host      Rs 2,500   paid out
+ ├─ Agency    Rs   100   → 4,000 beans in the agency owner's Earnings (only with an active agency)
+ └─ Owner     Rs   400   → 16,000 beans in the owner's Earnings (Rs 500 with no agency)
 ```
 
 **Open question (from the architecture):** the coin → PKR rate that bridges

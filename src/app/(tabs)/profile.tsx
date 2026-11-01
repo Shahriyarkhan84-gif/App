@@ -38,7 +38,8 @@ export default function ProfileScreen() {
     if (!profile) return null;
     const [wallet, earnings, reseller] = await Promise.all([
       supabase.from('wallets').select('coin_balance').eq('user_id', profile.id).maybeSingle(),
-      host ? supabase.from('creator_earnings').select('balance').eq('host_id', profile.id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+      // Hosts, agency owners and the owner (commission beans) all have an Earnings row.
+      supabase.from('creator_earnings').select('balance').eq('host_id', profile.id).maybeSingle(),
       // Official resellers get a Reseller center row; anyone else gets null (ignored if it fails).
       supabase.rpc('my_reseller_stock'),
     ]);
@@ -46,6 +47,7 @@ export default function ProfileScreen() {
     return {
       coins: wallet.data?.coin_balance ?? 0,
       earnings: (earnings.data as { balance: number } | null)?.balance ?? 0,
+      hasEarnings: !!earnings.data,
       resellerStock: reseller.error || !reseller.data ? null : Number((reseller.data as { stock: number }).stock),
     };
   }, [profile?.id, !!host], profile ? `me:${profile.id}` : undefined);
@@ -129,7 +131,7 @@ export default function ProfileScreen() {
           <FadeIn delay={110}>
             <Group>
               <MenuRow icon="wallet-outline" label="Wallet" detail={stats.data ? `${compactNumber(stats.data.coins)} ${U.spend}` : undefined} onPress={() => router.push('/wallet')} />
-              {host && <MenuRow icon="cash-outline" label="Earnings" detail={stats.data ? `${compactNumber(stats.data.earnings)} ${U.earn}` : undefined} onPress={() => router.push('/earnings')} />}
+              {(host || stats.data?.hasEarnings) && <MenuRow icon="cash-outline" label="Earnings" detail={stats.data ? `${compactNumber(stats.data.earnings)} ${U.earn}` : undefined} onPress={() => router.push('/earnings')} />}
               {stats.data?.resellerStock != null && <MenuRow icon="storefront-outline" label="Reseller center" detail={`${compactNumber(stats.data.resellerStock)} in stock`} onPress={() => router.push('/reseller-center')} />}
               {hasFeature('frames') && <MenuRow icon="briefcase-outline" label={t('menu.itemBag')} onPress={() => router.push('/item-bag')} />}
               {hasFeature('videos') && <MenuRow icon="create-outline" label="Post" detail="Share a video" onPress={() => router.push('/videos/upload')} />}

@@ -56,7 +56,7 @@ export default function EarningsScreen() {
     // Best-effort: an older server without this RPC still shows the stored balance.
     await supabase.rpc('settle_my_earnings');
     const [earnings, withdrawals, settings, withdrawable] = await Promise.all([
-      supabase.from('creator_earnings').select('balance,held,lifetime').eq('host_id', userId!).maybeSingle(),
+      supabase.from('creator_earnings').select('balance,held,lifetime,commission_balance').eq('host_id', userId!).maybeSingle(),
       supabase.from('withdrawals').select('*').eq('host_id', userId!).order('created_at', { ascending: false }).limit(30),
       supabase.from('platform_settings').select('value').eq('key', 'withdrawal').single(),
       // Gifts still inside the hold window can't be withdrawn yet; the server enforces this too.
@@ -69,7 +69,7 @@ export default function EarningsScreen() {
     // before the withdrawal fee, so the difference is the fee.
     const cfg = settings.data?.value as { pkr_per_coin: number | null; value_pkr_per_coin?: number | null; min_coins: number } | undefined;
     return {
-      earnings: earnings.data ?? { balance: 0, held: 0, lifetime: 0 },
+      earnings: earnings.data ?? { balance: 0, held: 0, lifetime: 0, commission_balance: 0 },
       withdrawals: (withdrawals.data ?? []) as Withdrawal[],
       rate: cfg?.pkr_per_coin ?? null,
       value: cfg?.value_pkr_per_coin && cfg.pkr_per_coin && cfg.value_pkr_per_coin > cfg.pkr_per_coin ? cfg.value_pkr_per_coin : null,
@@ -93,7 +93,10 @@ export default function EarningsScreen() {
   }, [waiting, data, supabase, reload]);
 
   const amount = Number.parseInt(coins, 10);
-  const max = data ? data.withdrawable ?? data.earnings.balance : 0;
+  // Commission beans (agency owner / owner shares) need no host verification; gift beans do.
+  const commission = Number(data?.earnings.commission_balance ?? 0);
+  const canWithdraw = verified || commission > 0;
+  const max = data ? (verified ? data.withdrawable ?? data.earnings.balance : Math.min(commission, data.earnings.balance)) : 0;
   const amountError = !coins || !data ? null
     : amount < data.minCoins ? `Minimum ${units(data.minCoins, 'earn')}`
     : amount > max ? `You can withdraw up to ${units(max, 'earn')} right now`
@@ -136,7 +139,7 @@ export default function EarningsScreen() {
 
             <Card>
               <Text variant="h3">Withdraw</Text>
-              {!verified ? (
+              {!canWithdraw ? (
                 <>
                   <Text muted>Verify your identity before withdrawing — it takes about 2 minutes.</Text>
                   <Button title="Verify identity" variant="secondary" onPress={() => router.push('/hosting')} />
@@ -152,7 +155,10 @@ export default function EarningsScreen() {
                   ) : (
                     <Text muted>1 {U.earnOne} = Rs {data.rate} · minimum {units(data.minCoins, 'earn')}</Text>
                   )}
-                  {data.withdrawable !== null && data.withdrawable < data.earnings.balance && (
+                  {commission > 0 && (
+                    <Text variant="caption" muted>{units(commission, 'earn')} are your agency commission or fee share{verified ? '' : '; you can withdraw them without host verification'}.</Text>
+                  )}
+                  {verified && data.withdrawable !== null && data.withdrawable < data.earnings.balance && (
                     <Text variant="caption" muted>{units(data.withdrawable, 'earn')} can be withdrawn now; newer gifts unlock after the hold period.</Text>
                   )}
                   <Input label={U.Earn} value={coins} onChangeText={(t) => setCoins(t.replace(/\D/g, '').slice(0, 9))} keyboardType="number-pad" placeholder={String(data.minCoins)} error={amountError ?? undefined} />

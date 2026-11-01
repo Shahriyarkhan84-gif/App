@@ -256,7 +256,7 @@ function HostApplicationsSection() {
   );
 }
 
-type AgencyRow = { id: string; name: string; code: string; status: string; manager_id: string | null; created_at: string; diamond_balance?: number; commission?: Commission };
+type AgencyRow = { id: string; name: string; code: string; status: string; manager_id: string | null; created_at: string; diamond_balance?: number };
 
 /** Owner creates agencies (manager by 8-digit user ID); each owner gets one agency with a permanent random 4-digit code. */
 function AgenciesSection() {
@@ -267,16 +267,14 @@ function AgenciesSection() {
   const [name, setName] = useState('');
   const [manager, setManager] = useState('');
   const { data, error, loading, reload } = useFocusedAsync(async () => {
-    const [list, balances, commissions] = await Promise.all([
+    const [list, balances] = await Promise.all([
       supabase.from('agencies').select('id,name,code,status,manager_id,created_at').order('created_at', { ascending: false }).limit(200),
       // The balance column isn't readable directly; owners read it through this RPC.
       supabase.rpc('agency_balance_list'),
-      supabase.rpc('agency_commission_list'),
     ]);
     if (list.error) throw list.error;
     const byId = new Map(((balances.data ?? []) as { agency_id: string; diamond_balance: number }[]).map((b) => [b.agency_id, Number(b.diamond_balance)]));
-    const comm = new Map(((commissions.data ?? []) as Commission[]).map((x) => [x.agency_id, x]));
-    return ((list.data ?? []) as AgencyRow[]).map((a) => ({ ...a, diamond_balance: byId.get(a.id) ?? 0, commission: comm.get(a.id) }));
+    return ((list.data ?? []) as AgencyRow[]).map((a) => ({ ...a, diamond_balance: byId.get(a.id) ?? 0 }));
   }, []);
   const canCreate = name.trim().length >= 2 && /^[1-9]\d{7}$/.test(manager);
   return (
@@ -300,7 +298,6 @@ function AgenciesSection() {
             <Text variant="caption" muted>{a.status} · since {new Date(a.created_at).toLocaleDateString()}</Text>
             <Text variant="label">Balance: {(a.diamond_balance ?? 0).toLocaleString()} {U.spend}</Text>
             <TopUpForm name={a.name} current={a.diamond_balance ?? 0} rpcName="add_agency_balance" args={{ p_agency: a.id }} onDone={reload} />
-            {a.commission && <CommissionPayoutForm agencyId={a.id} name={a.name} commission={a.commission} onDone={reload} />}
           </Card>
         ))}
       </ScrollView>
@@ -415,7 +412,7 @@ function SettingsSection() {
           <Input label={`Host gets PKR per ${U.earnOne} (after fee)`} value={rate} onChangeText={setRate} keyboardType="decimal-pad" placeholder={String(w?.pkr_per_coin ?? '0.025')} />
           <Input label={`Host's agency gets PKR per ${U.earnOne}`} value={agencyRate} onChangeText={setAgencyRate} keyboardType="decimal-pad" placeholder={String(w?.agency_pkr_per_coin ?? '0.001')} />
           <Text variant="caption" muted>
-            Per 100,000 {U.earn}: host Rs {pkr0(paidRate * 100000)} · agency Rs {pkr0(agencyNum * 100000)} · you keep Rs {pkr0((valueNow - paidRate - agencyNum) * 100000)} (Rs {pkr0((valueNow - paidRate) * 100000)} when the host has no agency).
+            Per 100,000 {U.earn}: host Rs {pkr0(paidRate * 100000)} · agency Rs {pkr0(agencyNum * 100000)} · you keep Rs {pkr0((valueNow - paidRate - agencyNum) * 100000)} (Rs {pkr0((valueNow - paidRate) * 100000)} when the host has no agency). The agency and your shares reach Earnings as {U.earn} when the host is paid.
           </Text>
           <Input label={`Minimum ${U.earn}`} value={minCoins} onChangeText={(t) => setMinCoins(t.replace(/\D/g, ''))} keyboardType="number-pad" placeholder={String(w?.min_coins ?? 1000)} />
           {settingError && <Text variant="caption" color={c.danger}>{settingError}</Text>}
@@ -521,38 +518,9 @@ function TopUpForm({ name, current, rpcName, args, onDone }: {
   );
 }
 
-type Commission = { agency_id: string; earned_minor: number; pending_minor: number; paid_minor: number; owed_minor: number };
-
 /** Rupees with no decimals, for the split preview. */
 function pkr0(n: number) {
   return Math.round(n).toLocaleString();
-}
-
-/** The agency's withdrawal commission and a form to record paying it by hand (never more than owed). */
-function CommissionPayoutForm({ agencyId, name, commission, onDone }: { agencyId: string; name: string; commission: Commission; onDone: () => void }) {
-  const act = useAct();
-  const offline = useOffline();
-  const [amount, setAmount] = useState('');
-  const [ref, setRef] = useState('');
-  const owed = Number(commission.owed_minor) / 100;
-  const n = Number(amount);
-  const ok = /^\d+(\.\d{1,2})?$/.test(amount) && n > 0 && n <= owed && ref.trim().length > 0;
-  return (
-    <View style={{ gap: 8 }}>
-      <Text variant="label">Commission: owed Rs {owed.toLocaleString()} · paid Rs {(Number(commission.paid_minor) / 100).toLocaleString()} · pending Rs {(Number(commission.pending_minor) / 100).toLocaleString()}</Text>
-      {owed > 0 && (
-        <>
-          <Row gap={8}>
-            <View style={{ flex: 1 }}><Input label="Rupees paid" value={amount} onChangeText={(t) => setAmount(t.replace(/[^\d.]/g, ''))} keyboardType="decimal-pad" placeholder={String(owed)} /></View>
-            <View style={{ flex: 1 }}><Input label="Payout reference" value={ref} onChangeText={setRef} placeholder="JazzCash TID" /></View>
-          </Row>
-          <Button title="Record commission paid" size="sm" disabled={!ok || offline}
-            onPress={() => confirmThen('Record payout?', `Rs ${n.toLocaleString()} paid to ${name} (${ref.trim()}).`, 'Confirm',
-              () => act('record_agency_commission_payout', { p_agency: agencyId, p_amount_minor: Math.round(n * 100), p_payout_ref: ref.trim() }, () => { setAmount(''); setRef(''); onDone(); }))} />
-        </>
-      )}
-    </View>
-  );
 }
 
 type AutoPayouts = { auto: boolean; provider: string | null; max_auto_pkr: number; daily_auto_pkr: number; max_attempts: number };

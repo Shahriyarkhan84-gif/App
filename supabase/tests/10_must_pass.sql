@@ -1561,9 +1561,10 @@ reset role;
 update public.profiles set deleted_at = now() where id = 'sp_host';
 select tests.ok(not exists (select 1 from public.profile_photos where user_id = 'sp_host') and not exists (select 1 from public.profile_views where user_id = 'sp_host'), 'a deleted account''s photos and visits are removed');
 
--- Agency commission: 100,000 beans = Rs 3,000; host Rs 2,500, agency Rs 100, owner the rest.
--- Earned only once the withdrawal is paid; the owner can't record paying out more than is owed.
-insert into public.profiles (id, username) values ('ac_host', 'ac_host'), ('ac_mgr', 'ac_mgr'), ('ac_solo', 'ac_solo');
+-- Agency commission and owner share: 100,000 beans = Rs 3,000; host Rs 2,500, agency Rs 100, owner
+-- Rs 400. Shares reach the agency owner's and owner's Earnings as beans once the withdrawal is paid,
+-- and they withdraw them like hosts (no host row or verification needed, no second share).
+insert into public.profiles (id, username, role) values ('ac_host', 'ac_host', 'HOST'), ('ac_mgr', 'ac_mgr', 'USER'), ('ac_solo', 'ac_solo', 'HOST');
 insert into public.agencies (name, status, code, manager_id) values ('Commission Agency', 'active', '7731', 'ac_mgr');
 insert into public.hosts (user_id, agency_id, verification_status) values
   ('ac_host', (select id from public.agencies where name = 'Commission Agency'), 'approved'), ('ac_solo', null, 'approved');
@@ -1572,37 +1573,50 @@ create temp table ac as select (select id from public.agencies where name = 'Com
 grant select on ac to authenticated;
 select set_config('request.jwt.claims', '{"sub":"owner"}', false);
 set role authenticated;
-select public.set_platform_setting('withdrawal', '{"pkr_per_coin": 0.025, "value_pkr_per_coin": 0.03, "agency_pkr_per_coin": 0.001, "min_coins": 1000, "hold_days": 0}');
+select public.set_platform_setting('withdrawal', '{"pkr_per_coin": 0.025, "value_pkr_per_coin": 0.03, "agency_pkr_per_coin": 0.001, "min_coins": 1000, "hold_days": 0, "owner_user_id": "owner"}');
 reset role;
 select set_config('request.jwt.claims', '{"sub":"ac_host"}', false);
 set role authenticated;
 select public.request_withdrawal(100000, '{"type":"easypaisa","account":"03001234567"}');
 reset role;
-select tests.ok((select amount_minor = 250000 and agency_amount_minor = 10000 and agency_id = (select agency from ac)
-                 from public.withdrawals where host_id = 'ac_host'), 'host gets Rs 2,500 and the agency Rs 100 per 100,000 beans');
+select tests.ok((select amount_minor = 250000 and agency_amount_minor = 10000 and owner_amount_minor = 40000 and agency_id = (select agency from ac)
+                 from public.withdrawals where host_id = 'ac_host'), 'host Rs 2,500, agency Rs 100, owner Rs 400 per 100,000 beans');
 select set_config('request.jwt.claims', '{"sub":"ac_solo"}', false);
 set role authenticated;
 select public.request_withdrawal(100000, '{"type":"easypaisa","account":"03001234567"}');
 reset role;
-select tests.ok((select agency_amount_minor = 0 and agency_id is null from public.withdrawals where host_id = 'ac_solo'), 'no agency, no agency share');
+select tests.ok((select agency_amount_minor = 0 and owner_amount_minor = 50000 and agency_id is null from public.withdrawals where host_id = 'ac_solo'), 'no agency: the owner gets Rs 500');
 select set_config('request.jwt.claims', '{"sub":"ac_mgr"}', false);
 set role authenticated;
 select tests.ok((public.agency_commission((select agency from ac)) ->> 'earned_minor')::bigint = 0
                 and (public.agency_commission((select agency from ac)) ->> 'pending_minor')::bigint = 10000, 'unpaid withdrawals are pending, not earned');
-select tests.fails($$select public.record_agency_commission_payout((select agency from ac), 100, 'x')$$, '%forbidden%', 'an agency cannot record its own payout');
-select tests.fails($$select * from public.agency_commission_payouts$$, '%permission denied%', 'commission payouts are not readable directly');
+select tests.fails($$select public.request_withdrawal(1000, '{"type":"easypaisa","account":"03001234567"}')$$, '%not_a_host%', 'nothing to withdraw before a share is paid');
 reset role;
 select set_config('request.jwt.claims', '{"sub":"alice"}', false);
 set role authenticated;
 select tests.fails($$select public.agency_commission((select agency from ac))$$, '%forbidden%', 'outsiders cannot see an agency''s commission');
 reset role;
+select tests.ok(coalesce((select commission_balance from public.creator_earnings where host_id = 'owner'), 0) = 0, 'no owner share before payment');
 update public.withdrawals set status = 'paid' where host_id = 'ac_host';
+update public.withdrawals set status = 'paid' where host_id = 'ac_host'; -- paid twice: credited once
+select tests.ok((select balance = 4000 and commission_balance = 4000 from public.creator_earnings where host_id = 'ac_mgr'), 'the agency owner gets Rs 100 as 4,000 beans');
+select tests.ok((select count(*) = 1 from public.earning_entries where host_id = 'ac_mgr' and kind = 'agency_commission'), 'the agency share is credited once');
+select tests.ok((select commission_balance = 16000 from public.creator_earnings where host_id = 'owner'), 'the owner gets Rs 400 as 16,000 beans');
+select set_config('request.jwt.claims', '{"sub":"ac_mgr"}', false);
+set role authenticated;
+select tests.fails($$select public.request_withdrawal(4001, '{"type":"jazzcash","account":"03001234567"}')$$, '%insufficient_earnings%', 'cannot withdraw more than the commission');
+select public.request_withdrawal(4000, '{"type":"jazzcash","account":"03001234567"}');
+reset role;
+select tests.ok((select amount_minor = 10000 and agency_amount_minor = 0 and owner_amount_minor = 0 and commission_coins = 4000
+                 from public.withdrawals where host_id = 'ac_mgr'), 'the agency owner withdraws Rs 100, with no second share');
 select set_config('request.jwt.claims', '{"sub":"owner"}', false);
 set role authenticated;
-select tests.fails($$select public.record_agency_commission_payout((select agency from ac), 10001, 'jc-1')$$, '%more_than_owed%', 'cannot pay an agency more than it earned');
-select tests.ok(public.record_agency_commission_payout((select agency from ac), 10000, 'jc-1') = 0, 'the owner records paying the agency Rs 100');
-select tests.ok((select owed_minor = 0 and paid_minor = 10000 and earned_minor = 10000 from public.agency_commission_list() where agency_id = (select agency from ac)), 'nothing left owed');
-select tests.fails($$select public.record_agency_commission_payout((select agency from ac), 1, 'jc-2')$$, '%more_than_owed%', 'a paid commission cannot be paid again');
+select public.review_withdrawal((select id from public.withdrawals where host_id = 'ac_mgr'), false, 'wrong number');
+reset role;
+select tests.ok((select balance = 4000 and commission_balance = 4000 and held = 0 from public.creator_earnings where host_id = 'ac_mgr'), 'a rejected commission withdrawal returns commission beans');
+select set_config('request.jwt.claims', '{"sub":"ac_mgr"}', false);
+set role authenticated;
+select tests.fails($$update public.creator_earnings set commission_balance = 999999$$, '%permission denied%', 'commission balance is not client-writable');
 reset role;
 drop table ac;
 
