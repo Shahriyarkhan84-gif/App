@@ -1563,7 +1563,7 @@ select tests.ok(not exists (select 1 from public.profile_photos where user_id = 
 
 -- Agency commission and owner share: 100,000 beans = Rs 3,000; host Rs 2,500, agency Rs 100, owner
 -- Rs 400. Shares reach the agency owner's and owner's Earnings as beans once the withdrawal is paid,
--- and they withdraw them like hosts (no host row or verification needed, no second share).
+-- and they withdraw them like hosts once verified (no second share).
 insert into public.profiles (id, username, role) values ('ac_host', 'ac_host', 'HOST'), ('ac_mgr', 'ac_mgr', 'USER'), ('ac_solo', 'ac_solo', 'HOST');
 insert into public.agencies (name, status, code, manager_id) values ('Commission Agency', 'active', '7731', 'ac_mgr');
 insert into public.hosts (user_id, agency_id, verification_status) values
@@ -1590,7 +1590,7 @@ select set_config('request.jwt.claims', '{"sub":"ac_mgr"}', false);
 set role authenticated;
 select tests.ok((public.agency_commission((select agency from ac)) ->> 'earned_minor')::bigint = 0
                 and (public.agency_commission((select agency from ac)) ->> 'pending_minor')::bigint = 10000, 'unpaid withdrawals are pending, not earned');
-select tests.fails($$select public.request_withdrawal(1000, '{"type":"easypaisa","account":"03001234567"}')$$, '%not_a_host%', 'nothing to withdraw before a share is paid');
+select tests.fails($$select public.request_withdrawal(1000, '{"type":"easypaisa","account":"03001234567"}')$$, '%verification_required%', 'an unverified agency owner cannot withdraw');
 reset role;
 select set_config('request.jwt.claims', '{"sub":"alice"}', false);
 set role authenticated;
@@ -1602,6 +1602,11 @@ update public.withdrawals set status = 'paid' where host_id = 'ac_host'; -- paid
 select tests.ok((select balance = 4000 and commission_balance = 4000 from public.creator_earnings where host_id = 'ac_mgr'), 'the agency owner gets Rs 100 as 4,000 beans');
 select tests.ok((select count(*) = 1 from public.earning_entries where host_id = 'ac_mgr' and kind = 'agency_commission'), 'the agency share is credited once');
 select tests.ok((select commission_balance = 16000 from public.creator_earnings where host_id = 'owner'), 'the owner gets Rs 400 as 16,000 beans');
+select set_config('request.jwt.claims', '{"sub":"ac_mgr"}', false);
+set role authenticated;
+select tests.fails($$select public.request_withdrawal(4000, '{"type":"jazzcash","account":"03001234567"}')$$, '%verification_required%', 'shares collect, but cashing out needs verification');
+reset role;
+insert into public.hosts (user_id, verification_status) values ('ac_mgr', 'approved'); -- the agency owner verifies with Didit
 select set_config('request.jwt.claims', '{"sub":"ac_mgr"}', false);
 set role authenticated;
 select tests.fails($$select public.request_withdrawal(4001, '{"type":"jazzcash","account":"03001234567"}')$$, '%insufficient_earnings%', 'cannot withdraw more than the commission');

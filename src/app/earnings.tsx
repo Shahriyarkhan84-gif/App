@@ -94,10 +94,9 @@ export default function EarningsScreen() {
   }, [waiting, data, supabase, reload]);
 
   const amount = Number.parseInt(coins, 10);
-  // Commission beans (agency owner / owner shares) need no host verification; gift beans do.
+  // Agency commission / owner fee share beans (shown apart); everyone must be verified to cash out.
   const commission = Number(data?.earnings.commission_balance ?? 0);
-  const canWithdraw = verified || commission > 0;
-  const max = data ? (verified ? data.withdrawable ?? data.earnings.balance : Math.min(commission, data.earnings.balance)) : 0;
+  const max = data ? data.withdrawable ?? data.earnings.balance : 0;
   const amountError = !coins || !data ? null
     : amount < data.minCoins ? `Minimum ${units(data.minCoins, 'earn')}`
     : amount > max ? `You can withdraw up to ${units(max, 'earn')} right now`
@@ -140,7 +139,7 @@ export default function EarningsScreen() {
 
             <Card>
               <Text variant="h3">Withdraw</Text>
-              {!canWithdraw ? (
+              {!verified ? (
                 <>
                   <Text muted>Verify your identity before withdrawing — it takes about 2 minutes.</Text>
                   <Button title="Verify identity" variant="secondary" onPress={() => router.push('/hosting')} />
@@ -157,9 +156,9 @@ export default function EarningsScreen() {
                     <Text muted>1 {U.earnOne} = Rs {data.rate} · minimum {units(data.minCoins, 'earn')}</Text>
                   )}
                   {commission > 0 && (
-                    <Text variant="caption" muted>{units(commission, 'earn')} are your agency commission or fee share{verified ? '' : '; you can withdraw them without host verification'}.</Text>
+                    <Text variant="caption" muted>{units(commission, 'earn')} are your agency commission or fee share.</Text>
                   )}
-                  {verified && data.withdrawable !== null && data.withdrawable < data.earnings.balance && (
+                  {data.withdrawable !== null && data.withdrawable < data.earnings.balance && (
                     <Text variant="caption" muted>{units(data.withdrawable, 'earn')} can be withdrawn now; newer gifts unlock after the hold period.</Text>
                   )}
                   <Input label={U.Earn} value={coins} onChangeText={(t) => setCoins(t.replace(/\D/g, '').slice(0, 9))} keyboardType="number-pad" placeholder={String(data.minCoins)} error={amountError ?? undefined} />

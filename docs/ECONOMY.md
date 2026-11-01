@@ -210,7 +210,8 @@ share to the agency owner's and the owner's Earnings **as beans at the host rate
 
 They withdraw these beans like hosts, from the Earnings screen. Commission beans are tracked apart
 (`creator_earnings.commission_balance`, spent first): withdrawing them creates no further agency or
-owner share (so no money is counted twice) and needs no host verification. Earnings no longer need a
+owner share (so no money is counted twice). Everyone must be verified with Didit to cash out (agency
+owners and the owner too); shares collect in Earnings until then. Earnings no longer need a
 host row, so an agency owner who doesn't host still has Earnings.
 
 ```

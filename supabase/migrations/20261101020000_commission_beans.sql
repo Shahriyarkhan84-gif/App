@@ -3,7 +3,8 @@
 -- their Earnings as beans at the host rate (Rs 100 = 4,000 beans at Rs 0.025), and they withdraw them
 -- from the same Earnings screen with request_withdrawal. Commission beans are kept apart
 -- (creator_earnings.commission_balance) so withdrawing them never creates another agency or owner
--- share, and they don't need host verification (the owner chose these people). Earnings no longer
+-- share. Everyone must be verified (Didit) before cashing out, agency owners and the owner too; shares
+-- still collect in Earnings until then. Earnings no longer
 -- require a host row: an agency owner who doesn't host still has earnings and withdrawals.
 -- Replaces the hand-recorded agency payouts from 20261101010000 (that table was never used).
 
@@ -63,10 +64,9 @@ declare
 begin
   if uid is null then raise exception 'not_authenticated'; end if;
   if public.user_status(uid) <> 'active' then raise exception 'account_restricted'; end if;
-  -- An unverified host with no commission beans is told to verify first.
+  -- Only verified accounts can cash out (hosts, agency owners and the owner alike).
   if private.host_verification_required('withdraw')
-     and exists (select 1 from public.hosts where user_id = uid and verification_status <> 'approved')
-     and coalesce((select commission_balance from public.creator_earnings where host_id = uid), 0) = 0 then
+     and not exists (select 1 from public.hosts where user_id = uid and verification_status = 'approved') then
     raise exception 'verification_required';
   end if;
   -- Hosts with no recorded signup country (older accounts) keep the old behaviour.
@@ -93,15 +93,11 @@ begin
     where host_id = uid and kind = 'gift' and created_at > now() - make_interval(days => v_hold);
   if v_earn.balance - v_recent < p_coins then raise exception 'insufficient_earnings'; end if;
 
-  -- Commission beans are spent first; any gift beans need an active, verified host.
+  -- Commission beans are spent first; any gift beans need an active host.
   v_comm := least(p_coins, least(v_earn.commission_balance, v_earn.balance));
   v_base := p_coins - v_comm;
   if v_base > 0 then
     if not exists (select 1 from public.hosts where user_id = uid and status = 'active') then raise exception 'not_a_host'; end if;
-    if private.host_verification_required('withdraw')
-       and (select verification_status from public.hosts where user_id = uid) <> 'approved' then
-      raise exception 'verification_required';
-    end if;
     -- The host's agency earns its share only while the agency is active and has an owner.
     select a.id into v_agency from public.hosts h join public.agencies a on a.id = h.agency_id
      where h.user_id = uid and a.status = 'active' and a.manager_id is not null;

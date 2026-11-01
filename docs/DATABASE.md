@@ -88,7 +88,7 @@ Architecture table names map 1:1 except: `users` → Clerk + `profiles`;
 ## Agency commission and owner share (`20261101010000_agency_commission.sql`, `20261101020000_commission_beans.sql`)
 
 - `withdrawals.agency_id`, `agency_amount_minor`, `owner_amount_minor`, `commission_coins`: set by `request_withdrawal` (shares only on gift beans).
-- `creator_earnings.commission_balance`: the part of the balance that came from shares (spent first, no host checks, no further shares).
+- `creator_earnings.commission_balance`: the part of the balance that came from shares (spent first, no further shares; cashing out still needs Didit verification).
 - Trigger `withdrawals_credit_shares` (status → `paid`): `private.credit_commission()` adds the agency share to the agency owner and the owner share to `withdrawal.owner_user_id`, as beans at `pkr_per_coin` (earning entry kinds `agency_commission`, `owner_share`).
 - `creator_earnings`, `earning_entries`, `withdrawals` reference `profiles` (not `hosts`).
 - `agency_commission(agency)`: earned and pending, for the agency's admins/managers and the owner.
