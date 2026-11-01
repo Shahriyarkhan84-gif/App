@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.15 — Test accounts on Home
+
+- `profiles.is_test` and owner-only `create_test_account(name, bio)`: test IDs with a **TEST** badge (no email, no sign-in, never live).
+- Test IDs have their own 25 pin places beyond the 27 (`set_profile_pinned`); Home shows them after real people, live hosts and official accounts, and tapping one always opens its profile.
+- 25 test accounts "Test 01"–"Test 25" created and pinned with the app's own covers.
+
 ## 0.13.14 — Featured row holds 27
 
 - Pin limit and Featured row raised to 27 so all 25 Zynalive Official accounts show with two real IDs (`20261101050000_pin_limit_27.sql`). Real people first, live hosts still push official cards out.

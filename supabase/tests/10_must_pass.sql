@@ -752,6 +752,22 @@ select tests.ok(exists (select 1 from public.pinned_profiles where user_id = (se
 select tests.ok(has_column_privilege('anon', 'public.profiles', 'is_official', 'select'), 'the Official flag is public');
 delete from public.pinned_profiles where user_id = (select r ->> 'id' from oa);
 drop table oa;
+-- Test accounts: owner-only, flagged, and pinned in their own 25 places beyond the 27.
+select set_config('request.jwt.claims', '{"sub":"alice"}', false);
+set role authenticated;
+select tests.fails($$select public.create_test_account('Test 01')$$, '%forbidden%', 'users cannot create test accounts');
+select tests.fails($$update public.profiles set is_test = true where id = 'alice'$$, '%permission denied%', 'users cannot flag themselves as test');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"owner"}', false);
+set role authenticated;
+create temp table ta as select public.create_test_account('Test ' || lpad(g::text, 2, '0')) as r from generate_series(1, 26) g;
+select public.set_profile_pinned(r ->> 'id', true, 200) from (select r from ta order by r ->> 'name' limit 25) x;
+select tests.fails($$select public.set_profile_pinned((select r ->> 'id' from ta order by r ->> 'name' desc limit 1), true)$$, '%pin_limit%', 'at most 25 test IDs on Home');
+reset role;
+select tests.ok((select count(*) = 26 from public.profiles where is_test and user_number between 10000000 and 99999999), 'test accounts get real IDs and the flag');
+select tests.ok(has_column_privilege('anon', 'public.profiles', 'is_test', 'select'), 'the TEST flag is public');
+delete from public.pinned_profiles where user_id in (select r ->> 'id' from ta);
+drop table ta;
 select set_config('request.jwt.claims', '{"sub":"owner"}', false);
 set role authenticated;
 select public.set_profile_verified('dave', false);
