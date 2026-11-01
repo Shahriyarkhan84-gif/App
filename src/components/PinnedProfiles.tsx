@@ -115,12 +115,15 @@ function coverSource(p: Pinned) {
 }
 
 /**
- * Home when nobody is live: the same featured people as big cover cards in the live grid's place,
- * so the page is never empty. Live hosts appear here too (with LIVE) and open their room.
+ * Home's Discover grid: the featured people as big cover cards. In the live grid's place when nobody
+ * is live (live hosts appear here too, with LIVE), and below the live grid otherwise (`hideLive`), so
+ * Home is always full.
  */
-export function FeaturedGrid({ width, refreshKey }: { width: number; refreshKey?: unknown }) {
+export function FeaturedGrid({ width, refreshKey, hideLive }: { width: number; refreshKey?: unknown; hideLive?: boolean }) {
   const { c } = useTheme();
-  const { data } = useFeatured(refreshKey);
+  const { data: all } = useFeatured(refreshKey);
+  // Below the live grid, people who are live are already shown there.
+  const data = hideLive ? all?.filter((p) => !p.room || p.is_test) : all;
   if (!data?.length) return null;
   return (
     <View style={{ gap: 8 }}>

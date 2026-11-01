@@ -214,6 +214,8 @@ export default function HomeScreen() {
                 </>
               )}
               {rooms.length > columns * 2 && grid(rooms.slice(columns * 2), columns * 2)}
+              {/* The featured IDs keep Home full below the lives. */}
+              {showBanners && <FeaturedGrid width={cardWidth} refreshKey={data} hideLive />}
             </>
           )}
           {rooms.length === 0 && showBanners && (

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.17 — Discover grid always on Home
+
+- Popular · All shows the Discover grid of featured IDs below the live grid too (live hosts left out there, they're already above), so Home is always full.
+
 ## 0.13.16 — Home shows the Featured people
 
 - Fix: the Featured row (`PinnedProfiles`) was never placed on Home. It now sits above the live grid on Popular · All.
