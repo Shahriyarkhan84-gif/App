@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.21 — New logo: Ring Z
+
+- The cat logo is replaced by the Ring Z mark (a rounded white Z inside a ring with a red live dot, on a coral-to-peach gradient), chosen by the client. Updated: app icon, Android adaptive icon (foreground, background, monochrome), splash and in-app logo, favicon and the website logo.
+- The phone's home-screen icon only changes with a new APK build; everything else arrives by update.
+
 ## 0.13.20 — Updates apply straight away
 
 - `useAutoUpdate()` (`src/lib/updates.ts`): the app checks for a new update when it opens and when it returns to the foreground (every 2 minutes at most), downloads it and reloads, so a published update no longer needs two restarts.

@@ -121,7 +121,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
 }
 
 /** Small rounded tile with the brand's first letter on the button gradient. */
-/** The app logo (the Kitty icon, assets/logo.png) on the sign-in screens. */
+/** The app logo (the Ring Z mark, assets/logo.png) on the sign-in screens. */
 export function LogoTile({ size = 44 }: { size?: number }) {
   return (
     <View style={[{ width: size, height: size, borderRadius: size * 0.24, overflow: 'hidden' }, glassShadow]} accessible={false}>
