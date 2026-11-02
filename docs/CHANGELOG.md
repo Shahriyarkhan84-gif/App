@@ -2,7 +2,7 @@
 
 ## 0.13.21 — New logo: Ring Z
 
-- The cat logo is replaced by the Ring Z mark (a rounded white Z inside a ring, on a coral-to-peach gradient), chosen by the client. Updated: app icon, Android adaptive icon (foreground, background, monochrome), splash and in-app logo, favicon and the website logo.
+- The cat logo is replaced by the Ring Z mark (a rounded white Z inside a ring, on the Aurora sky-blue-to-violet gradient), chosen by the client. Updated: app icon, Android adaptive icon (foreground, background, monochrome), splash and in-app logo, favicon and the website logo.
 - The phone's home-screen icon only changes with a new APK build; everything else arrives by update.
 
 ## 0.13.20 — Updates apply straight away
