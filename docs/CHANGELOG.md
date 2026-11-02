@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.26 — Host dock and Tools card (polish batch 1)
+
+- The host's side rail is replaced by the Figma **Host dock**: one glass pill at the bottom right with PK, Mic (cyan ring while on) and the Tools button.
+- The Tools button opens a glass **Host tools** card just above the dock (3×3): Flip, HD, Beauty, Guests (red dot for requests), Share, Mirror, Comments, Recorder, Newcomers. The screen dims behind it; tapping outside or the × closes it. Comments and Newcomers open their panels as before.
+- The host's chat sits above the dock. In a PK battle the dock and card sit on the host's half of the video.
+
 ## 0.13.25 — Live room from the Figma glass kit (viewer + host)
 
 - **Viewer:** the buttons move into a right-side glass rail (Like, Share, Join / Requested / Leave, More, gold Gift); "Say Hi…" runs the full width below.

@@ -12,7 +12,7 @@ import { BigGiftBurst, GiftToasts } from '@/components/GiftSheet';
 import { FaceCheck } from '@/components/FaceCheck';
 import { BeautySheet, FilterPreview, useBeauty } from '@/components/BeautySheet';
 import { ConnectionBadge, LivePausedCard, MicOffBanner, useElapsed } from '@/components/HostControls';
-import { HostRail, HostToolsSheet } from '@/components/HostToolsSheet';
+import { HostDock, HostToolsCard } from '@/components/HostToolsSheet';
 import { LiveSticker, useLiveSticker } from '@/components/LiveSticker';
 import { GuestRequestsSheet, useLiveGuest } from '@/components/LiveGuest';
 import { FloatingHearts, JoinedLine, useLiveReactions } from '@/components/LiveReactions';
@@ -307,11 +307,25 @@ export default function HostLiveScreen() {
     </View>
   );
 
-  const rail = (
-    <View style={{ position: 'absolute', left: 12, top: insets.top + 150 }}>
-      <HostRail onBeauty={() => setBeautyOpen(true)} beautyOn={beauty.active}
-        onPk={!battle && hasFeature('pkBattles') ? () => setInviteOpen(true) : undefined}
-        onGuests={() => setGuestsOpen(true)} guestRequests={liveGuest.requests.length} onTools={() => setToolsOpen(true)} />
+  // Figma "Host dock": PK, Mic and the Tools button at the bottom right; the Tools card opens
+  // above it. Both read the LiveKit room, so they render inside <LiveStage>.
+  const DOCK_H = 58;
+  const controls = (bottom: number, right: number) => (
+    <>
+      <HostToolsCard visible={toolsOpen} onClose={() => setToolsOpen(false)} roomId={roomId!} sticker={sticker} onShare={shareRoom}
+        onBeauty={() => setBeautyOpen(true)} beautyOn={beauty.active} onGuests={() => setGuestsOpen(true)} guestRequests={liveGuest.requests.length}
+        bottom={bottom + DOCK_H + 12} />
+      <View style={{ position: 'absolute', right, bottom }}>
+        <HostDock onPk={!battle && hasFeature('pkBattles') ? () => setInviteOpen(true) : undefined} toolsOpen={toolsOpen} onTools={() => setToolsOpen((o) => !o)} />
+      </View>
+    </>
+  );
+  // Chat above the dock; the host has no message box (welcomes are in Tools → Newcomers).
+  const chatBlock = (style: object) => roomId && (
+    <View style={[{ position: 'absolute', left: 12, right: 12, gap: 10 }, style]}>
+      <GiftToasts roomId={roomId} />
+      <JoinedLine joined={reactions.joined} />
+      <ChatPanel roomId={roomId} hostId={userId!} isHost canModerate onUserPress={setCardUser} hideInput listMaxHeight={240} />
     </View>
   );
 
@@ -329,11 +343,7 @@ export default function HostLiveScreen() {
                     <LiveStage key={session.data.token.token} token={session.data.token.token} url={session.data.token.url} role="host" facing={facing} onError={onStageError} onDisconnected={onStageDisconnected}>
                       <FilterPreview settings={beauty.settings} />
                       <LiveSticker sticker={sticker} top={8} />
-                      <View style={{ position: 'absolute', left: 6, top: 6 }}>
-                        <HostRail compact onBeauty={() => setBeautyOpen(true)} beautyOn={beauty.active}
-                          onGuests={() => setGuestsOpen(true)} guestRequests={liveGuest.requests.length} onTools={() => setToolsOpen(true)} />
-                      </View>
-                      <HostToolsSheet visible={toolsOpen} onClose={() => setToolsOpen(false)} roomId={roomId} sticker={sticker} onShare={shareRoom} />
+                      {controls(8, 8)}
                     </LiveStage>
                   }
                   opponentRoom={opponentRoom!}
@@ -348,9 +358,9 @@ export default function HostLiveScreen() {
                 {/* Inside the LiveKit room: these read the host's own mic, camera and connection. */}
                 <FilterPreview settings={beauty.settings} />
                 {topBar(true)}
-                {rail}
                 <LiveSticker sticker={sticker} top={insets.top + 150} />
-                <HostToolsSheet visible={toolsOpen} onClose={() => setToolsOpen(false)} roomId={roomId} sticker={sticker} onShare={shareRoom} />
+                {chatBlock({ bottom: insets.bottom + 12 + DOCK_H + 10 })}
+                {controls(insets.bottom + 12, 12)}
                 <FaceCheck paused={paused} onPause={pauseLive} />
                 {paused && <LivePausedCard onResume={resumeLive} />}
               </LiveStage>
@@ -376,12 +386,7 @@ export default function HostLiveScreen() {
             )}
 
             <FloatingHearts hearts={reactions.hearts} onDone={reactions.removeHeart} bottom={insets.bottom + 90} />
-            {/* Chat beside the rail; the host has no message box (welcomes are in Tools → Newcomers). */}
-            <View style={{ position: 'absolute', left: battleLive ? 12 : 70, right: 12, bottom: insets.bottom + 12, gap: 10 }}>
-              <GiftToasts roomId={roomId} />
-              <JoinedLine joined={reactions.joined} />
-              <ChatPanel roomId={roomId} hostId={userId!} isHost canModerate onUserPress={setCardUser} hideInput listMaxHeight={240} />
-            </View>
+            {battleLive && chatBlock({ bottom: insets.bottom + 12 })}
             <BeautySheet visible={beautyOpen} onClose={() => setBeautyOpen(false)} beauty={beauty} />
             <ProfileCard userId={cardUser} roomId={roomId} hostId={userId!} canModerate isHost onClose={() => setCardUser(null)} />
           </>
