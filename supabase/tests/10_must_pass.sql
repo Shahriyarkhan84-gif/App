@@ -1700,4 +1700,18 @@ select tests.fails($$update public.creator_earnings set commission_balance = 999
 reset role;
 drop table ac;
 
+-- Voice party layout: only the host sets it, only known layouts, no direct writes.
+select tests.ok((select party_layout = 'spotlight' from public.rooms where host_id = 'bob'), 'parties start in the spotlight layout');
+select set_config('request.jwt.claims', '{"sub":"bob"}', false);
+set role authenticated;
+select public.set_party_layout('round');
+select tests.fails($$select public.set_party_layout('stage')$$, '%invalid_layout%', 'unknown party layouts are refused');
+select tests.fails($$update public.rooms set party_layout = 'spotlight' where host_id = 'bob'$$, '%permission denied%', 'the layout is not client-writable');
+reset role;
+select tests.ok((select party_layout = 'round' from public.rooms where host_id = 'bob'), 'the host switches the party layout');
+select set_config('request.jwt.claims', '{"sub":"alice"}', false);
+set role authenticated;
+select tests.fails($$select public.set_party_layout('round')$$, '%not_a_host%', 'a viewer cannot change a party layout');
+reset role;
+
 drop schema tests cascade;

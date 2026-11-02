@@ -17,6 +17,7 @@ import { HostVerificationCard } from '@/components/HostVerificationCard';
 import { FadeIn, Pop } from '@/components/Motion';
 import { StateView, type ViewState } from '@/components/StateView';
 import { Button, Card, Row, Screen, Text, type IconName } from '@/components/ui';
+import type { PartyLayout } from '@/components/PartySeats';
 import { Alert, confirmAction } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
 import { rpc } from '@/lib/api';
@@ -68,17 +69,19 @@ export default function CreateScreen() {
 
   const room = useFocusedAsync(async () => {
     if (!profile) return null;
-    const [{ data, error }, { data: setting, error: settingError }, { data: modeRow }] = await Promise.all([
+    const [{ data, error }, { data: setting, error: settingError }, { data: modeRow }, { data: layoutRow }] = await Promise.all([
       supabase.from('rooms').select('id,status,title,category,cover_url').eq('host_id', profile.id).maybeSingle(),
       supabase.from('platform_settings').select('value').eq('key', 'host_verification').maybeSingle(),
       supabase.from('rooms').select('mode').eq('host_id', profile.id).maybeSingle(),
+      supabase.from('rooms').select('party_layout').eq('host_id', profile.id).maybeSingle(),
     ]);
     // A failed load must not look like "no cover" or "not live".
     if (error) throw error;
     if (settingError) throw settingError;
     const mode = (modeRow?.mode ?? 'live') as 'live' | 'voice' | 'video';
+    const partyLayout: PartyLayout = layoutRow?.party_layout === 'round' ? 'round' : 'spotlight';
     const verificationRequired = (setting?.value as { required_to_go_live?: boolean } | undefined)?.required_to_go_live !== false;
-    return data ? { ...data, mode, verificationRequired } : { verificationRequired, mode, id: null as string | null, status: null, title: '', cover_url: null as string | null };
+    return data ? { ...data, mode, partyLayout, verificationRequired } : { verificationRequired, mode, partyLayout, id: null as string | null, status: null, title: '', cover_url: null as string | null };
   }, [profile?.id, isHost]);
 
   const title = titleEdit ?? room.data?.title ?? '';
@@ -141,6 +144,20 @@ export default function CreateScreen() {
       room.reload();
     } catch (e) {
       Alert.alert('Could not switch', friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Voice parties: the host picks the seat layout (Spotlight or Round table) before going live.
+  const changeLayout = async (next: PartyLayout) => {
+    setBusy(true);
+    try {
+      await ensureHost();
+      await rpc(supabase, 'set_party_layout', { p_layout: next });
+      room.reload();
+    } catch (e) {
+      Alert.alert('Could not change the layout', friendlyError(e));
     } finally {
       setBusy(false);
     }
@@ -286,6 +303,20 @@ export default function CreateScreen() {
               <Tool icon="image-outline" label="Cover" onPress={pickCover} />
               {isHost && <Tool icon="stats-chart-outline" label="Creator Center" onPress={() => router.push('/host/dashboard')} />}
             </Row>
+            {voiceOnly && (
+              <View accessibilityRole="radiogroup" accessibilityLabel="Seat layout" style={{ flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
+                {([['spotlight', 'Spotlight', 'grid-outline'], ['round', 'Round table', 'ellipse-outline']] as const).map(([key, label, icon]) => {
+                  const on = (room.data?.partyLayout ?? 'spotlight') === key;
+                  return (
+                    <Pressable key={key} onPress={() => void changeLayout(key)} disabled={busy || on} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${label} seats`}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 40, borderRadius: 20, backgroundColor: on ? lc.accent : 'rgba(255,255,255,0.1)' }}>
+                      <Ionicons name={icon} size={16} color={on ? '#06121F' : '#fff'} />
+                      <Text color={on ? '#06121F' : '#fff'} style={{ fontWeight: '700' }}>{label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
             <Button
               title={cover ? 'Go LIVE' : 'Add a cover to go live'}
               onPress={goLive}

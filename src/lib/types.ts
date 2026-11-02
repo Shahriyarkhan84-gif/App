@@ -55,6 +55,8 @@ export type Room = {
   host_paused?: boolean;
   /** 'live' (solo) or a 'voice' / 'video' party. */
   mode?: string | null;
+  /** Voice party seat layout the host chose: 'spotlight' or 'round'. */
+  party_layout?: string | null;
   host?: Pick<Profile, 'id' | 'display_name' | 'username' | 'avatar_url' | 'country' | 'verified_at' | 'owner_verified_at' | 'role'> | null;
 };
 
@@ -88,7 +90,7 @@ export type CoinPackage = { id: number; name: string; coins: number; price_minor
 
 // rooms.host_id -> hosts.user_id -> profiles.id
 export const ROOM_SELECT =
-  'id,host_id,title,category,cover_url,status,viewer_count,current_stream_id,current_battle_id,updated_at,mode,hostRow:hosts(profile:profiles(id,display_name,username,avatar_url,country,verified_at,owner_verified_at,role))';
+  'id,host_id,title,category,cover_url,status,viewer_count,current_stream_id,current_battle_id,updated_at,mode,party_layout,hostRow:hosts(profile:profiles(id,display_name,username,avatar_url,country,verified_at,owner_verified_at,role))';
 
 type RawRoom = Omit<Room, 'host'> & { hostRow?: { profile: Room['host'] } | null };
 

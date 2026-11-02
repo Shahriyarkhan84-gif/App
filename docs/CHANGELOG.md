@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.24 — New Multi live and Audio live layouts (Figma glass kit)
+
+- Multi live (video party) follows Figma Option A · Spotlight: the host's tile is wide on top with Host and LIVE badges, and the six guests sit in a 3-wide grid of glass tiles with seat numbers, name pills and a mute mark. Empty seats show "Tap to join".
+- Audio live (voice party) has two seat layouts, and the host chooses: **Spotlight** (host big on top with voice waves, seats in rows of four) or **Round table** (host at a glass table, eight seats in a circle). The host picks it on the Go Live screen, or switches it in the room with the layout button; everyone in the room sees the change at once.
+- Database: `rooms.party_layout` plus the host-only RPC `set_party_layout` (no client writes). Must-pass tests added.
+
 ## 0.13.23 — Parties and lives no longer fail when Upstash errors
 
 - Party and live rooms showed "HTTP 500: internal": the Upstash token set in Supabase may not run scripts (`NOPERM evalsha`), so the rate limiter threw an error on every `livekit-token` call.

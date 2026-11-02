@@ -6,7 +6,7 @@ import { PartySeats } from './PartySeats';
 import type { PartyStageProps } from './PartyStage.types';
 
 /** Web party stage (browser WebRTC); same behaviour as the native stage. */
-export function PartyStage({ token, url, mode, seats, publishing, micOn, onSeatPress, onDisconnected, onError }: PartyStageProps) {
+export function PartyStage({ token, url, mode, layout, seats, publishing, micOn, onSeatPress, onDisconnected, onError }: PartyStageProps) {
   return (
     <LiveKitRoom
       serverUrl={url}
@@ -19,13 +19,13 @@ export function PartyStage({ token, url, mode, seats, publishing, micOn, onSeatP
       onDisconnected={onDisconnected}
       onError={onError}
     >
-      <Seats mode={mode} seats={seats} publishing={publishing} micOn={micOn} onSeatPress={onSeatPress} />
+      <Seats mode={mode} layout={layout} seats={seats} publishing={publishing} micOn={micOn} onSeatPress={onSeatPress} />
       <RoomAudioRenderer />
     </LiveKitRoom>
   );
 }
 
-function Seats({ mode, seats, publishing, micOn, onSeatPress }: Pick<PartyStageProps, 'mode' | 'seats' | 'publishing' | 'micOn' | 'onSeatPress'>) {
+function Seats({ mode, layout, seats, publishing, micOn, onSeatPress }: Pick<PartyStageProps, 'mode' | 'layout' | 'seats' | 'publishing' | 'micOn' | 'onSeatPress'>) {
   const participants = useParticipants();
   const tracks = useTracks([Track.Source.Camera]);
   const { localParticipant } = useLocalParticipant();
@@ -40,6 +40,7 @@ function Seats({ mode, seats, publishing, micOn, onSeatPress }: Pick<PartyStageP
   return (
     <PartySeats
       mode={mode}
+      layout={layout}
       seats={seats}
       speaking={speaking}
       onSeatPress={onSeatPress}

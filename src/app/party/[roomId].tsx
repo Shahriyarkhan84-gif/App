@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatPanel } from '@/components/ChatPanel';
 import { BigGiftBurst, GiftSheet, GiftToasts } from '@/components/GiftSheet';
-import type { PartyMode, Seat } from '@/components/PartySeats';
+import type { PartyLayout, PartyMode, Seat } from '@/components/PartySeats';
 import { PartyStage } from '@/components/PartyStage';
 import { StateView, type ViewState } from '@/components/StateView';
 import { Avatar, Button, Row, Sheet, Text, ViewerCount } from '@/components/ui';
@@ -81,9 +81,12 @@ export default function PartyRoomScreen() {
   useEffect(() => {
     status.current = party.data?.room.status;
   }, [party.data?.room.status]);
+  // The host's seat layout reaches everyone in the room as soon as it changes.
+  const [liveLayout, setLiveLayout] = useState<PartyLayout | null>(null);
   useRealtime('rooms', `id=eq.${roomId}`, (e) => {
-    const next = e.new as { status?: string; viewer_count?: number };
+    const next = e.new as { status?: string; viewer_count?: number; party_layout?: string };
     if (typeof next.viewer_count === 'number') setViewers(next.viewer_count);
+    if (next.party_layout === 'round' || next.party_layout === 'spotlight') setLiveLayout(next.party_layout);
     // Before the first load there's nothing to compare with; reloading then would restart the
     // load on every viewer-count update and the party could never finish loading.
     if (!status.current) return;
@@ -92,6 +95,7 @@ export default function PartyRoomScreen() {
 
   const p = party.data;
   const isHost = !!p && p.room.host_id === userId;
+  const layout: PartyLayout = liveLayout ?? (p?.room.party_layout === 'round' ? 'round' : 'spotlight');
   const mySeat = p?.seats.find((s) => s.user_id === userId) ?? null;
   const role: 'host' | 'guest' | 'viewer' = isHost ? 'host' : mySeat ? 'guest' : 'viewer';
   const canManage = isHost || !!p?.isAdmin;
@@ -155,6 +159,15 @@ export default function PartyRoomScreen() {
     } finally {
       setBusy(false);
     }
+  };
+
+  // Host only, voice parties: switch between the Spotlight and Round table seat layouts.
+  const switchLayout = () => {
+    const next: PartyLayout = layout === 'round' ? 'spotlight' : 'round';
+    setLiveLayout(next);
+    void act(async () => {
+      try { await rpc(supabase, 'set_party_layout', { p_layout: next }); } catch (e) { setLiveLayout(layout); throw e; }
+    }, 'Could not change the layout');
   };
 
   const requestSeat = () => act(() => rpc(supabase, 'request_seat', { p_room: roomId }), 'Could not ask for a seat');
@@ -237,18 +250,24 @@ export default function PartyRoomScreen() {
                 <Text variant="caption" color={c.textMuted}>{p.mode === 'video' ? 'Video party' : 'Voice party'} · {p.seats.length}/{CAPACITY[p.mode]} seats</Text>
               </View>
               <ViewerCount count={viewers ?? p.room.viewer_count ?? 0} />
+              {isHost && p.mode === 'voice' && (
+                <Pressable onPress={switchLayout} disabled={busy} accessibilityRole="button" accessibilityLabel={layout === 'round' ? 'Switch to Spotlight seats' : 'Switch to Round table seats'} style={round('rgba(255,255,255,0.1)')}>
+                  <Ionicons name={layout === 'round' ? 'grid-outline' : 'ellipse-outline'} size={20} color={c.text} />
+                </Pressable>
+              )}
               {/* The host's X ends the party (leaving would silently drop the broadcast). */}
               <Pressable onPress={isHost ? endParty : () => (router.canGoBack() ? router.back() : router.replace('/party'))} accessibilityRole="button" accessibilityLabel={isHost ? 'End party' : 'Leave party'} style={round('rgba(255,255,255,0.1)')}>
                 <Ionicons name="close" size={22} color={c.text} />
               </Pressable>
             </Row>
 
-            <ScrollView style={{ flexGrow: 0, maxHeight: p.mode === 'video' ? '58%' : '48%' }} contentContainerStyle={{ paddingVertical: 8 }}>
+            <ScrollView style={{ flexGrow: 0, maxHeight: p.mode === 'video' || layout === 'round' ? '58%' : '50%' }} contentContainerStyle={{ paddingVertical: 8 }}>
               <PartyStage
                 key={token.data.token}
                 token={token.data.token}
                 url={token.data.url}
                 mode={p.mode}
+                layout={layout}
                 seats={seats}
                 publishing={role !== 'viewer'}
                 micOn={micOn}
