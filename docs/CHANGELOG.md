@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.27 — SVIP screen from the Figma glass kit
+
+- New SVIP screen (Figma "SVIP · earned levels"): night background with gold, a status card with the gold hexagon medal (your level), progress to the next level ("12,400 / 50,000 diamonds · 37,600 to V4"), V1–V6 level chips, the six perks with unlocked / locked states, and a gold "Buy diamonds to level up" button.
+- Perks renamed to match the design: SVIP medal (V1), Honour name colour (V2), Entrance banner (V3), Honour frame (V4), SVIP gifts (V5), Personal manager (V6). Still display only.
+- VIP membership (monthly tiers) is designed in Figma and kept separate from SVIP; it needs prices and Stripe Billing before it is built.
+
 ## 0.13.26 — Host dock and Tools card (polish batch 1)
 
 - The host's side rail is replaced by the Figma **Host dock**: one glass pill at the bottom right with PK, Mic (cyan ring while on) and the Tools button.

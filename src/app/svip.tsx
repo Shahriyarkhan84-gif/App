@@ -2,31 +2,35 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAuth } from '@clerk/clerk-expo';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Animated, ScrollView, useWindowDimensions, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { tapHaptic } from '@/components/Motion';
 import { resolveState, StateView } from '@/components/StateView';
-import { Button, Row, Screen, Text } from '@/components/ui';
-import { U, units } from '@/lib/brand';
+import { Row, Text } from '@/components/ui';
+import { U } from '@/lib/brand';
 import { useFocusedAsync, useOffline } from '@/lib/hooks';
 import { useSupabase } from '@/lib/supabase';
-import { PRIVILEGES, privilegesFor, SVIP_LEVELS, svipProgress, type SvipLevel } from '@/lib/svip';
+import { PRIVILEGES, SVIP_LEVELS, svipProgress } from '@/lib/svip';
 import { fonts } from '@/lib/theme';
 
-const WHITE = '#FFFFFF';
-const SOFT = 'rgba(255,255,255,0.82)';
+// Figma "SVIP · earned levels": night background with gold, a status card with the medal and
+// progress, V1–V6 chips and the six perks.
+const BG = '#070A18';
+const GOLD: [string, string] = ['#FDE68A', '#F59E0B'];
+const GOLD_DEEP: [string, string] = ['#FDE68A', '#D97706'];
+const INK = '#3B2300';
+const CARD = 'rgba(255,255,255,0.07)';
+const EDGE = 'rgba(255,255,255,0.12)';
 
-/** VIP: one card per level, V1–V6, swiped sideways. Everything about a level is on its card. */
+/** SVIP: a permanent level (V1–V6) from the diamonds you buy, and what each level unlocks. */
 export default function SvipScreen() {
   const supabase = useSupabase();
   const { userId } = useAuth();
   const offline = useOffline();
-  const { width } = useWindowDimensions();
-  const cardW = Math.min(width, 520) - 48;
-  const step = cardW + 12;
-  const [scrollX] = useState(() => new Animated.Value(0));
-  const [index, setIndex] = useState<number | null>(null);
+  const insets = useSafeAreaInsets();
+  const [picked, setPicked] = useState<number | null>(null);
 
   const { data, error, loading, reload } = useFocusedAsync(async () => {
     // Your own purchases only (RLS: own coin ledger). Refunds and chargebacks take diamonds back off.
@@ -37,118 +41,143 @@ export default function SvipScreen() {
 
   const bought = data ?? 0;
   const p = svipProgress(bought);
-  // Opens on your level (V1 if you aren't VIP yet).
-  const start = Math.max(0, p.level - 1);
-  const shown = index ?? start;
-  useEffect(() => { scrollX.setValue(start * step); }, [scrollX, start, step]);
-
-  // Cards follow the finger: the middle one grows, its neighbours shrink and fade.
-  const onScroll = Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], {
-    useNativeDriver: true,
-    listener: (e: { nativeEvent: { contentOffset: { x: number } } }) => {
-      const i = Math.min(SVIP_LEVELS.length - 1, Math.max(0, Math.round(e.nativeEvent.contentOffset.x / step)));
-      if (i !== shown) { setIndex(i); tapHaptic(); }
-    },
-  });
+  const shownLevel = picked ?? Math.max(1, p.level);
+  const shown = SVIP_LEVELS[shownLevel - 1];
+  const unlocked = PRIVILEGES.filter((x) => x.from <= p.level).length;
+  const target = p.next ?? p.current;
 
   return (
-    <Screen edges={['bottom']}>
-      <Stack.Screen options={{ title: 'VIP' }} />
-      <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
-        <ScrollView contentContainerStyle={{ paddingVertical: 16, gap: 16, paddingBottom: 40 }}>
-          <Animated.FlatList
-            data={SVIP_LEVELS}
-            keyExtractor={(l) => String(l.level)}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            snapToInterval={step}
-            decelerationRate="fast"
-            initialScrollIndex={start}
-            getItemLayout={(_, i) => ({ length: step, offset: step * i, index: i })}
-            contentContainerStyle={{ paddingHorizontal: 24, gap: 12 }}
-            onScroll={onScroll}
-            scrollEventThrottle={16}
-            renderItem={({ item, index: i }) => {
-              const range = [(i - 1) * step, i * step, (i + 1) * step];
-              return (
-                <Animated.View style={{
-                  opacity: scrollX.interpolate({ inputRange: range, outputRange: [0.6, 1, 0.6], extrapolate: 'clamp' }),
-                  transform: [{ scale: scrollX.interpolate({ inputRange: range, outputRange: [0.92, 1, 0.92], extrapolate: 'clamp' }) }],
-                }}>
-                  <LevelCard level={item} width={cardW} myLevel={p.level} bought={bought} />
-                </Animated.View>
-              );
-            }}
-          />
+    <View style={{ flex: 1, backgroundColor: BG }}>
+      <Stack.Screen options={{ headerShown: false }} />
+      {/* Warm glow at the top, a cool one lower down. */}
+      <View pointerEvents="none" style={{ position: 'absolute', top: -160, left: -40, right: -40, height: 340, borderRadius: 200, backgroundColor: 'rgba(180,83,9,0.28)' }} />
+      <View pointerEvents="none" style={{ position: 'absolute', top: 420, right: -120, width: 320, height: 320, borderRadius: 160, backgroundColor: 'rgba(30,58,138,0.3)' }} />
 
-          <View style={{ paddingHorizontal: 24, gap: 10, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
-            <Text variant="label" muted style={{ textAlign: 'center' }}>Level {shown + 1} of {SVIP_LEVELS.length} · swipe to see more</Text>
-            {p.level < 6 && <Button title={`Buy ${U.spend}`} onPress={() => router.push('/wallet')} icon={<Ionicons name="diamond" size={16} color={WHITE} />} />}
-            <Text variant="caption" faint style={{ textAlign: 'center' }}>Your level comes from {U.spend} you buy. VIP privileges are coming soon.</Text>
+      <Row style={{ paddingTop: insets.top + 6, paddingHorizontal: 12, height: insets.top + 52, justifyContent: 'space-between' }}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="chevron-back" size={26} color="#fff" />
+        </Pressable>
+        <Text color={GOLD[0]} style={{ fontFamily: fonts.brand, fontSize: 22 }} accessibilityRole="header">SVIP</Text>
+        <View style={{ width: 40 }} />
+      </Row>
+
+      <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 100, gap: 18, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
+          {/* Your level */}
+          <View style={{ borderRadius: 26, padding: 18, gap: 14, backgroundColor: CARD, borderWidth: 1.5, borderColor: 'rgba(253,230,138,0.55)' }}>
+            <Row gap={16}>
+              <Medal level={p.level} />
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text color="#fff" style={{ fontFamily: fonts.brand, fontSize: 22 }}>{p.level ? `SVIP ${p.level}` : 'Not SVIP yet'}</Text>
+                <Text variant="caption" color="#CBD5E1">Permanent · from {U.spend} you buy</Text>
+              </View>
+            </Row>
+            {target && (
+              <View style={{ gap: 6 }}>
+                <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(p.progress * 100) }}
+                  style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
+                  <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: `${Math.round(p.progress * 100)}%`, height: '100%' }} />
+                </View>
+                <Row style={{ justifyContent: 'space-between' }}>
+                  <Text variant="caption" color={GOLD[0]} style={{ fontFamily: fonts.bold }}>{bought.toLocaleString()} / {target.need.toLocaleString()} {U.spend}</Text>
+                  <Text variant="caption" color="#94A3B8">{p.next ? `${p.toNext.toLocaleString()} to V${p.next.level}` : 'Top level'}</Text>
+                </Row>
+              </View>
+            )}
+          </View>
+
+          {/* Levels */}
+          <View style={{ gap: 8 }}>
+            <View accessibilityRole="tablist" style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+              {SVIP_LEVELS.map((l) => {
+                const here = l.level === shownLevel;
+                const got = l.level <= p.level;
+                return (
+                  <Pressable key={l.level} onPress={() => { setPicked(l.level); tapHaptic(); }} accessibilityRole="tab" accessibilityState={{ selected: here }}
+                    accessibilityLabel={`V${l.level}${got ? ', reached' : ''}`} style={{ borderRadius: 16, overflow: 'hidden' }}>
+                    {here ? (
+                      <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingHorizontal: 14, paddingVertical: 8 }}>
+                        <Text variant="label" color={INK}>V{l.level}</Text>
+                      </LinearGradient>
+                    ) : (
+                      <View style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 16, borderWidth: 1, borderColor: got ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.08)', backgroundColor: got ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.04)' }}>
+                        <Text variant="label" color={got ? '#fff' : '#64748B'}>V{l.level}</Text>
+                      </View>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </View>
+            {shown && (
+              <Text variant="caption" color="#94A3B8" style={{ textAlign: 'center' }}>
+                V{shown.level} · {shown.need.toLocaleString()} {U.spend} · {shown.tagline}
+              </Text>
+            )}
+          </View>
+
+          {/* Perks */}
+          <Text color={GOLD[0]} style={{ fontFamily: fonts.brand, fontSize: 17, textAlign: 'center' }}>Your SVIP perks {unlocked}/{PRIVILEGES.length}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+            {PRIVILEGES.map((pr) => {
+              const on = pr.from <= p.level;
+              return (
+                <View key={pr.id} accessible accessibilityLabel={`${pr.title}, ${on ? 'unlocked' : `unlocks at V${pr.from}`}. ${pr.body}`}
+                  style={{ width: '48%', flexGrow: 1, minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 20,
+                    backgroundColor: on ? CARD : 'rgba(255,255,255,0.035)', borderWidth: 1, borderColor: on ? EDGE : 'rgba(255,255,255,0.05)' }}>
+                  {on ? (
+                    <LinearGradient colors={GOLD_DEEP} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}>
+                      <Ionicons name={pr.icon} size={22} color={INK} />
+                    </LinearGradient>
+                  ) : (
+                    <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' }}>
+                      <Ionicons name={pr.icon} size={22} color="#64748B" />
+                    </View>
+                  )}
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Text variant="label" color={on ? '#fff' : 'rgba(255,255,255,0.45)'} style={{ fontSize: 13 }}>{pr.title}</Text>
+                    <Text variant="caption" color={on ? '#86EFAC' : '#64748B'} style={{ fontSize: 11 }}>{on ? 'Unlocked' : `Unlocks at V${pr.from}`}</Text>
+                  </View>
+                  {!on && <Ionicons name="lock-closed" size={12} color="#64748B" style={{ position: 'absolute', top: 10, right: 12 }} />}
+                </View>
+              );
+            })}
+          </View>
+
+          <View style={{ padding: 16, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }}>
+            <Text variant="caption" color="#CBD5E1" style={{ lineHeight: 18 }}>
+              SVIP never expires: it comes from {U.spend} you buy. Perks show on your profile and in live rooms as they roll out.
+            </Text>
           </View>
         </ScrollView>
       </StateView>
-    </Screen>
+
+      {p.level < SVIP_LEVELS.length && (
+        <View style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 16 }}>
+          <Pressable onPress={() => router.push('/wallet')} accessibilityRole="button" accessibilityLabel={`Buy ${U.spend} to level up`}
+            style={{ borderRadius: 28, shadowColor: '#F59E0B', shadowOpacity: 0.5, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
+            <LinearGradient colors={GOLD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' }}>
+              <Text variant="label" color={INK} style={{ fontSize: 17 }}>Buy {U.spend} to level up</Text>
+            </LinearGradient>
+          </Pressable>
+        </View>
+      )}
+    </View>
   );
 }
 
-function LevelCard({ level, width, myLevel, bought }: { level: SvipLevel; width: number; myLevel: number; bought: number }) {
-  const reached = myLevel >= level.level;
-  const here = myLevel === level.level;
-  const isNext = myLevel + 1 === level.level;
-  const prevNeed = SVIP_LEVELS[level.level - 2]?.need ?? 0;
-  const progress = Math.min(1, Math.max(0, (bought - prevNeed) / (level.need - prevNeed)));
-  const adds = PRIVILEGES.find((x) => x.from === level.level);
-
+/** Gold hexagon medal with the level (three rotated bars make the hexagon). */
+function Medal({ level }: { level: number }) {
+  const w = 72;
+  const h = Math.round(w * 0.577);
+  const color = level ? '#F59E0B' : '#334155';
   return (
-    <LinearGradient colors={level.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-      style={{ width, minHeight: 580, borderRadius: 30, padding: 20, gap: 14, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)' }}>
-      {/* Soft sky glow */}
-      <View style={{ position: 'absolute', right: -50, top: -50, width: 200, height: 200, borderRadius: 100, backgroundColor: 'rgba(255,255,255,0.12)' }} />
-      <View style={{ position: 'absolute', left: -30, bottom: -60, width: 160, height: 160, borderRadius: 80, backgroundColor: 'rgba(255,255,255,0.07)' }} />
-
-      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <View>
-          <Text variant="caption" color={SOFT}>VIP level</Text>
-          <Text color={WHITE} style={{ fontFamily: fonts.brand, fontSize: 56, lineHeight: 62 }}>{level.level}</Text>
-        </View>
-        <View style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: here ? WHITE : 'rgba(255,255,255,0.18)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Ionicons name={here ? 'star' : reached ? 'checkmark-circle' : 'lock-closed'} size={13} color={here ? level.colors[1] : WHITE} />
-          <Text variant="caption" color={here ? level.colors[1] : WHITE} style={{ fontFamily: fonts.bold }}>{here ? 'Your level' : reached ? 'Reached' : 'Locked'}</Text>
-        </View>
-      </Row>
-
-      <Text variant="h3" color={WHITE}>{level.tagline}</Text>
-
-      {/* Diamonds needed, with progress on the level you're working towards. */}
-      <View style={{ gap: 6 }}>
-        <Row gap={6}>
-          <Ionicons name="diamond" size={14} color={WHITE} />
-          <Text variant="label" color={WHITE}>{level.need.toLocaleString()} {U.spend}</Text>
-          {!reached && <Text variant="caption" color={SOFT}>· {units(level.need - bought)} to go</Text>}
-        </Row>
-        {isNext && (
-          <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }} style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' }}>
-            <View style={{ width: `${Math.round(progress * 100)}%`, height: '100%', backgroundColor: WHITE }} />
-          </View>
-        )}
-      </View>
-
-      {/* What this level includes, on frosted rows. */}
-      <View style={{ gap: 8 }}>
-        {privilegesFor(level.level).map((pr) => {
-          const isNew = pr.id === adds?.id;
-          return (
-            <Row key={pr.id} gap={10} style={{ padding: 10, borderRadius: 16, backgroundColor: isNew ? 'rgba(255,255,255,0.26)' : 'rgba(255,255,255,0.12)' }}>
-              <View style={{ width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: isNew ? WHITE : 'rgba(255,255,255,0.18)' }}>
-                <Ionicons name={pr.icon} size={16} color={isNew ? level.colors[1] : WHITE} />
-              </View>
-              <Text variant="label" color={WHITE} style={{ flex: 1 }} numberOfLines={1}>{pr.title}</Text>
-              {isNew && <Text variant="caption" color={WHITE} style={{ fontFamily: fonts.bold }}>NEW</Text>}
-            </Row>
-          );
-        })}
-      </View>
-    </LinearGradient>
+    <View accessible accessibilityLabel={level ? `SVIP level ${level}` : 'No SVIP level yet'} style={{ width: w, height: w, alignItems: 'center', justifyContent: 'center',
+      shadowColor: '#D97706', shadowOpacity: level ? 0.6 : 0, shadowRadius: 14, shadowOffset: { width: 0, height: 4 } }}>
+      {[0, 60, -60].map((r) => (
+        <View key={r} style={{ position: 'absolute', width: h, height: w, backgroundColor: color, borderRadius: 4, transform: [{ rotate: `${r + 90}deg` }] }} />
+      ))}
+      <View style={{ position: 'absolute', top: 6, width: h, height: 14, borderRadius: 7, backgroundColor: 'rgba(255,255,255,0.22)' }} />
+      <Text color={level ? INK : '#94A3B8'} style={{ fontFamily: fonts.brand, fontSize: 24 }}>{level ? `V${level}` : '—'}</Text>
+    </View>
   );
 }

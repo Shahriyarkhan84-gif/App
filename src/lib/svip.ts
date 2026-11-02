@@ -1,18 +1,24 @@
-// VIP levels (V1–V6) come from the diamonds a person has bought (coin_transactions kind 'purchase',
+// SVIP levels (V1–V6) come from the diamonds a person has bought (coin_transactions kind 'purchase',
 // minus refunds/chargebacks). Display only for now: privileges are listed but not yet applied anywhere
 // (see docs/ECONOMY.md).
 
-export type PrivilegeId = 'medal' | 'name' | 'entrance' | 'frame' | 'gifts' | 'support';
-export type Privilege = { id: PrivilegeId; icon: 'ribbon' | 'color-palette' | 'rocket' | 'sparkles' | 'gift' | 'headset'; title: string; body: string; from: number };
+export type PrivilegeId = 'medal' | 'name' | 'entrance' | 'frame' | 'gifts' | 'manager';
+export type Privilege = {
+  id: PrivilegeId;
+  icon: 'medal-outline' | 'text-outline' | 'flag-outline' | 'aperture-outline' | 'gift-outline' | 'person-outline';
+  title: string;
+  body: string;
+  from: number;
+};
 
-/** Each privilege unlocks at a level and stays for every level above it. */
+/** SVIP perks (Figma "SVIP · earned levels"): one per level, kept at every level above it. */
 export const PRIVILEGES: Privilege[] = [
-  { id: 'medal', icon: 'ribbon', title: 'VIP Medal', body: 'A VIP medal next to your name on your profile and in live chat.', from: 1 },
-  { id: 'name', icon: 'color-palette', title: 'Coloured name', body: 'Your name shows in your VIP colour in live chat.', from: 2 },
-  { id: 'entrance', icon: 'rocket', title: 'Entrance effect', body: 'Everyone in the room sees you arrive with a VIP entrance.', from: 3 },
-  { id: 'frame', icon: 'sparkles', title: 'VIP frame', body: 'An exclusive profile frame only VIPs can wear.', from: 4 },
-  { id: 'gifts', icon: 'gift', title: 'VIP gifts', body: 'Send exclusive gifts other viewers can’t.', from: 5 },
-  { id: 'support', icon: 'headset', title: 'Priority support', body: 'Your support messages go to the front of the queue.', from: 6 },
+  { id: 'medal', icon: 'medal-outline', title: 'SVIP medal', body: 'An SVIP medal next to your name on your profile and in live chat.', from: 1 },
+  { id: 'name', icon: 'text-outline', title: 'Honour name colour', body: 'Your name shows in your honour colour in live chat.', from: 2 },
+  { id: 'entrance', icon: 'flag-outline', title: 'Entrance banner', body: 'Everyone in the room sees a banner when you arrive.', from: 3 },
+  { id: 'frame', icon: 'aperture-outline', title: 'Honour frame', body: 'An honour frame around your profile photo.', from: 4 },
+  { id: 'gifts', icon: 'gift-outline', title: 'SVIP gifts', body: 'Send gifts only SVIPs can send.', from: 5 },
+  { id: 'manager', icon: 'person-outline', title: 'Personal manager', body: 'A personal manager for your account and support.', from: 6 },
 ];
 
 // Each level card has its own blue, from sky to night (white text stays readable on all of them).

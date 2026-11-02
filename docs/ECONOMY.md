@@ -15,8 +15,10 @@ Server notification texts still say coins/diamonds; the app swaps the words when
 
 **SVIP and tasks (display only).** SVIP level = diamonds bought (purchases − refunds − chargebacks)
 against the thresholds in `src/lib/svip.ts` (V1–V6: 1K, 5K, 20K, 50K, 100K, 300K). Each level lists
-the privileges it would include (medal V1, coloured name V2, entrance V3, frame V4, VIP gifts V5,
-priority support V6); none is applied yet. Daily tasks count today's
+the perks it would include (SVIP medal V1, honour name colour V2, entrance banner V3, honour frame V4,
+SVIP gifts V5, personal manager V6); none is applied yet. SVIP (earned, permanent) is separate from the
+planned **VIP membership** (monthly tiers VIP / Super VIP / Diamond VIP, Figma "VIP & SVIP"), which
+needs prices and Stripe Billing before it is built. Daily tasks count today's
 follows, chat messages, gifts and live minutes. Neither pays anything yet: rewards would need server
 functions, and diamonds may only come from real payments.
 
