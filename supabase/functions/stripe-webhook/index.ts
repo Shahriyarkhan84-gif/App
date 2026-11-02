@@ -3,7 +3,8 @@
 // (processed_webhook_events) and backed by idempotent RPCs.
 // Subscribe to: checkout.session.completed, checkout.session.async_payment_succeeded,
 // checkout.session.async_payment_failed, checkout.session.expired,
-// charge.refunded, charge.dispute.created, charge.dispute.closed
+// charge.refunded, charge.dispute.created, charge.dispute.closed,
+// customer.subscription.created, customer.subscription.updated, customer.subscription.deleted (VIP)
 import type Stripe from 'npm:stripe@18';
 
 import { json, requireEnv } from '../_shared/cors.ts';
@@ -59,8 +60,39 @@ async function attachRef(session: Stripe.Checkout.Session) {
   if (paymentId) await rpc('internal_attach_payment_ref', { p_payment_id: paymentId, p_provider_ref: session.id });
 }
 
+/** Refunds and disputes touch coins only for coin payments (a VIP invoice has no payments row). */
+async function isCoinPayment(intent: string | null) {
+  if (!intent) return false;
+  const { count } = await adminClient().from('payments').select('id', { count: 'exact', head: true }).eq('provider_payment_ref', intent);
+  return (count ?? 0) > 0;
+}
+
+/** VIP: mirror a subscription (user and tier from metadata our server set) onto vip_memberships. */
+async function syncVip(sub: Stripe.Subscription) {
+  const user = sub.metadata?.user_id;
+  const tier = sub.metadata?.tier;
+  if (!user || !tier) return; // not a Zynalive VIP subscription
+  const status = sub.status === 'active' || sub.status === 'trialing' ? 'active'
+    : sub.status === 'past_due' || sub.status === 'unpaid' ? 'past_due'
+    : sub.status === 'incomplete' ? 'incomplete' : 'canceled';
+  // The period end moved onto subscription items in newer API versions.
+  const end = (sub.items?.data?.[0] as { current_period_end?: number } | undefined)?.current_period_end
+    ?? (sub as unknown as { current_period_end?: number }).current_period_end ?? null;
+  await rpc('internal_set_vip', {
+    p_user: user, p_tier: tier, p_status: status,
+    p_period_end: end ? new Date(end * 1000).toISOString() : null,
+    p_customer: typeof sub.customer === 'string' ? sub.customer : sub.customer?.id ?? null,
+    p_subscription: sub.id,
+  });
+}
+
 async function handle(event: Stripe.Event) {
   switch (event.type) {
+    case 'customer.subscription.created':
+    case 'customer.subscription.updated':
+    case 'customer.subscription.deleted':
+      await syncVip(event.data.object);
+      break;
     case 'checkout.session.completed':
     case 'checkout.session.async_payment_succeeded': {
       const session = event.data.object;
@@ -86,10 +118,12 @@ async function handle(event: Stripe.Event) {
     case 'charge.refunded': {
       const charge = event.data.object;
       if (!charge.refunded) return; // partial refunds are handled manually
+      if (!(await isCoinPayment(intentId(charge.payment_intent)))) return; // VIP: the subscription events cover it
       await rpc('internal_refund_payment', { p_payment_intent: intentId(charge.payment_intent) });
       break;
     }
     case 'charge.dispute.created':
+      if (!(await isCoinPayment(intentId(event.data.object.payment_intent)))) return;
       await rpc('internal_dispute_payment', { p_payment_intent: intentId(event.data.object.payment_intent), p_stage: 'opened' });
       break;
     case 'charge.dispute.closed': {
@@ -98,6 +132,7 @@ async function handle(event: Stripe.Event) {
       const stage = dispute.status === 'won' || dispute.status === 'lost' ? dispute.status
         : dispute.status === 'warning_closed' || (dispute.status as string) === 'prevented' ? 'closed' : null; // 'prevented' is newer than stripe@18's types
       if (!stage) return;
+      if (!(await isCoinPayment(intentId(dispute.payment_intent)))) return;
       await rpc('internal_dispute_payment', { p_payment_intent: intentId(dispute.payment_intent), p_stage: stage });
       break;
     }

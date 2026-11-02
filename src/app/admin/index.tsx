@@ -429,6 +429,7 @@ function SettingsSection() {
           />
         </Card>
         <AutoPayoutsCard value={data?.payouts as unknown as AutoPayouts | undefined} onSaved={reload} />
+        <VipPricesCard value={data?.vip_plans as unknown as VipPlans | undefined} onSaved={reload} />
         <Card>
           <Text variant="h3">Splits</Text>
           <Text muted>Gift split: {JSON.stringify(data?.gift_split)}</Text>
@@ -521,6 +522,34 @@ function TopUpForm({ name, current, rpcName, args, onDone }: {
 /** Rupees with no decimals, for the split preview. */
 function pkr0(n: number) {
   return Math.round(n).toLocaleString();
+}
+
+type VipPlans = { currency: string; vip: number | null; super: number | null; diamond: number | null };
+
+/** Monthly VIP prices (Stripe subscription). Empty = not on sale ("coming soon" in the app). */
+function VipPricesCard({ value, onSaved }: { value: VipPlans | undefined; onSaved: () => void }) {
+  const act = useAct();
+  const [edit, setEdit] = useState<Partial<Record<'vip' | 'super' | 'diamond', string>>>({});
+  if (!value) return null;
+  const tiers = [['vip', 'VIP'], ['super', 'Super VIP'], ['diamond', 'Diamond VIP']] as const;
+  const shown = (k: 'vip' | 'super' | 'diamond') => (value[k] ? String(value[k]! / 100) : '');
+  const next = Object.fromEntries(tiers.map(([k]) => {
+    const raw = edit[k] ?? shown(k);
+    return [k, raw ? Math.round(Number(raw) * 100) : null];
+  })) as Record<'vip' | 'super' | 'diamond', number | null>;
+  const bad = tiers.some(([k]) => next[k] !== null && (!Number.isFinite(next[k]!) || next[k]! <= 0));
+  return (
+    <Card>
+      <Text variant="h3">VIP membership prices</Text>
+      <Text muted>Monthly, in Rs, charged by Stripe. Leave a tier empty to keep it as coming soon. Only put VIP on sale once its perks are live in the app.</Text>
+      {tiers.map(([k, label]) => (
+        <Input key={k} label={`${label} (Rs / month)`} value={edit[k] ?? shown(k)} onChangeText={(t) => setEdit((e) => ({ ...e, [k]: t.replace(/[^0-9]/g, '') }))}
+          keyboardType="number-pad" placeholder="Not on sale" />
+      ))}
+      <Button title="Save VIP prices" disabled={bad || Object.keys(edit).length === 0}
+        onPress={() => act('set_platform_setting', { p_key: 'vip_plans', p_value: { ...value, ...next } }, () => { setEdit({}); onSaved(); })} />
+    </Card>
+  );
 }
 
 type AutoPayouts = { auto: boolean; provider: string | null; max_auto_pkr: number; daily_auto_pkr: number; max_attempts: number };

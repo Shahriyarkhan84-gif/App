@@ -58,7 +58,10 @@ export default function SvipScreen() {
           <Ionicons name="chevron-back" size={26} color="#fff" />
         </Pressable>
         <Text color={GOLD[0]} style={{ fontFamily: fonts.brand, fontSize: 22 }} accessibilityRole="header">SVIP</Text>
-        <View style={{ width: 40 }} />
+        <Pressable onPress={() => router.push('/vip')} accessibilityRole="button" accessibilityLabel="VIP membership"
+          style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' }}>
+          <Text variant="caption" color="#7DD3FC" style={{ fontFamily: fonts.bold }}>VIP</Text>
+        </Pressable>
       </Row>
 
       <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>

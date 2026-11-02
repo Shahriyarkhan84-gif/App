@@ -18,7 +18,9 @@ against the thresholds in `src/lib/svip.ts` (V1–V6: 1K, 5K, 20K, 50K, 100K, 30
 the perks it would include (SVIP medal V1, honour name colour V2, entrance banner V3, honour frame V4,
 SVIP gifts V5, personal manager V6); none is applied yet. SVIP (earned, permanent) is separate from the
 planned **VIP membership** (monthly tiers VIP / Super VIP / Diamond VIP, Figma "VIP & SVIP"), which
-needs prices and Stripe Billing before it is built. Daily tasks count today's
+is built: `vip` Edge Function (subscription Checkout / Customer Portal), `stripe-webhook` mirrors
+`customer.subscription.*` onto `vip_memberships`, prices in `platform_settings.vip_plans` (off sale
+until set). VIP never credits coins. The owner should only set prices once VIP perks are live. Daily tasks count today's
 follows, chat messages, gifts and live minutes. Neither pays anything yet: rewards would need server
 functions, and diamonds may only come from real payments.
 

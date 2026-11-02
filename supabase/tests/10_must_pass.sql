@@ -1714,4 +1714,28 @@ set role authenticated;
 select tests.fails($$select public.set_party_layout('round')$$, '%not_a_host%', 'a viewer cannot change a party layout');
 reset role;
 
+-- VIP membership: only the Stripe webhook writes it; members read their own row; others see only the tier.
+select tests.ok((select value->>'vip' is null from public.platform_settings where key = 'vip_plans'), 'VIP is not on sale until the owner sets prices');
+select set_config('request.jwt.claims', '{"sub":"alice"}', false);
+set role authenticated;
+select tests.fails($$insert into public.vip_memberships (user_id, tier, status) values ('alice', 'diamond', 'active')$$, '%permission denied%', 'clients cannot give themselves VIP');
+select tests.fails($$select public.internal_set_vip('alice', 'diamond', 'active', now() + interval '30 days', 'cus_x', 'sub_x')$$, '%permission denied%', 'clients cannot call the VIP webhook function');
+reset role;
+select public.internal_set_vip('alice', 'super', 'active', now() + interval '30 days', 'cus_alice', 'sub_alice');
+select tests.fails($$select public.internal_set_vip('alice', 'gold', 'active', now(), null, 'sub_alice')$$, '%invalid_tier%', 'unknown VIP tiers are refused');
+select set_config('request.jwt.claims', '{"sub":"alice"}', false);
+set role authenticated;
+select tests.ok((select tier = 'super' and status = 'active' from public.vip_memberships where user_id = 'alice'), 'a member sees their own VIP');
+select tests.fails($$update public.vip_memberships set tier = 'diamond' where user_id = 'alice'$$, '%permission denied%', 'members cannot upgrade themselves');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"bob"}', false);
+set role authenticated;
+select tests.ok((select count(*) = 0 from public.vip_memberships where user_id = 'alice'), 'others cannot read billing rows');
+select tests.ok(public.vip_tier('alice') = 'super', 'anyone can see a member''s VIP tier');
+reset role;
+select public.internal_set_vip('alice', 'diamond', 'canceled', now() + interval '30 days', 'cus_alice', 'sub_old'); -- a late event from an older subscription
+select tests.ok(public.vip_tier('alice') = 'super', 'an old subscription cannot cancel the current one');
+select public.internal_set_vip('alice', 'super', 'canceled', now(), 'cus_alice', 'sub_alice');
+select tests.ok(public.vip_tier('alice') is null, 'a cancelled VIP no longer shows');
+
 drop schema tests cascade;

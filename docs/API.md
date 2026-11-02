@@ -28,6 +28,7 @@ All return `{ error: { code, message } }` on failure. User-facing functions requ
 | `host-application` | multipart: `full_name`, `phone`, `cnic`, `agency_code`, files `cnic_front`, `cnic_back`, `selfie` | `{ id, status, reasons }` | Didit ID verification + face match; photos not stored. 5/day. |
 | `didit-session` | `{ returnTo?, language? }` | `{ url }` | Hosts only; starts Didit ID + selfie verification. 5/hour. |
 | `didit-webhook` | Didit event | — | Signature-verified; re-reads the decision from Didit, then updates `hosts.verification_status`. |
+| `vip` | `{ action: 'checkout', tier: 'vip' \| 'super' \| 'diamond', returnTo }` or `{ action: 'portal', returnTo }` | `{ url }` | Hosted Stripe subscription Checkout at the `vip_plans` price (`vip_not_on_sale`, `already_member`), or the Stripe Customer Portal (`not_a_member`). The membership is written only by `stripe-webhook` (`customer.subscription.*`). 5/min, fails closed. |
 
 ## Postgres RPCs (call with `supabase.rpc(name, args)`)
 

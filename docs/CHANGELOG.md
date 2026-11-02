@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.28 — VIP membership (monthly, Stripe)
+
+- New **VIP** screen (Figma "VIP & SVIP"): tabs for VIP, Super VIP and Diamond VIP, each in its own colours, with the tier card, the 12 privileges (6 / 9 / 12 unlocked) and a button to buy or manage. Reached from Me → VIP membership and from the SVIP screen (and SVIP from VIP).
+- Buying opens a Stripe subscription Checkout (`vip` Edge Function, `action: 'checkout'`) at the owner's monthly price; "Manage VIP" opens the Stripe Customer Portal (`action: 'portal'`). The membership is written only by `stripe-webhook` from Stripe's own `customer.subscription.*` events (`internal_set_vip`); refunds and disputes of VIP invoices no longer reach the coin code.
+- Admin → Settings → **VIP membership prices** (Rs/month per tier). Empty = "coming soon"; VIP stays off sale until prices are set.
+- Database: `vip_memberships` (read your own row only; no client writes), `vip_tier(user)` (tier only, for badges), `platform_settings.vip_plans`. Must-pass tests added.
+
 ## 0.13.27 — SVIP screen from the Figma glass kit
 
 - New SVIP screen (Figma "SVIP · earned levels"): night background with gold, a status card with the gold hexagon medal (your level), progress to the next level ("12,400 / 50,000 diamonds · 37,600 to V4"), V1–V6 level chips, the six perks with unlocked / locked states, and a gold "Buy diamonds to level up" button.
