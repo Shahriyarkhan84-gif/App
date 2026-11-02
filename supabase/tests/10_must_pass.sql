@@ -768,6 +768,25 @@ select tests.ok((select count(*) = 26 from public.profiles where is_test and use
 select tests.ok(has_column_privilege('anon', 'public.profiles', 'is_test', 'select'), 'the TEST flag is public');
 delete from public.pinned_profiles where user_id in (select r ->> 'id' from ta);
 drop table ta;
+-- The Go Live cover follows the profile cover: front gallery photo, else the profile picture; picking
+-- a Go Live cover also makes it the profile cover.
+insert into public.profiles (id, username, avatar_url) values ('lc_host', 'lc_host', 'https://cdn.test/avatars/lc_host/a.jpg');
+insert into public.hosts (user_id) values ('lc_host');
+insert into public.rooms (host_id) values ('lc_host');
+select tests.ok((select cover_url from public.rooms where host_id = 'lc_host') = 'https://cdn.test/avatars/lc_host/a.jpg', 'a new room starts with the profile picture as cover');
+insert into public.profile_photos (user_id, path, url, position) values ('lc_host', 'lc_host/p1.jpg', 'https://cdn.test/avatars/lc_host/p1.jpg', 0);
+select tests.ok((select cover_url from public.rooms where host_id = 'lc_host') = 'https://cdn.test/avatars/lc_host/p1.jpg', 'adding a profile cover photo updates the live cover');
+select set_config('request.jwt.claims', '{"sub":"lc_host"}', false);
+set role authenticated;
+select public.set_room_cover('lc_host/cover-9.jpg');
+reset role;
+select tests.ok((select path = 'covers/lc_host/cover-9.jpg' from public.profile_photos where user_id = 'lc_host' order by position, id limit 1), 'a Go Live cover becomes the profile cover');
+select tests.ok((select cover_url from public.rooms where host_id = 'lc_host') like '%covers/lc_host/cover-9.jpg', 'and the live cover');
+delete from public.profile_photos where user_id = 'lc_host' and path like 'covers/%';
+select tests.ok((select cover_url from public.rooms where host_id = 'lc_host') = 'https://cdn.test/avatars/lc_host/p1.jpg', 'removing the front photo falls back to the next one');
+delete from public.profile_photos where user_id = 'lc_host';
+update public.profiles set avatar_url = 'https://cdn.test/avatars/lc_host/b.jpg' where id = 'lc_host';
+select tests.ok((select cover_url from public.rooms where host_id = 'lc_host') = 'https://cdn.test/avatars/lc_host/b.jpg', 'with no gallery the live cover follows the profile picture');
 select set_config('request.jwt.claims', '{"sub":"owner"}', false);
 set role authenticated;
 select public.set_profile_verified('dave', false);

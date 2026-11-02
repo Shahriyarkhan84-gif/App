@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.22 — Go Live cover follows the profile cover
+
+- The room's `cover_url` is the front profile gallery photo, else the profile picture (`private.profile_cover_url`). Triggers keep it in step when the gallery or the profile picture changes, and a new room starts with it.
+- Picking a cover on the Go Live screen (`set_room_cover`) also puts it at the front of the profile gallery (at the 6-photo limit the last photo makes room).
+- Existing rooms took their owner's profile cover or picture. Must-pass tests added.
+
 ## 0.13.21 — New logo: Ring Z
 
 - The cat logo is replaced by the Ring Z mark (a rounded white Z inside a ring, on the Aurora sky-blue-to-violet gradient), chosen by the client. Updated: app icon, Android adaptive icon (foreground, background, monochrome), splash and in-app logo, favicon and the website logo.
