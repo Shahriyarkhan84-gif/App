@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.23 — Parties and lives no longer fail when Upstash errors
+
+- Party and live rooms showed "HTTP 500: internal": the Upstash token set in Supabase may not run scripts (`NOPERM evalsha`), so the rate limiter threw an error on every `livekit-token` call.
+- `rateLimit` (`supabase/functions/_shared/redis.ts`) now falls back to the Postgres counter (`internal_rate_limit`) whenever Upstash fails, so an Upstash problem never breaks a request and limits stay on. Deployed to `livekit-token`; the other functions that rate-limit get it on their next deploy.
+
 ## 0.13.22 — Go Live cover follows the profile cover
 
 - The room's `cover_url` is the front profile gallery photo, else the profile picture (`private.profile_cover_url`). Triggers keep it in step when the gallery or the profile picture changes, and a new room starts with it.

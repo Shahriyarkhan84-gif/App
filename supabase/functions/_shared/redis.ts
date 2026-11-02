@@ -25,31 +25,40 @@ export function windowSeconds(window: Window): number {
   return Number(n) * (unit === 'h' ? 3600 : unit === 'm' ? 60 : 1);
 }
 
+/** Fixed-window counter in Postgres (`internal_rate_limit`): used without Upstash or when it fails. */
+async function postgresLimit(action: string, userId: string, limit: number, window: Window, failClosed?: boolean) {
+  const { data, error } = await adminClient().rpc('internal_rate_limit', {
+    p_key: `${action}:${userId}`, p_limit: limit, p_window_seconds: windowSeconds(window),
+  });
+  // If the counter itself fails, don't block real users, except on actions that cost money
+  // (failClosed). Before its migration is applied (function missing) everything stays open.
+  if (error) {
+    console.error('rate limit fallback failed', error.message);
+    if (failClosed && error.code !== 'PGRST202') throw new HttpError(503, 'rate_limit_unavailable', 'Please try again in a minute.');
+  }
+  else if (data === false) throw new HttpError(429, 'rate_limited', 'Too many requests, slow down');
+}
+
 /**
- * Sliding-window rate limit per user + action (Upstash). Without Upstash it falls back to a
- * fixed-window counter in Postgres (`internal_rate_limit`), so limits never silently switch off.
+ * Sliding-window rate limit per user + action (Upstash). Without Upstash, or when Upstash errors
+ * (down, or a token without script permission: NOPERM evalsha), it falls back to the Postgres
+ * counter, so limits never silently switch off and an Upstash problem never breaks the request.
  */
 export async function rateLimit(action: string, userId: string, limit: number, window: Window, opts: { failClosed?: boolean } = {}) {
   const r = getRedis();
-  if (!r) {
-    const { data, error } = await adminClient().rpc('internal_rate_limit', {
-      p_key: `${action}:${userId}`, p_limit: limit, p_window_seconds: windowSeconds(window),
-    });
-    // If the counter itself fails, don't block real users, except on actions that cost money
-    // (failClosed). Before its migration is applied (function missing) everything stays open.
-    if (error) {
-      console.error('rate limit fallback failed', error.message);
-      if (opts.failClosed && error.code !== 'PGRST202') throw new HttpError(503, 'rate_limit_unavailable', 'Please try again in a minute.');
-    }
-    else if (data === false) throw new HttpError(429, 'rate_limited', 'Too many requests, slow down');
-    return;
-  }
+  if (!r) return postgresLimit(action, userId, limit, window, opts.failClosed);
   const key = `${action}:${limit}:${window}`;
   let limiter = limiters.get(key);
   if (!limiter) {
     limiter = new Ratelimit({ redis: r, limiter: Ratelimit.slidingWindow(limit, window), prefix: `rl:${action}` });
     limiters.set(key, limiter);
   }
-  const { success } = await limiter.limit(userId);
+  let success: boolean;
+  try {
+    ({ success } = await limiter.limit(userId));
+  } catch (e) {
+    console.error('upstash rate limit failed, using postgres', e instanceof Error ? e.message : String(e));
+    return postgresLimit(action, userId, limit, window, opts.failClosed);
+  }
   if (!success) throw new HttpError(429, 'rate_limited', 'Too many requests, slow down');
 }
