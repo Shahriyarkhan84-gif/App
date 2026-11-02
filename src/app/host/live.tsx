@@ -10,8 +10,9 @@ import { brand, hasFeature, units } from '@/lib/brand';
 import { ChatPanel } from '@/components/ChatPanel';
 import { BigGiftBurst, GiftToasts } from '@/components/GiftSheet';
 import { FaceCheck } from '@/components/FaceCheck';
-import { ConnectionBadge, LivePausedCard, LiveTimer, MicOffBanner } from '@/components/HostControls';
-import { HostToolsSheet } from '@/components/HostToolsSheet';
+import { BeautySheet, FilterPreview, useBeauty } from '@/components/BeautySheet';
+import { ConnectionBadge, LivePausedCard, MicOffBanner, useElapsed } from '@/components/HostControls';
+import { HostRail, HostToolsSheet } from '@/components/HostToolsSheet';
 import { LiveSticker, useLiveSticker } from '@/components/LiveSticker';
 import { GuestRequestsSheet, useLiveGuest } from '@/components/LiveGuest';
 import { FloatingHearts, JoinedLine, useLiveReactions } from '@/components/LiveReactions';
@@ -19,12 +20,13 @@ import { LiveStage } from '@/components/LiveStage';
 import { endBattleIfExpired, PkBattleBar, PkBattleStage, usePkBattleState } from '@/components/PkBattle';
 import { ProfileCard } from '@/components/ProfileCard';
 import { StateView, type ViewState } from '@/components/StateView';
-import { Avatar, Bean, Button, LiveBadge, Row, Sheet, Text } from '@/components/ui';
+import { Avatar, Button, compactNumber, Row, Sheet, Text } from '@/components/ui';
 import { Alert } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
 import { getLiveKitToken, rpc } from '@/lib/api';
 import { friendlyError } from '@/lib/errors';
 import { useAsync, useFocusedAsync, useOffline, useRealtime } from '@/lib/hooks';
+import { useProfile } from '@/lib/profile';
 import { useSupabase } from '@/lib/supabase';
 import { liveColors as c } from '@/lib/theme';
 import { displayName, normalizeRooms, ROOM_SELECT, type Room } from '@/lib/types';
@@ -50,6 +52,9 @@ export default function HostLiveScreen() {
   const [inviting, setInviting] = useState<string | null>(null);
   const [guestsOpen, setGuestsOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [beautyOpen, setBeautyOpen] = useState(false);
+  const beauty = useBeauty();
+  const { profile: me } = useProfile();
 
   const offline = useOffline();
   const session = useAsync(async () => {
@@ -127,6 +132,20 @@ export default function HostLiveScreen() {
     const add = Number((p.new as { host_share: number }).host_share);
     setCoins((prev) => ({ key, n: (prev.key === key ? prev.n : 0) + add }));
   }, !!roomId);
+
+  // New followers since this live started (stats card), refreshed every 30 seconds.
+  const startedAt = session.data?.startedAt ?? null;
+  const [newFans, setNewFans] = useState(0);
+  useEffect(() => {
+    if (!startedAt || !userId) return;
+    const load = () => void supabase.from('follows').select('follower_id', { count: 'exact', head: true })
+      .eq('followee_id', userId).gte('created_at', startedAt)
+      .then(({ count }) => { if (typeof count === 'number') setNewFans(count); });
+    load();
+    const t = setInterval(load, 30_000);
+    return () => clearInterval(t);
+  }, [startedAt, userId, supabase]);
+  const elapsed = useElapsed(startedAt);
 
   const coins = (session.data?.earned ?? 0) + (newCoins.key === (session.data?.token?.token ?? null) ? newCoins.n : 0);
   const reactions = useLiveReactions(roomId, null, false);
@@ -246,27 +265,53 @@ export default function HostLiveScreen() {
   const iAmChallenged = battle?.status === 'invited' && mySide === 'b';
   const battleLive = battle?.status === 'live' && !!opponentRoom;
 
-  // Two rows so every control fits on small phones (End stays on screen at 360 dp). `inRoom` is true
-  // when rendered inside the LiveKit room, where the connection badge and mic reminder can read it.
+  // Figma "Merged" host: host pill with the live time, viewers, end (power); the stats card; the
+  // mic reminder. `inRoom` is true inside the LiveKit room, where the connection badge and mic
+  // reminder can read it.
+  const viewerCount = viewers ?? session.data?.room.viewer_count ?? 0;
   const topBar = (inRoom: boolean) => session.data && (
-    <View style={{ position: 'absolute', top: insets.top + 8, left: 12, right: 12, gap: 8 }}>
-      <Row gap={6}>
-        <LiveBadge viewers={viewers ?? session.data.room.viewer_count} />
-        <LiveTimer since={session.data.startedAt} />
+    <View style={{ position: 'absolute', top: insets.top + 8, left: 12, right: 12, gap: 10 }}>
+      <Row gap={8}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 4, paddingRight: 14, borderRadius: 24, backgroundColor: c.glassFill, borderWidth: 1, borderColor: c.glassEdge, flexShrink: 1 }}>
+          <Avatar uri={me?.avatar_url} name={displayName(me)} size={36} />
+          <View style={{ flexShrink: 1 }}>
+            <Text variant="label" color={c.text} numberOfLines={1} style={{ fontSize: 13 }}>{displayName(me)}</Text>
+            <Row gap={4}>
+              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#F43F5E' }} />
+              <Text variant="caption" color="#FDA4AF" style={{ fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] }}>LIVE {elapsed}</Text>
+            </Row>
+          </View>
+        </View>
         {inRoom && <ConnectionBadge />}
         <View style={{ flex: 1 }} />
-        <Button title="End" variant="danger" size="sm" onPress={end} loading={ending} />
-      </Row>
-      <Row gap={8}>
-        <View accessible accessibilityLabel={`${units(coins, 'earn')} this live`}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.45)' }}>
-          <Bean size={14} />
-          <Text variant="label" color={c.text}>{coins.toLocaleString()}</Text>
+        <View accessibilityLabel={`${viewerCount} watching`} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 30, borderRadius: 15, backgroundColor: 'rgba(5,11,20,0.55)' }}>
+          <Ionicons name="eye-outline" size={14} color={c.text} />
+          <Text variant="label" color={c.text} style={{ fontSize: 12, fontVariant: ['tabular-nums'] }}>{compactNumber(viewerCount)}</Text>
         </View>
-        <Text variant="label" color={c.text} style={{ flex: 1, minWidth: 0 }} numberOfLines={1}>{session.data.room.title}</Text>
-        {battleLive && <Button title="End battle" size="sm" variant="secondary" onPress={endBattle} />}
+        <Pressable onPress={end} disabled={ending} accessibilityRole="button" accessibilityLabel="End live" hitSlop={6}
+          style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: c.glassFill, borderWidth: 1, borderColor: c.glassEdge }}>
+          <Ionicons name="power" size={18} color="#FB7185" />
+        </Pressable>
       </Row>
+      <View accessible accessibilityLabel={`${viewerCount} viewers, ${units(coins, 'earn')} this live, ${newFans} new fans, live for ${elapsed}`}
+        style={{ flexDirection: 'row', paddingVertical: 10, borderRadius: 20, backgroundColor: c.glassFill, borderWidth: 1, borderColor: c.glassEdge }}>
+        {[[compactNumber(viewerCount), 'Viewers', c.text], [compactNumber(coins), 'Beans', '#FDE68A'], [`+${newFans}`, 'New fans', '#7DD3FC'], [elapsed, 'Live time', '#FDA4AF']].map(([v, l, col]) => (
+          <View key={l} style={{ flex: 1, alignItems: 'center' }}>
+            <Text variant="h3" color={col} style={{ fontSize: 17, fontVariant: ['tabular-nums'] }}>{v}</Text>
+            <Text variant="caption" color={c.textMuted} style={{ fontSize: 11 }}>{l}</Text>
+          </View>
+        ))}
+      </View>
+      {battleLive && <Row><Button title="End battle" size="sm" variant="secondary" onPress={endBattle} /></Row>}
       {inRoom && <MicOffBanner />}
+    </View>
+  );
+
+  const rail = (
+    <View style={{ position: 'absolute', left: 12, top: insets.top + 150 }}>
+      <HostRail onBeauty={() => setBeautyOpen(true)} beautyOn={beauty.active}
+        onPk={!battle && hasFeature('pkBattles') ? () => setInviteOpen(true) : undefined}
+        onGuests={() => setGuestsOpen(true)} guestRequests={liveGuest.requests.length} onTools={() => setToolsOpen(true)} />
     </View>
   );
 
@@ -282,9 +327,13 @@ export default function HostLiveScreen() {
                   mySide={mySide}
                   myStage={
                     <LiveStage key={session.data.token.token} token={session.data.token.token} url={session.data.token.url} role="host" facing={facing} onError={onStageError} onDisconnected={onStageDisconnected}>
+                      <FilterPreview settings={beauty.settings} />
                       <LiveSticker sticker={sticker} top={8} />
-                      <HostToolsSheet visible={toolsOpen} onClose={() => setToolsOpen(false)} roomId={roomId} sticker={sticker} onShare={shareRoom}
-                        onGuests={() => setGuestsOpen(true)} guestRequests={liveGuest.requests.length} />
+                      <View style={{ position: 'absolute', left: 6, top: 6 }}>
+                        <HostRail compact onBeauty={() => setBeautyOpen(true)} beautyOn={beauty.active}
+                          onGuests={() => setGuestsOpen(true)} guestRequests={liveGuest.requests.length} onTools={() => setToolsOpen(true)} />
+                      </View>
+                      <HostToolsSheet visible={toolsOpen} onClose={() => setToolsOpen(false)} roomId={roomId} sticker={sticker} onShare={shareRoom} />
                     </LiveStage>
                   }
                   opponentRoom={opponentRoom!}
@@ -297,11 +346,11 @@ export default function HostLiveScreen() {
             ) : (
               <LiveStage key={session.data.token.token} token={session.data.token.token} url={session.data.token.url} role="host" hostId={userId!} facing={facing} onError={onStageError} onDisconnected={onStageDisconnected}>
                 {/* Inside the LiveKit room: these read the host's own mic, camera and connection. */}
+                <FilterPreview settings={beauty.settings} />
                 {topBar(true)}
-                <LiveSticker sticker={sticker} top={insets.top + 110} />
-                <HostToolsSheet visible={toolsOpen} onClose={() => setToolsOpen(false)} roomId={roomId} sticker={sticker} onShare={shareRoom}
-                  onPk={!battle && hasFeature('pkBattles') ? () => setInviteOpen(true) : undefined}
-                  onGuests={() => setGuestsOpen(true)} guestRequests={liveGuest.requests.length} />
+                {rail}
+                <LiveSticker sticker={sticker} top={insets.top + 150} />
+                <HostToolsSheet visible={toolsOpen} onClose={() => setToolsOpen(false)} roomId={roomId} sticker={sticker} onShare={shareRoom} />
                 <FaceCheck paused={paused} onPause={pauseLive} />
                 {paused && <LivePausedCard onResume={resumeLive} />}
               </LiveStage>
@@ -327,23 +376,13 @@ export default function HostLiveScreen() {
             )}
 
             <FloatingHearts hearts={reactions.hearts} onDone={reactions.removeHeart} bottom={insets.bottom + 90} />
-            <View style={{ position: 'absolute', left: 12, right: 12, bottom: insets.bottom + 12, gap: 10 }}>
+            {/* Chat beside the rail; the host has no message box (welcomes are in Tools → Newcomers). */}
+            <View style={{ position: 'absolute', left: battleLive ? 12 : 70, right: 12, bottom: insets.bottom + 12, gap: 10 }}>
               <GiftToasts roomId={roomId} />
               <JoinedLine joined={reactions.joined} />
-              <ChatPanel roomId={roomId} hostId={userId!} isHost canModerate onUserPress={setCardUser}
-                actions={
-                  // Host tools (Room tools / Other tools); the red dot means someone asked to join.
-                  <Pressable onPress={() => setToolsOpen(true)} accessibilityRole="button" accessibilityLabel={liveGuest.requests.length ? `Host tools, ${liveGuest.requests.length} asking to join` : 'Host tools'}
-                    style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primary }}>
-                    <Ionicons name="options-outline" size={22} color={c.primaryText} />
-                    {liveGuest.requests.length > 0 && (
-                      <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: c.danger, borderWidth: 1.5, borderColor: '#fff' }}>
-                        <Text variant="caption" color="#fff" style={{ fontSize: 10, fontWeight: '700' }}>{liveGuest.requests.length}</Text>
-                      </View>
-                    )}
-                  </Pressable>
-                } />
+              <ChatPanel roomId={roomId} hostId={userId!} isHost canModerate onUserPress={setCardUser} hideInput listMaxHeight={240} />
             </View>
+            <BeautySheet visible={beautyOpen} onClose={() => setBeautyOpen(false)} beauty={beauty} />
             <ProfileCard userId={cardUser} roomId={roomId} hostId={userId!} canModerate isHost onClose={() => setCardUser(null)} />
           </>
         )}

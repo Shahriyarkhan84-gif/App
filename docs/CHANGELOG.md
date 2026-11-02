@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.25 — Live room from the Figma glass kit (viewer + host)
+
+- **Viewer:** the buttons move into a right-side glass rail (Like, Share, Join / Requested / Leave, More, gold Gift); "Say Hi…" runs the full width below.
+- **Host:** a top bar (photo, name, LIVE time, viewers, power button to end), a stats card (Viewers, Beans, New fans since the live started, Live time) and a left-side glass rail: Flip, Mic, HD, Beauty, PK, Guests, ⋯ Tools. The ⋯ Tools sheet holds the rest: Share, Mirror, Comments, Recorder, Newcomers. The host has no message box (welcomes are in Tools → Newcomers). In a PK battle the rail shrinks to Mic, Beauty and Tools.
+- **Beauty** (replaces Sticker): a panel with Beauty (Smooth, Brighten, Even tone, Slim face, Eyes, a strength slider, one-tap looks Natural / Soft glam / Clear) and Filters (Original, Natural, Warm, Cool, Vivid, Rose, Film, B&W, with intensity). Choices are remembered on the phone and previewed on the host's own screen; applying them to the broadcast needs native camera processing and comes with a new app build. A sticker set before can still be removed from Tools.
+- **Chat (all live and party rooms):** each message shows the sender's photo, the name above (hosts in gold) and the text in a bubble. **Gift toasts** are a purple-pink card with the sender's photo, the gift in a gold circle and a big ×count.
+
 ## 0.13.24 — New Multi live and Audio live layouts (Figma glass kit)
 
 - Multi live (video party) follows Figma Option A · Spotlight: the host's tile is wide on top with Host and LIVE badges, and the six guests sit in a 3-wide grid of glass tiles with seat numbers, name pills and a mute mark. Empty seats show "Tap to join".

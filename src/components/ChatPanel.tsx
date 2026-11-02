@@ -13,7 +13,7 @@ import { fonts, liveColors as c } from '@/lib/theme';
 import { displayName, type ChatMessage } from '@/lib/types';
 
 import { useFanClubMembers } from './FanClub';
-import { Button, Sheet, Text } from './ui';
+import { Avatar, Button, Sheet, Text } from './ui';
 
 const SELECT = 'id,room_id,sender_id,body,status,created_at,sender:profiles!messages_sender_id_fkey(display_name,username,avatar_url)';
 
@@ -29,9 +29,13 @@ type Props = {
   listMaxHeight?: number;
   /** Let the message list take all the space the parent gives (PK layout, chat under the videos). */
   fill?: boolean;
+  /** No message box (the host's live screen); messages only. */
+  hideInput?: boolean;
+  /** Space kept free on the right of the message list (a side rail of buttons). */
+  listInsetRight?: number;
 };
 
-export function ChatPanel({ roomId, hostId, canModerate, isHost, onUserPress, actions, placeholder = 'Say something…', listMaxHeight = 260, fill = false }: Props & { actions?: ReactNode }) {
+export function ChatPanel({ roomId, hostId, canModerate, isHost, onUserPress, actions, placeholder = 'Say something…', listMaxHeight = 260, fill = false, hideInput = false, listInsetRight = 0 }: Props & { actions?: ReactNode }) {
   const supabase = useSupabase();
   const track = useAnalytics();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -156,20 +160,29 @@ export function ChatPanel({ roomId, hostId, canModerate, isHost, onUserPress, ac
         keyExtractor={(m) => String(m.id)}
         style={fill ? { flex: 1 } : { maxHeight: listMaxHeight }}
         onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
-        renderItem={({ item }) => (
-          <Pressable onLongPress={() => setSelected(item)} onPress={() => onUserPress?.(item.sender_id)} accessibilityHint="Long press for options">
-            <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(6,24,38,0.62)', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 7, marginVertical: 3, maxWidth: '88%' }}>
-              <Text color={c.text} style={{ fontSize: 14, lineHeight: 19 }}>
-                {fans.has(item.sender_id) && <Text variant="caption" color={c.gold} style={{ fontSize: 11, fontWeight: '700' }}>♥ Fan </Text>}
-                <Text variant="label" color={item.sender_id === hostId ? c.gold : c.accent}>{displayName(item.sender)} </Text>
-                {translations[item.id] ?? item.body}
-              </Text>
-              {translations[item.id] && <Text variant="caption" color={c.textMuted}>Translated · {item.body}</Text>}
-            </View>
-          </Pressable>
-        )}
+        contentContainerStyle={{ paddingRight: listInsetRight }}
+        // Figma "Chat 3": small avatar, the name above, the message in a bubble.
+        renderItem={({ item }) => {
+          const host = item.sender_id === hostId;
+          return (
+            <Pressable onLongPress={() => setSelected(item)} onPress={() => onUserPress?.(item.sender_id)} accessibilityHint="Long press for options"
+              style={{ flexDirection: 'row', gap: 8, marginVertical: 4, alignItems: 'flex-start' }}>
+              <Avatar uri={item.sender?.avatar_url} name={displayName(item.sender)} size={28} />
+              <View style={{ flexShrink: 1, gap: 2, maxWidth: '86%' }}>
+                <Text variant="caption" numberOfLines={1} style={{ fontSize: 12, fontWeight: '700' }} color={host ? c.gold : c.accent}>
+                  {fans.has(item.sender_id) && <Text variant="caption" color={c.gold} style={{ fontSize: 11, fontWeight: '700' }}>♥ Fan </Text>}
+                  {host ? `${displayName(item.sender)} · Host` : displayName(item.sender)}
+                </Text>
+                <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(5,11,20,0.55)', borderRadius: 14, borderTopLeftRadius: 4, paddingHorizontal: 10, paddingVertical: 6 }}>
+                  <Text color={c.text} style={{ fontSize: 14, lineHeight: 19 }}>{translations[item.id] ?? item.body}</Text>
+                  {translations[item.id] && <Text variant="caption" color={c.textMuted}>Translated · {item.body}</Text>}
+                </View>
+              </View>
+            </Pressable>
+          );
+        }}
       />
-      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+      {!hideInput && <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <TextInput
           value={draft}
           onChangeText={setDraft}
@@ -192,7 +205,7 @@ export function ChatPanel({ roomId, hostId, canModerate, isHost, onUserPress, ac
           {sending ? <ActivityIndicator color={c.primaryText} /> : <Ionicons name="send" size={18} color={c.primaryText} />}
         </Pressable>}
         {actions}
-      </View>
+      </View>}
 
       <Sheet visible={!!selected} onClose={() => setSelected(null)} title={selected ? displayName(selected.sender) : undefined}>
         {selected && (

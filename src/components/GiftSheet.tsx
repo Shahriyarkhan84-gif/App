@@ -1,5 +1,6 @@
 import { useAuth } from '@clerk/clerk-expo';
 import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -14,7 +15,7 @@ import { liveColors, useTheme } from '@/lib/theme';
 import type { GiftItem } from '@/lib/types';
 
 import { FadeIn, Pop, PressScale, SlideIn, stagger } from './Motion';
-import { Button, Chip, Coin, Row, Sheet, Text } from './ui';
+import { Avatar, Button, Chip, Coin, Row, Sheet, Text } from './ui';
 
 const QUANTITIES = [1, 10, 99];
 
@@ -158,7 +159,7 @@ export function GiftSheet({ roomId, visible, onClose }: { roomId: string; visibl
 const TOAST_CATALOG_MS = 10 * 60_000;
 let toastCatalog: { at: number; byId: Map<number, { icon: string; name: string; coin_price: number }> } | null = null;
 let toastCatalogLoad: Promise<void> | null = null;
-const senderNames = new Map<string, string>();
+const senderNames = new Map<string, { name: string; avatar: string | null }>();
 const MAX_SENDER_NAMES = 500;
 
 // Gifts worth this many diamonds or more (price × quantity) also play the full-screen effect.
@@ -170,7 +171,7 @@ const bigGiftListeners = new Set<(g: BigGift) => void>();
  * within a few seconds adds up into one combo toast instead of a new one. */
 export function GiftToasts({ roomId }: { roomId: string }) {
   const supabase = useSupabase();
-  const [toasts, setToasts] = useState<{ id: string; key: string; sender: string; gift: string; count: number }[]>([]);
+  const [toasts, setToasts] = useState<{ id: string; key: string; sender: string; avatar: string | null; icon: string; gift: string; count: number }[]>([]);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   useEffect(() => {
     const t = timers.current;
@@ -193,22 +194,23 @@ export function GiftToasts({ roomId }: { roomId: string }) {
   const senderFor = async (senderId: string) => {
     const known = senderNames.get(senderId);
     if (known) return known;
-    const { data } = await supabase.from('profiles').select('display_name,username').eq('id', senderId).maybeSingle();
-    const name = data?.display_name ?? data?.username ?? 'Someone';
+    const { data } = await supabase.from('profiles').select('display_name,username,avatar_url').eq('id', senderId).maybeSingle();
+    const who = { name: data?.display_name ?? data?.username ?? 'Someone', avatar: (data?.avatar_url as string | null | undefined) ?? null };
     if (senderNames.size >= MAX_SENDER_NAMES) senderNames.clear();
-    if (data) senderNames.set(senderId, name);
-    return name;
+    if (data) senderNames.set(senderId, who);
+    return who;
   };
   useRealtime('gifts', `room_id=eq.${roomId}`, async (payload) => {
     if (payload.eventType !== 'INSERT') return;
     const g = payload.new as { id: string; sender_id: string; gift_id: number; quantity: number; coins_total?: number };
-    const [sender, gift] = await Promise.all([senderFor(g.sender_id), giftFor(g.gift_id)]);
+    const [who, gift] = await Promise.all([senderFor(g.sender_id), giftFor(g.gift_id)]);
+    const sender = who.name;
     const key = `${g.sender_id}:${g.gift_id}`;
-    const label = `${gift?.icon ?? '🎁'} ${gift?.name ?? 'a gift'}`;
+    const label = gift?.name ?? 'a gift';
     setToasts((all) => {
       const combo = all.find((x) => x.key === key);
       if (combo) return all.map((x) => (x.key === key ? { ...x, id: g.id, count: x.count + g.quantity } : x));
-      return [...all.slice(-2), { id: g.id, key, sender, gift: label, count: g.quantity }];
+      return [...all.slice(-2), { id: g.id, key, sender, avatar: who.avatar, icon: gift?.icon ?? '🎁', gift: label, count: g.quantity }];
     });
     const old = timers.current.get(key);
     if (old) clearTimeout(old);
@@ -223,12 +225,20 @@ export function GiftToasts({ roomId }: { roomId: string }) {
     <View pointerEvents="none" style={{ gap: 8 }}>
       {toasts.map((t) => (
         <FadeIn key={t.key} from={0} style={{ alignSelf: 'flex-start' }}>
-        <SlideIn style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, paddingLeft: 14, paddingRight: 14, borderRadius: 23, backgroundColor: 'rgba(6,24,38,0.85)', borderWidth: 1, borderColor: '#FFC24B' }}>
-          <View>
-            <Text variant="label" color="#fff" style={{ fontSize: 13 }}>{t.sender}</Text>
-            <Text variant="caption" color="#D6F0FF">sent {t.gift}</Text>
-          </View>
-          {t.count > 1 && <Pop key={t.count} delay={250} from={2}><Text variant="display" color="#FFC24B" style={{ fontSize: 24, lineHeight: 28, fontStyle: 'italic' }}>×{t.count}</Text></Pop>}
+        {/* Figma "Chat 3" gift card: sender, gift in a gold circle, big ×count. */}
+        <SlideIn style={{ borderRadius: 22, overflow: 'hidden' }}>
+          <LinearGradient colors={['#7C3AED', '#DB2777']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 6, paddingRight: 14, paddingVertical: 6 }}>
+            <Avatar uri={t.avatar} name={t.sender} size={34} />
+            <View style={{ maxWidth: 140 }}>
+              <Text variant="label" color="#fff" numberOfLines={1} style={{ fontSize: 13 }}>{t.sender}</Text>
+              <Text variant="caption" color="#FBCFE8" numberOfLines={1}>sent {t.gift}</Text>
+            </View>
+            <LinearGradient colors={liveColors.goldGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontSize: 18, lineHeight: 22 }}>{t.icon}</Text>
+            </LinearGradient>
+            <Pop key={t.count} delay={250} from={2}><Text variant="display" color="#FDE68A" style={{ fontSize: 22, lineHeight: 26 }}>×{t.count}</Text></Pop>
+          </LinearGradient>
         </SlideIn>
         </FadeIn>
       ))}

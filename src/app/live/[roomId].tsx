@@ -3,7 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -292,7 +292,9 @@ export default function LiveRoomScreen() {
       placeholder="Say Hi…"
       fill={battleLive}
       onUserPress={setCardUser}
-      actions={
+      // Figma "Merged" viewer: the buttons live in the right-side rail; PK keeps them in the bar.
+      listInsetRight={battleLive ? 0 : 62}
+      actions={battleLive ? (
         <>
           <Pressable onPress={() => setMenuOpen(true)} accessibilityRole="button" accessibilityLabel="More: message, share, join, report" style={roundButton('rgba(20,24,30,0.78)')}>
             <Ionicons name="menu" size={24} color={c.text} />
@@ -308,8 +310,26 @@ export default function LiveRoomScreen() {
             </LinearGradient>
           </Pressable>
         </>
-      }
+      ) : undefined}
     />
+  );
+
+  const joinLabel = liveGuest.isGuest ? 'Leave' : liveGuest.requested ? 'Requested' : 'Join';
+  const rail = r && (
+    <View style={{ position: 'absolute', right: 12, bottom: insets.bottom + 10 + 46 + 14, gap: 12, alignItems: 'center' }}>
+      <RailButton icon="heart" color="#F472B6" label="Like" onPress={reactions.like} />
+      <RailButton icon="share-outline" label="Share" onPress={shareRoom} />
+      <RailButton icon={liveGuest.isGuest ? 'person-remove-outline' : 'person-add-outline'} label={joinLabel} active={liveGuest.requested || liveGuest.isGuest}
+        onPress={() => void guestAction(liveGuest.isGuest || liveGuest.requested ? 'leave_seat' : 'request_seat')} />
+      <RailButton icon="ellipsis-horizontal" label="More" onPress={() => setMenuOpen(true)} />
+      <Pressable onPress={() => setGiftOpen(true)} accessibilityRole="button" accessibilityLabel="Send a gift" style={{ alignItems: 'center', gap: 4 }}>
+        <LinearGradient colors={c.goldGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+          style={{ width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', shadowColor: '#F5A524', shadowOpacity: 0.6, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 6 }}>
+          <Ionicons name="gift" size={24} color="#3B2300" />
+        </LinearGradient>
+        <Text variant="caption" color={c.text} style={RAIL_LABEL}>Gift</Text>
+      </Pressable>
+    </View>
   );
 
   return (
@@ -354,6 +374,7 @@ export default function LiveRoomScreen() {
                 <Row gap={6} style={{ paddingHorizontal: 12 }}><LiveBadge /></Row>
               </View>
               <FloatingHearts hearts={reactions.hearts} onDone={reactions.removeHeart} bottom={insets.bottom + 70} />
+              {rail}
               <View style={{ position: 'absolute', left: 12, right: 12, bottom: insets.bottom + 10, gap: 10 }}>
                 <GiftToasts roomId={roomId} />
                 <JoinedLine joined={reactions.joined} />
@@ -388,6 +409,19 @@ export default function LiveRoomScreen() {
 }
 
 const RANK_RINGS = ['#FFC24B', '#C9D3DE', '#D99A5B'];
+const RAIL_LABEL = { fontSize: 10, fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 } as const;
+
+/** A clear-glass round button with its label under it (the viewer's right-side rail). */
+function RailButton({ icon, label, onPress, color, active }: { icon: ComponentProps<typeof Ionicons>['name']; label: string; onPress: () => void; color?: string; active?: boolean }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: active }} style={{ alignItems: 'center', gap: 4 }}>
+      <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: c.glassFill, borderWidth: active ? 1.5 : 1, borderColor: active ? c.primary : c.glassEdge }}>
+        <Ionicons name={icon} size={21} color={color ?? c.text} />
+      </View>
+      <Text variant="caption" color={c.text} style={RAIL_LABEL}>{label}</Text>
+    </Pressable>
+  );
+}
 
 function roundButton(backgroundColor: string) {
   return { width: 46, height: 46, borderRadius: 23, backgroundColor, alignItems: 'center', justifyContent: 'center' } as const;
