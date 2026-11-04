@@ -15,12 +15,12 @@ Server notification texts still say coins/diamonds; the app swaps the words when
 
 **VIP level and tasks (display only).** VIP level (shown as "VIP"; code in `svip.ts`) = diamonds bought (purchases − refunds − chargebacks)
 against the thresholds in `src/lib/svip.ts` (V1–V6: 1K, 5K, 20K, 50K, 100K, 300K). Each level lists
-the perks it would include (SVIP medal V1, honour name colour V2, entrance banner V3, honour frame V4,
+the perks it would include (VIP medal V1, honour name colour V2, entrance banner V3, honour frame V4,
 VIP gifts V5, personal manager V6); none is applied yet. The VIP level (earned, permanent) is separate from the
 **SVIP membership** (monthly tiers SVIP / Super SVIP / Diamond SVIP, Figma "SVIP & VIP"), which
 is built: `vip` Edge Function (subscription Checkout / Customer Portal), `stripe-webhook` mirrors
 `customer.subscription.*` onto `vip_memberships`, prices in `platform_settings.vip_plans` (off sale
-until set). VIP never credits coins. The owner should only set prices once VIP perks are live. Daily tasks count today's
+until set). SVIP never credits coins. The owner should only set prices once SVIP perks are live. Daily tasks count today's
 follows, chat messages, gifts and live minutes. Neither pays anything yet: rewards would need server
 functions, and diamonds may only come from real payments.
 
