@@ -1757,4 +1757,55 @@ select tests.fails($$update public.hosts set agency_id = null where user_id = 'j
 reset role;
 select tests.ok((select a.code = '8642' from public.hosts h join public.agencies a on a.id = h.agency_id where h.user_id = 'ja_host'), 'the join is stored');
 
+-- Create an agency: verified 18+ users ask; only a platform admin approves; no client writes.
+insert into public.profiles (id, username) values ('ca_user', 'ca_user'), ('ca_kid', 'ca_kid'), ('ca_new', 'ca_new');
+update public.profiles set age_check = 'adult', verified_at = now() where id = 'ca_user';
+update public.profiles set age_check = 'minor', verified_at = now() where id = 'ca_kid';
+update public.profiles set age_check = 'adult' where id = 'ca_new';
+select set_config('request.jwt.claims', '{"sub":"ca_kid"}', false);
+set role authenticated;
+select tests.fails($$select public.request_agency('Kid Agency', '03001234567', 'Lahore')$$, '%under_18%', 'under-18s cannot ask for an agency');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"ca_new"}', false);
+set role authenticated;
+select tests.fails($$select public.request_agency('New Agency', '03001234567', 'Lahore')$$, '%id_not_verified%', 'an agency needs a verified ID');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"ca_user"}', false);
+set role authenticated;
+select tests.fails($$select public.request_agency('Star Agency', '12', 'Lahore')$$, '%invalid_whatsapp%', 'a WhatsApp number is required');
+select tests.ok((public.request_agency('Star Agency', '0300 1234567', 'Lahore')).status = 'pending', 'a verified adult sends an agency request');
+select tests.fails($$select public.request_agency('Second Agency', '03001234567', 'Lahore')$$, '%agency_request_pending%', 'one open request at a time');
+select tests.fails($$insert into public.agency_requests (user_id, name, whatsapp, city) values ('ca_user', 'X Agency', '03001234567', 'Lahore')$$, '%permission denied%', 'requests are not client-writable');
+select tests.fails($$update public.agency_requests set status = 'approved' where user_id = 'ca_user'$$, '%permission denied%', 'applicants cannot approve themselves');
+select tests.fails($$select public.review_agency_request((select id from public.agency_requests where user_id = 'ca_user'), true)$$, '%forbidden%', 'applicants cannot call the review');
+select tests.fails($$select public.agency_requests_admin()$$, '%forbidden%', 'only admins list requests');
+select tests.fails($$select public.set_agency_status((select id from public.agencies limit 1), 'suspended')$$, '%forbidden%', 'only admins suspend agencies');
+select tests.ok((select count(*) = 1 from public.agency_requests where user_id = 'ca_user'), 'the applicant sees their request');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"ca_new"}', false);
+set role authenticated;
+select tests.ok((select count(*) = 0 from public.agency_requests where user_id = 'ca_user'), 'others cannot see a request');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"owner"}', false);
+set role authenticated;
+select tests.ok(jsonb_array_length(public.agency_requests_admin('pending')) >= 1, 'admins list open requests');
+select tests.ok(public.review_agency_request((select id from public.agency_requests where user_id = 'ca_user'), true) ->> 'status' = 'approved', 'an admin approves the request');
+select tests.fails($$select public.review_agency_request((select id from public.agency_requests where user_id = 'ca_user'), false)$$, '%request_not_pending%', 'a request is reviewed once');
+reset role;
+select tests.ok((select r.agency_id = m.agency_id and m.member_role = 'admin' from public.agency_requests r join public.agency_members m on m.user_id = r.user_id where r.user_id = 'ca_user'),
+  'approval makes the applicant the agency owner');
+select tests.ok((select a.code ~ '^[1-9][0-9]{3}$' from public.agency_requests r join public.agencies a on a.id = r.agency_id where r.user_id = 'ca_user'), 'the new agency has a 4-digit code');
+select tests.ok((select count(*) = 1 from public.notifications where user_id = 'ca_user' and type = 'agency_approved'), 'the applicant is notified');
+select set_config('request.jwt.claims', '{"sub":"ca_user"}', false);
+set role authenticated;
+select tests.fails($$select public.request_agency('Third Agency', '03001234567', 'Lahore')$$, '%already_runs_agency%', 'agency owners cannot ask for another');
+select tests.ok(public.agency_preview((select a.code from public.agencies a join public.agency_requests r on r.agency_id = a.id where r.user_id = 'ca_user')) ->> 'name' = 'Star Agency', 'a code shows the agency name');
+select tests.fails($$select public.agency_preview('0000')$$, '%invalid_agency_code%', 'a wrong code shows nothing');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"owner"}', false);
+set role authenticated;
+select public.set_agency_status((select agency_id from public.agency_requests where user_id = 'ca_user'), 'suspended');
+reset role;
+select tests.ok((select a.status = 'suspended' from public.agencies a join public.agency_requests r on r.agency_id = a.id where r.user_id = 'ca_user'), 'an admin suspends an agency');
+
 drop schema tests cascade;

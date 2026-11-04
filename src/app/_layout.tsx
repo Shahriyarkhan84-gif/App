@@ -182,6 +182,8 @@ function RootNavigator() {
         <Stack.Screen name="delete-account" options={{ title: 'Delete account' }} />
         <Stack.Screen name="hosting" options={{ title: 'Hosting' }} />
         <Stack.Screen name="join-agency" options={{ title: 'Join an agency' }} />
+        <Stack.Screen name="agency-hub" options={{ title: 'Agency' }} />
+        <Stack.Screen name="create-agency" options={{ title: 'Create an agency' }} />
         <Stack.Screen name="verify-form" options={{ title: 'Verify with Didit' }} />
         <Stack.Screen name="earnings" options={{ title: U.Earn }} />
         <Stack.Screen name="support" options={{ title: 'Help & feedback' }} />

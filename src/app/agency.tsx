@@ -8,7 +8,7 @@ import { brand, U } from '@/lib/brand';
 import { FadeIn, Pop, PressScale } from '@/components/Motion';
 import { DiamondBalanceCard, SendDiamondsCard, TransferHistory, type TransferEntry } from '@/components/DiamondTransfer';
 import { resolveState, StateView } from '@/components/StateView';
-import { AgencyOwnerBadge, Avatar, Bean, Card, Chip, Coin, compactNumber, HostBadge, Row, Screen, Text } from '@/components/ui';
+import { AgencyOwnerBadge, Avatar, Bean, Card, Chip, Coin, compactNumber, HostBadge, type IconName, Row, Screen, Text } from '@/components/ui';
 import { rpc } from '@/lib/api';
 import { errorCode } from '@/lib/errors';
 import { useFocusedAsync, useOffline } from '@/lib/hooks';
@@ -86,6 +86,14 @@ export default function AgencyPortalScreen() {
                   </PressScale>
                 )}
               </LinearGradient>
+            </FadeIn>
+
+            {/* Quick actions (Figma "Agency owner · My agency"). */}
+            <FadeIn delay={80} style={{ flexDirection: 'row', gap: 8 }}>
+              <QuickTile icon="checkbox-outline" label={data.stats.in_review ? `Approve · ${data.stats.in_review}` : 'Approve'} highlight={data.stats.in_review > 0} onPress={() => setTab('Applications')} />
+              <QuickTile icon="people-outline" label="Hosts" onPress={() => setTab('Hosts')} />
+              {data.role === 'admin' && <QuickTile icon="wallet-outline" label="Withdraw" onPress={() => router.push('/earnings')} />}
+              {data.agency.status === 'active' && <QuickTile icon="share-outline" label="Share" onPress={() => void shareCode(data)} />}
             </FadeIn>
 
             {/* Diamond balance the agency bought from the owner; admins and managers send it to buyers. */}
@@ -271,3 +279,24 @@ function CommissionCard({ agencyId }: { agencyId: string }) {
   );
 }
 
+
+const AURORA = ['#6B52FF', '#338CFF', '#1AD1EB'] as const;
+
+function QuickTile({ icon, label, onPress, highlight }: { icon: IconName; label: string; onPress: () => void; highlight?: boolean }) {
+  const { c } = useTheme();
+  return (
+    <PressScale onPress={onPress} accessibilityRole="button" accessibilityLabel={label} scaleTo={0.95}
+      style={{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 12, borderRadius: 18, backgroundColor: c.glassFill, borderWidth: 1, borderColor: c.glassEdge }}>
+      {highlight ? (
+        <LinearGradient colors={AURORA} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name={icon} size={20} color="#FFFFFF" />
+        </LinearGradient>
+      ) : (
+        <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: c.violetSurface }}>
+          <Ionicons name={icon} size={20} color={c.text} />
+        </View>
+      )}
+      <Text variant="caption" numberOfLines={1}>{label}</Text>
+    </PressScale>
+  );
+}

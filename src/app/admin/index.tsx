@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -258,38 +259,109 @@ function HostApplicationsSection() {
 
 type AgencyRow = { id: string; name: string; code: string; status: string; manager_id: string | null; created_at: string; diamond_balance?: number };
 
-/** Owner creates agencies (manager by 8-digit user ID); each owner gets one agency with a permanent random 4-digit code. */
+type AgencyRequestRow = {
+  id: string; name: string; whatsapp: string; city: string; created_at: string; user_id: string;
+  display_name: string | null; user_number: number | null; verified: boolean; adult: boolean;
+};
+const AGENCY_TABS = ['Requests', 'Active', 'Suspended'] as const;
+
+/**
+ * Agencies (Figma "Agency · Admin"): review requests from users who want to run an agency, see active and
+ * suspended agencies, top up balances, suspend or reactivate. The owner can still create one directly by user ID.
+ */
 function AgenciesSection() {
   const supabase = useSupabase();
   const { c } = useTheme();
   const offline = useOffline();
   const act = useAct();
+  const [tab, setTab] = useState<(typeof AGENCY_TABS)[number]>('Requests');
   const [name, setName] = useState('');
   const [manager, setManager] = useState('');
   const { data, error, loading, reload } = useFocusedAsync(async () => {
-    const [list, balances] = await Promise.all([
+    const [list, balances, requests] = await Promise.all([
       supabase.from('agencies').select('id,name,code,status,manager_id,created_at').order('created_at', { ascending: false }).limit(200),
       // The balance column isn't readable directly; owners read it through this RPC.
       supabase.rpc('agency_balance_list'),
+      supabase.rpc('agency_requests_admin', { p_status: 'pending' }),
     ]);
     if (list.error) throw list.error;
     const byId = new Map(((balances.data ?? []) as { agency_id: string; diamond_balance: number }[]).map((b) => [b.agency_id, Number(b.diamond_balance)]));
-    return ((list.data ?? []) as AgencyRow[]).map((a) => ({ ...a, diamond_balance: byId.get(a.id) ?? 0 }));
+    return {
+      agencies: ((list.data ?? []) as AgencyRow[]).map((a) => ({ ...a, diamond_balance: byId.get(a.id) ?? 0 })),
+      requests: (requests.data ?? []) as AgencyRequestRow[],
+    };
   }, []);
   const canCreate = name.trim().length >= 2 && /^[1-9]\d{7}$/.test(manager);
+  const agencies = data?.agencies ?? [];
+  const requests = data?.requests ?? [];
+  const shown = agencies.filter((a) => (tab === 'Suspended' ? a.status === 'suspended' : a.status === 'active'));
+  const review = (r: AgencyRequestRow, approve: boolean) => Alert.alert(
+    approve ? `Approve ${r.name}?` : `Reject ${r.name}?`,
+    approve ? `${r.display_name ?? 'The applicant'} becomes the owner and gets a 4-digit code.` : 'They are told it was not approved and can apply again.',
+    [{ text: 'Cancel', style: 'cancel' }, {
+      text: approve ? 'Approve' : 'Reject', style: approve ? 'default' : 'destructive',
+      onPress: () => void act('review_agency_request', { p_id: r.id, p_approve: approve, p_reason: null }, reload),
+    }],
+  );
+  const setStatus = (a: AgencyRow, status: 'active' | 'suspended') => Alert.alert(
+    status === 'suspended' ? `Suspend ${a.name}?` : `Reactivate ${a.name}?`,
+    status === 'suspended' ? 'New hosts cannot join it while it is suspended.' : 'Hosts can join it again with its code.',
+    [{ text: 'Cancel', style: 'cancel' }, { text: status === 'suspended' ? 'Suspend' : 'Reactivate', style: status === 'suspended' ? 'destructive' : 'default',
+      onPress: () => void act('set_agency_status', { p_agency: a.id, p_status: status }, reload) }],
+  );
   return (
     <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
       <ScrollView contentContainerStyle={listStyle}>
-        <Card>
-          <Text variant="h3">New agency</Text>
-          <Input value={name} onChangeText={setName} placeholder="Agency name" maxLength={80} />
-          <Input value={manager} onChangeText={(v) => setManager(v.replace(/\D/g, '').slice(0, 8))} placeholder="Manager's 8-digit user ID" keyboardType="number-pad" />
-          <Button title="Create agency" disabled={!canCreate || offline}
-            onPress={() => act('create_agency_by_user_number', { p_name: name.trim(), p_user_number: Number(manager) }, () => { setName(''); setManager(''); void reload(); })} />
-          <Text variant="caption" muted>The manager becomes the Agency owner (one agency each) and gets a permanent 4-digit code, shown in their Agency portal. Codes never change.</Text>
-        </Card>
-        {(data ?? []).length === 0 && <Text muted style={{ textAlign: 'center' }}>No agencies yet.</Text>}
-        {(data ?? []).map((a) => (
+        <Row gap={8}>
+          {([
+            [agencies.filter((a) => a.status === 'active').length, 'Active', c.text],
+            [requests.length, 'Requests', c.gold],
+            [agencies.filter((a) => a.status === 'suspended').length, 'Suspended', c.danger],
+          ] as const).map(([v, l, col]) => (
+            <Card key={l} style={{ flex: 1, alignItems: 'center', gap: 2, paddingVertical: 10 }}>
+              <Text variant="h2" color={col}>{v}</Text>
+              <Text variant="caption" muted>{l}</Text>
+            </Card>
+          ))}
+        </Row>
+        <Row gap={8}>
+          {AGENCY_TABS.map((t) => <Chip key={t} label={t === 'Requests' && requests.length ? `Requests · ${requests.length}` : t} selected={tab === t} onPress={() => setTab(t)} />)}
+        </Row>
+
+        {tab === 'Requests' && (requests.length === 0 ? (
+          <Text muted style={{ textAlign: 'center' }}>No agency requests right now.</Text>
+        ) : requests.map((r) => (
+          <Card key={r.id} style={{ gap: 10 }}>
+            <View style={{ gap: 2 }}>
+              <Text variant="h3">{r.name}</Text>
+              <Text variant="bodySmall" muted>{r.display_name ?? 'User'} · ID {r.user_number ?? '—'}</Text>
+              <Text variant="caption" muted selectable>{r.city} · WhatsApp {r.whatsapp} · {new Date(r.created_at).toLocaleString()}</Text>
+            </View>
+            <Row gap={6} style={{ flexWrap: 'wrap' }}>
+              <Text variant="caption" color={r.verified ? c.success : c.danger}>{r.verified ? '✓ ID verified' : '✗ ID not verified'}</Text>
+              <Text variant="caption" color={r.adult ? c.success : c.danger}>{r.adult ? '✓ 18+' : '✗ Age not confirmed'}</Text>
+            </Row>
+            <Row gap={10}>
+              <Button title="Reject" variant="softDanger" style={{ flex: 1 }} disabled={offline} onPress={() => review(r, false)}
+                icon={<Ionicons name="close" size={18} color={c.danger} />} />
+              <Button title="Approve" style={{ flex: 1 }} disabled={offline} onPress={() => review(r, true)}
+                icon={<Ionicons name="checkmark-circle-outline" size={18} color={c.primaryText} />} />
+            </Row>
+          </Card>
+        )))}
+
+        {tab === 'Active' && (
+          <Card>
+            <Text variant="h3">New agency</Text>
+            <Input value={name} onChangeText={setName} placeholder="Agency name" maxLength={80} />
+            <Input value={manager} onChangeText={(v) => setManager(v.replace(/\D/g, '').slice(0, 8))} placeholder="Manager's 8-digit user ID" keyboardType="number-pad" />
+            <Button title="Create agency" disabled={!canCreate || offline}
+              onPress={() => act('create_agency_by_user_number', { p_name: name.trim(), p_user_number: Number(manager) }, () => { setName(''); setManager(''); void reload(); })} />
+            <Text variant="caption" muted>The manager becomes the Agency owner (one agency each) and gets a permanent 4-digit code, shown in their Agency portal. Codes never change.</Text>
+          </Card>
+        )}
+        {tab !== 'Requests' && shown.length === 0 && <Text muted style={{ textAlign: 'center' }}>{tab === 'Suspended' ? 'No suspended agencies.' : 'No agencies yet.'}</Text>}
+        {tab !== 'Requests' && shown.map((a) => (
           <Card key={a.id}>
             <Row style={{ justifyContent: 'space-between' }}>
               <Text variant="h3" style={{ flexShrink: 1 }}>{a.name}</Text>
@@ -297,7 +369,14 @@ function AgenciesSection() {
             </Row>
             <Text variant="caption" muted>{a.status} · since {new Date(a.created_at).toLocaleDateString()}</Text>
             <Text variant="label">Balance: {(a.diamond_balance ?? 0).toLocaleString()} {U.spend}</Text>
-            <TopUpForm name={a.name} current={a.diamond_balance ?? 0} rpcName="add_agency_balance" args={{ p_agency: a.id }} onDone={reload} />
+            {a.status === 'active' && <TopUpForm name={a.name} current={a.diamond_balance ?? 0} rpcName="add_agency_balance" args={{ p_agency: a.id }} onDone={reload} />}
+            {a.status === 'active' ? (
+              <Button title="Suspend agency" variant="softDanger" size="sm" disabled={offline} onPress={() => setStatus(a, 'suspended')}
+                icon={<Ionicons name="ban-outline" size={16} color={c.danger} />} />
+            ) : (
+              <Button title="Reactivate" variant="secondary" size="sm" disabled={offline} onPress={() => setStatus(a, 'active')}
+                icon={<Ionicons name="refresh-outline" size={16} color={c.text} />} />
+            )}
           </Card>
         ))}
       </ScrollView>

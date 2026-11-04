@@ -242,6 +242,8 @@ function Notifications() {
     else if (n.type === 'verification') router.push('/hosting');
     else if (n.type === 'coins_credited' || n.type === 'refund') router.push('/wallet');
     else if (n.type === 'support') router.push('/support');
+    else if (n.type === 'agency_approved') router.push('/agency');
+    else if (n.type === 'agency_rejected') router.push('/create-agency');
     else if (n.type === 'ceo_briefing' || n.type === 'ai_proposal') router.push('/admin');
   };
 
@@ -296,6 +298,7 @@ function notificationIcon(type: string): IconName {
   if (/media|video/.test(type)) return 'play-circle-outline';
   if (/verif/.test(type)) return 'shield-checkmark-outline';
   if (/support/.test(type)) return 'help-buoy-outline';
+  if (/agency/.test(type)) return 'business-outline';
   return 'notifications-outline';
 }
 

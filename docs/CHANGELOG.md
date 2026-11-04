@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.31 — Agencies for everyone: Admin, Agency owner, Hosts & users
+
+- **Hosts & users:** Me → **Agency** opens a hub with two paths: **Join an agency** (hosts, with the 4-digit code) and **Create an agency** (18+). Join now has four code boxes and shows the agency's name and host count before you join ("Found"), via `agency_preview` (20 looks per 10 minutes).
+- **Agency owner:** **Create an agency** is a 3-step request (name, WhatsApp, city; ID verified and 18+ required) → In review (cancel any time) → approved. The agency portal gets quick tiles: Approve, Hosts, Withdraw, Share.
+- **Admin:** Agencies has totals, tabs for Requests / Active / Suspended, **Approve / Reject** for requests (approval creates the agency, its code and makes the applicant the owner; the applicant gets a notification) and **Suspend / Reactivate** for agencies.
+- New button style `softDanger` (red outline) for Reject, Cancel request and Suspend; buttons on these screens carry icons (Figma "Agency · 3 versions", polished buttons).
+- Database: `agency_requests` (own rows readable, admins read all, no client writes), `request_agency`, `cancel_agency_request`, `agency_requests_admin`, `review_agency_request`, `set_agency_status`, `agency_preview`. Must-pass tests added.
+
 ## 0.13.30 — Join an agency page
 
 - Me → **Join an agency** now opens its own page instead of "Become a host".

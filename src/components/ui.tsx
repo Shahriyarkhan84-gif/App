@@ -108,7 +108,7 @@ const BUTTON_SHEEN = ['rgba(255,255,255,0.28)', 'rgba(255,255,255,0)', 'rgba(255
 
 type ButtonProps = Omit<PressableProps, 'style'> & {
   title: string;
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'gold' | 'outline';
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'gold' | 'outline' | 'softDanger';
   size?: 'md' | 'sm';
   loading?: boolean;
   icon?: ReactNode;
@@ -117,12 +117,12 @@ type ButtonProps = Omit<PressableProps, 'style'> & {
 
 export function Button({ title, variant = 'primary', size = 'md', loading, icon, disabled, style, ...rest }: ButtonProps) {
   const { c, radius } = useTheme();
-  const bg = { primary: c.primary, secondary: c.glassFill, ghost: 'transparent', danger: c.danger, gold: c.gold, outline: 'transparent' }[variant];
+  const bg = { primary: c.primary, secondary: c.glassFill, ghost: 'transparent', danger: c.danger, gold: c.gold, outline: 'transparent', softDanger: `${c.danger}1F` }[variant];
   const fill = variant === 'primary' ? c.gradient : variant === 'gold' ? c.goldGradient : variant === 'danger' ? c.dangerGradient : null;
   const fg = {
-    primary: c.primaryText, danger: c.primaryText, gold: c.onGold, secondary: c.text, ghost: c.textMuted, outline: c.violetText,
+    primary: c.primaryText, danger: c.primaryText, gold: c.onGold, secondary: c.text, ghost: c.textMuted, outline: c.violetText, softDanger: c.danger,
   }[variant];
-  const border = variant === 'secondary' ? c.glassEdge : variant === 'outline' ? c.violetBorder : 'transparent';
+  const border = variant === 'secondary' ? c.glassEdge : variant === 'outline' ? c.violetBorder : variant === 'softDanger' ? `${c.danger}73` : 'transparent';
   const button = (
     <PressScale
       accessibilityRole="button"
