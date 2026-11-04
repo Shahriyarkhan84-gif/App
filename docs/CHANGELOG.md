@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.35 — Project docs and legal/privacy compliance pass
+
+- New docs: `PRD.md`, `CODE_STYLE.md`, `DESIGN_SYSTEM.md`, `TESTING.md`; `ARCHITECTURE.md`, `DATABASE.md`, `SECURITY.md` updated. New `docs/legal/` (01–15): privacy, terms, GDPR, cookies, legal basis, marketing, deletion, retention, DPAs, disclosure, security, breach, IP, licences, payments.
+- **Privacy Policy and Terms rewritten** (`/privacy`, `/terms`): every data type the app collects, legal bases, processors, transfers, retention, cookies, rights; SVIP subscription terms, agencies and resellers, IP, governing law. Terms now match the go-live setting.
+- **Cookie consent:** website analytics only after Accept in a cookie banner; in-app "Usage analytics" switch in Settings → Privacy (`src/lib/consent.ts`, tested).
+- **Account deletion v2:** also erases birth dates, push tokens, agency-request contact details, extra photos, profile views, fan club, party seats, DM preferences, notification settings, videos and reseller listings (`20261104040000_account_deletion_v2.sql`, tests in `30_account_deletion.sql`).
+- **SVIP and store billing:** card checkout for SVIP only on the website and APK (`canPayOutsideStore`); store apps show "not available in this app yet". Subscription disclosure (price, renewal, cancellation, Terms link) under the buy button.
+- **LICENSE** replaced: the Expo template's MIT notice is now an all-rights-reserved notice. `scripts/licence-scan.py` added (1,668 packages, no conflicts).
+
 ## 0.13.34 — Launch checklist pass
 
 - Custom **404 page** (`src/app/+not-found.tsx`): broken or old links show "This page doesn't exist" with Go to Zynalive / Go back, instead of the default unmatched-route screen.

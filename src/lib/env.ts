@@ -23,12 +23,15 @@ export const env = {
 };
 
 /**
- * Official resellers (JazzCash / Easypaisa) are shown on the website and the downloadable APK only.
+ * Payments outside the app stores (official resellers for JazzCash / Easypaisa, and SVIP by card
+ * through Stripe) are offered on the website and the downloadable APK only: store apps must use the
+ * store's own billing for digital goods (docs/legal/15-payments-subscriptions.md).
  * Store builds are recognised by their update channel too (baked into the binary, so an OTA update
  * bundled without EXPO_PUBLIC_DISTRIBUTION can't turn the list back on); iPhone apps only come from the App Store.
  */
-export const showResellers = Platform.OS === 'web'
+export const canPayOutsideStore = Platform.OS === 'web'
   || (Platform.OS === 'android' && env.distribution !== 'store' && Updates.channel !== 'production');
+export const showResellers = canPayOutsideStore;
 
 export const missingRequiredEnv = (
   [

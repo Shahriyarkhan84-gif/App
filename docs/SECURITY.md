@@ -99,7 +99,11 @@ CNIC photos and the full CNIC number are sent to Didit and never stored by Zynal
 
 ## Account deletion
 
-`internal_delete_account()` is service-role only (called by `delete-account` after verifying the Clerk JWT, and by `clerk-webhook` on `user.deleted`). It is idempotent, refuses while a withdrawal is pending, deletes follows/blocks/DMs/notifications, blanks chat and support text, and anonymises the profile. Payments, ledger, gifts, earnings, withdrawals, reports and audit logs are retained.
+`internal_delete_account()` is service-role only (called by `delete-account` after verifying the Clerk JWT, and by `clerk-webhook` on `user.deleted`). It is idempotent and refuses while a withdrawal is pending. Since v2 (`20261104040000`) it erases: follows, blocks, DMs and DM preferences, notifications and their settings, push tokens, recommendations, room admin roles, party seats and requests, host applications, fan-club memberships, profile views, extra photos, pinned profiles, video views, the birth date, non-approved agency requests (approved ones lose the WhatsApp and city), the reseller listing (turned off), and the person's videos (removed). Chat and support text are blanked and the profile is anonymised. Payments, ledgers, gifts, earnings, withdrawals, reports and audit logs are kept (tax and anti-fraud; docs/legal/08). Tests: `supabase/tests/30_account_deletion.sql`.
+
+## Privacy and compliance
+
+Data map, retention, consent, processors, breach procedure and licences: `docs/legal/` (01–15). Analytics runs only with consent on the web (`CookieBanner`) and can be switched off in the app (Settings → Privacy).
 
 ## Secrets
 

@@ -13,6 +13,7 @@ import { resolveState, StateView } from '@/components/StateView';
 import { Row, Text } from '@/components/ui';
 import { Alert } from '@/lib/alert';
 import { invokeFn } from '@/lib/api';
+import { canPayOutsideStore } from '@/lib/env';
 import { friendlyError } from '@/lib/errors';
 import { useFocusedAsync, useOffline } from '@/lib/hooks';
 import { formatMoney } from '@/lib/types';
@@ -98,7 +99,9 @@ export default function SvipMembershipScreen() {
 
   const cta = active
     ? { label: 'Manage SVIP', onPress: () => void open({ action: 'portal' }), disabled: false }
-    : onSale
+    : onSale && !canPayOutsideStore
+      ? { label: `${tier.name} · not available in this app yet`, onPress: () => {}, disabled: true }
+      : onSale
       ? { label: `Get ${tier.name} · ${formatMoney(price as number, data?.plans.currency ?? 'pkr')}/month`, onPress: () => void open({ action: 'checkout', tier: tier.key }), disabled: false }
       : { label: `${tier.name} · coming soon`, onPress: () => {}, disabled: true };
 
@@ -185,6 +188,13 @@ export default function SvipMembershipScreen() {
           <Text variant="caption" color={tier.colors[0]} style={{ textAlign: 'center', opacity: 0.85 }}>
             One membership per person. Buying with extra accounts leads to a ban.
           </Text>
+          {onSale && !active && canPayOutsideStore && (
+            // Subscription disclosure (docs/legal/15-payments-subscriptions.md): price, renewal, cancellation.
+            <Text variant="caption" muted style={{ textAlign: 'center' }}>
+              {`${formatMoney(price as number, data?.plans.currency ?? 'pkr')} a month, charged to your card now and every month after until you cancel. Cancel any time in Manage SVIP: you keep SVIP until the end of the month you paid for, and there are no refunds for part of a month except where the law requires. `}
+              <Text variant="caption" color={tier.colors[0]} onPress={() => router.push('/terms')}>Terms</Text>
+            </Text>
+          )}
         </ScrollView>
       </StateView>
 

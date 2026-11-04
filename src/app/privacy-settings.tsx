@@ -8,6 +8,7 @@ import { useProfile } from '@/lib/profile';
 import { useSupabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
 import type { Profile } from '@/lib/types';
+import { analyticsAllowed, setConsent, useAnalyticsConsent } from '@/lib/consent';
 
 type WhoCanMessage = NonNullable<Profile['who_can_message']>;
 const WHO: readonly { id: WhoCanMessage; label: string }[] = [
@@ -65,7 +66,26 @@ export default function PrivacySettingsScreen() {
           ))}
         </Card>
 
+        <AnalyticsSwitch />
       </ScrollView>
     </Screen>
+  );
+}
+
+/** Usage analytics on/off (docs/legal/04-cookie-consent.md). Stored on this device. */
+function AnalyticsSwitch() {
+  const { c } = useTheme();
+  const consent = useAnalyticsConsent();
+  return (
+    <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+      <Row style={{ padding: 16 }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text variant="label">Usage analytics</Text>
+          <Text variant="caption" muted>Share which screens and features you use, without your messages or videos, so we can improve the app.</Text>
+        </View>
+        <Switch value={consent !== undefined && analyticsAllowed(consent)} onValueChange={(v) => void setConsent(v ? 'granted' : 'denied')}
+          disabled={consent === undefined} trackColor={{ true: c.primary, false: c.divider }} thumbColor="#FFFFFF" accessibilityLabel="Usage analytics" />
+      </Row>
+    </Card>
   );
 }

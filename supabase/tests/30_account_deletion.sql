@@ -50,4 +50,18 @@ select tests.ok((select coin_balance from public.wallets where user_id = 'del_a'
 select tests.ok((select count(*) from public.audit_logs where action = 'account_deleted' and target_id = 'del_a') = 1, 'deletion audited');
 select tests.ok((select deleted_at is null from public.profiles where id = 'del_host'), 'blocked account untouched');
 
+-- v2 (20261104040000): tables added later are covered too.
+insert into public.profiles (id, username) values ('del_v2', 'del_v2');
+insert into private.birthdates (user_id, birth_date) values ('del_v2', '1990-01-01');
+insert into public.push_tokens (token, user_id, platform) values ('ExponentPushToken[delete_me_123]', 'del_v2', 'android');
+insert into public.agency_requests (user_id, name, whatsapp, city) values ('del_v2', 'Del Agency', '03001234567', 'Lahore');
+insert into public.notification_settings (user_id, muted) values ('del_v2', '{lives}');
+set role service_role;
+select public.internal_delete_account('del_v2');
+reset role;
+select tests.ok(not exists (select 1 from private.birthdates where user_id = 'del_v2'), 'birth date removed');
+select tests.ok(not exists (select 1 from public.push_tokens where user_id = 'del_v2'), 'push tokens removed');
+select tests.ok(not exists (select 1 from public.agency_requests where user_id = 'del_v2'), 'agency request contact details removed');
+select tests.ok(not exists (select 1 from public.notification_settings where user_id = 'del_v2'), 'notification settings removed');
+
 drop schema tests cascade;

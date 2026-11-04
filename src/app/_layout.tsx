@@ -16,9 +16,11 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 
 import { useAutoUpdate } from '@/lib/updates';
+import { CookieBanner } from '@/components/CookieBanner';
 import { LaunchScreen } from '@/components/LaunchScreen';
 import { Text } from '@/components/ui';
 import { hasFeature, U } from '@/lib/brand';
+import { analyticsAllowed, ANALYTICS_DEFAULT_ON, useAnalyticsConsent } from '@/lib/consent';
 import { env, missingRequiredEnv } from '@/lib/env';
 import { loadCacheFor } from '@/lib/hooks';
 import { AppI18n } from '@/lib/i18n/AppI18n';
@@ -64,7 +66,8 @@ function Analytics({ children }: { children: ReactNode }) {
   return (
     <PostHogProvider
       apiKey={env.posthogKey}
-      options={{ host: env.posthogHost }}
+      // Web waits for the cookie banner; the phone app has an off switch (src/lib/consent.ts).
+      options={{ host: env.posthogHost, defaultOptIn: ANALYTICS_DEFAULT_ON }}
       // Expo Router screens are tracked manually in <IdentityAndScreens />.
       autocapture={{ captureScreens: false, captureTouches: false }}
     >
@@ -80,6 +83,13 @@ function IdentityAndScreens() {
   const { user } = useUser();
   const pathname = usePathname();
   const params = useGlobalSearchParams();
+  const consent = useAnalyticsConsent();
+
+  // Apply the analytics choice (again after sign-out, since reset() clears PostHog's own flag).
+  useEffect(() => {
+    if (!posthog || consent === undefined || isSignedIn === undefined) return;
+    void (analyticsAllowed(consent) ? posthog.optIn() : posthog.optOut());
+  }, [posthog, consent, isSignedIn]);
 
   useEffect(() => {
     if (isSignedIn && user) {
@@ -274,6 +284,7 @@ function RootLayout() {
                 <PushNotifications />
                 <StatusBar style={appIsDark ? 'light' : 'dark'} />
                 <RootNavigator />
+                <CookieBanner />
               </Analytics>
             </AppI18n>
           </ProfileProvider>

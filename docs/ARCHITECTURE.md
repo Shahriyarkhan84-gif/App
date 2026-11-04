@@ -1,5 +1,7 @@
 # Zynalive architecture
 
+Related: PRD.md (what and why), DATABASE.md, SECURITY.md, DESIGN_SYSTEM.md, CODE_STYLE.md, TESTING.md, legal/ (privacy and compliance).
+
 South-Asia-first live streaming and social platform. This repo implements the
 **Phase 1 foundation** of the master architecture: the user/host mobile app,
 the shared backend, the coin & gift economy, safety, and the AI system running
@@ -63,6 +65,10 @@ with `BRAND=<id>` at build time. See [WHITE_LABEL.md](WHITE_LABEL.md).
 | Media pipeline | Supabase Storage (`uploads` private, `media` public) + media worker (ffmpeg: libx264/libx265/zscale; Whisper) | `supabase/migrations/…25010000_media_pipeline.sql`, `agents/zynalive_agents/media/`, `src/app/videos/` |
 | Localization | typed catalogs + provider, expo-localization (RTL) | `src/lib/i18n/` |
 | Regions & events | `regions`, regional `coin_packages`, `events` + scoring triggers | `…25030000_regions_events.sql`, `src/app/events/` |
+| Code splitting | Expo Router async routes on web (one chunk per screen); LiveKit behind one on-demand import | `app.json`, `src/components/LiveLazy.tsx`, `LiveKitParts.ts` |
+| Portals | Agency portal and reseller center are web-only on their own subdomains; the phone app links out | `vercel.json`, `src/lib/portals.ts`, `src/lib/subdomain.ts` |
+| Consent | Analytics consent: website cookie banner, in-app switch | `src/lib/consent.ts`, `src/components/CookieBanner.tsx` |
+| Design system | Glass kit tokens and components (Figma Kit page) | `src/lib/theme.ts`, `src/components/ui.tsx`, `docs/DESIGN_SYSTEM.md` |
 | Menus | 8-style menu kit (grid, side menu, tab bar, FAB, sheet, three dots, rail, rudder); main nav = tab bar with raised Go-live + | `src/components/Menus.tsx`, `src/app/(tabs)/_layout.tsx`, `src/app/menus.tsx` |
 
 "Microservices" from the architecture (auth, streaming, chat, economy, payments,
