@@ -155,7 +155,7 @@ export default function ProfileScreen() {
               {/* Only when a feedback board is configured; otherwise the row would just show a setup message. */}
               {!!env.productBridgeUrl && <MenuRow icon="chatbubble-ellipses-outline" label={t('menu.feedback')} onPress={openFeedback} />}
               {isAgencyStaff && hasFeature('agencies') && <MenuRow icon="business-outline" label={t('menu.agency')} onPress={() => router.push('/agency')} />}
-              {!isAgencyStaff && hasFeature('agencies') && <MenuRow icon="business-outline" label="Join an agency" onPress={() => router.push('/hosting')} />}
+              {!isAgencyStaff && hasFeature('agencies') && <MenuRow icon="business-outline" label="Join an agency" onPress={() => router.push('/join-agency')} />}
               {isPlatformAdmin && <MenuRow icon="analytics-outline" label={t('menu.admin')} onPress={() => router.push('/admin')} />}
             </Group>
           </FadeIn>

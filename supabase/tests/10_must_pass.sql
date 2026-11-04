@@ -1738,4 +1738,23 @@ select tests.ok(public.vip_tier('alice') = 'super', 'an old subscription cannot 
 select public.internal_set_vip('alice', 'super', 'canceled', now(), 'cus_alice', 'sub_alice');
 select tests.ok(public.vip_tier('alice') is null, 'a cancelled VIP no longer shows');
 
+-- Join an agency with its code: hosts only, active agencies only, no self-service switching.
+insert into public.profiles (id, username) values ('ja_host', 'ja_host'), ('ja_viewer', 'ja_viewer');
+insert into public.hosts (user_id) values ('ja_host');
+insert into public.agencies (name, status, code) values ('Join Agency', 'active', '8642'), ('Other Agency', 'active', '8643'), ('Closed Agency', 'suspended', '8644');
+select set_config('request.jwt.claims', '{"sub":"ja_viewer"}', false);
+set role authenticated;
+select tests.fails($$select public.join_agency('8642')$$, '%not_a_host%', 'only hosts can join an agency');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"ja_host"}', false);
+set role authenticated;
+select tests.fails($$select public.join_agency('0000')$$, '%invalid_agency_code%', 'a wrong agency code is refused');
+select tests.fails($$select public.join_agency('8644')$$, '%invalid_agency_code%', 'a suspended agency cannot be joined');
+select tests.ok((public.join_agency(' 8642 ') ->> 'joined')::boolean, 'a host joins an agency with its code');
+select tests.ok(public.my_agency() ->> 'name' = 'Join Agency', 'the host sees their agency name');
+select tests.fails($$select public.join_agency('8643')$$, '%already_has_agency%', 'switching agencies is not self-service');
+select tests.fails($$update public.hosts set agency_id = null where user_id = 'ja_host'$$, '%permission denied%', 'hosts cannot leave or change agency directly');
+reset role;
+select tests.ok((select a.code = '8642' from public.hosts h join public.agencies a on a.id = h.agency_id where h.user_id = 'ja_host'), 'the join is stored');
+
 drop schema tests cascade;

@@ -19,6 +19,7 @@ const MESSAGES: Record<string, string> = {
   message_blocked: "That message isn't allowed.",
   invalid_length: 'Message is too long.',
   not_a_host: 'Become a host first.',
+  already_has_agency: "You're already in an agency. Contact support to move.",
   not_a_reseller: 'Only active official resellers can do this.',
   invalid_amount: 'Enter a valid amount.',
   insufficient_stock: `Not enough ${U.spend} in stock.`,

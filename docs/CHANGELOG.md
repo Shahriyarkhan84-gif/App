@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.30 — Join an agency page
+
+- Me → **Join an agency** now opens its own page instead of "Become a host".
+- Hosts without an agency type the agency's 4-digit code and join (`join_agency`); hosts already in one see their agency's name (`my_agency`) and contact support to move. Non-hosts are told to pass the host check first; agency staff are sent to their agency.
+- Database: `join_agency`, `my_agency` (security definer, signed-in users only). Must-pass tests added.
+
 ## 0.13.29 — Names swapped: SVIP is the monthly membership, VIP is the earned level
 
 - The monthly paid membership is now **SVIP** (tiers SVIP, Super SVIP, Diamond SVIP) at `/svip`; Me → "SVIP membership".
