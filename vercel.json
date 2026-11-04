@@ -27,6 +27,17 @@
       "permanent": false
     },
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "reseller.zynalive.com"
+        }
+      ],
+      "destination": "/reseller-center",
+      "permanent": false
+    },
+    {
       "source": "/download/android",
       "destination": "https://expo.dev/artifacts/eas/xiawnUHOFZx_sKA4EfogUevBoq2JmNG52R8eyUiNZEI.apk",
       "permanent": false

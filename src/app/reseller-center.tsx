@@ -1,11 +1,13 @@
 import { ScrollView } from 'react-native';
 
 import { DiamondBalanceCard, SendDiamondsCard, TransferHistory, type TransferEntry } from '@/components/DiamondTransfer';
+import { PortalOnWeb } from '@/components/PortalOnWeb';
 import { resolveState, StateView } from '@/components/StateView';
 import { Screen } from '@/components/ui';
 import { rpc } from '@/lib/api';
 import { U } from '@/lib/brand';
 import { useFocusedAsync, useOffline } from '@/lib/hooks';
+import { portalsInApp } from '@/lib/portals';
 import { useSupabase } from '@/lib/supabase';
 
 type Stock = { stock: number; active: boolean; entries: (Omit<TransferEntry, 'after'> & { stock_after: number })[] } | null;
@@ -16,6 +18,11 @@ type Stock = { stock: number; active: boolean; entries: (Omit<TransferEntry, 'af
  * only active resellers, never more than the stock, and one send per request even if retried.
  */
 export default function ResellerCenterScreen() {
+  // The phone app links out: the portal has its own web address (reseller.<site>).
+  return portalsInApp ? <ResellerCenterScreenInner /> : <PortalOnWeb portal="reseller" />;
+}
+
+function ResellerCenterScreenInner() {
   const supabase = useSupabase();
   const offline = useOffline();
   const { data, error, loading, reload } = useFocusedAsync(async () => {

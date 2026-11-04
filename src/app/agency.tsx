@@ -7,11 +7,13 @@ import { ScrollView, View } from 'react-native';
 import { brand, U } from '@/lib/brand';
 import { FadeIn, Pop, PressScale } from '@/components/Motion';
 import { DiamondBalanceCard, SendDiamondsCard, TransferHistory, type TransferEntry } from '@/components/DiamondTransfer';
+import { PortalOnWeb } from '@/components/PortalOnWeb';
 import { resolveState, StateView } from '@/components/StateView';
 import { AgencyOwnerBadge, Avatar, Bean, Card, Chip, Coin, compactNumber, HostBadge, type IconName, Row, Screen, Text } from '@/components/ui';
 import { rpc } from '@/lib/api';
 import { errorCode } from '@/lib/errors';
 import { useFocusedAsync, useOffline } from '@/lib/hooks';
+import { portalsInApp } from '@/lib/portals';
 import { useSupabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
 import { shareMessage } from '@/lib/share';
@@ -33,6 +35,11 @@ const TABS = ['Hosts', 'Applications'] as const;
 
 /** Agency portal: the agency's 4-digit code (hosts type it when verifying), its hosts and their applications. */
 export default function AgencyPortalScreen() {
+  // The phone app links out: the portal has its own web address (agency.<site>).
+  return portalsInApp ? <AgencyPortalScreenInner /> : <PortalOnWeb portal="agency" />;
+}
+
+function AgencyPortalScreenInner() {
   const supabase = useSupabase();
   const { c } = useTheme();
   const offline = useOffline();

@@ -4,6 +4,7 @@ describe('subdomainHome', () => {
   it('opens the creator dashboard and the agency portal on their subdomains', () => {
     expect(subdomainHome('creator.zynalive.com')).toBe('/host/dashboard');
     expect(subdomainHome('Agency.zynalive.com')).toBe('/agency');
+    expect(subdomainHome('reseller.zynalive.com')).toBe('/reseller-center');
   });
 
   it('leaves every other host alone', () => {

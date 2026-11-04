@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.32 — Agency portal and reseller center on their own web addresses
+
+- The agency portal is at **agency.zynalive.com** and the reseller center at **reseller.zynalive.com** (new `vercel.json` host redirect and `subdomainHome`).
+- The phone app no longer shows them inside the app: Me → Agency portal / Reseller center open the web address in the browser, and the in-app routes show an "Open on the web" page. The web app keeps both screens.
+
 ## 0.13.31 — Agencies for everyone: Admin, Agency owner, Hosts & users
 
 - **Hosts & users:** Me → **Agency** opens a hub with two paths: **Join an agency** (hosts, with the 4-digit code) and **Create an agency** (18+). Join now has four code boxes and shows the agency's name and host count before you join ("Found"), via `agency_preview` (20 looks per 10 minutes).
