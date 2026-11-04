@@ -219,7 +219,7 @@ export default function VerifyFormScreen() {
               {agreed && <Ionicons name="checkmark" size={16} color={c.primaryText} />}
             </View>
             <Text variant="bodySmall" style={{ flex: 1 }}>
-              I agree to Didit checking my CNIC and face photo to verify my identity for hosting.{' '}
+              {`I give my explicit consent for Didit to read my CNIC and compare my selfie with the CNIC photo (a face match) to verify my identity for hosting. ${brand.name} never stores the photos. I can withdraw consent by deleting my account. `}
               <Text variant="bodySmall" color={c.primary} accessibilityRole="link" onPress={() => router.push('/privacy')}>Privacy policy</Text>
             </Text>
           </Pressable>

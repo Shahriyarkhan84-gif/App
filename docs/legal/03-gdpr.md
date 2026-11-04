@@ -16,7 +16,7 @@ GDPR applies to a company outside the EU when it **offers goods or services to p
 | Transparent policy | ✅ 01 |
 | Consent for analytics cookies | ✅ 04 (web banner, app switch) |
 | Rights: access, correction, deletion, objection | ✅ deletion in-app; others by email within 30 days |
-| Data export (portability) | ⚠️ by email request; no self-service export yet |
+| Data export (portability) | ✅ Settings → Privacy → Download my data (`export_my_data`) |
 | Processor agreements | ❌ 09 |
 | International transfers (SCCs) | ⚠️ through providers' DPAs (09) |
 | Breach notice within 72 h | ✅ 12 |

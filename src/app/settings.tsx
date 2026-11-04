@@ -89,6 +89,7 @@ export default function SettingsScreen() {
           <ListRow icon="lock-closed-outline" label={t('settings.privacy')} onPress={() => router.push('/privacy')} />
           <ListRow icon="help-circle-outline" label="Help & feedback" onPress={() => router.push('/support')} />
           <ListRow icon="information-circle-outline" label={`About ${brand.name}`} onPress={() => void WebBrowser.openBrowserAsync(`${brand.website.replace(/\/$/, '')}/about`)} />
+          <ListRow icon="code-slash-outline" label="Open-source licences" onPress={() => router.push('/licences')} />
           <ListRow icon="trash-bin-outline" label="Clean cache" onPress={cleanCache} last />
         </Section>
 

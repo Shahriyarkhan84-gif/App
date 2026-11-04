@@ -30,6 +30,8 @@ const MESSAGES: Record<string, string> = {
   request_not_pending: 'This request was already handled.',
   invalid_status: "That status isn't allowed.",
   agency_not_found: 'That agency no longer exists.',
+  reply_required: 'Write a reply first.',
+  reply_too_long: 'Keep the reply under 4,000 characters.',
   not_a_reseller: 'Only active official resellers can do this.',
   invalid_amount: 'Enter a valid amount.',
   insufficient_stock: `Not enough ${U.spend} in stock.`,

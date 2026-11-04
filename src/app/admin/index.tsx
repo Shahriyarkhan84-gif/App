@@ -29,7 +29,7 @@ type Briefing = {
   };
 };
 
-const SECTIONS = ['Briefing', 'Host applications', 'Agencies', 'Resellers', 'Events', 'AI proposals', 'Reports', 'Withdrawals', 'Settings'] as const;
+const SECTIONS = ['Briefing', 'Host applications', 'Agencies', 'Resellers', 'Events', 'AI proposals', 'Reports', 'Refunds', 'Support', 'Withdrawals', 'Settings'] as const;
 const DOMAIN_TITLES: Record<string, string> = { finance_ai: '💰 Finance AI', economy_ai: '🎁 Economy AI', streaming_ai: '📡 Streaming AI' };
 
 /** Owner command center: AI CEO output + the human-approval queue. */
@@ -49,6 +49,8 @@ export default function AdminScreen() {
       {section === 'Events' && <EventsSection />}
       {section === 'AI proposals' && <ProposalsSection />}
       {section === 'Reports' && <ReportsSection />}
+      {section === 'Refunds' && <RefundsSection />}
+      {section === 'Support' && <SupportSection />}
       {section === 'Withdrawals' && <WithdrawalsSection />}
       {section === 'Settings' && <SettingsSection />}
     </Screen>
@@ -403,6 +405,120 @@ function MarkPaidRow({ id, placeholder, refs, setRefs, onPaid }: {
       </View>
       <Button title="Mark paid" size="sm" disabled={!ref} onPress={() => act('mark_withdrawal_paid', { p_withdrawal_id: id, p_payout_ref: ref }, onPaid)} />
     </Row>
+  );
+}
+
+type RefundRow = {
+  id: string; reason: string; created_at: string; user_id: string; display_name: string | null; user_number: number | null;
+  provider: string; coins: number; amount_minor: number; currency: string; payment_status: string; paid_at: string | null;
+  coins_now: number | null; past_refunds: number;
+};
+
+/** Refund requests (Settings → Wallet → Request refund). Approving takes the diamonds back through review_refund(). */
+function RefundsSection() {
+  const supabase = useSupabase();
+  const { c } = useTheme();
+  const offline = useOffline();
+  const act = useAct();
+  const { data, error, loading, reload } = useFocusedAsync(() => rpc<RefundRow[]>(supabase, 'refund_requests_admin', { p_status: 'requested' }), []);
+  const decide = (r: RefundRow, approve: boolean) => Alert.alert(
+    approve ? 'Approve refund?' : 'Deny refund?',
+    approve
+      ? `${r.coins.toLocaleString()} ${U.spend} are taken back from ${r.display_name ?? 'the buyer'}. Send the money back in the ${r.provider} dashboard too.`
+      : 'The buyer is told the refund was denied.',
+    [{ text: 'Cancel', style: 'cancel' }, { text: approve ? 'Approve' : 'Deny', style: approve ? 'default' : 'destructive',
+      onPress: () => void act('review_refund', { p_request_id: r.id, p_approve: approve }, reload) }],
+  );
+  return (
+    <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: (d) => d.length === 0, empty: { title: 'No refund requests', body: 'Requests from buyers show up here.' } })}>
+      <ScrollView contentContainerStyle={listStyle}>
+        {(data ?? []).map((r) => (
+          <Card key={r.id} style={{ gap: 8 }}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Text variant="h3" style={{ flexShrink: 1 }}>{formatMoney(r.amount_minor, r.currency)}</Text>
+              <Text variant="label" color={c.gold}>{r.coins.toLocaleString()} {U.spend}</Text>
+            </Row>
+            <Text variant="bodySmall" muted>{r.display_name ?? 'User'} · ID {r.user_number ?? '—'} · {r.provider} · paid {r.paid_at ? new Date(r.paid_at).toLocaleDateString() : '—'}</Text>
+            <Text>“{r.reason}”</Text>
+            <Text variant="caption" color={(r.coins_now ?? 0) < r.coins ? c.warning : c.textMuted}>
+              Balance now {(r.coins_now ?? 0).toLocaleString()} {U.spend}{(r.coins_now ?? 0) < r.coins ? ' · already spent some' : ''} · past refunds {r.past_refunds}
+            </Text>
+            <Row gap={10}>
+              <Button title="Deny" variant="softDanger" style={{ flex: 1 }} disabled={offline} onPress={() => decide(r, false)}
+                icon={<Ionicons name="close" size={18} color={c.danger} />} />
+              <Button title="Approve" style={{ flex: 1 }} disabled={offline} onPress={() => decide(r, true)}
+                icon={<Ionicons name="checkmark-circle-outline" size={18} color={c.primaryText} />} />
+            </Row>
+          </Card>
+        ))}
+      </ScrollView>
+    </StateView>
+  );
+}
+
+type TicketRow = {
+  id: string; subject: string; body: string; category: string | null; status: string; ai_reply: string | null; created_at: string;
+  profile: { display_name: string | null; username: string | null; user_number: number | null } | null;
+};
+const TICKET_TABS = ['Open', 'Answered', 'Closed'] as const;
+
+/** Support inbox: read tickets, reply (the user gets a notification) or close. AI replies show as drafts already sent. */
+function SupportSection() {
+  const supabase = useSupabase();
+  const { c } = useTheme();
+  const offline = useOffline();
+  const act = useAct();
+  const [tab, setTab] = useState<(typeof TICKET_TABS)[number]>('Open');
+  const [replies, setReplies] = useState<Record<string, string>>({});
+  const statuses = tab === 'Open' ? ['open', 'escalated'] : tab === 'Answered' ? ['answered'] : ['closed'];
+  const { data, error, loading, reload } = useFocusedAsync(async () => {
+    const { data, error } = await supabase.from('support_tickets')
+      .select('id,subject,body,category,status,ai_reply,created_at,profile:profiles(display_name,username,user_number)')
+      .in('status', statuses).order('created_at', { ascending: tab !== 'Open' ? false : true }).limit(100);
+    if (error) throw error;
+    return (data ?? []) as unknown as TicketRow[];
+  }, [tab]);
+  const send = (t: TicketRow, close: boolean) => {
+    const reply = (replies[t.id] ?? '').trim();
+    void act('answer_support_ticket', { p_id: t.id, p_reply: reply || null, p_close: close }, () => { setReplies((r) => ({ ...r, [t.id]: '' })); reload(); });
+  };
+  return (
+    <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
+      <ScrollView contentContainerStyle={listStyle} keyboardShouldPersistTaps="handled">
+        <Row gap={8}>
+          {TICKET_TABS.map((t) => <Chip key={t} label={t} selected={tab === t} onPress={() => setTab(t)} />)}
+        </Row>
+        {(data ?? []).length === 0 && <Text muted style={{ textAlign: 'center' }}>No {tab.toLowerCase()} tickets.</Text>}
+        {(data ?? []).map((t) => (
+          <Card key={t.id} style={{ gap: 8 }}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Text variant="h3" style={{ flexShrink: 1 }}>{t.subject}</Text>
+              {t.status === 'escalated' && <Text variant="caption" color={c.warning}>Escalated</Text>}
+            </Row>
+            <Text variant="caption" muted>
+              {t.profile?.display_name ?? t.profile?.username ?? 'User'} · ID {t.profile?.user_number ?? '—'}{t.category ? ` · ${t.category}` : ''} · {new Date(t.created_at).toLocaleString()}
+            </Text>
+            <Text selectable>{t.body}</Text>
+            {!!t.ai_reply && (
+              <View style={{ padding: 10, borderRadius: 12, backgroundColor: c.violetSurface, gap: 2 }}>
+                <Text variant="caption" muted>Reply sent</Text>
+                <Text variant="bodySmall">{t.ai_reply}</Text>
+              </View>
+            )}
+            {t.status !== 'closed' && (
+              <>
+                <Input value={replies[t.id] ?? ''} onChangeText={(v) => setReplies((r) => ({ ...r, [t.id]: v }))} placeholder="Write a reply…" multiline maxLength={4000} />
+                <Row gap={10}>
+                  <Button title="Close" variant="secondary" size="sm" style={{ flex: 1 }} disabled={offline} onPress={() => send(t, true)} />
+                  <Button title="Send reply" size="sm" style={{ flex: 1 }} disabled={offline || !(replies[t.id] ?? '').trim()} onPress={() => send(t, false)}
+                    icon={<Ionicons name="send" size={14} color={c.primaryText} />} />
+                </Row>
+              </>
+            )}
+          </Card>
+        ))}
+      </ScrollView>
+    </StateView>
   );
 }
 

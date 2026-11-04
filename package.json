@@ -81,7 +81,8 @@
     "lint": "expo lint",
     "test": "jest",
     "check:duplicates": "node scripts/check-duplicates.mjs",
-    "store:screenshots": "node scripts/store-screenshots.mjs"
+    "store:screenshots": "node scripts/store-screenshots.mjs",
+    "licences": "node scripts/licences.mjs"
   },
   "private": true,
   "jest": {

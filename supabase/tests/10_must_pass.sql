@@ -1808,4 +1808,25 @@ select public.set_agency_status((select agency_id from public.agency_requests wh
 reset role;
 select tests.ok((select a.status = 'suspended' from public.agencies a join public.agency_requests r on r.agency_id = a.id where r.user_id = 'ca_user'), 'an admin suspends an agency');
 
+-- Launch pages: data export is own-data only; refund list and support replies are admin-only.
+insert into public.profiles (id, username) values ('lx_user', 'lx_user'), ('lx_other', 'lx_other');
+insert into public.direct_messages (sender_id, recipient_id, body) values ('lx_other', 'alice', 'private to other');
+insert into public.support_tickets (user_id, subject, body) values ('lx_user', 'Help please', 'My gift did not arrive');
+select set_config('request.jwt.claims', '{"sub":"lx_user"}', false);
+set role authenticated;
+select tests.ok((public.export_my_data() -> 'profile' ->> 'id') = 'lx_user', 'export contains my profile');
+select tests.ok(jsonb_array_length(public.export_my_data() -> 'direct_messages') = 0, 'export never includes other people''s messages');
+select public.export_my_data();
+select tests.fails($$select public.export_my_data()$$, '%rate_limited%', 'exports are limited to 3 a day');
+select tests.fails($$select public.refund_requests_admin()$$, '%forbidden%', 'users cannot list refund requests');
+select tests.fails($$select public.answer_support_ticket((select id from public.support_tickets where user_id = 'lx_user'), 'hi')$$, '%forbidden%', 'users cannot answer tickets');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"owner"}', false);
+set role authenticated;
+select tests.ok(jsonb_typeof(public.refund_requests_admin()) = 'array', 'admins list refund requests');
+select tests.fails($$select public.answer_support_ticket((select id from public.support_tickets where user_id = 'lx_user'), '  ')$$, '%reply_required%', 'an empty reply is refused');
+select tests.ok((public.answer_support_ticket((select id from public.support_tickets where user_id = 'lx_user'), 'We added the gift back.')).status = 'answered', 'an admin answers a ticket');
+reset role;
+select tests.ok((select count(*) = 1 from public.notifications where user_id = 'lx_user' and type = 'support'), 'the user is told about the reply');
+
 drop schema tests cascade;

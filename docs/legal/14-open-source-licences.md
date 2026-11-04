@@ -22,4 +22,4 @@ Notes:
 - **Unknown**: our own workspace packages (`@zynalive/*`) plus `pause`, `thirty-two`, `text-encoding-utf-8` (MIT in their repositories; server-side or not shipped).
 - No GPL/AGPL in the app.
 
-Obligations: keep copyright notices (bundlers keep license comments). Add an "Open-source licences" screen in Settings → About before store launch (generate the list at build time). Re-run the scan when adding packages: `python3 scripts/licence-scan.py`.
+Obligations: keep copyright notices (bundlers keep license comments). The in-app list is Settings → About → Open-source licences (`src/app/licences.tsx`); regenerate it with `npm run licences` after adding packages. Re-run the scan when adding packages: `python3 scripts/licence-scan.py`.

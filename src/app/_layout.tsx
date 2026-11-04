@@ -194,6 +194,8 @@ function RootNavigator() {
         <Stack.Screen name="join-agency" options={{ title: 'Join an agency' }} />
         <Stack.Screen name="agency-hub" options={{ title: 'Agency' }} />
         <Stack.Screen name="create-agency" options={{ title: 'Create an agency' }} />
+        <Stack.Screen name="licences" options={{ title: 'Open-source licences' }} />
+        <Stack.Screen name="my-data" options={{ title: 'Download my data' }} />
         <Stack.Screen name="verify-form" options={{ title: 'Verify with Didit' }} />
         <Stack.Screen name="earnings" options={{ title: U.Earn }} />
         <Stack.Screen name="support" options={{ title: 'Help & feedback' }} />

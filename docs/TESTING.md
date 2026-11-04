@@ -49,6 +49,10 @@ D=/tmp/zl-dbtest; rm -rf "${D:?}/supabase"; cp -r supabase $D/ && chmod -R a+rX 
 - **App logic:** a Jest test for pure helpers (formatting, parsing, decisions). Screens are checked by typecheck, lint, the web build and a manual run.
 - **Before release:** sign in, buy diamonds (Stripe test card), send a gift, go live, join a live, withdraw (test mode), delete a test account. Then publish an EAS update to the preview channel and repeat on a phone.
 
+## Licences
+
+After adding or updating packages run `npm run licences` and commit `src/lib/licences.json` (the in-app licences list).
+
 ## Manual checks no test covers
 
 Live video quality, push delivery, store purchases (Play/App Store sandbox), Didit verification and email delivery need a real device and the providers' test modes.

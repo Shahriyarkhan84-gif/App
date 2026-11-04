@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { ScrollView, Switch, View } from 'react-native';
+import { router } from 'expo-router';
 
-import { Card, Row, Screen, Segmented, Text } from '@/components/ui';
+import { Card, ListRow, Row, Screen, Segmented, Text } from '@/components/ui';
 import { Alert } from '@/lib/alert';
 import { friendlyError } from '@/lib/errors';
 import { useProfile } from '@/lib/profile';
@@ -67,6 +68,10 @@ export default function PrivacySettingsScreen() {
         </Card>
 
         <AnalyticsSwitch />
+
+        <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+          <ListRow icon="download-outline" label="Download my data" onPress={() => router.push('/my-data')} last />
+        </Card>
       </ScrollView>
     </Screen>
   );

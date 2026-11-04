@@ -15,4 +15,4 @@
 | Service messages (push, email) | Email, push token | **Contract** |
 | Promotional messages | Email, push token | **Consent** (06) |
 
-The ID check uses identity documents (and a face match). Only the result and the last 4 digits are kept; photos are never stored. If GDPR applies, the face match is biometric data and needs **explicit consent**: the host application screen must ask for it plainly before upload (owner/lawyer to confirm wording).
+The ID check uses identity documents (and a face match). Only the result and the last 4 digits are kept; photos are never stored. If GDPR applies, the face match is biometric data and needs **explicit consent**: the host application asks for it with a required tick box (`verify-form.tsx`, wording updated 4 Nov 2026; lawyer to confirm).
