@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChatPanel } from '@/components/ChatPanel';
 import { BigGiftBurst, GiftSheet, GiftToasts } from '@/components/GiftSheet';
 import type { PartyLayout, PartyMode, Seat } from '@/components/PartySeats';
-import { PartyStage } from '@/components/PartyStage';
+import { PartyStage } from '@/components/LiveLazy';
 import { StateView, type ViewState } from '@/components/StateView';
 import { Avatar, Button, Row, Sheet, Text, ViewerCount } from '@/components/ui';
 import { Alert } from '@/lib/alert';

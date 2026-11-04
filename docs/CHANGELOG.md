@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.33 — Each page loads when you open it
+
+- Web: Expo Router async routes are on (`app.json`), so every screen is its own file and downloads only when you open it (66 chunks instead of one 4.6 MB bundle). `build:web` exports with `--clear`.
+- LiveKit (the live-video library) moved out of the startup download into one on-demand chunk (`src/components/LiveKitParts.ts` + `LiveLazy.tsx`), fetched the first time a live room, party or host live opens. Startup JavaScript: 4.2 MB → 3.4 MB (about 900 KB compressed). `useElapsed` moved to `src/lib/useElapsed.ts`.
+- Rule added to AGENTS.md: load pages on demand; import LiveKit parts only through `LiveLazy`.
+
 ## 0.13.32 — Agency portal and reseller center on their own web addresses
 
 - The agency portal is at **agency.zynalive.com** and the reseller center at **reseller.zynalive.com** (new `vercel.json` host redirect and `subdomainHome`).

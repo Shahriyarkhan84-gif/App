@@ -9,7 +9,7 @@ import { useSupabase } from '@/lib/supabase';
 import { liveColors as c } from '@/lib/theme';
 import { displayName, normalizeRoom, ROOM_SELECT, type PkBattle, type Room } from '@/lib/types';
 
-import { OpponentStage } from './LiveStage';
+import { OpponentStage } from './LiveLazy';
 import { Avatar, Row, Text } from './ui';
 
 /** Minimum height of the split-video block (small phones). */

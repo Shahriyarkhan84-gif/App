@@ -12,7 +12,7 @@ import { ChatPanel } from '@/components/ChatPanel';
 import { BigGiftBurst, GiftSheet, GiftToasts } from '@/components/GiftSheet';
 import { useLiveGuest } from '@/components/LiveGuest';
 import { LiveSticker, useLiveSticker } from '@/components/LiveSticker';
-import { LiveStage } from '@/components/LiveStage';
+import { LiveStage } from '@/components/LiveLazy';
 import { FloatingHearts, JoinedLine, useLiveReactions } from '@/components/LiveReactions';
 import { ProfileCard } from '@/components/ProfileCard';
 import { PkBattleBar, PkBattleStage, usePkBattleState } from '@/components/PkBattle';
