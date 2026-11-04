@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.34 — Launch checklist pass
+
+- Custom **404 page** (`src/app/+not-found.tsx`): broken or old links show "This page doesn't exist" with Go to Zynalive / Go back, instead of the default unmatched-route screen.
+- Security advisor fix: `_diamond_check_amount` gets a fixed `search_path` (`20261104030000_harden_search_path.sql`).
+- Checklist status (login, reset, email verification, states, validation, rate limits, backups, RLS, keys, layout, 404, analytics, error tracking, privacy, terms, delete account, onboarding): see the 0.13.34 notes in REMAINING_WORK.md.
+
 ## 0.13.33 — Each page loads when you open it
 
 - Web: Expo Router async routes are on (`app.json`), so every screen is its own file and downloads only when you open it (66 chunks instead of one 4.6 MB bundle). `build:web` exports with `--clear`.

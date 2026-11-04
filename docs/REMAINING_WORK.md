@@ -42,3 +42,24 @@ labels, which describe the design). ✅ built & tested · 🟡 partial · ⬜ no
 - End-to-end tests for mobile flows (viewer join→chat→gift→leave; host go-live→end→summary) — needs a dev build on a device farm (e.g. Maestro on EAS). Component tests exist (`npm test`, jest-expo + React Native Testing Library) for shared UI, the tab bar, theme and time formatting; extend them as screens change.
 - Store review: in-app purchases are built (0.11.0). To switch them on: create the five `zynalive_diamonds_*` consumable products in Play Console and App Store Connect, set the store secrets (docs/ENVIRONMENT.md), deploy `iap-verify` and `store-notifications`, point Apple's App Store Server Notifications (v2) and a Google Pub/Sub push subscription for Real-time developer notifications at `/functions/v1/store-notifications`, then build app 1.2.0.
 - Store listing: publish the web build so `/privacy` and `/account-deletion` have public URLs (their placeholders are filled).
+
+## Launch checklist (0.13.34, 4 Nov 2026)
+
+| # | Item | Status |
+|---|---|---|
+| 1 | Real login and logout | Built (Clerk email + password, Google/Apple; Settings → Sign out). **Still on Clerk test keys (`pk_test`)** — needs the Clerk production instance before launch. |
+| 2 | Password reset | Built (`(auth)/forgot-password.tsx`, email code). |
+| 3 | Email verification | Built (sign-up email code, `complete-sign-up.tsx`). |
+| 4–6 | Loading, empty, error states; clear errors | Built (`StateView` on data screens, `friendlyError` messages). |
+| 7 | Form validation | Built on forms (inline errors, disabled buttons until valid; server re-checks). |
+| 8 | Rate limiting | Built: 14 user-facing Edge Functions (Upstash, Postgres fallback) and sensitive RPCs; webhooks are signature/provider-verified instead. |
+| 9 | Database backups | **Missing: Supabase Free plan has no automatic backups.** Upgrade to Pro (daily backups, 7 days) before taking real money. |
+| 10 | Row level security | On for every public table; security advisor clean except by-design items. |
+| 11 | API keys off the frontend | Only `EXPO_PUBLIC_*` public keys in the app; secrets only in Supabase. |
+| 12 | Mobile layout | Built mobile-first (390 px designs, safe areas). |
+| 13 | Custom 404 | Built (`+not-found.tsx`). |
+| 14 | Analytics | PostHog installed. |
+| 15 | Error tracking | Sentry installed. |
+| 16–17 | Privacy policy, terms | `/privacy`, `/terms`. |
+| 18 | Delete account | Settings → Delete account (`delete-account` function). |
+| 19 | Onboarding | `onboarding.tsx` (birth date, interests). |
