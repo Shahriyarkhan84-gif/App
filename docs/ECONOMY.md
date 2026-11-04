@@ -13,11 +13,11 @@ brand's own names from `brand.json` → `units` (helpers `U` and `units()` in `s
 
 Server notification texts still say coins/diamonds; the app swaps the words when showing them.
 
-**SVIP and tasks (display only).** SVIP level = diamonds bought (purchases − refunds − chargebacks)
+**VIP level and tasks (display only).** VIP level (shown as "VIP"; code in `svip.ts`) = diamonds bought (purchases − refunds − chargebacks)
 against the thresholds in `src/lib/svip.ts` (V1–V6: 1K, 5K, 20K, 50K, 100K, 300K). Each level lists
 the perks it would include (SVIP medal V1, honour name colour V2, entrance banner V3, honour frame V4,
-SVIP gifts V5, personal manager V6); none is applied yet. SVIP (earned, permanent) is separate from the
-planned **VIP membership** (monthly tiers VIP / Super VIP / Diamond VIP, Figma "VIP & SVIP"), which
+VIP gifts V5, personal manager V6); none is applied yet. The VIP level (earned, permanent) is separate from the
+**SVIP membership** (monthly tiers SVIP / Super SVIP / Diamond SVIP, Figma "SVIP & VIP"), which
 is built: `vip` Edge Function (subscription Checkout / Customer Portal), `stripe-webhook` mirrors
 `customer.subscription.*` onto `vip_memberships`, prices in `platform_settings.vip_plans` (off sale
 until set). VIP never credits coins. The owner should only set prices once VIP perks are live. Daily tasks count today's

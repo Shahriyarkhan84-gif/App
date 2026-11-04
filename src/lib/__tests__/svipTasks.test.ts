@@ -2,7 +2,7 @@ import { svipProgress } from '../svip';
 import { liveMinutes, startOfToday } from '../tasks';
 
 describe('svipProgress', () => {
-  it('starts at no level, half way to SVIP 1 after 500 diamonds', () => {
+  it('starts at no level, half way to VIP 1 after 500 diamonds', () => {
     const p = svipProgress(500);
     expect(p.level).toBe(0);
     expect(p.next?.level).toBe(1);

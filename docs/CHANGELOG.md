@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.29 — Names swapped: SVIP is the monthly membership, VIP is the earned level
+
+- The monthly paid membership is now **SVIP** (tiers SVIP, Super SVIP, Diamond SVIP) at `/svip`; Me → "SVIP membership".
+- The permanent level from diamonds bought is now **VIP** (VIP 1–6, VIP medal, VIP gifts…) at `/vip`; Me → "VIP".
+- Same rename in Admin (SVIP membership prices), the Stripe product names and messages (`vip` function), and the Figma kit and screens. Internal keys (`vip_memberships`, tiers `vip/super/diamond`, `svip.ts`) are unchanged.
+
 ## 0.13.28 — VIP membership (monthly, Stripe)
 
 - New **VIP** screen (Figma "VIP & SVIP"): tabs for VIP, Super VIP and Diamond VIP, each in its own colours, with the tier card, the 12 privileges (6 / 9 / 12 unlocked) and a button to buy or manage. Reached from Me → VIP membership and from the SVIP screen (and SVIP from VIP).

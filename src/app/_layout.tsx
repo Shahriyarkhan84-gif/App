@@ -185,6 +185,7 @@ function RootNavigator() {
         <Stack.Screen name="earnings" options={{ title: U.Earn }} />
         <Stack.Screen name="support" options={{ title: 'Help & feedback' }} />
         <Stack.Screen name="svip" options={{ title: 'SVIP' }} />
+        <Stack.Screen name="vip" options={{ title: 'VIP' }} />
         <Stack.Screen name="tasks" options={{ title: 'Task center' }} />
         <Stack.Screen name="fans" options={{ title: 'My fans' }} />
         <Stack.Screen name="account" options={{ title: 'Account management' }} />

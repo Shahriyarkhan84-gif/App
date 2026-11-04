@@ -1,4 +1,4 @@
-// SVIP levels (V1–V6) come from the diamonds a person has bought (coin_transactions kind 'purchase',
+// VIP levels (V1–V6) come from the diamonds a person has bought (coin_transactions kind 'purchase',
 // minus refunds/chargebacks). Display only for now: privileges are listed but not yet applied anywhere
 // (see docs/ECONOMY.md).
 
@@ -11,13 +11,13 @@ export type Privilege = {
   from: number;
 };
 
-/** SVIP perks (Figma "SVIP · earned levels"): one per level, kept at every level above it. */
+/** VIP perks (Figma "VIP · earned levels"): one per level, kept at every level above it. */
 export const PRIVILEGES: Privilege[] = [
-  { id: 'medal', icon: 'medal-outline', title: 'SVIP medal', body: 'An SVIP medal next to your name on your profile and in live chat.', from: 1 },
+  { id: 'medal', icon: 'medal-outline', title: 'VIP medal', body: 'A VIP medal next to your name on your profile and in live chat.', from: 1 },
   { id: 'name', icon: 'text-outline', title: 'Honour name colour', body: 'Your name shows in your honour colour in live chat.', from: 2 },
   { id: 'entrance', icon: 'flag-outline', title: 'Entrance banner', body: 'Everyone in the room sees a banner when you arrive.', from: 3 },
   { id: 'frame', icon: 'aperture-outline', title: 'Honour frame', body: 'An honour frame around your profile photo.', from: 4 },
-  { id: 'gifts', icon: 'gift-outline', title: 'SVIP gifts', body: 'Send gifts only SVIPs can send.', from: 5 },
+  { id: 'gifts', icon: 'gift-outline', title: 'VIP gifts', body: 'Send gifts only VIPs can send.', from: 5 },
   { id: 'manager', icon: 'person-outline', title: 'Personal manager', body: 'A personal manager for your account and support.', from: 6 },
 ];
 
