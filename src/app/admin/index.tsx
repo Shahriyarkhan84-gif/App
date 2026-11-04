@@ -1,15 +1,20 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 
+import { HostsSection, LiveRoomsSection, PaymentsSection, UsersSection } from '@/components/admin/ConsoleSections';
+import { listStyle, useAct } from '@/components/admin/shared';
+import { PressScale } from '@/components/Motion';
+import { PortalOnWeb } from '@/components/PortalOnWeb';
 import { resolveState, StateView } from '@/components/StateView';
 import { Button, Card, Chip, Input, Row, Screen, Text } from '@/components/ui';
 import { U } from '@/lib/brand';
 import { Alert } from '@/lib/alert';
 import { enforceInRoom, rpc } from '@/lib/api';
-import { friendlyError } from '@/lib/errors';
 import { useFocusedAsync, useOffline } from '@/lib/hooks';
+import { portalsInApp } from '@/lib/portals';
 import { useProfile } from '@/lib/profile';
 import { useSupabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
@@ -29,20 +34,31 @@ type Briefing = {
   };
 };
 
-const SECTIONS = ['Briefing', 'Host applications', 'Agencies', 'Resellers', 'Events', 'AI proposals', 'Reports', 'Refunds', 'Support', 'Withdrawals', 'Settings'] as const;
+const SECTIONS = ['Briefing', 'Users', 'Hosts', 'Live rooms', 'Payments', 'Refunds', 'Withdrawals', 'Reports', 'Support', 'Host applications', 'Agencies', 'Resellers', 'Events', 'AI proposals', 'Settings'] as const;
+type Section = (typeof SECTIONS)[number];
 const DOMAIN_TITLES: Record<string, string> = { finance_ai: '💰 Finance AI', economy_ai: '🎁 Economy AI', streaming_ai: '📡 Streaming AI' };
 
-/** Owner command center: AI CEO output + the human-approval queue. */
+/**
+ * Owner admin console (admin.zynalive.com; Figma "Admin console · admin.zynalive.com"). Web only: the
+ * phone app links out to it. Wide screens get a sidebar, narrow ones a row of chips.
+ */
 export default function AdminScreen() {
+  return portalsInApp ? <AdminConsole /> : <PortalOnWeb portal="admin" />;
+}
+
+function AdminConsole() {
   const { isPlatformAdmin, profile } = useProfile();
-  const [section, setSection] = useState<(typeof SECTIONS)[number]>('Briefing');
+  const { c } = useTheme();
+  const wide = useWindowDimensions().width >= 900;
+  const [section, setSection] = useState<Section>('Briefing');
   if (profile && !isPlatformAdmin) return <Redirect href="/" />;
-  return (
-    <Screen edges={[]}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 8 }} style={{ flexGrow: 0 }}>
-        {SECTIONS.map((s) => <Chip key={s} label={s} selected={section === s} onPress={() => setSection(s)} />)}
-      </ScrollView>
+  const body = (
+    <View style={{ flex: 1 }}>
       {section === 'Briefing' && <BriefingSection />}
+      {section === 'Users' && <UsersSection />}
+      {section === 'Hosts' && <HostsSection />}
+      {section === 'Live rooms' && <LiveRoomsSection />}
+      {section === 'Payments' && <PaymentsSection />}
       {section === 'Host applications' && <HostApplicationsSection />}
       {section === 'Agencies' && <AgenciesSection />}
       {section === 'Resellers' && <ResellersSection />}
@@ -53,23 +69,40 @@ export default function AdminScreen() {
       {section === 'Support' && <SupportSection />}
       {section === 'Withdrawals' && <WithdrawalsSection />}
       {section === 'Settings' && <SettingsSection />}
+    </View>
+  );
+  if (!wide) {
+    return (
+      <Screen edges={[]}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 8 }} style={{ flexGrow: 0 }}>
+          {SECTIONS.map((s) => <Chip key={s} label={s} selected={section === s} onPress={() => setSection(s)} />)}
+        </ScrollView>
+        {body}
+      </Screen>
+    );
+  }
+  return (
+    <Screen edges={[]} style={{ flexDirection: 'row' }}>
+      <ScrollView style={{ width: 220, flexGrow: 0, backgroundColor: c.surface, borderRightWidth: 1, borderRightColor: c.divider }}
+        contentContainerStyle={{ padding: 14, gap: 4 }}>
+        <Text variant="h3" style={{ paddingHorizontal: 8, paddingBottom: 12 }}>Admin</Text>
+        {SECTIONS.map((s) => (
+          <PressScale key={s} onPress={() => setSection(s)} accessibilityRole="button" accessibilityState={{ selected: section === s }}
+            style={{ borderRadius: 10, overflow: 'hidden' }}>
+            {section === s ? (
+              <LinearGradient colors={['#6B52FF', '#338CFF', '#1AD1EB']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ paddingHorizontal: 12, paddingVertical: 9 }}>
+                <Text variant="label" color="#FFFFFF">{s}</Text>
+              </LinearGradient>
+            ) : (
+              <Text muted style={{ paddingHorizontal: 12, paddingVertical: 9 }}>{s}</Text>
+            )}
+          </PressScale>
+        ))}
+      </ScrollView>
+      <View style={{ flex: 1, paddingTop: 16 }}>{body}</View>
     </Screen>
   );
 }
-
-function useAct() {
-  const supabase = useSupabase();
-  return async (fn: string, args: Record<string, unknown>, after: () => void) => {
-    try {
-      await rpc(supabase, fn, args);
-      after();
-    } catch (e) {
-      Alert.alert('Action failed', friendlyError(e));
-    }
-  };
-}
-
-const listStyle = { paddingHorizontal: 16, paddingBottom: 32, gap: 12, maxWidth: 900, width: '100%', alignSelf: 'center' } as const;
 
 function BriefingSection() {
   const supabase = useSupabase();

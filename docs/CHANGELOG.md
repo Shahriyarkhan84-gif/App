@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.38 — Admin console at admin.zynalive.com (batch 1)
+
+- The owner admin is now web-only at **admin.zynalive.com** (Figma "Admin console · admin.zynalive.com · batch 1"): a sidebar on wide screens, chips on phones; the phone app's Admin opens the web address.
+- **Users:** search by name, @username, 8-digit ID or email; filters (hosts, restricted, banned, staff); a detail card with diamonds, total spent, gifts, host info, history, reports and payments; Warn, Restrict 24 h, Ban 7 days, Ban, and **Lift restriction**. Each action asks for a reason the person sees.
+- **Hosts:** ID check, agency, live time, beans, status; Suspend (ends their live) / Restore with a reason.
+- **Live rooms:** everyone live now with viewers, start time, diamonds and report flags; Watch or **End live** with a reason.
+- **Payments:** every purchase with buyer, amount, diamonds, provider and status; search by buyer, ID, payment id or Stripe reference.
+- Database: `20261105020000_admin_console.sql` (applied live): `admin_users`, `admin_user_detail`, `admin_lift_restriction`, `admin_hosts`, `admin_set_host_status`, `admin_live_rooms`, `admin_end_live`, `admin_payments`; admins only, audited, tested.
+
 ## 0.13.37 — GraphQL API and n8n automations
 
 - **GraphQL:** Supabase `pg_graphql` at `/graphql/v1` with the user's token, the same grants and row level security as REST. App client `useGraphQL()` (`src/lib/graphql.ts`, tested).

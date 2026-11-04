@@ -7,8 +7,9 @@ import { Button, Card, Screen, Text } from '@/components/ui';
 import { openPortal, type Portal, portalUrl } from '@/lib/portals';
 import { useTheme } from '@/lib/theme';
 
-const COPY: Record<Portal, { title: string; body: string; icon: 'business' | 'storefront' }> = {
+const COPY: Record<Portal, { title: string; body: string; icon: 'business' | 'storefront' | 'speedometer' }> = {
   agency: { title: 'Agency portal', body: 'Manage your hosts, code, applications, diamond balance and withdrawals on the web.', icon: 'business' },
+  admin: { title: 'Admin console', body: 'Users, hosts, live rooms, payments, refunds, withdrawals, reports and settings, on a bigger screen.', icon: 'speedometer' },
   reseller: { title: 'Reseller center', body: 'Send diamonds to buyers and see your stock and history on the web.', icon: 'storefront' },
 };
 

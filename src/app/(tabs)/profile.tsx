@@ -157,7 +157,7 @@ export default function ProfileScreen() {
               {!!env.productBridgeUrl && <MenuRow icon="chatbubble-ellipses-outline" label={t('menu.feedback')} onPress={openFeedback} />}
               {isAgencyStaff && hasFeature('agencies') && <MenuRow icon="business-outline" label={t('menu.agency')} onPress={() => (portalsInApp ? router.push('/agency') : void openPortal('agency'))} />}
               {!isAgencyStaff && hasFeature('agencies') && <MenuRow icon="business-outline" label="Agency" onPress={() => router.push('/agency-hub')} />}
-              {isPlatformAdmin && <MenuRow icon="analytics-outline" label={t('menu.admin')} onPress={() => router.push('/admin')} />}
+              {isPlatformAdmin && <MenuRow icon="analytics-outline" label={t('menu.admin')} onPress={() => (portalsInApp ? router.push('/admin') : void openPortal('admin'))} />}
             </Group>
           </FadeIn>
         </ScrollView>

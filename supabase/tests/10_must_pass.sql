@@ -1849,4 +1849,33 @@ insert into public.support_tickets (user_id, subject, body) values ('alice', 'Ev
 select tests.ok(exists (select 1 from public.support_tickets where subject = 'Event test'), 'inserts succeed with automations on (even without pg_net)');
 update private.automation_config set enabled = false;
 
+-- Admin console batch 1: admins only; lift, suspend and end-live are audited and need a reason.
+insert into public.profiles (id, username, display_name) values ('cons_host', 'cons_host', 'Consolehost Zeta'), ('cons_user', 'cons_user', 'Consoleuser Zeta');
+insert into public.hosts (user_id) values ('cons_host');
+select set_config('request.jwt.claims', '{"sub":"cons_user"}', false);
+set role authenticated;
+select tests.fails($$select public.admin_users('ac')$$, '%forbidden%', 'users cannot search users');
+select tests.fails($$select public.admin_user_detail('cons_host')$$, '%forbidden%', 'users cannot open user details');
+select tests.fails($$select public.admin_hosts()$$, '%forbidden%', 'users cannot list hosts');
+select tests.fails($$select public.admin_live_rooms()$$, '%forbidden%', 'users cannot list live rooms');
+select tests.fails($$select public.admin_payments()$$, '%forbidden%', 'users cannot list payments');
+select tests.fails($$select public.admin_set_host_status('cons_host', 'suspended', 'spam')$$, '%forbidden%', 'users cannot suspend hosts');
+select tests.fails($$select public.admin_lift_restriction('cons_user', 'ok now')$$, '%forbidden%', 'users cannot lift bans');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"owner"}', false);
+set role authenticated;
+select tests.ok(jsonb_array_length(public.admin_users('Zeta')) = 2, 'admins search users by name');
+select tests.ok(public.admin_user_detail('cons_host') -> 'host' ->> 'status' = 'active', 'admins see host details');
+select tests.fails($$select public.admin_set_host_status('cons_host', 'suspended', '')$$, '%reason_required%', 'suspending needs a reason');
+select public.admin_set_host_status('cons_host', 'suspended', 'Repeated spam');
+select public.apply_moderation_action('cons_user', 'temp_ban', 'Abuse in chat', 24);
+select public.admin_lift_restriction('cons_user', 'Appeal accepted');
+select tests.fails($$select public.admin_lift_restriction('cons_user', 'again')$$, '%not_restricted%', 'lifting an active account is refused');
+select tests.ok(jsonb_typeof(public.admin_live_rooms()) = 'array', 'admins list live rooms');
+select tests.ok(jsonb_typeof(public.admin_payments(null, 'paid')) = 'array', 'admins list payments');
+reset role;
+select tests.ok((select status = 'suspended' from public.hosts where user_id = 'cons_host'), 'the host is suspended');
+select tests.ok((select status = 'active' and status_until is null from public.profiles where id = 'cons_user'), 'the ban is lifted');
+select tests.ok((select count(*) = 1 from public.audit_logs where action = 'moderation_lifted' and target_id = 'cons_user'), 'lifting is audited');
+
 drop schema tests cascade;

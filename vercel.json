@@ -38,6 +38,17 @@
       "permanent": false
     },
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "admin.zynalive.com"
+        }
+      ],
+      "destination": "/admin",
+      "permanent": false
+    },
+    {
       "source": "/download/android",
       "destination": "https://expo.dev/artifacts/eas/xiawnUHOFZx_sKA4EfogUevBoq2JmNG52R8eyUiNZEI.apk",
       "permanent": false

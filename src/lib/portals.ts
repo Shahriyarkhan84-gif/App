@@ -4,10 +4,11 @@ import { brand } from '@/lib/brand';
 
 /**
  * The agency portal and the reseller center live on the website, each on its own address
- * (agency.<site>, reseller.<site>; vercel.json sends those hosts to /agency and /reseller-center).
+ * (agency.<site>, reseller.<site>, admin.<site>; vercel.json sends those hosts to /agency, /reseller-center
+ * and /admin).
  * The phone app links out to them instead of showing them inside the app.
  */
-export type Portal = 'agency' | 'reseller';
+export type Portal = 'agency' | 'reseller' | 'admin';
 
 function siteHost() {
   try {

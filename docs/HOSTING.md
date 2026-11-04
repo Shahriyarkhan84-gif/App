@@ -78,13 +78,13 @@ Use one of Vercel or Cloudflare for the live domain, not both.
   signed in, the welcome screen when not).
 - Every other address (`/privacy`, `/live/…`, `/sign-in`, …) is the app (`dist/app.html`).
 - **creator.zynalive.com** opens the creator (host) dashboard, **agency.zynalive.com** the agency
-  portal and **reseller.zynalive.com** the reseller center. All are domains of the same Vercel
+  portal, **reseller.zynalive.com** the reseller center and **admin.zynalive.com** the owner admin console. All are domains of the same Vercel
   project (zynalive.com's DNS is on Vercel; each subdomain must be added under Project → Domains).
   `vercel.json` redirects `/` on each host to `/host/dashboard`, `/agency` or `/reseller-center`,
   and the app sends `/` there again after sign-in (`src/lib/subdomain.ts`). Each subdomain keeps its
   own sign-in in the browser. With Clerk production keys, add the subdomains to the allowed origins
   and Google/Apple redirect URLs.
-- The agency portal and reseller center are **web only**: in the phone app, Me → Agency portal /
+- The agency portal, reseller center and admin console are **web only**: in the phone app, Me → Agency portal /
   Reseller center open those addresses in the browser, and `/agency` or `/reseller-center` show an
   "Open on the web" page (`src/lib/portals.ts`, `PortalOnWeb`).
 - People already signed in on that browser skip the home page and go straight to the app
