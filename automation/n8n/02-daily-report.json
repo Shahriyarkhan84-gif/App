@@ -1,0 +1,94 @@
+{
+  "name": "Zynalive \u00b7 daily report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "7 9 * * *"
+            }
+          ]
+        }
+      },
+      "name": "Every day 9:07",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from automation.daily_kpis",
+        "options": {}
+      },
+      "name": "Read yesterday's numbers",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Zynalive automation (read-only)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "alerts@zynalive.com",
+        "toEmail": "={{ $env.OWNER_EMAIL }}",
+        "subject": "Zynalive daily report \u00b7 {{ $json.day }}",
+        "emailFormat": "text",
+        "text": "Yesterday ({{ $json.day }}, Pakistan time)\n\n- New sign-ups: {{ $json.signups }}\n- Paying users: {{ $json.payers }}\n- Revenue (minor units by currency): {{ JSON.stringify($json.revenue_minor) }}\n- Diamonds gifted: {{ $json.gift_diamonds }}\n- Lives started: {{ $json.lives_started }}",
+        "options": {}
+      },
+      "name": "Email the report",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "Zynalive email (SMTP)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every day 9:07": {
+      "main": [
+        [
+          {
+            "node": "Read yesterday's numbers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read yesterday's numbers": {
+      "main": [
+        [
+          {
+            "node": "Email the report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

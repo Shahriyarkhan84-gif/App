@@ -65,6 +65,8 @@ with `BRAND=<id>` at build time. See [WHITE_LABEL.md](WHITE_LABEL.md).
 | Media pipeline | Supabase Storage (`uploads` private, `media` public) + media worker (ffmpeg: libx264/libx265/zscale; Whisper) | `supabase/migrations/…25010000_media_pipeline.sql`, `agents/zynalive_agents/media/`, `src/app/videos/` |
 | Localization | typed catalogs + provider, expo-localization (RTL) | `src/lib/i18n/` |
 | Regions & events | `regions`, regional `coin_packages`, `events` + scoring triggers | `…25030000_regions_events.sql`, `src/app/events/` |
+| GraphQL | Supabase `pg_graphql` at `/graphql/v1`, same token, grants and RLS as REST | `src/lib/graphql.ts`, `docs/GRAPHQL_N8N.md` |
+| Automations | n8n on Render: owner alerts, daily report, queue reminders; read-only `automation` views; signed DB → n8n events | `render.yaml`, `automation/n8n/`, `docs/GRAPHQL_N8N.md` |
 | Code splitting | Expo Router async routes on web (one chunk per screen); LiveKit behind one on-demand import | `app.json`, `src/components/LiveLazy.tsx`, `LiveKitParts.ts` |
 | Portals | Agency portal and reseller center are web-only on their own subdomains; the phone app links out | `vercel.json`, `src/lib/portals.ts`, `src/lib/subdomain.ts` |
 | Consent | Analytics consent: website cookie banner, in-app switch | `src/lib/consent.ts`, `src/components/CookieBanner.tsx` |

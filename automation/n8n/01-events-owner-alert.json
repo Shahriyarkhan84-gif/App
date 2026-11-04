@@ -1,0 +1,122 @@
+{
+  "name": "Zynalive \u00b7 events \u2192 owner alert",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "zynalive-events",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "name": "Event from database",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "zynalive-events"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.headers['x-zynalive-secret'] }}",
+              "operation": "equal",
+              "value2": "={{ $env.ZYNALIVE_WEBHOOK_SECRET }}"
+            }
+          ]
+        }
+      },
+      "name": "Secret matches",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from automation.pending_queue",
+        "options": {}
+      },
+      "name": "Read pending queue",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Zynalive automation (read-only)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "alerts@zynalive.com",
+        "toEmail": "={{ $env.OWNER_EMAIL }}",
+        "subject": "Zynalive: new {{ $('Event from database').item.json.body.event.replaceAll('_', ' ') }}",
+        "emailFormat": "text",
+        "text": "Something new needs you in Admin.\n\nNow waiting:\n- Host applications: {{ $json.host_applications }}\n- Agency requests: {{ $json.agency_requests }}\n- Withdrawals: {{ $json.withdrawals }}\n- Refunds: {{ $json.refunds }}\n- Reports: {{ $json.reports }}\n- Support tickets: {{ $json.support_tickets }}\n\nOpen the app \u2192 Me \u2192 Admin.",
+        "options": {}
+      },
+      "name": "Email the owner",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "Zynalive email (SMTP)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Event from database": {
+      "main": [
+        [
+          {
+            "node": "Secret matches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Secret matches": {
+      "main": [
+        [
+          {
+            "node": "Read pending queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read pending queue": {
+      "main": [
+        [
+          {
+            "node": "Email the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

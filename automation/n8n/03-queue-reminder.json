@@ -1,0 +1,125 @@
+{
+  "name": "Zynalive \u00b7 waiting-queue reminder",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 3
+            }
+          ]
+        }
+      },
+      "name": "Every 3 hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select *, host_applications + agency_requests + withdrawals + refunds + reports + support_tickets as total from automation.pending_queue",
+        "options": {}
+      },
+      "name": "Read pending queue",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Zynalive automation (read-only)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.total }}",
+              "operation": "larger",
+              "value2": 0
+            }
+          ]
+        }
+      },
+      "name": "Anything waiting?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "alerts@zynalive.com",
+        "toEmail": "={{ $env.OWNER_EMAIL }}",
+        "subject": "Zynalive: {{ $json.total }} items waiting in Admin",
+        "emailFormat": "text",
+        "text": "Still waiting:\n- Withdrawals: {{ $json.withdrawals }}\n- Refunds: {{ $json.refunds }}\n- Reports: {{ $json.reports }}\n- Host applications: {{ $json.host_applications }}\n- Agency requests: {{ $json.agency_requests }}\n- Support tickets: {{ $json.support_tickets }}",
+        "options": {}
+      },
+      "name": "Email a reminder",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "Zynalive email (SMTP)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 3 hours": {
+      "main": [
+        [
+          {
+            "node": "Read pending queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read pending queue": {
+      "main": [
+        [
+          {
+            "node": "Anything waiting?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything waiting?": {
+      "main": [
+        [
+          {
+            "node": "Email a reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

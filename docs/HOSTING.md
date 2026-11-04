@@ -9,6 +9,7 @@ Everything runs on managed services: no servers to look after.
 | Live video | LiveKit Cloud | Needs its secrets in Supabase (step 2). |
 | Website (zynalive.com) | Vercel (`vercel.json`) or Cloudflare Pages (`public/_headers`), static Expo web export | Not created yet (step 3 or 3b). |
 | AI agents + media worker | Render, two always-on workers (`render.yaml`) | Not created yet (step 4). |
+| n8n automations | Render web service `zynalive-n8n` with a 1 GB disk (`render.yaml`) | Not created yet (setup: GRAPHQL_N8N.md). |
 | Phone app | Expo EAS (builds + over-the-air updates) | Running; blocked on build minutes / network (step 5). |
 
 ## 1. Database updates (Supabase) — done

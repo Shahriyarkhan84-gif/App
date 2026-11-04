@@ -1829,4 +1829,24 @@ select tests.ok((public.answer_support_ticket((select id from public.support_tic
 reset role;
 select tests.ok((select count(*) = 1 from public.notifications where user_id = 'lx_user' and type = 'support'), 'the user is told about the reply');
 
+-- GraphQL + n8n: the automation views are for the n8n role only; events never break inserts.
+select set_config('request.jwt.claims', '{"sub":"alice"}', false);
+set role authenticated;
+select tests.fails($$select * from automation.pending_queue$$, '%permission denied%', 'users cannot read the automation views');
+select tests.fails($$select * from private.automation_config$$, '%permission denied%', 'users cannot read the n8n webhook secret');
+reset role;
+grant usage on schema tests to automation_reader;
+grant execute on all functions in schema tests to automation_reader;
+set role automation_reader;
+select tests.ok((select host_applications >= 0 from automation.pending_queue), 'the n8n role reads the pending queue');
+select tests.ok((select signups >= 0 from automation.daily_kpis), 'the n8n role reads daily totals');
+select tests.fails($$select count(*) from public.payments$$, '%permission denied%', 'the n8n role cannot read payment rows');
+select tests.fails($$select count(*) from public.profiles$$, '%permission denied%', 'the n8n role cannot read profiles');
+reset role;
+insert into private.automation_config (webhook_url, secret, enabled) values ('https://n8n.example.com/webhook/zynalive', repeat('s', 40), true)
+  on conflict (id) do update set enabled = true;
+insert into public.support_tickets (user_id, subject, body) values ('alice', 'Event test', 'An insert with automations on');
+select tests.ok(exists (select 1 from public.support_tickets where subject = 'Event test'), 'inserts succeed with automations on (even without pg_net)');
+update private.automation_config set enabled = false;
+
 drop schema tests cascade;

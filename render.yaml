@@ -47,3 +47,41 @@ services:
         sync: false
       - key: ANTHROPIC_API_KEY
         sync: false
+
+  # n8n automations (docs/GRAPHQL_N8N.md): owner alerts, daily report, queue reminders. Reads only the
+  # `automation` views through its own read-only database role; never holds a Supabase service key.
+  # After the first deploy: open the URL, create the owner login, import automation/n8n/*.json.
+  - type: web
+    name: zynalive-n8n
+    runtime: image
+    image:
+      url: docker.io/n8nio/n8n:2.45.0
+    region: virginia
+    plan: starter
+    disk: # workflows, credentials (encrypted) and run history
+      name: n8n-data
+      mountPath: /home/node/.n8n
+      sizeGB: 1
+    envVars:
+      - key: N8N_PORT
+        value: "5678"
+      - key: N8N_ENCRYPTION_KEY # encrypts saved credentials; never change it after the first start
+        generateValue: true
+      - key: WEBHOOK_URL # https://zynalive-n8n.onrender.com/ (or your own domain, e.g. https://automation.zynalive.com/)
+        sync: false
+      - key: N8N_PROXY_HOPS
+        value: "1"
+      - key: GENERIC_TIMEZONE
+        value: Asia/Karachi
+      - key: TZ
+        value: Asia/Karachi
+      - key: N8N_DIAGNOSTICS_ENABLED
+        value: "false"
+      - key: N8N_PERSONALIZATION_ENABLED
+        value: "false"
+      - key: N8N_BLOCK_ENV_ACCESS_IN_NODE # the workflows read the two values below
+        value: "false"
+      - key: ZYNALIVE_WEBHOOK_SECRET # same value as private.automation_config.secret (32+ characters)
+        sync: false
+      - key: OWNER_EMAIL # where alerts and reports go
+        sync: false

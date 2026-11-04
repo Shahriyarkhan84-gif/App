@@ -18,6 +18,6 @@
 | Pinecone | Search index of room titles and host names | US | ☐ |
 | Expo (EAS) | App builds, updates, push relay | US | ☐ |
 | Vercel | Website hosting, request logs | Global | ☐ |
-| Render | AI and media workers | US | ☐ |
+| Render | AI and media workers, n8n automations (self-hosted; totals and ids only) | US | ☐ |
 
 For each: accept the DPA, check it includes Standard Contractual Clauses for transfers, and file a copy (date, version) here.
