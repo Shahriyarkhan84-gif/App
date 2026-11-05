@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.62 — "Confirm it's you" shows the code boxes
+
+- The "Confirm it's you" sheet (setting a password, adding a phone, signing out a device…) stuck on "Sending you a code…": asking Clerk for the code changes the session, which threw away Clerk's answer. Fixed, with a test that reproduces it. The 6 code boxes now show at once ("enter the 6-digit code we sent to k••••8@gmail.com"), the code checks itself when the 6th digit is typed, a wrong code clears the boxes, and **Send a new code** sends another.
+
 ## 0.13.60 — "Loading module … failed" fixed for good
 
 - The automatic reload from 0.13.57 could land on the old page again (the browser answered from its cache), fail a second time and show the raw "Something went wrong · Loading module …/live-<hash>.js failed". Now: the reload asks for the page with a fresh `_v=` marker (removed from the address bar on arrival), HTML pages are served `Cache-Control: no-cache`, and a missing `/_expo/static/` file answers 404 instead of the app page. If it still fails, a friendly **"A new version of Zynalive is ready · Reload"** screen replaces the error.
