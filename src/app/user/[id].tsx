@@ -14,16 +14,14 @@ import { FanClubCard } from '@/components/FanClub';
 import { PressScale } from '@/components/Motion';
 import { OfficialBadge, TestBadge } from '@/components/PinnedProfiles';
 import { resolveState, StateView } from '@/components/StateView';
-import { Button, compactNumber, glassShadow, IconButton, RoleBadges, Row, Screen, Text, TextTabs } from '@/components/ui';
+import { Button, compactNumber, IconButton, RoleBadges, Row, Screen, Text, TextTabs } from '@/components/ui';
 import { ProfileMedia } from '@/components/ProfileMedia';
 import { Alert } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
 import { rpc } from '@/lib/api';
 import { countryName, flag } from '@/lib/country';
-import { COVER_NAMES, COVERS, type CoverName } from '@/lib/covers';
 import { friendlyError } from '@/lib/errors';
 import { useAsync, useOffline } from '@/lib/hooks';
-import { useProfile } from '@/lib/profile';
 import { hidesLocation } from '@/lib/privacy';
 import { useSupabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
@@ -81,26 +79,6 @@ export default function UserProfileScreen() {
   useEffect(() => {
     if (id && !isMe) void supabase.rpc('record_profile_view', { p_user: id });
   }, [id, isMe, supabase]);
-  const { isPlatformAdmin } = useProfile();
-  const [ownerBusy, setOwnerBusy] = useState(false);
-  // Shown at once after a change (the refetch catches up), so buttons never show a stale title.
-  const [ownerState, setOwnerState] = useState<{ verified?: boolean; pinned?: boolean }>({});
-  const ownerVerified = ownerState.verified ?? !!data?.profile.owner_verified_at;
-  const ownerPinned = ownerState.pinned ?? !!data?.pinned;
-  // Owner-only: the server checks the role too (set_profile_verified / set_profile_pinned).
-  const ownerAction = async (fn: string, args: Record<string, unknown>, next: { verified?: boolean; pinned?: boolean }, done: string) => {
-    setOwnerBusy(true);
-    try {
-      await rpc(supabase, fn, { p_user: id, ...args });
-      setOwnerState((s) => ({ ...s, ...next }));
-      reload();
-      Alert.alert(done);
-    } catch (e) {
-      Alert.alert('Could not update', friendlyError(e));
-    } finally {
-      setOwnerBusy(false);
-    }
-  };
   const isFollowing = following ?? data?.follows ?? false;
 
   const shareProfile = () => {
@@ -257,32 +235,6 @@ export default function UserProfileScreen() {
           <View style={{ paddingHorizontal: 16, gap: 14, marginTop: 18, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
             {data.host && <ContributionsCard hostId={id!} plain />}
 
-            {isPlatformAdmin && (
-              <View style={{ gap: 10, padding: 14, borderRadius: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, ...glassShadow }}>
-                <Text variant="label">Owner tools</Text>
-                <Row>
-                  <Button
-                    title={ownerVerified ? 'Remove verified' : 'Verify ID'}
-                    variant={ownerVerified ? 'secondary' : 'primary'}
-                    size="sm"
-                    loading={ownerBusy}
-                    onPress={() => ownerAction('set_profile_verified', { p_verified: !ownerVerified },
-                      ownerVerified ? { verified: false } : { verified: true }, ownerVerified ? 'Verification removed' : 'Account verified')}
-                    style={{ flex: 1 }}
-                  />
-                  <Button
-                    title={ownerPinned ? 'Unpin from Home' : 'Pin to Home'}
-                    variant="secondary"
-                    size="sm"
-                    loading={ownerBusy}
-                    onPress={() => ownerAction('set_profile_pinned', { p_pinned: !ownerPinned }, { pinned: !ownerPinned }, ownerPinned ? 'Removed from Home' : 'Pinned to Home')}
-                    style={{ flex: 1 }}
-                  />
-                </Row>
-                {ownerPinned && <PinnedCoverPicker userId={id!} />}
-              </View>
-            )}
-
             {/* With videos off (brand setting) there is only the About tab (host contributions), so no tab bar. */}
             {tabs.length > 1 && <TextTabs options={tabs} value={activeTab} onChange={setTab} />}
             {activeTab === 'videos' && <ProfileMedia userId={id!} kind="upload" isMe={isMe} />}
@@ -363,42 +315,3 @@ function languageName(code: string) {
   return LANGUAGES[code.slice(0, 2).toLowerCase()] ?? code.toUpperCase();
 }
 
-/** Owner: pick the cover this pinned ID shows on Home (Zynalive's own set; "Auto" uses theirs). */
-function PinnedCoverPicker({ userId }: { userId: string }) {
-  const supabase = useSupabase();
-  const { c } = useTheme();
-  const [busy, setBusy] = useState(false);
-  const { data, reload } = useAsync(async () => {
-    const r = await supabase.from('pinned_profiles').select('cover').eq('user_id', userId).maybeSingle();
-    return r.error ? undefined : ((r.data as { cover: string | null } | null)?.cover ?? null);
-  }, [userId], `pinned-cover:${userId}`);
-  if (data === undefined) return null; // server without covers yet
-  const pick = async (cover: CoverName | null) => {
-    setBusy(true);
-    try {
-      await rpc(supabase, 'set_pinned_cover', { p_user: userId, p_cover: cover });
-      reload();
-    } catch (e) {
-      Alert.alert('Could not update', friendlyError(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <View style={{ gap: 6 }}>
-      <Text variant="label">Home cover</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-        <PressScale onPress={() => void pick(null)} disabled={busy} accessibilityRole="button" accessibilityLabel="Automatic cover" accessibilityState={{ selected: data === null }}
-          style={{ width: 72, height: 54, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface, borderWidth: 2, borderColor: data === null ? c.primary : c.glassBorder }}>
-          <Text variant="caption">Auto</Text>
-        </PressScale>
-        {COVER_NAMES.map((n) => (
-          <PressScale key={n} onPress={() => void pick(n)} disabled={busy} accessibilityRole="button" accessibilityLabel={`Cover ${n.replace(/-/g, ' ')}`} accessibilityState={{ selected: data === n }}
-            style={{ width: 72, height: 54, borderRadius: 10, overflow: 'hidden', borderWidth: 2, borderColor: data === n ? c.primary : 'transparent' }}>
-            <Image source={COVERS[n]} style={{ width: '100%', height: '100%' }} contentFit="cover" />
-          </PressScale>
-        ))}
-      </ScrollView>
-    </View>
-  );
-}

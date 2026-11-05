@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.46 — Owner tools off profiles
+
+- The "Owner tools" box is gone from people's profiles. Its controls (give/remove the blue tick, pin to / unpin from Home, and the Home cover of a pinned ID) moved to the admin console: Users → open a person → "Blue tick and Home". Same server checks (owner only).
+
 ## 0.13.45 — New loading page
 
 - The loading page (shown while the app starts) is redesigned (Figma "Loading page · B + C"): soft live-card shapes drift slowly behind on near-black, a cyan-violet-pink ring spins anticlockwise around the logo, led by its bright tip, "zynalive" writes itself out, and a LIVE pill with a blinking red dot sits under it. Respects reduced motion (everything shows without moving).

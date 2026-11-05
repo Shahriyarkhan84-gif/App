@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 
+import { OwnerControls } from '@/components/admin/OwnerControls';
 import { listStyle, useAct } from '@/components/admin/shared';
 import { resolveState, StateView } from '@/components/StateView';
 import { Avatar, Button, Card, Chip, Input, Row, Sheet, Text } from '@/components/ui';
@@ -225,6 +226,7 @@ function UserDetailCard({ userId, onClose, onChanged }: { userId: string; onClos
               )}
               <Button title="View profile" size="sm" variant="ghost" onPress={() => router.push({ pathname: '/user/[id]', params: { id: userId } })} />
             </Row>
+            <OwnerControls userId={userId} />
             {data.moderation.length > 0 && (
               <View style={{ gap: 4 }}>
                 <Text variant="label">History</Text>
