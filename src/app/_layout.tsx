@@ -203,7 +203,11 @@ function RootNavigator() {
         <Stack.Screen name="vip" options={{ title: 'VIP' }} />
         <Stack.Screen name="tasks" options={{ title: 'Task center' }} />
         <Stack.Screen name="fans" options={{ title: 'My fans' }} />
-        <Stack.Screen name="account" options={{ title: 'Account management' }} />
+        <Stack.Screen name="account/index" options={{ title: 'Account management' }} />
+        <Stack.Screen name="account/email" options={{ title: 'Email' }} />
+        <Stack.Screen name="account/phone" options={{ title: 'Phone number' }} />
+        <Stack.Screen name="account/linked" options={{ title: 'Google & Apple' }} />
+        <Stack.Screen name="account/password" options={{ title: 'Password' }} />
         <Stack.Screen name="privacy-settings" options={{ title: 'Privacy' }} />
         <Stack.Screen name="blocked" options={{ title: 'Blocked accounts' }} />
         <Stack.Screen name="notification-settings" options={{ title: 'Notifications' }} />

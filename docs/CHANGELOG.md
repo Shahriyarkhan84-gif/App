@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.53 — Account management split into pages
+
+- Settings → Account management is now a short list; each item opens its own page: **Email** (see it, or add one with a code; it becomes your sign-in email), **Phone number** (add with an SMS code), **Google & Apple** (connect), **Password** (set or change, typed twice), and **Delete account**. Every page has the "Confirm it's you" code step built in. Shared `useReverifySheet()` and `src/lib/mask.ts`.
+
 ## 0.13.52 — "Confirm it's you" for account changes
 
 - Setting or changing your password, adding a phone and linking Google/Apple in Settings → Account management failed with Clerk's "You need to provide additional verification to perform this operation" when the sign-in wasn't recent. Now a **Confirm it's you** sheet sends a one-time code to the account's email (or phone); after the code the change goes through. Cancelling cancels the change. (`src/components/ReverifySheet.tsx`, Clerk `useReverification`.)

@@ -88,3 +88,12 @@ export function ReverifySheet({ request, onDone }: { request: ReverifyRequest | 
     </Sheet>
   );
 }
+
+/** The reverification sheet state for one screen: pass `onNeedsReverification` to Clerk's useReverification and render `sheet`. */
+export function useReverifySheet() {
+  const [request, setRequest] = useState<ReverifyRequest | null>(null);
+  return {
+    onNeedsReverification: (r: ReverifyRequest) => setRequest(r),
+    sheet: <ReverifySheet request={request} onDone={() => setRequest(null)} />,
+  };
+}
