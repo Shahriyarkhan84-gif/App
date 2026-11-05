@@ -58,14 +58,17 @@ export default function ProfileScreen() {
   // Friends · Followers · Following under the name (each opens its list).
   const social = useFocusedAsync(async () => {
     if (!profile) return null;
-    const [followers, following] = await Promise.all([
+    const [followers, following, card] = await Promise.all([
       supabase.from('follows').select('follower_id').eq('followee_id', profile.id).limit(5000),
       supabase.from('follows').select('followee_id').eq('follower_id', profile.id).limit(5000),
+      // Visitors count (profile_card); 0 if the server doesn't have it.
+      supabase.rpc('profile_card', { p_user: profile.id }),
     ]);
     if (followers.error) throw followers.error;
     if (following.error) throw following.error;
     const lists = splitConnections((followers.data ?? []).map((r) => r.follower_id as string), (following.data ?? []).map((r) => r.followee_id as string));
-    return { friends: lists.friends.length, followers: lists.followers.length, following: lists.following.length };
+    const visitors = card.error ? 0 : Number((card.data as { visitors?: number } | null)?.visitors ?? 0);
+    return { friends: lists.friends.length, followers: lists.followers.length, following: lists.following.length, visitors };
   }, [profile?.id], profile ? `me-social:${profile.id}` : undefined);
 
   const openFeedback = async () => {
@@ -121,12 +124,15 @@ export default function ProfileScreen() {
                 </Row>
               )}
               <Row gap={0} style={{ alignSelf: 'stretch', marginTop: 8 }}>
-                {CONNECTION_TABS.map((tb, i) => (
-                  <Pressable key={tb.id} onPress={() => router.push({ pathname: '/connections', params: { tab: tb.id } })} accessibilityRole="button"
-                    accessibilityLabel={`${social.data ? social.data[tb.id] : ''} ${tb.label}`}
+                {[
+                  ...CONNECTION_TABS.map((tb) => ({ key: tb.id, label: tb.label, open: () => router.push({ pathname: '/connections', params: { tab: tb.id } }) })),
+                  { key: 'visitors' as const, label: 'Visitors', open: () => router.push('/visitors') },
+                ].map((st, i) => (
+                  <Pressable key={st.key} onPress={st.open} accessibilityRole="button"
+                    accessibilityLabel={`${social.data ? social.data[st.key] : ''} ${st.label}`}
                     style={{ flex: 1, alignItems: 'center', gap: 2, borderLeftWidth: i ? 1 : 0, borderLeftColor: d.divider }}>
-                    <Text variant="h2" color={d.text}>{social.data ? compactNumber(social.data[tb.id]) : '–'}</Text>
-                    <Text variant="caption" color={d.textMuted}>{tb.label}</Text>
+                    <Text variant="h2" color={d.text}>{social.data ? compactNumber(social.data[st.key]) : '–'}</Text>
+                    <Text variant="caption" color={d.textMuted}>{st.label}</Text>
                   </Pressable>
                 ))}
               </Row>
@@ -166,7 +172,6 @@ export default function ProfileScreen() {
               <MenuRow icon="diamond-outline" label={t('menu.svip')} onPress={() => router.push('/vip')} />
               <MenuRow icon="checkbox-outline" label={t('menu.tasks')} onPress={() => router.push('/tasks')} />
               <MenuRow icon="heart-outline" label="Fans group" onPress={() => router.push('/fans')} />
-              <MenuRow icon="eye-outline" label="Visitors" onPress={() => router.push('/visitors')} />
               {hasFeature('rankings') && <MenuRow icon="podium-outline" label={t('menu.rankings')} onPress={() => router.push('/rankings')} />}
               {hasFeature('videos') && <MenuRow icon="play-circle-outline" label={t('menu.videos')} onPress={() => router.push('/videos')} />}
             </Group>

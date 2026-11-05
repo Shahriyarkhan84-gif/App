@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.68 — Visitors button on Me
+
+- Me: **Visitors** is now a fourth number next to Friends · Followers · Following (with your visitor count); tapping it opens the Visitors list. It replaces the Visitors row lower down.
+
 ## 0.13.67 — Visitors list
 
 - New **Visitors** page (`/visitors`): who opened your profile, newest first, with how long ago ("Today", "Yesterday", "3 days ago") and how many days they visited. Only you can see your own list. Open it from Me → **Visitors**, or tap the "N visitors" chip on your own profile.
