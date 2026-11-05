@@ -27,6 +27,8 @@ export type Pinned = {
   is_official?: boolean;
   /** The owner's blue tick (pins no longer need it). */
   owner_verified_at?: string | null;
+  /** Passed the ID check (Hosting verified): also earns the blue tick. */
+  verified_at?: string | null;
   /** Owner-picked cover name, else the person's own cover photo URL, else a cover from their ID. */
   cover?: string | null;
   coverUrl?: string | null;
@@ -64,7 +66,7 @@ export function useFeatured(refreshKey?: unknown) {
     const candidates = [...pins.map((p) => p.user_id), ...liveIds];
     if (!candidates.length) return [];
     const coverOf = new Map(pins.map((p) => [p.user_id, p.cover ?? null]));
-    const cols = 'id,user_number,display_name,username,avatar_url,owner_verified_at';
+    const cols = 'id,user_number,display_name,username,avatar_url,owner_verified_at,verified_at';
     const [profilesRes, rooms, photos] = await Promise.all([
       // `is_official` arrives with 20261101040000_official_accounts.sql; older servers: nobody is official.
       supabase.from('profiles').select(`${cols},is_official,is_test`).in('id', candidates)
@@ -110,6 +112,9 @@ export function openFeatured(p: Pinned) {
   }
 }
 
+/** Blue tick: passed the ID check (Hosting verified) or verified by the owner. */
+const ticked = (p: Pinned) => !!p.verified_at || !!p.owner_verified_at;
+
 function coverSource(p: Pinned) {
   return isCoverName(p.cover) ? COVERS[p.cover] : p.coverUrl ? { uri: p.coverUrl } : COVERS[defaultCover(p.id)];
 }
@@ -153,7 +158,7 @@ export function FeaturedGrid({ width, refreshKey, hideLive }: { width: number; r
                   : p.is_official ? <View style={{ alignSelf: 'flex-start' }}><OfficialBadge /></View> : null}
                 <Row gap={4}>
                   <Text variant="label" color="#FFFFFF" numberOfLines={1} style={{ flexShrink: 1, fontSize: 17, lineHeight: 22, textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 }}>{name}</Text>
-                  {p.owner_verified_at ? <VerifiedTick size={15} /> : null}
+                  {ticked(p) ? <VerifiedTick size={15} /> : null}
                 </Row>
               </View>
             </PressScale>
@@ -184,7 +189,7 @@ export function PinnedRow({ items, invites = 0 }: { items: Pinned[]; invites?: n
               scaleTo={0.95}
               onPress={() => open(p)}
               accessibilityRole="button"
-              accessibilityLabel={`${name}${p.is_test ? ', test account' : ''}${p.is_official ? ', Zynalive official account' : ''}${p.owner_verified_at ? ', verified' : ''}${p.room ? ', live now' : ''}`}
+              accessibilityLabel={`${name}${p.is_test ? ', test account' : ''}${p.is_official ? ', Zynalive official account' : ''}${ticked(p) ? ', verified' : ''}${p.room ? ', live now' : ''}`}
               style={{ width: 132, height: 176, borderRadius: 18, overflow: 'hidden', backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, ...glassShadow }}
             >
               <Image
@@ -204,7 +209,7 @@ export function PinnedRow({ items, invites = 0 }: { items: Pinned[]; invites?: n
                 {p.room ? <LiveAvatar uri={p.avatar_url} name={name} size={48} /> : <Avatar uri={p.avatar_url} name={name} size={48} ring={c.primary} />}
                 <Row gap={3} style={{ maxWidth: '100%' }}>
                   <Text variant="label" color="#FFFFFF" numberOfLines={1} style={{ flexShrink: 1, fontSize: 13 }}>{name}</Text>
-                  {p.owner_verified_at ? <VerifiedTick size={14} /> : null}
+                  {ticked(p) ? <VerifiedTick size={14} /> : null}
                 </Row>
                 {p.is_test ? <TestBadge /> : p.is_official ? <OfficialBadge /> : p.user_number != null && <Text variant="caption" color="rgba(255,255,255,0.8)">ID {p.user_number}</Text>}
               </View>
