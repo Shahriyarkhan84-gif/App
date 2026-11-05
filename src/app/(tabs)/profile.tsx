@@ -15,6 +15,7 @@ import { AgencyOwnerBadge, compactNumber, glassShadow, GlassSheen, HostBadge, Ic
 import { hasFeature, U } from '@/lib/brand';
 import { Alert } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
+import { CONNECTION_TABS, splitConnections } from '@/lib/connections';
 import { env } from '@/lib/env';
 import { useFocusedAsync, useOffline, useRealtime } from '@/lib/hooks';
 import { useI18n } from '@/lib/i18n';
@@ -53,6 +54,19 @@ export default function ProfileScreen() {
     };
   }, [profile?.id, !!host], profile ? `me:${profile.id}` : undefined);
   useRealtime('wallets', profile ? `user_id=eq.${profile.id}` : undefined, () => stats.reload(), !!profile);
+
+  // Friends · Followers · Following under the name (each opens its list).
+  const social = useFocusedAsync(async () => {
+    if (!profile) return null;
+    const [followers, following] = await Promise.all([
+      supabase.from('follows').select('follower_id').eq('followee_id', profile.id).limit(5000),
+      supabase.from('follows').select('followee_id').eq('follower_id', profile.id).limit(5000),
+    ]);
+    if (followers.error) throw followers.error;
+    if (following.error) throw following.error;
+    const lists = splitConnections((followers.data ?? []).map((r) => r.follower_id as string), (following.data ?? []).map((r) => r.followee_id as string));
+    return { friends: lists.friends.length, followers: lists.followers.length, following: lists.following.length };
+  }, [profile?.id], profile ? `me-social:${profile.id}` : undefined);
 
   const openFeedback = async () => {
     if (!env.productBridgeUrl) return Alert.alert('Feedback', 'Set EXPO_PUBLIC_PRODUCTBRIDGE_URL to your ProductBridge board.');
@@ -106,9 +120,16 @@ export default function ProfileScreen() {
                   {isAgencyOwner && <AgencyOwnerBadge small />}
                 </Row>
               )}
-              <Pressable onPress={() => router.push({ pathname: '/user/[id]', params: { id: profile.id } })} accessibilityRole="link" hitSlop={8}>
-                <Text variant="label" color={d.primary}>View profile ›</Text>
-              </Pressable>
+              <Row gap={0} style={{ alignSelf: 'stretch', marginTop: 8 }}>
+                {CONNECTION_TABS.map((tb, i) => (
+                  <Pressable key={tb.id} onPress={() => router.push({ pathname: '/connections', params: { tab: tb.id } })} accessibilityRole="button"
+                    accessibilityLabel={`${social.data ? social.data[tb.id] : ''} ${tb.label}`}
+                    style={{ flex: 1, alignItems: 'center', gap: 2, borderLeftWidth: i ? 1 : 0, borderLeftColor: d.divider }}>
+                    <Text variant="h2" color={d.text}>{social.data ? compactNumber(social.data[tb.id]) : '–'}</Text>
+                    <Text variant="caption" color={d.textMuted}>{tb.label}</Text>
+                  </Pressable>
+                ))}
+              </Row>
             </View>
           </FadeIn>
 

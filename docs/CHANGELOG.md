@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.63 — Friends, Followers and Following on Me
+
+- Me: the "View profile ›" link is gone (tapping your photo still opens your profile). In its place, three numbers: **Friends · Followers · Following**; each opens the new **Friends & followers** page (`/connections`) on that tab.
+- Friends & followers: three tabs with counts; each person shows photo, name and ID (tap to open their profile) and a **Follow / Follow back / Following** button that updates at once. Friends = people you follow who follow you back (`src/lib/connections.ts`). Empty, loading, error and offline states included.
+
 ## 0.13.62 — "Confirm it's you" shows the code boxes
 
 - The "Confirm it's you" sheet (setting a password, adding a phone, signing out a device…) stuck on "Sending you a code…": asking Clerk for the code changes the session, which threw away Clerk's answer. Fixed, with a test that reproduces it. The 6 code boxes now show at once ("enter the 6-digit code we sent to k••••8@gmail.com"), the code checks itself when the 6th digit is typed, a wrong code clears the boxes, and **Send a new code** sends another.
