@@ -1,10 +1,5 @@
 # Changelog
 
-## 0.13.61 — Website download gets the GitHub-built APK
-
-- The **Android APK** GitHub workflow now also uploads each build to the public Supabase `downloads` bucket (`android/zynalive.apk` + `android/latest.json`, which the /download page reads for size and date). It needs the repository secret `SUPABASE_SERVICE_ROLE_KEY`; without it the step is skipped with a warning. zynalive.com/download/android will point there once the first upload is in.
-- The APK is now 64-bit only (arm64-v8a, nearly every phone since 2019), which keeps it under the Supabase Free plan's 50 MB per-file limit.
-
 ## 0.13.60 — "Loading module … failed" fixed for good
 
 - The automatic reload from 0.13.57 could land on the old page again (the browser answered from its cache), fail a second time and show the raw "Something went wrong · Loading module …/live-<hash>.js failed". Now: the reload asks for the page with a fresh `_v=` marker (removed from the address bar on arrival), HTML pages are served `Cache-Control: no-cache`, and a missing `/_expo/static/` file answers 404 instead of the app page. If it still fails, a friendly **"A new version of Zynalive is ready · Reload"** screen replaces the error.

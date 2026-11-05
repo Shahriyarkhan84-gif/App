@@ -2,10 +2,6 @@
 # GitHub Release, so there's a download link. Run it from GitHub → Actions → "Android APK" → Run workflow.
 # The APK is signed with the standard debug key (fine for sideloading/testing, not for Google Play):
 # phones that have the Expo-built preview APK must uninstall it once before installing this one.
-# It is also uploaded to the public Supabase `downloads` bucket (android/zynalive.apk + latest.json),
-# which is where zynalive.com/download/android points, so the website always offers the newest build.
-# That step needs the repository secret SUPABASE_SERVICE_ROLE_KEY; without it the step is skipped.
-# 64-bit (arm64-v8a) only: it keeps the APK under the Supabase Free plan's 50 MB per-file limit.
 name: Android APK
 
 on:
@@ -45,7 +41,7 @@ jobs:
       # and skip the release lint (the app is linted by `npm run lint` in CI).
       - name: Build release APK
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=3 -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease -PreactNativeArchitectures=arm64-v8a
+        run: ./gradlew assembleRelease --no-daemon "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=3 -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
         env:
           NODE_ENV: production
           SENTRY_DISABLE_AUTO_UPLOAD: 'true'
@@ -70,29 +66,3 @@ jobs:
             Android APK built on GitHub from ${{ github.sha }}.
             Signed with the debug key: if the phone has the Expo-built preview app, uninstall it first.
           files: ${{ env.APK_NAME }}
-      - name: Publish to the website download (Supabase storage)
-        env:
-          SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: |
-          if [ -z "$SERVICE_KEY" ]; then
-            echo "::warning::SUPABASE_SERVICE_ROLE_KEY secret is not set, so the website download was not updated."
-            exit 0
-          fi
-          SUPABASE_URL=$(grep '^EXPO_PUBLIC_SUPABASE_URL=' .github/apk-public.env | cut -d= -f2-)
-          BYTES=$(stat -c %s "$APK_NAME")
-          if [ "$BYTES" -gt 52428800 ]; then
-            echo "::warning::The APK is $((BYTES / 1048576)) MB, over the Supabase Free plan's 50 MB file limit; the website download was not updated."
-            exit 0
-          fi
-          AUTH=(-H "apikey: $SERVICE_KEY")
-          case "$SERVICE_KEY" in eyJ*) AUTH+=(-H "Authorization: Bearer $SERVICE_KEY");; esac
-          upload() {
-            curl -sS --fail-with-body -X POST "${AUTH[@]}" -H "x-upsert: true" -H "Cache-Control: max-age=60" \
-              -H "Content-Type: $2" --data-binary "@$1" "$SUPABASE_URL/storage/v1/object/downloads/$3"
-            echo
-          }
-          upload "$APK_NAME" application/vnd.android.package-archive android/zynalive.apk
-          printf '{"bytes":%s,"published_at":"%s","version":"%s","build":%s,"source":"github-actions"}' \
-            "$BYTES" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$APP_VERSION" "$GITHUB_RUN_NUMBER" > latest.json
-          upload latest.json application/json android/latest.json
-          echo "Website download updated: $SUPABASE_URL/storage/v1/object/public/downloads/android/zynalive.apk"
