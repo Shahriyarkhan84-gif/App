@@ -285,3 +285,8 @@ Engagement events (gifting races, PK battle leagues) only *read* the gift and
 battle rows through triggers; they never move coins. Rewards are recorded in
 `event_results` and announced to winners. Any coin prize is paid by an owner
 through the normal admin path, not by the event system.
+
+
+## Self-sends (5 Nov 2026)
+
+Resellers (the owner included) may send diamonds from their reseller stock to their own wallet, and an agency's owner (admin) from the agency balance to their own wallet; agency managers may not. Each is recorded like any send (`reseller_stock_entries` / `agency_balance_entries` with recipient = sender, plus a `coin_transactions` credit). Stock or balance the owner adds for free therefore becomes spendable diamonds.

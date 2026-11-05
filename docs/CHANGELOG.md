@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.76 — Owner, agency owners and resellers can send to their own wallet
+
+- Owner decision: a reseller (the owner included) can send diamonds from their reseller stock to their **own** ID, and an agency owner (the agency's admin) can send from the agency balance to their own ID. Agency managers still can't send to themselves. Each self-send is an ordinary "sent" entry (recipient = sender) plus a wallet credit, so it stays on the record. Migration `20261105100000_self_send.sql` (applied live); must-pass tests updated.
+- Note: diamonds from stock the owner added for free become real wallet diamonds; gifts made with them turn into host beans that can be withdrawn.
+
 ## 0.13.75 — Visitors lives on your social profile
 
 - Me: the **Visitors** button is removed (back to Friends · Followers · Following). Visitors is on your **social profile**: the cyan-to-violet **N Visitors** button under your name opens the list in a sheet there. The /visitors page still exists for links.
