@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.65 — Profile photos removed
+
+- Edit profile: the **Profile photos** section ("Up to 6. The first one is the big cover on your profile.") is gone. The profile cover is now always your profile picture (the profile page no longer looks up gallery photos). No one had uploaded any. The `profile_photos` table and its functions stay on the server, unused.
+
 ## 0.13.64 — Fan club above Contributions
 
 - A host's social profile now shows **Fan club** as a one-line button directly above the **Contributions** button, in the same style (icon tile, "Fan club", member count, latest member photos). Followers tap **Join** right there; members see **Joined** (tap to leave, with a confirm); others see "Follow to join". It was a big card lower down, inside the profile tab under Basic information.

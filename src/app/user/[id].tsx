@@ -41,7 +41,7 @@ export default function UserProfileScreen() {
   const insets = useSafeAreaInsets();
 
   const { data, error, loading, reload } = useAsync(async () => {
-    const [profile, host, room, followers, follow, followingList, pin, hideLocation, card, photos, official] = await Promise.all([
+    const [profile, host, room, followers, follow, followingList, pin, hideLocation, card, official] = await Promise.all([
       supabase.from('profiles').select('id,user_number,verified_at,owner_verified_at,username,display_name,avatar_url,bio,country,signup_country,language,role,status,status_until,deleted_at,active_frame_id,created_at').eq('id', id).maybeSingle(),
       supabase.from('hosts').select('host_code,total_live_seconds').eq('user_id', id).maybeSingle(),
       supabase.from('rooms').select('id,status,title,viewer_count').eq('host_id', id).maybeSingle(),
@@ -52,7 +52,6 @@ export default function UserProfileScreen() {
       id === userId ? Promise.resolve(false) : hidesLocation(supabase, id),
       // Beans, diamonds, VIP, visitors and agency name (null until 20261031020000_social_profile.sql is applied).
       supabase.rpc('profile_card', { p_user: id }),
-      supabase.from('profile_photos').select('id,url').eq('user_id', id).order('position').order('id'),
       // Official flag (null until 20261101040000_official_accounts.sql is applied).
       supabase.from('profiles').select('is_official,is_test').eq('id', id).maybeSingle()
         .then((r) => (r.error ? supabase.from('profiles').select('is_official').eq('id', id).maybeSingle() : r)),
@@ -68,7 +67,6 @@ export default function UserProfileScreen() {
       profile: profile.data as Profile, host: host.data, room: room.data, followers: followers.count ?? 0, follows: !!follow.data,
       following: followingList.count ?? 0, friends, pinned: !!pin.data, hideLocation,
       card: (card.error ? null : card.data) as ProfileCardData | null,
-      photos: (photos.error ? [] : photos.data ?? []) as { id: number; url: string }[],
       official: !official.error && !!(official.data as { is_official?: boolean } | null)?.is_official,
       test: !official.error && !!(official.data as { is_test?: boolean } | null)?.is_test,
     };
@@ -149,7 +147,7 @@ export default function UserProfileScreen() {
             {/* Spotlight (Figma: Components → Option 3 · Spotlight): blurred photo backdrop, big centred photo
                 with a glowing ring, then everything straight on the sky, no boxes. */}
             {(() => {
-              const pics = data.photos.length ? data.photos.map((p) => p.url) : data.profile.avatar_url ? [data.profile.avatar_url] : [];
+              const pics = data.profile.avatar_url ? [data.profile.avatar_url] : [];
               const shown = pics[Math.min(photoIndex, pics.length - 1)] ?? null;
               const live = data.room?.status === 'live';
               const vip = data.card ? svipProgress(data.card.diamonds_bought).current : null;
