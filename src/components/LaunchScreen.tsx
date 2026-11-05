@@ -84,30 +84,38 @@ function WrittenWordmark({ size, v }: { size: number; v: Animated.Value }) {
   );
 }
 
-const TILE_GRADIENTS = [
-  ['#0EA5E9', '#6366F1'], ['#F472B6', '#A855F7'], ['#22D3EE', '#0EA5E9'],
-  ['#F59E0B', '#EC4899'], ['#8B5CF6', '#3B82F6'], ['#10B981', '#06B6D4'],
-] as const;
+// Made-up people (AI pictures from our Figma file, 5 Nov 2026), small JPEGs bundled with the app so the
+// loading page never waits on the network. Not real users.
+const PHOTOS = [
+  require('../../assets/launch/singer.jpg'), require('../../assets/launch/friends.jpg'), require('../../assets/launch/guitar.jpg'),
+  require('../../assets/launch/painting.jpg'), require('../../assets/launch/talk.jpg'), require('../../assets/launch/cooking.jpg'),
+  require('../../assets/launch/gamer.jpg'), require('../../assets/launch/chai.jpg'),
+];
+const GLOW_TILES = new Set(['1-2', '2-3']); // two tiles outlined in teal, as if live right now
 const BG = '#05070D';
-const EDGE_FADE = ['rgba(5,7,13,0.92)', 'rgba(5,7,13,0.55)', 'rgba(5,7,13,0.55)', 'rgba(5,7,13,0.92)'] as const;
+const EDGE_FADE = ['rgba(5,7,13,0.85)', 'rgba(5,7,13,0.35)', 'rgba(5,7,13,0.35)', 'rgba(5,7,13,0.9)'] as const;
 
-/** Soft live-card shapes (no photos) drifting slowly behind everything (Figma "B + C · Mosaic glow"). */
+/** A wall of live-card photos drifting slowly behind everything (Figma "B + C" with photos). */
 function Mosaic({ t }: { t: Animated.Value }) {
   return (
     <Animated.View pointerEvents="none" style={{
-      position: 'absolute', top: -120, left: -60, right: -60, bottom: -120,
+      position: 'absolute', top: -120, left: -70, right: -70, bottom: -120,
       transform: [{ rotate: '-8deg' }, { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, -190] }) }],
     }}>
       {Array.from({ length: 6 }, (_, r) => (
         <View key={r} style={{ flexDirection: 'row', gap: 10, marginBottom: 10, marginLeft: r % 2 ? 40 : 0 }}>
           {Array.from({ length: 4 }, (__, c) => {
-            const g = TILE_GRADIENTS[(r * 3 + c) % TILE_GRADIENTS.length];
+            const glow = GLOW_TILES.has(`${r}-${c}`);
             return (
-              <LinearGradient key={c} colors={g} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 140, height: 180, borderRadius: 18, opacity: 0.35, padding: 12 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 12 }}>
+              <View key={c} style={{
+                width: 140, height: 180, borderRadius: 18, overflow: 'hidden', backgroundColor: '#111827',
+                borderWidth: glow ? 3 : 0, borderColor: '#2DD4BF', opacity: glow ? 1 : 0.8,
+              }}>
+                <Image source={PHOTOS[(r * 3 + c) % PHOTOS.length]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
+                <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 12, margin: 12 }}>
                   {[6, 11, 7].map((h, i) => <View key={i} style={{ width: 3, height: h, borderRadius: 1.5, backgroundColor: 'rgba(255,255,255,0.9)' }} />)}
                 </View>
-              </LinearGradient>
+              </View>
             );
           })}
         </View>
@@ -173,12 +181,12 @@ export function LaunchScreen() {
           <MascotLogo size={80} v={intro} />
         </View>
         <WrittenWordmark size={36} v={intro.word} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, height: 26, paddingHorizontal: 12, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, height: 26, paddingHorizontal: 12, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' }}>
           <Animated.View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: '#F43F5E', opacity: blink, shadowColor: '#F43F5E', shadowOpacity: 1, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } }} />
           <Text variant="caption" color="rgba(255,255,255,0.9)" style={{ fontWeight: '800', letterSpacing: 0.6 }}>LIVE</Text>
         </View>
         <FadeIn delay={1200} from={0}>
-          <Text color="rgba(255,255,255,0.6)" style={{ textAlign: 'center', paddingHorizontal: 40, marginTop: 20 }}>Go live, meet people and support the hosts you love.</Text>
+          <Text color="rgba(255,255,255,0.9)" style={{ textAlign: 'center', paddingHorizontal: 40, marginTop: 20, textShadowColor: 'rgba(0,0,0,0.8)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 }}>Go live, meet people and support the hosts you love.</Text>
         </FadeIn>
       </View>
     </View>

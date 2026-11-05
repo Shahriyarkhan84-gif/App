@@ -3,6 +3,7 @@
 ## 0.13.45 — New loading page
 
 - The loading page (shown while the app starts) is redesigned (Figma "Loading page · B + C"): soft live-card shapes drift slowly behind on near-black, a cyan-violet-pink ring spins around the logo, "zynalive" writes itself out, and a LIVE pill with a blinking red dot sits under it. Respects reduced motion (everything shows without moving).
+- The drifting tiles are live-card photos (8 made-up people, AI pictures from our Figma file, bundled as ~20 KB JPEGs in `assets/launch/` so the page never waits on the network); two tiles have a teal "live now" outline.
 - Fix: the name could be cut off ("zynaliv") if the brand font finished loading after it was measured.
 - `Wordmark` takes optional `color` / `accent` so it reads on dark backgrounds in the light theme.
 
