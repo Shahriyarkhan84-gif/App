@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.40 — Live cover separate from the profile
+
+- The cover picked on Go Live now changes only the live card on Home. It no longer joins the profile gallery, and changing profile photos or the profile picture no longer changes the live cover (reverses 0.13.22, owner's decision). A brand-new room still starts with the profile picture so it isn't blank.
+- Database: `20261105040000_separate_live_cover.sql` (drops the sync triggers; `set_room_cover` only sets `rooms.cover_url`). Tests updated.
+
 ## 0.13.39 — Admin console batch 2: catalogue, word filters, audit log
 
 - **Packages:** diamond packages per region with price, per-100 price, store product id and on/off; add or edit (Figma "Admin console · batch 2").
