@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.67 — Visitors list
+
+- New **Visitors** page (`/visitors`): who opened your profile, newest first, with how long ago ("Today", "Yesterday", "3 days ago") and how many days they visited. Only you can see your own list. Open it from Me → **Visitors**, or tap the "N visitors" chip on your own profile.
+- Server: `public.my_profile_visitors(p_limit)` (migration `20261105080000_profile_visitors.sql`, security definer, signed-in only): returns only the caller's visitors; blocked people (either way) and deleted accounts are left out; `profile_views` stays closed to clients. Must-pass tests added.
+
 ## 0.13.66 — Interests removed
 
 - **Interests** are gone: the chips in Edit profile, and the "What do you love watching?" step after sign-up (sign-up questions are now just the birthday, then straight into the app). Home's Discover no longer ranks lives by interests: AI recommendations first, then by viewers. The `interests` column stays on the server, unused.

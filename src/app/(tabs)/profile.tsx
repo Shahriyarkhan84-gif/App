@@ -166,6 +166,7 @@ export default function ProfileScreen() {
               <MenuRow icon="diamond-outline" label={t('menu.svip')} onPress={() => router.push('/vip')} />
               <MenuRow icon="checkbox-outline" label={t('menu.tasks')} onPress={() => router.push('/tasks')} />
               <MenuRow icon="heart-outline" label="Fans group" onPress={() => router.push('/fans')} />
+              <MenuRow icon="eye-outline" label="Visitors" onPress={() => router.push('/visitors')} />
               {hasFeature('rankings') && <MenuRow icon="podium-outline" label={t('menu.rankings')} onPress={() => router.push('/rankings')} />}
               {hasFeature('videos') && <MenuRow icon="play-circle-outline" label={t('menu.videos')} onPress={() => router.push('/videos')} />}
             </Group>

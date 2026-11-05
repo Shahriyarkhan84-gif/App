@@ -3,7 +3,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -197,10 +197,15 @@ export default function UserProfileScreen() {
                         {vip && <LevelChip label={`VIP ${vip.level}`} colors={vip.colors} icon="diamond" />}
                         {data.card.is_host && <LevelChip label="Host" colors={c.accentGradient} icon="mic" />}
                         {data.card.agency && <LevelChip label={`${data.card.agency} agency`} colors={c.goldGradient} icon="business" dark />}
-                        <Row gap={5} style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: c.glassFill, borderWidth: 1, borderColor: c.glassEdge }}>
-                          <Ionicons name="eye-outline" size={13} color={c.textMuted} />
-                          <Text variant="caption" style={{ fontWeight: '700' }}>{compactNumber(data.card.visitors)} visitors</Text>
-                        </Row>
+                        {/* On your own profile the visitors chip opens the Visitors list (only you can see it). */}
+                        <Pressable onPress={isMe ? () => router.push('/visitors') : undefined} disabled={!isMe} accessibilityRole={isMe ? 'button' : undefined}
+                          accessibilityLabel={`${data.card.visitors} visitors${isMe ? ', see who' : ''}`}>
+                          <Row gap={5} style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: c.glassFill, borderWidth: 1, borderColor: isMe ? c.primary : c.glassEdge }}>
+                            <Ionicons name="eye-outline" size={13} color={isMe ? c.primary : c.textMuted} />
+                            <Text variant="caption" style={{ fontWeight: '700' }}>{compactNumber(data.card.visitors)} visitors</Text>
+                            {isMe && <Ionicons name="chevron-forward" size={12} color={c.primary} />}
+                          </Row>
+                        </Pressable>
                       </Row>
                     )}
                     {/* Numbers straight on the sky, thin dividers. */}
