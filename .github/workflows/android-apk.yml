@@ -56,7 +56,10 @@ jobs:
           name: ${{ env.APK_NAME }}
           path: ${{ env.APK_NAME }}
           retention-days: 30
+      # The APK is already saved as a run artifact above; if GitHub refuses the release (run 5 got a
+      # 403 "Resource not accessible by integration"), keep the run green so that download still counts.
       - uses: softprops/action-gh-release@v2
+        continue-on-error: true
         with:
           tag_name: apk-build-${{ github.run_number }}
           name: Zynalive APK ${{ env.APP_VERSION }} (build ${{ github.run_number }})
