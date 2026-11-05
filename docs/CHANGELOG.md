@@ -2,7 +2,7 @@
 
 ## 0.13.46 — Owner tools off profiles
 
-- Blue tick: anyone who passes the ID check (Hosting verified) gets the blue tick automatically, now also on Home's Featured cards (they only showed it for owner-verified accounts).
+- Blue tick: **only** passing the ID check (Hosting verified) gives the blue tick, everywhere including Home's Featured cards (owner decision). The hand-given tick is gone: accounts that only had the owner's tick lose it until they pass the ID check, and the admin console no longer has a "Give blue tick" button (it shows whether the person has the tick).
 - Wording: passing the ID check now reads **"Hosting verified"** everywhere (the badge next to the blue tick, the tick's screen-reader label, Create an agency's checklist, and the admin console), since the ID check and host verification are the same step.
 - The "Owner tools" box is gone from people's profiles. Its controls (give/remove the blue tick, pin to / unpin from Home, and the Home cover of a pinned ID) moved to the admin console: Users → open a person → "Blue tick and Home". Same server checks (owner only).
 

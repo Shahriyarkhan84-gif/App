@@ -14,18 +14,18 @@ import { useTheme } from '@/lib/theme';
 
 /**
  * Owner-only controls for one person, in the admin console's user card (moved off public profiles,
- * 5 Nov 2026): the blue tick, pinning to Home's Featured cards, and the Home cover of a pinned ID.
- * The server checks the role too (set_profile_verified / set_profile_pinned / set_pinned_cover).
+ * 5 Nov 2026): pinning to Home's Featured cards and the Home cover of a pinned ID. The blue tick is
+ * not given by hand any more: it comes only from passing the ID check. The server checks the role too.
  */
 export function OwnerControls({ userId }: { userId: string }) {
   const supabase = useSupabase();
   const [busy, setBusy] = useState(false);
   const { data, reload } = useAsync(async () => {
     const [p, pin] = await Promise.all([
-      supabase.from('profiles').select('owner_verified_at').eq('id', userId).maybeSingle(),
+      supabase.from('profiles').select('verified_at').eq('id', userId).maybeSingle(),
       supabase.from('pinned_profiles').select('user_id').eq('user_id', userId).maybeSingle(),
     ]);
-    return { verified: !!(p.data as { owner_verified_at?: string | null } | null)?.owner_verified_at, pinned: !!pin.data };
+    return { verified: !!(p.data as { verified_at?: string | null } | null)?.verified_at, pinned: !!pin.data };
   }, [userId]);
   const run = async (fn: string, args: Record<string, unknown>, done: string) => {
     setBusy(true);
@@ -42,10 +42,9 @@ export function OwnerControls({ userId }: { userId: string }) {
   if (!data) return null;
   return (
     <View style={{ gap: 8 }}>
-      <Text variant="label">Blue tick and Home</Text>
+      <Text variant="label">Home</Text>
+      <Text variant="caption" muted>{data.verified ? 'Blue tick: yes (passed the ID check)' : 'Blue tick: no (only the ID check gives it)'}</Text>
       <Row gap={8} style={{ flexWrap: 'wrap' }}>
-        <Button title={data.verified ? 'Remove blue tick' : 'Give blue tick'} size="sm" variant={data.verified ? 'secondary' : 'primary'} loading={busy}
-          onPress={() => void run('set_profile_verified', { p_verified: !data.verified }, data.verified ? 'Blue tick removed' : 'Blue tick given')} />
         <Button title={data.pinned ? 'Unpin from Home' : 'Pin to Home'} size="sm" variant="secondary" loading={busy}
           onPress={() => void run('set_profile_pinned', { p_pinned: !data.pinned }, data.pinned ? 'Removed from Home' : 'Pinned to Home')} />
       </Row>

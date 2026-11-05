@@ -314,7 +314,7 @@ export function ViewerCount({ count }: { count: number }) {
   );
 }
 
-/** Blue verified tick: a blue seal with a white check (verified hosts, and accounts the owner verified). */
+/** Blue verified tick: a blue seal with a white check (people who passed the ID check). */
 export function VerifiedTick({ size = 18, label = 'Verified' }: { size?: number; label?: string }) {
   const { c } = useTheme();
   return (
@@ -361,15 +361,15 @@ export function AgencyOwnerBadge({ small }: { small?: boolean }) {
   );
 }
 
-/** Blue tick (verified host or owner-verified account) and/or the Agency owner tag; nothing when neither applies. */
+/** Blue tick (only for passing the ID check: "Hosting verified") and/or the Agency owner tag; nothing when neither applies. */
 export function RoleBadges({ profile, small }: { profile?: { verified_at?: string | null; owner_verified_at?: string | null; role?: string | null } | null; small?: boolean }) {
-  const host = !!profile?.verified_at;
-  const ticked = host || !!profile?.owner_verified_at;
+  // Owner decision 5 Nov 2026: the blue tick comes only from the ID check, never by hand.
+  const ticked = !!profile?.verified_at;
   const owner = profile?.role === 'AGENCY_ADMIN';
   if (!ticked && !owner) return null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-      {ticked && <VerifiedTick size={small ? 14 : 18} label={host ? 'Hosting verified' : 'Verified account'} />}
+      {ticked && <VerifiedTick size={small ? 14 : 18} label="Hosting verified" />}
       {owner && <AgencyOwnerBadge small={small} />}
     </View>
   );

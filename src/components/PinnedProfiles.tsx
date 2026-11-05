@@ -112,8 +112,8 @@ export function openFeatured(p: Pinned) {
   }
 }
 
-/** Blue tick: passed the ID check (Hosting verified) or verified by the owner. */
-const ticked = (p: Pinned) => !!p.verified_at || !!p.owner_verified_at;
+/** Blue tick: only for passing the ID check (Hosting verified). */
+const ticked = (p: Pinned) => !!p.verified_at;
 
 function coverSource(p: Pinned) {
   return isCoverName(p.cover) ? COVERS[p.cover] : p.coverUrl ? { uri: p.coverUrl } : COVERS[defaultCover(p.id)];
