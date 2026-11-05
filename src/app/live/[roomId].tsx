@@ -1,4 +1,5 @@
 import { useAuth } from '@clerk/clerk-expo';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -18,6 +19,7 @@ import { ProfileCard } from '@/components/ProfileCard';
 import { PkBattleBar, PkBattleStage, usePkBattleState } from '@/components/PkBattle';
 import { SimilarLives } from '@/components/SimilarLives';
 import { StateView, type ViewState } from '@/components/StateView';
+import { GameCenterSheet } from '@/components/GameCenterSheet';
 import { XYZ_PANEL_HEIGHT, XyzGame } from '@/components/XyzGame';
 import { FramedAvatar } from '@/components/FramedAvatar';
 import { Avatar, Button, Coin, compactNumber, LiveBadge, Row, Sheet, Text } from '@/components/ui';
@@ -154,6 +156,8 @@ export default function LiveRoomScreen() {
   const [menuOpen, setMenuOpen] = useState(false);
   // X · Y · Z mini game panel (free, points only).
   const [gameOpen, setGameOpen] = useState(false);
+  const [gameCenterOpen, setGameCenterOpen] = useState(false);
+  const gamesSeen = useGamesSeen();
 
   // Coins the host has received this live and today's top 3 gifters (with their frames). Gifts
   // refresh them, at most once every 2 s however fast gifts arrive.
@@ -324,7 +328,7 @@ export default function LiveRoomScreen() {
       <RailButton icon="share-outline" label="Share" onPress={shareRoom} />
       <RailButton icon={liveGuest.isGuest ? 'person-remove-outline' : 'person-add-outline'} label={joinLabel} active={liveGuest.requested || liveGuest.isGuest}
         onPress={() => void guestAction(liveGuest.isGuest || liveGuest.requested ? 'leave_seat' : 'request_seat')} />
-      <RailButton icon="game-controller-outline" label="Game" onPress={() => { setGameOpen(true); track('xyz_opened', { room_id: roomId }); }} />
+      <RailButton icon="game-controller-outline" label="Games" badge={!gamesSeen.seen} onPress={() => { setGameCenterOpen(true); gamesSeen.markSeen(); track('game_center_opened', { room_id: roomId }); }} />
       <RailButton icon="ellipsis-horizontal" label="More" onPress={() => setMenuOpen(true)} />
       <Pressable onPress={() => setGiftOpen(true)} accessibilityRole="button" accessibilityLabel="Send a gift" style={{ alignItems: 'center', gap: 4 }}>
         <LinearGradient colors={c.goldGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
@@ -385,6 +389,8 @@ export default function LiveRoomScreen() {
                 {chat}
               </View>
               {gameOpen && <XyzGame bottomInset={insets.bottom} onClose={() => setGameOpen(false)} />}
+              <GameCenterSheet visible={gameCenterOpen} onClose={() => setGameCenterOpen(false)}
+                onPlayXyz={() => { setGameCenterOpen(false); setGameOpen(true); track('xyz_opened', { room_id: roomId }); }} />
             </>
           )
         )}
@@ -413,15 +419,34 @@ export default function LiveRoomScreen() {
   );
 }
 
+const GAMES_SEEN_KEY = 'zyna.gamesSeen';
+
+/** The Games button shows a "new" dot until this phone has opened the Game Center once. */
+function useGamesSeen() {
+  const [seen, setSeen] = useState(true);
+  useEffect(() => {
+    let live = true;
+    AsyncStorage.getItem(GAMES_SEEN_KEY).then((v) => { if (live) setSeen(v === '1'); }, () => {});
+    return () => { live = false; };
+  }, []);
+  const markSeen = () => {
+    setSeen(true);
+    AsyncStorage.setItem(GAMES_SEEN_KEY, '1').catch(() => {});
+  };
+  return { seen, markSeen };
+}
+
 const RANK_RINGS = ['#FFC24B', '#C9D3DE', '#D99A5B'];
 const RAIL_LABEL = { fontSize: 10, fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 } as const;
 
 /** A clear-glass round button with its label under it (the viewer's right-side rail). */
-function RailButton({ icon, label, onPress, color, active }: { icon: ComponentProps<typeof Ionicons>['name']; label: string; onPress: () => void; color?: string; active?: boolean }) {
+function RailButton({ icon, label, onPress, color, active, badge }: { icon: ComponentProps<typeof Ionicons>['name']; label: string; onPress: () => void; color?: string; active?: boolean; badge?: boolean }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: active }} style={{ alignItems: 'center', gap: 4 }}>
       <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: c.glassFill, borderWidth: active ? 1.5 : 1, borderColor: active ? c.primary : c.glassEdge }}>
         <Ionicons name={icon} size={21} color={color ?? c.text} />
+        {/* "New" dot (kit Rail button · Badge), e.g. on Games until it's first opened. */}
+        {badge && <View style={{ position: 'absolute', top: 0, right: 0, width: 11, height: 11, borderRadius: 6, backgroundColor: '#F43F5E', borderWidth: 1.5, borderColor: '#fff' }} />}
       </View>
       <Text variant="caption" color={c.text} style={RAIL_LABEL}>{label}</Text>
     </Pressable>

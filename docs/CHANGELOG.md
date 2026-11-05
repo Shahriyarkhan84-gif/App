@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.59 — Game Center in the live room
+
+- The live room's **Game** button is now **Games** (Figma "Live room · Game Center", built from the glass kit: Rail button + new `Icon/live-games`). It shows a red "new" dot until this phone first opens it, then opens the **Game Center** sheet: your game points, the **X · Y · Z** card (live countdown, Play opens the game panel as before), two "Soon" tiles for future games, the free-points note and How to play. `src/components/GameCenterSheet.tsx`; analytics `game_center_opened`.
+
 ## 0.13.58 — Task center loads again
 
 - Me → Task center showed an error for everyone: it counted today's gifts with `select('*')`, but signed-in users may read only some columns of `gifts` (column grants), so the server answered 403. It now counts by `id`. No other screen asks for `*` on the column-restricted tables (agencies, gifts, pinned_profiles, profiles).
