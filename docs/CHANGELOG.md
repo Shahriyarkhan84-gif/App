@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.58 — Task center loads again
+
+- Me → Task center showed an error for everyone: it counted today's gifts with `select('*')`, but signed-in users may read only some columns of `gifts` (column grants), so the server answered 403. It now counts by `id`. No other screen asks for `*` on the column-restricted tables (agencies, gifts, pinned_profiles, profiles).
+
 ## 0.13.57 — No more "Loading module … failed" after an update
 
 - Website: a page left open while a new version went live showed "Something went wrong · Error: Loading module …/settings-<hash>.js failed" (the old page asked for a file the new version no longer has). The app now reloads itself once onto the new version instead (`src/components/AppErrorBoundary.tsx`, `src/lib/staleChunk.ts`); if that happens twice within a minute it shows the usual error screen with Retry, so it can never loop.

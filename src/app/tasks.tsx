@@ -28,7 +28,7 @@ export default function TasksScreen() {
     const [follows, chats, gifts, streams] = await Promise.all([
       supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', userId!).gte('created_at', since),
       supabase.from('messages').select('*', { count: 'exact', head: true }).eq('sender_id', userId!).gte('created_at', since),
-      supabase.from('gifts').select('*', { count: 'exact', head: true }).eq('sender_id', userId!).gte('created_at', since),
+      supabase.from('gifts').select('id', { count: 'exact', head: true }).eq('sender_id', userId!).gte('created_at', since),
       supabase.from('streams').select('started_at,ended_at').eq('host_id', userId!).or(`ended_at.is.null,ended_at.gte."${since}"`),
     ]);
     for (const r of [follows, chats, gifts, streams]) if (r.error) throw r.error;
