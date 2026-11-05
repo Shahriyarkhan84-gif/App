@@ -124,7 +124,7 @@ function Mosaic({ t }: { t: Animated.Value }) {
   );
 }
 
-/** A glowing ring that spins around the logo while the app loads (cyan → violet → pink, with a bright tip). */
+/** A glowing ring that spins anticlockwise around the logo while the app loads (cyan → violet → pink), led by its bright tip. */
 function SpinRing({ size, t }: { size: number; t: Animated.Value }) {
   const w = 5;
   return (
@@ -132,7 +132,7 @@ function SpinRing({ size, t }: { size: number; t: Animated.Value }) {
       <View pointerEvents="none" style={{ position: 'absolute', width: size, height: size, borderRadius: size / 2, borderWidth: w, borderColor: 'rgba(255,255,255,0.08)' }} />
       <Animated.View pointerEvents="none" style={{
         position: 'absolute', width: size, height: size,
-        transform: [{ rotate: t.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }],
+        transform: [{ rotate: t.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-360deg'] }) }],
       }}>
         <View style={{
           width: size, height: size, borderRadius: size / 2, borderWidth: w,
