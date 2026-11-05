@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.66 — Interests removed
+
+- **Interests** are gone: the chips in Edit profile, and the "What do you love watching?" step after sign-up (sign-up questions are now just the birthday, then straight into the app). Home's Discover no longer ranks lives by interests: AI recommendations first, then by viewers. The `interests` column stays on the server, unused.
+
 ## 0.13.65 — Profile photos removed
 
 - Edit profile: the **Profile photos** section ("Up to 6. The first one is the big cover on your profile.") is gone. The profile cover is now always your profile picture (the profile page no longer looks up gallery photos). No one had uploaded any. The `profile_photos` table and its functions stay on the server, unused.
