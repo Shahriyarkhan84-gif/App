@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.75 — Visitors lives on your social profile
+
+- Me: the **Visitors** button is removed (back to Friends · Followers · Following). Visitors is on your **social profile**: the cyan-to-violet **N Visitors** button under your name opens the list in a sheet there. The /visitors page still exists for links.
+
 ## 0.13.74 — Confirmation slip: Share card design
 
 - The reseller confirmation slip now uses design **C · Share card** (picked from three options in Figma): a colourful card with the buyer's photo and a green ✓ seal, name and ID, "received ◆ amount", and a strip with Date · Reference · From reseller. **Share to WhatsApp** opens WhatsApp with the slip text filled in (falls back to the share sheet), then **Done**. Still built only from the server's transfer record.

@@ -16,7 +16,6 @@ import { hasFeature, U } from '@/lib/brand';
 import { Alert } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
 import { CONNECTION_TABS, splitConnections } from '@/lib/connections';
-import { toVisitorsPage } from '@/lib/visitors';
 import { env } from '@/lib/env';
 import { useFocusedAsync, useOffline, useRealtime } from '@/lib/hooks';
 import { useI18n } from '@/lib/i18n';
@@ -59,17 +58,14 @@ export default function ProfileScreen() {
   // Friends · Followers · Following under the name (each opens its list).
   const social = useFocusedAsync(async () => {
     if (!profile) return null;
-    const [followers, following, card] = await Promise.all([
+    const [followers, following] = await Promise.all([
       supabase.from('follows').select('follower_id').eq('followee_id', profile.id).limit(5000),
       supabase.from('follows').select('followee_id').eq('follower_id', profile.id).limit(5000),
-      // Visitors total and today (only the totals are needed here).
-      supabase.rpc('my_profile_visitors', { p_limit: 1 }),
     ]);
     if (followers.error) throw followers.error;
     if (following.error) throw following.error;
     const lists = splitConnections((followers.data ?? []).map((r) => r.follower_id as string), (following.data ?? []).map((r) => r.followee_id as string));
-    const page = card.error ? null : toVisitorsPage(card.data);
-    return { friends: lists.friends.length, followers: lists.followers.length, following: lists.following.length, visitors: page?.total ?? 0, visitorsToday: page?.today ?? 0 };
+    return { friends: lists.friends.length, followers: lists.followers.length, following: lists.following.length };
   }, [profile?.id], profile ? `me-social:${profile.id}` : undefined);
 
   const openFeedback = async () => {
@@ -125,23 +121,12 @@ export default function ProfileScreen() {
                 </Row>
               )}
               <Row gap={0} style={{ alignSelf: 'stretch', marginTop: 8 }}>
-                {[
-                  ...CONNECTION_TABS.map((tb) => ({ key: tb.id, label: tb.label, open: () => router.push({ pathname: '/connections', params: { tab: tb.id } }) })),
-                  { key: 'visitors' as const, label: 'Visitors', open: () => router.push('/visitors') },
-                ].map((st, i) => (
-                  <Pressable key={st.key} onPress={st.open} accessibilityRole="button"
-                    accessibilityLabel={`${social.data ? social.data[st.key] : ''} ${st.label}${st.key === 'visitors' && social.data?.visitorsToday ? `, ${social.data.visitorsToday} today` : ''}`}
-                    style={st.key === 'visitors'
-                      // Figma "Visitors · button + page": the Visitors button is the highlighted teal one.
-                      ? { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 6, borderRadius: 16, borderWidth: 1.5, borderColor: d.primary, backgroundColor: d.glassFill }
-                      : { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 6, borderLeftWidth: i && i < 3 ? 1 : 0, borderLeftColor: d.divider }}>
-                    <Text variant="h2" color={d.text}>{social.data ? compactNumber(social.data[st.key]) : '–'}</Text>
-                    <Text variant="caption" color={st.key === 'visitors' ? d.primary : d.textMuted} style={st.key === 'visitors' ? { fontWeight: '700' } : undefined}>{st.label}</Text>
-                    {st.key === 'visitors' && !!social.data?.visitorsToday && (
-                      <View style={{ position: 'absolute', top: -7, right: -4, minWidth: 24, paddingHorizontal: 5, height: 18, borderRadius: 9, backgroundColor: '#F43F5E', alignItems: 'center', justifyContent: 'center' }}>
-                        <Text color="#fff" style={{ fontSize: 10, fontWeight: '800' }}>+{social.data.visitorsToday}</Text>
-                      </View>
-                    )}
+                {CONNECTION_TABS.map((tb, i) => (
+                  <Pressable key={tb.id} onPress={() => router.push({ pathname: '/connections', params: { tab: tb.id } })} accessibilityRole="button"
+                    accessibilityLabel={`${social.data ? social.data[tb.id] : ''} ${tb.label}`}
+                    style={{ flex: 1, alignItems: 'center', gap: 2, paddingVertical: 6, borderLeftWidth: i ? 1 : 0, borderLeftColor: d.divider }}>
+                    <Text variant="h2" color={d.text}>{social.data ? compactNumber(social.data[tb.id]) : '–'}</Text>
+                    <Text variant="caption" color={d.textMuted}>{tb.label}</Text>
                   </Pressable>
                 ))}
               </Row>
