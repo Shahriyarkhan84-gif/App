@@ -163,7 +163,7 @@ export default function CreateAgencyScreen() {
                   </View>
                 </Row>
                 <Row gap={6} style={{ flexWrap: 'wrap' }}>
-                  <Check ok={verified} label="ID verified" />
+                  <Check ok={verified} label="Hosting verified" />
                   <Check ok={adult} label="18+" />
                 </Row>
                 {!!problem && <Text variant="bodySmall" color={c.danger}>{problem}</Text>}

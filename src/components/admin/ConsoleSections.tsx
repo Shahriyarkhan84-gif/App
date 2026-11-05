@@ -202,7 +202,7 @@ function UserDetailCard({ userId, onClose, onChanged }: { userId: string; onClos
             <Row gap={8} style={{ flexWrap: 'wrap' }}>
               <StatusPill label={statusTone(p)[0] + (p.status_until ? ` until ${date(p.status_until)}` : '')} tone={statusTone(p)[1]} />
               <StatusPill label={p.age_check === 'adult' ? '18+' : p.age_check === 'minor' ? 'Under 18' : 'Age unknown'} tone={p.age_check === 'adult' ? 'good' : 'warn'} />
-              {p.verified_at && <StatusPill label="ID verified" tone="good" />}
+              {p.verified_at && <StatusPill label="Hosting verified" tone="good" />}
             </Row>
             <StatTiles items={[
               { value: fmt(data.wallet?.coin_balance), label: `${U.Spend} now${data.wallet?.frozen ? ' (frozen)' : ''}` },

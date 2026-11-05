@@ -379,7 +379,7 @@ function AgenciesSection() {
               <Text variant="caption" muted selectable>{r.city} · WhatsApp {r.whatsapp} · {new Date(r.created_at).toLocaleString()}</Text>
             </View>
             <Row gap={6} style={{ flexWrap: 'wrap' }}>
-              <Text variant="caption" color={r.verified ? c.success : c.danger}>{r.verified ? '✓ ID verified' : '✗ ID not verified'}</Text>
+              <Text variant="caption" color={r.verified ? c.success : c.danger}>{r.verified ? '✓ Hosting verified' : '✗ Hosting not verified'}</Text>
               <Text variant="caption" color={r.adult ? c.success : c.danger}>{r.adult ? '✓ 18+' : '✗ Age not confirmed'}</Text>
             </Row>
             <Row gap={10}>

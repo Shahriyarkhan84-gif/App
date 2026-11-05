@@ -331,15 +331,15 @@ export function VerifiedTick({ size = 18, label = 'Verified' }: { size?: number;
   );
 }
 
-/** Earned by passing host identity verification: the blue tick, with "Verified host" beside it when `withText`. */
+/** Earned by passing host identity verification: the blue tick, with "Hosting verified" beside it when `withText`. */
 export function HostBadge({ small, withText }: { small?: boolean; withText?: boolean }) {
   const { c } = useTheme();
-  const tick = <VerifiedTick size={small ? 14 : 18} label="Verified host" />;
+  const tick = <VerifiedTick size={small ? 14 : 18} label="Hosting verified" />;
   if (!withText) return tick;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
       {tick}
-      <Text variant="caption" color={c.primary} style={{ fontSize: small ? 11 : 12, fontWeight: '700' }}>Verified host</Text>
+      <Text variant="caption" color={c.primary} style={{ fontSize: small ? 11 : 12, fontWeight: '700' }}>Hosting verified</Text>
     </View>
   );
 }
@@ -369,7 +369,7 @@ export function RoleBadges({ profile, small }: { profile?: { verified_at?: strin
   if (!ticked && !owner) return null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-      {ticked && <VerifiedTick size={small ? 14 : 18} label={host ? 'Verified host' : 'Verified account'} />}
+      {ticked && <VerifiedTick size={small ? 14 : 18} label={host ? 'Hosting verified' : 'Verified account'} />}
       {owner && <AgencyOwnerBadge small={small} />}
     </View>
   );
