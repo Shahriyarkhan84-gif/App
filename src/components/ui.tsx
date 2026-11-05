@@ -426,18 +426,18 @@ export function Row({ children, gap = 12, style }: { children: ReactNode; gap?: 
 
 /** Tappable list row with icon and chevron (settings / profile menus). */
 /** `value` shows the current setting on the right (e.g. "Everyone"). */
-export function ListRow({ icon, label, onPress, color, last, value }: { icon: IconName; label: string; onPress: () => void; color?: string; last?: boolean; value?: string }) {
+export function ListRow({ icon, label, onPress, color, last, value, tint, valueColor }: { icon: IconName; label: string; onPress: () => void; color?: string; last?: boolean; value?: string; /** Icon tile colour (label stays normal). */ tint?: string; valueColor?: string }) {
   const { c } = useTheme();
   return (
     <PressScale onPress={onPress} accessibilityRole="button" accessibilityHint={value} scaleTo={0.98}>
       <Row gap={12} style={{ minHeight: 56, paddingHorizontal: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.divider }}>
         {/* Aurora dark: a softly tinted icon tile (danger rows keep their own colour). */}
-        <LinearGradient colors={color ? [`${color}22`, `${color}22`] : [c.violetSurface, c.violetBorder]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+        <LinearGradient colors={color ?? tint ? [`${color ?? tint}22`, `${color ?? tint}22`] : [c.violetSurface, c.violetBorder]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
           style={{ width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name={icon} size={18} color={color ?? c.primary} />
+          <Ionicons name={icon} size={18} color={color ?? tint ?? c.primary} />
         </LinearGradient>
         <Text style={{ flex: 1, fontWeight: '500' }} color={color}>{label}</Text>
-        {value ? <Text variant="caption" muted numberOfLines={1} style={{ maxWidth: 150 }}>{value}</Text> : null}
+        {value ? <Text variant="caption" muted={!valueColor} color={valueColor} numberOfLines={1} style={{ maxWidth: 150, fontWeight: valueColor ? '600' : undefined }}>{value}</Text> : null}
         <Ionicons name="chevron-forward" size={18} color={c.textFaint} />
       </Row>
     </PressScale>

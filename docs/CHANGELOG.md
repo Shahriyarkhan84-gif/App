@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.54 — Account management: Simple list design
+
+- Settings → Account management uses design **D · Simple list** (Figma, picked 5 Nov): your photo, name, ID and staff role on top; rows with coloured icons grouped into **Sign in** (Email, Phone number) and **Security** (Google & Apple, Password); missing items show a teal **Add / Set / Connect**; Delete account sits apart at the bottom.
+- Password page: one **Show passwords** toggle, a live checklist (at least 8 characters, letters and numbers, both match) and the Save button at the bottom. Passwords now need letters and numbers (`src/lib/passwordRules.ts`).
+- `ListRow` gains optional `tint` (icon colour) and `valueColor`.
+
 ## 0.13.53 — Account management split into pages
 
 - Settings → Account management is now a short list; each item opens its own page: **Email** (see it, or add one with a code; it becomes your sign-in email), **Phone number** (add with an SMS code), **Google & Apple** (connect), **Password** (set or change, typed twice), and **Delete account**. Every page has the "Confirm it's you" code step built in. Shared `useReverifySheet()` and `src/lib/mask.ts`.
