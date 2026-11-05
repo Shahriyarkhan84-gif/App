@@ -3,7 +3,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,7 +14,8 @@ import { FanClubButton } from '@/components/FanClub';
 import { PressScale } from '@/components/Motion';
 import { OfficialBadge, TestBadge } from '@/components/PinnedProfiles';
 import { resolveState, StateView } from '@/components/StateView';
-import { Button, compactNumber, IconButton, RoleBadges, Row, Screen, Text, TextTabs } from '@/components/ui';
+import { Button, compactNumber, IconButton, RoleBadges, Row, Screen, Sheet, Text, TextTabs } from '@/components/ui';
+import { VisitorsList } from '@/components/VisitorsList';
 import { ProfileMedia } from '@/components/ProfileMedia';
 import { Alert } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
@@ -38,6 +39,8 @@ export default function UserProfileScreen() {
   const [following, setFollowing] = useState<boolean | null>(null);
   const [tab, setTab] = useState<'profile' | 'videos' | 'replays'>('videos');
   const [photoIndex, setPhotoIndex] = useState(0);
+  const [visitorsOpen, setVisitorsOpen] = useState(false);
+  const { height: screenH } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
   const { data, error, loading, reload } = useAsync(async () => {
@@ -198,15 +201,24 @@ export default function UserProfileScreen() {
                         {vip && <LevelChip label={`VIP ${vip.level}`} colors={vip.colors} icon="diamond" />}
                         {data.card.is_host && <LevelChip label="Host" colors={c.accentGradient} icon="mic" />}
                         {data.card.agency && <LevelChip label={`${data.card.agency} agency`} colors={c.goldGradient} icon="business" dark />}
-                        {/* On your own profile the visitors chip opens the Visitors list (only you can see it). */}
-                        <Pressable onPress={isMe ? () => router.push('/visitors') : undefined} disabled={!isMe} accessibilityRole={isMe ? 'button' : undefined}
-                          accessibilityLabel={`${data.card.visitors} visitors${isMe ? ', see who' : ''}`}>
-                          <Row gap={5} style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: c.glassFill, borderWidth: 1, borderColor: isMe ? c.primary : c.glassEdge }}>
-                            <Ionicons name="eye-outline" size={13} color={isMe ? c.primary : c.textMuted} />
+                        {/* Your own profile: a Visitors button that opens the list right here in a sheet (only you can see it). */}
+                        {isMe ? (
+                          <Pressable onPress={() => setVisitorsOpen(true)} accessibilityRole="button" accessibilityLabel={`${data.card.visitors} visitors. See who visited`}>
+                            <LinearGradient colors={c.accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+                              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 6, paddingRight: 10, paddingVertical: 4, borderRadius: 999 }}>
+                              <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center' }}>
+                                <Ionicons name="footsteps" size={13} color="#fff" />
+                              </View>
+                              <Text variant="caption" color="#fff" style={{ fontWeight: '800' }}>{compactNumber(data.card.visitors)} Visitors</Text>
+                              <Ionicons name="chevron-forward" size={13} color="#fff" />
+                            </LinearGradient>
+                          </Pressable>
+                        ) : (
+                          <Row gap={5} style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: c.glassFill, borderWidth: 1, borderColor: c.glassEdge }}>
+                            <Ionicons name="footsteps-outline" size={13} color={c.textMuted} />
                             <Text variant="caption" style={{ fontWeight: '700' }}>{compactNumber(data.card.visitors)} visitors</Text>
-                            {isMe && <Ionicons name="chevron-forward" size={12} color={c.primary} />}
                           </Row>
-                        </Pressable>
+                        )}
                       </Row>
                     )}
                     {/* Numbers straight on the sky, thin dividers. */}
@@ -261,6 +273,14 @@ export default function UserProfileScreen() {
           </ScrollView>
         )}
       </StateView>
+      {/* Your visitors, right on your profile (opened from the Visitors button). */}
+      {isMe && (
+        <Sheet visible={visitorsOpen} onClose={() => setVisitorsOpen(false)} title="Visitors">
+          <View style={{ height: Math.round(screenH * 0.62) }}>
+            {visitorsOpen && <VisitorsList compact onOpenPerson={() => setVisitorsOpen(false)} />}
+          </View>
+        </Sheet>
+      )}
       {/* Follow · Chat · Gift float at the bottom, no bar behind them. */}
       {data && !isMe && (
         <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 16, flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: 608, alignSelf: 'center' }}>

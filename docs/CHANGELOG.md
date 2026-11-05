@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.72 — Visitors button on your profile opens the list in place
+
+- Your own profile: the "N visitors" chip is now a **Visitors** button (cyan-to-violet, footsteps icon, chevron). Tapping it opens your visitors right there in a sheet (totals, last 30 by day, VIP badge, time, follow +); tapping a person closes the sheet and opens their profile. Other people's profiles keep a plain "N visitors" chip. The list is one shared component (`src/components/VisitorsList.tsx`) used by the sheet and the Me → Visitors page.
+
 ## 0.13.71 — Visitors button + page (Figma)
 
 - Designed in Figma ("Visitors · button + page", App 1 · Host & users) and built to match: on Me the **Visitors** number is the highlighted teal button, with a red **+N** badge for today's visitors; the Visitors page shows its totals on a glass card (today in teal) and a 🔒 "Only you can see who visited" note.
