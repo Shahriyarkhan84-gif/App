@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.71 — Visitors button + page (Figma)
+
+- Designed in Figma ("Visitors · button + page", App 1 · Host & users) and built to match: on Me the **Visitors** number is the highlighted teal button, with a red **+N** badge for today's visitors; the Visitors page shows its totals on a glass card (today in teal) and a 🔒 "Only you can see who visited" note.
+
 ## 0.13.70 — Visitors page redesign
 
 - **Visitors** now shows **Total visitors** and **Visitors today** at the top, then **Last 30 visitors** under day headings (Today, Yesterday, the date). Each row: photo, name, VIP level badge, the time of the visit, and a round **+** button to follow (✓ when you already follow; tap to unfollow). Tap a person to open their profile.

@@ -58,18 +58,22 @@ export default function VisitorsScreen() {
       <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
         {data && (
           <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 18, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-            <Row gap={0} style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.divider, paddingBottom: 20 }}>
-              {[['Total visitors', data.total], ['Visitors today', data.today]].map(([label, n], i) => (
+            {/* Figma "Visitors · button + page": totals on a glass card, today in teal. */}
+            <Row gap={0} style={{ paddingVertical: 18, borderRadius: 22, backgroundColor: c.glassFill, borderWidth: 1, borderColor: c.glassEdge }}>
+              {([['Total visitors', data.total, c.text], ['Visitors today', data.today, c.primary]] as const).map(([label, n, color], i) => (
                 <View key={label} style={{ flex: 1, alignItems: 'center', gap: 4, borderLeftWidth: i ? 1 : 0, borderLeftColor: c.divider }}>
-                  <Text variant="display">{compactNumber(Number(n))}</Text>
-                  <Text muted>{label}</Text>
+                  <Text variant="display" color={color}>{compactNumber(Number(n))}</Text>
+                  <Text variant="caption" muted>{label}</Text>
                 </View>
               ))}
             </Row>
 
             <View style={{ gap: 4 }}>
               <Text variant="h2">Last 30 visitors</Text>
-              <Text variant="caption" muted>Only you can see who visited your profile.</Text>
+              <Row gap={4}>
+                <Ionicons name="lock-closed" size={12} color={c.textMuted} />
+                <Text variant="caption" muted>Only you can see who visited</Text>
+              </Row>
             </View>
 
             {groups.length === 0 && (
