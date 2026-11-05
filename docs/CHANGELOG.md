@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.55 — Account management: design I (no profile block) + devices
+
+- Settings → Account management redesigned to Figma **I · Centered profile**, without the profile block (picked 5 Nov): one list (Email, Phone number, Google & Apple, Password), then **Signed in on**: every device signed in to the account (this one first, with place and last use), each other one with **Sign out** (asks "Confirm it's you" when Clerk wants it), then Delete account. `src/lib/devices.ts` names devices ("Android phone", "Chrome on Windows").
+- Password page: key icon, "Create a password / Change your password · For k••••8@gmail.com", the rule checklist in one line.
+
 ## 0.13.54 — Account management: Simple list design
 
 - Settings → Account management uses design **D · Simple list** (Figma, picked 5 Nov): your photo, name, ID and staff role on top; rows with coloured icons grouped into **Sign in** (Email, Phone number) and **Security** (Google & Apple, Password); missing items show a teal **Add / Set / Connect**; Delete account sits apart at the bottom.

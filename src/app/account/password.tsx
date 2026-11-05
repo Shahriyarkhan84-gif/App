@@ -8,6 +8,7 @@ import { clerkErrorMessage } from '@/components/AuthForm';
 import { useReverifySheet } from '@/components/ReverifySheet';
 import { Button, Input, Row, Screen, Text } from '@/components/ui';
 import { Alert } from '@/lib/alert';
+import { maskEmail } from '@/lib/mask';
 import { passwordChecks } from '@/lib/passwordRules';
 import { useTheme } from '@/lib/theme';
 
@@ -28,6 +29,7 @@ export default function PasswordScreen() {
   );
   if (!user) return <Screen edges={['bottom']}><View /></Screen>;
   const hasPassword = user.passwordEnabled;
+  const email = user.primaryEmailAddress?.emailAddress;
 
   const save = async () => {
     setError(null);
@@ -52,7 +54,15 @@ export default function PasswordScreen() {
   return (
     <Screen edges={['bottom']}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
-        <Text muted>{hasPassword ? 'Change the password you sign in with.' : 'Choose a password to sign in with your email on any device (needed for the staff portals).'}</Text>
+        <View style={{ alignItems: 'center', gap: 6, paddingVertical: 8 }}>
+          <View style={{ width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: '#A78BFA2E' }}>
+            <Ionicons name="key-outline" size={32} color="#A78BFA" />
+          </View>
+          <Text variant="h2" style={{ marginTop: 6 }}>{hasPassword ? 'Change your password' : 'Create a password'}</Text>
+          <Text variant="bodySmall" muted style={{ textAlign: 'center' }}>
+            {email ? `For ${maskEmail(email)}` : 'Sign in with your email and this password (needed for the staff portals).'}
+          </Text>
+        </View>
         {hasPassword && <Input label="Current password" secureTextEntry={!show} autoComplete="current-password" value={current} onChangeText={setCurrent} />}
         <Input label="New password" secureTextEntry={!show} autoComplete="new-password" value={next} onChangeText={setNext} />
         <Input label="New password again" secureTextEntry={!show} autoComplete="new-password" value={again} onChangeText={setAgain} />
@@ -62,14 +72,14 @@ export default function PasswordScreen() {
             <Text variant="caption" color={c.primary} style={{ fontWeight: '600' }}>{show ? 'Hide passwords' : 'Show passwords'}</Text>
           </Row>
         </Pressable>
-        <View style={{ gap: 8 }} accessibilityLabel="Password rules">
+        <Row gap={14} style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
           {checks.map((r) => (
-            <Row key={r.label} gap={8}>
-              <Ionicons name={r.ok ? 'checkmark-circle' : 'ellipse-outline'} size={16} color={r.ok ? c.success : c.textFaint} />
-              <Text variant="bodySmall" muted={!r.ok}>{r.label}</Text>
+            <Row key={r.label} gap={4}>
+              <Ionicons name={r.ok ? 'checkmark-circle' : 'ellipse-outline'} size={15} color={r.ok ? c.success : c.textFaint} />
+              <Text variant="caption" color={r.ok ? c.success : undefined} muted={!r.ok}>{r.label}</Text>
             </Row>
           ))}
-        </View>
+        </Row>
         {error && <Text variant="caption" color={c.danger} accessibilityRole="alert">{error}</Text>}
         <View style={{ flex: 1 }} />
         <Text variant="caption" muted style={{ textAlign: 'center' }}>Saving signs you out on other devices. If we ask you to confirm it’s you, we send a code to your email or phone.</Text>
