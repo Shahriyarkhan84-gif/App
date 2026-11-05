@@ -6,7 +6,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router, useIsFocused, useNavigation } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { brand, hasFeature } from '@/lib/brand';
@@ -16,7 +16,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { HostVerificationCard } from '@/components/HostVerificationCard';
 import { FadeIn, Pop } from '@/components/Motion';
 import { StateView, type ViewState } from '@/components/StateView';
-import { Button, Card, Row, Screen, Text, type IconName } from '@/components/ui';
+import { Button, Card, GlassBlur, Row, Screen, Text, type IconName } from '@/components/ui';
 import type { PartyLayout } from '@/components/PartySeats';
 import { Alert, confirmAction } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
@@ -36,12 +36,17 @@ const LIVE_MODES: { key: LiveMode; label: string }[] = [
   { key: 'voice' as const, label: 'Audio LIVE' },
 ].filter((m) => m.key === 'live' || hasFeature('partyRooms'));
 
-/** Icon + label button on the camera screen (Flip, Cover, Creator Center). */
-function Tool({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+const GO_GRADIENT = ['#22D3EE', '#8B5CF6', '#EC4899'] as const;
+const GO_GRADIENT_2 = ['#22D3EE', '#A78BFA'] as const;
+
+/** Round glass button with a label under it, down the right side of the camera (Flip, Cover, Creator Center). */
+function SideTool({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={{ alignItems: 'center', gap: 6, minWidth: 72, minHeight: 44 }}>
-      <Ionicons name={icon} size={30} color="#fff" />
-      <Text variant="caption" color="#fff" style={{ textAlign: 'center' }}>{label}</Text>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={{ alignItems: 'center', gap: 4 }}>
+      <View style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' }}>
+        <Ionicons name={icon} size={22} color="#fff" />
+      </View>
+      <Text variant="caption" color="#fff" style={{ fontSize: 11, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -249,67 +254,76 @@ export default function CreateScreen() {
             <Text variant="caption" color="rgba(255,255,255,0.4)" style={{ letterSpacing: 1 }}>{voiceOnly ? 'AUDIO LIVE · VOICE ONLY' : 'CAMERA PREVIEW'}</Text>
           </LinearGradient>
         )}
+        {/* Figma "Go Live screen · A · Clean glass": the camera stays clear; a slim glass bar with the cover
+            and title on top, category chips under it, round tools down the right, modes + Go LIVE at the bottom. */}
+        <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.45)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.6)']} locations={[0, 0.3, 0.6, 1]} style={StyleSheet.absoluteFill} />
         <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, justifyContent: 'space-between' }}>
           <View style={{ paddingHorizontal: 16, paddingTop: 4, gap: 12 }}>
             <Row style={{ justifyContent: 'flex-end' }}>
-              <Pressable onPress={() => router.navigate('/')} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} style={{ padding: 4 }}>
-                <Ionicons name="close" size={32} color="#fff" />
+              <Pressable onPress={() => router.navigate('/')} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12}
+                style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)' }}>
+                <Ionicons name="close" size={20} color="#fff" />
               </Pressable>
             </Row>
-            <View style={{ borderRadius: 22, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', backgroundColor: 'rgba(20,16,26,0.82)', padding: 12, gap: 12 }}>
-              <Row gap={12}>
+            <View style={{ borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', backgroundColor: 'rgba(11,16,32,0.55)' }}>
+              <GlassBlur intensity={30} tint="dark" />
+              <Row gap={12} style={{ padding: 8 }}>
                 <Pressable onPress={pickCover} disabled={uploading || offline} accessibilityRole="button" accessibilityLabel={cover ? 'Edit cover picture' : 'Add cover picture, required'}
-                  style={{ width: 76, height: 76, borderRadius: 14, overflow: 'hidden', backgroundColor: lc.surfaceRaised, alignItems: 'center', justifyContent: 'center', borderWidth: cover ? 0 : 2, borderStyle: 'dashed', borderColor: lc.accent }}>
+                  style={{ width: 56, height: 56, borderRadius: 14, overflow: 'hidden', backgroundColor: lc.surfaceRaised, alignItems: 'center', justifyContent: 'center', borderWidth: cover ? 0 : 2, borderStyle: 'dashed', borderColor: lc.accent }}>
                   {cover ? (
-                    <Pop key={cover} from={0.7}><Image source={cover} style={{ width: 76, height: 76 }} contentFit="cover" /></Pop>
+                    <Pop key={cover} from={0.7}><Image source={cover} style={{ width: 56, height: 56 }} contentFit="cover" /></Pop>
                   ) : (
-                    <Ionicons name={uploading ? 'cloud-upload-outline' : 'image-outline'} size={26} color={lc.accent} />
+                    <Ionicons name={uploading ? 'cloud-upload-outline' : 'image-outline'} size={22} color={lc.accent} />
                   )}
-                  <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingVertical: 3, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center' }}>
-                    <Text variant="caption" color="#fff" style={{ fontWeight: '700' }}>{uploading ? '…' : cover ? 'Edit' : 'Add cover'}</Text>
+                  <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingVertical: 1, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center' }}>
+                    <Text variant="caption" color="#fff" style={{ fontSize: 10, fontWeight: '700' }}>{uploading ? '…' : cover ? 'Edit' : 'Add'}</Text>
                   </View>
                 </Pressable>
-                <TextInput
-                  value={title}
-                  onChangeText={setTitle}
-                  placeholder="Add a title to chat"
-                  placeholderTextColor="rgba(255,255,255,0.45)"
-                  maxLength={80}
-                  accessibilityLabel="Stream title"
-                  style={{ flex: 1, color: '#fff', fontFamily: fonts.bold, fontSize: 20, minHeight: 48 }}
-                />
+                <View style={{ flex: 1 }}>
+                  <TextInput
+                    value={title}
+                    onChangeText={setTitle}
+                    placeholder="Add a title"
+                    placeholderTextColor="rgba(255,255,255,0.5)"
+                    maxLength={80}
+                    accessibilityLabel="Stream title"
+                    style={{ color: '#fff', fontFamily: fonts.bold, fontSize: 18, minHeight: 30, paddingVertical: 2 }}
+                  />
+                  <Text variant="caption" color={cover ? 'rgba(255,255,255,0.55)' : lc.accent}>
+                    {cover ? 'Tap to change the title' : 'Add a cover to go live: it shows on Home'}
+                  </Text>
+                </View>
               </Row>
-              <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.12)' }} />
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-                {CATEGORIES.map((cat) => {
-                  const on = category === cat;
-                  return (
-                    <Pressable key={cat} onPress={() => setCategory(cat)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`Category ${categoryLabel(cat)}`}
-                      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 40, borderRadius: 20, backgroundColor: on ? lc.accent : 'rgba(255,255,255,0.1)' }}>
-                      <Text color="#fff" style={{ fontWeight: '700' }}>#</Text>
-                      <Text color="#fff">{categoryLabel(cat)}</Text>
-                      <Ionicons name={on ? 'checkmark' : 'add'} size={16} color="#fff" />
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-              {!cover && <Text variant="caption" color={lc.accent}>Add a cover picture to go live. It shows on Home and in search.</Text>}
             </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {CATEGORIES.map((cat) => {
+                const on = category === cat;
+                return (
+                  <Pressable key={cat} onPress={() => setCategory(cat)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`Category ${categoryLabel(cat)}`}
+                    style={{ borderRadius: 17, overflow: 'hidden', borderWidth: on ? 0 : 1, borderColor: 'rgba(255,255,255,0.2)', backgroundColor: on ? 'transparent' : 'rgba(255,255,255,0.14)' }}>
+                    {on && <LinearGradient colors={GO_GRADIENT_2} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />}
+                    <Text color={on ? '#0B1020' : '#fff'} style={{ fontWeight: '700', fontSize: 13, paddingHorizontal: 12, lineHeight: 34 }}># {categoryLabel(cat)}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
           </View>
 
-          <View style={{ paddingHorizontal: 16, paddingBottom: 8, gap: 18 }}>
-            <Row style={{ justifyContent: 'space-evenly' }}>
-              {!voiceOnly && <Tool icon="camera-reverse-outline" label="Flip" onPress={() => setFacing((f) => (f === 'user' ? 'environment' : 'user'))} />}
-              <Tool icon="image-outline" label="Cover" onPress={pickCover} />
-              {isHost && <Tool icon="stats-chart-outline" label="Creator Center" onPress={() => router.push('/host/dashboard')} />}
-            </Row>
+          {/* Round tools down the right side. */}
+          <View style={{ position: 'absolute', right: 12, top: '40%', gap: 18, alignItems: 'center' }}>
+            {!voiceOnly && <SideTool icon="camera-reverse-outline" label="Flip" onPress={() => setFacing((f) => (f === 'user' ? 'environment' : 'user'))} />}
+            <SideTool icon="image-outline" label="Cover" onPress={pickCover} />
+            {isHost && <SideTool icon="stats-chart-outline" label="Center" onPress={() => router.push('/host/dashboard')} />}
+          </View>
+
+          <View style={{ paddingHorizontal: 16, paddingBottom: 8, gap: 14 }}>
             {voiceOnly && (
               <View accessibilityRole="radiogroup" accessibilityLabel="Seat layout" style={{ flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
                 {([['spotlight', 'Spotlight', 'grid-outline'], ['round', 'Round table', 'ellipse-outline']] as const).map(([key, label, icon]) => {
                   const on = (room.data?.partyLayout ?? 'spotlight') === key;
                   return (
                     <Pressable key={key} onPress={() => void changeLayout(key)} disabled={busy || on} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${label} seats`}
-                      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 40, borderRadius: 20, backgroundColor: on ? lc.accent : 'rgba(255,255,255,0.1)' }}>
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 40, borderRadius: 20, backgroundColor: on ? lc.accent : 'rgba(0,0,0,0.35)' }}>
                       <Ionicons name={icon} size={16} color={on ? '#06121F' : '#fff'} />
                       <Text color={on ? '#06121F' : '#fff'} style={{ fontWeight: '700' }}>{label}</Text>
                     </Pressable>
@@ -317,25 +331,26 @@ export default function CreateScreen() {
                 })}
               </View>
             )}
-            <Button
-              title={cover ? 'Go LIVE' : 'Add a cover to go live'}
-              onPress={goLive}
-              loading={busy}
-              disabled={offline || !cover || uploading}
-              style={{ minHeight: 60, borderRadius: 30 }}
-            />
-            {offline && <Text variant="bodySmall" color={lc.textMuted} style={{ textAlign: 'center', marginTop: -8 }}>You need a connection to go live.</Text>}
             <View accessibilityRole="tablist" style={{ flexDirection: 'row', justifyContent: 'center', gap: 22 }}>
               {LIVE_MODES.map((m) => {
                 const on = mode === m.key;
                 return (
-                  <Pressable key={m.key} onPress={() => void changeMode(m.key)} disabled={busy || on} accessibilityRole="tab" accessibilityState={{ selected: on }} hitSlop={8} style={{ alignItems: 'center', gap: 6, minHeight: 44, justifyContent: 'center' }}>
-                    <Text color={on ? '#fff' : 'rgba(255,255,255,0.55)'} style={{ fontWeight: '700', fontSize: on ? 17 : 15 }}>{m.label}</Text>
-                    <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: on ? lc.primary : 'transparent' }} />
+                  <Pressable key={m.key} onPress={() => void changeMode(m.key)} disabled={busy || on} accessibilityRole="tab" accessibilityState={{ selected: on }} hitSlop={8} style={{ alignItems: 'center', gap: 4, minHeight: 40, justifyContent: 'center' }}>
+                    <Text color={on ? '#fff' : 'rgba(255,255,255,0.6)'} style={{ fontWeight: '700', fontSize: on ? 17 : 15, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 }}>{m.label}</Text>
+                    <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: on ? '#22D3EE' : 'transparent' }} />
                   </Pressable>
                 );
               })}
             </View>
+            <Pressable onPress={goLive} disabled={busy || offline || !cover || uploading} accessibilityRole="button"
+              accessibilityLabel={cover ? 'Go live' : 'Add a cover to go live'} accessibilityState={{ disabled: busy || offline || !cover || uploading, busy }}
+              style={{ height: 60, borderRadius: 30, overflow: 'hidden', opacity: offline || !cover || uploading ? 0.55 : 1, shadowColor: '#A78BFA', shadowOpacity: 0.7, shadowRadius: 18, shadowOffset: { width: 0, height: 0 }, elevation: 8 }}>
+              <LinearGradient colors={GO_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+                {busy ? <ActivityIndicator color="#fff" /> : <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: '#fff' }} />}
+                <Text variant="label" color="#fff" style={{ fontSize: 20 }}>{cover ? 'Go LIVE' : 'Add a cover to go live'}</Text>
+              </LinearGradient>
+            </Pressable>
+            {offline && <Text variant="bodySmall" color={lc.textMuted} style={{ textAlign: 'center', marginTop: -6 }}>You need a connection to go live.</Text>}
           </View>
         </SafeAreaView>
       </View>

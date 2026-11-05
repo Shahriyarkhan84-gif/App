@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.50 — Go Live screen redesign (A · Clean glass)
+
+- The screen before going live (Figma "Go Live screen · A · Clean glass"): the camera stays clear. On top, a slim glass bar with the cover (tap to add/edit; still required) and the title; category chips under it (selected one in the cyan-violet gradient); round glass tools down the right side (Flip, Cover, Creator Center); at the bottom the mode tabs (Multi-guest LIVE · LIVE · Audio LIVE) and a wide cyan → violet → pink **Go LIVE** button. Voice parties keep the Spotlight / Round table choice. Soft dark fades at the top and bottom keep text readable over the camera.
+
 ## 0.13.49 — Bug list fixes (5 Nov)
 
 1. **Loading page never stuck:** after 12 s still loading (sign-in service unreachable, bad internet) it says so and shows **Try again** (reloads the website / restarts the app).
