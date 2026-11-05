@@ -1,4 +1,4 @@
-import { useUser } from '@clerk/clerk-expo';
+import { useReverification, useUser } from '@clerk/clerk-expo';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 
 import { clerkErrorMessage } from '@/components/AuthForm';
+import { ReverifySheet, type ReverifyRequest } from '@/components/ReverifySheet';
 import { Button, Card, Input, Row, Screen, Text, type IconName } from '@/components/ui';
 import { Alert } from '@/lib/alert';
 import { brand } from '@/lib/brand';
@@ -45,6 +46,18 @@ export default function AccountScreen() {
   const [code, setCode] = useState('');
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [pendingPhoneId, setPendingPhoneId] = useState<string | null>(null);
+  // Clerk asks "confirm it's you" before these changes when the sign-in isn't recent: a code by email/phone.
+  const [reverify, setReverify] = useState<ReverifyRequest | null>(null);
+  const onNeedsReverification = (r: ReverifyRequest) => setReverify(r);
+  const updatePassword = useReverification(
+    (args: { newPassword: string; currentPassword?: string; signOutOfOtherSessions: boolean }) => user!.updatePassword(args),
+    { onNeedsReverification },
+  );
+  const createPhoneNumber = useReverification((phoneNumber: string) => user!.createPhoneNumber({ phoneNumber }), { onNeedsReverification });
+  const createExternalAccount = useReverification(
+    (args: { strategy: 'oauth_google' | 'oauth_apple'; redirectUrl: string }) => user!.createExternalAccount(args),
+    { onNeedsReverification },
+  );
 
   if (!user) return <Screen edges={['bottom']}><View /></Screen>;
   const hasPassword = user.passwordEnabled;
@@ -57,7 +70,7 @@ export default function AccountScreen() {
     setBusy(p);
     try {
       const redirectUrl = Platform.OS === 'web' ? `${window.location.origin}/account` : AuthSession.makeRedirectUri({ path: 'account' });
-      const account = await user.createExternalAccount({ strategy: `oauth_${p}`, redirectUrl });
+      const account = await createExternalAccount({ strategy: `oauth_${p}`, redirectUrl });
       const url = account.verification?.externalVerificationRedirectURL?.href;
       if (url && Platform.OS === 'web') return window.location.assign(url);
       if (url) await WebBrowser.openAuthSessionAsync(url, redirectUrl);
@@ -73,7 +86,7 @@ export default function AccountScreen() {
     setPhoneError(null);
     setBusy('phone');
     try {
-      const res = await user.createPhoneNumber({ phoneNumber: phone.trim() });
+      const res = await createPhoneNumber(phone.trim());
       await res.prepareVerification();
       setPendingPhoneId(res.id);
       setPhoneStep('code');
@@ -107,7 +120,7 @@ export default function AccountScreen() {
     if (next.length < 8) return setError('Use at least 8 characters.');
     setSaving(true);
     try {
-      await user.updatePassword({ newPassword: next, ...(hasPassword ? { currentPassword: current } : {}), signOutOfOtherSessions: true });
+      await updatePassword({ newPassword: next, ...(hasPassword ? { currentPassword: current } : {}), signOutOfOtherSessions: true });
       setCurrent('');
       setNext('');
       setShowPassword(false);
@@ -199,6 +212,7 @@ export default function AccountScreen() {
           </Card>
         </View>
       </ScrollView>
+      <ReverifySheet request={reverify} onDone={() => setReverify(null)} />
     </Screen>
   );
 }

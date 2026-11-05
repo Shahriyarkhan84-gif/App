@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.52 — "Confirm it's you" for account changes
+
+- Setting or changing your password, adding a phone and linking Google/Apple in Settings → Account management failed with Clerk's "You need to provide additional verification to perform this operation" when the sign-in wasn't recent. Now a **Confirm it's you** sheet sends a one-time code to the account's email (or phone); after the code the change goes through. Cancelling cancels the change. (`src/components/ReverifySheet.tsx`, Clerk `useReverification`.)
+
 ## 0.13.51 — Website redesign (A · Photo wall)
 
 - zynalive.com takes the app's new dark look (Figma "Website homepage · A · Photo wall"): near-black background, dark glass cards, teal accent, rounded cyan → violet → pink buttons, dark header and footer, on every page (Home, Creators, Agencies, Safety, About, Download).
