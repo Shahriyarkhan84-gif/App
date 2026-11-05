@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.41 — Live cards show only the name
+
+- Home live cards: the bottom shows only the host's name (with role badges); the title, category and flag line is gone. The viewer count moves to a small pill at the top right (next to TOP rank when shown). The title and country are still read out by screen readers.
+
 ## 0.13.40 — Live cover separate from the profile
 
 - The cover picked on Go Live now changes only the live card on Home. It no longer joins the profile gallery, and changing profile photos or the profile picture no longer changes the live cover (reverses 0.13.22, owner's decision). A brand-new room still starts with the profile picture so it isn't blank.
