@@ -275,7 +275,7 @@ The live-room mini game uses its own **game points** (`xyz_players.points`). The
 - Stakes: chips of 100, 1K, 10K or 100K; one seat a round; up to 100,000 a round. The stake leaves your points when placed.
 - Payout: a right pick pays 2.9x the stake (rounded down). Three seats, so players lose about 3% of what they stake over time; the daily top-up keeps everyone playing.
 - The server deals and fixes the winner when the round is created; clients can't read the deal before bets close (no table grants).
-- Zyna AI places its own random pick each round; its stake isn't counted in the seat totals.
+- Zyna AI's pick follows the owner's fixed pattern A C B B A A B B B B A B A B (A = X, B = Y, C = Z), repeating every 14 rounds (`private.xyz_ai_seat`). It only sets the AI's own pick: the cards and the winner stay random and hidden. Its stake isn't counted in the seat totals. Scripting the winners would be rigging and is not allowed.
 - Betting coins/diamonds (or paying out coins) was declined: it would be real-money gambling (illegal in Pakistan, against Play/App Store rules, a laundering route through cash-outs). Any change linking game points to anything of value needs the Legal & Compliance review first.
 - Store listings: this is **simulated gambling**. Declare it in the Google Play content rating questionnaire and App Store age rating (expect a higher age rating).
 

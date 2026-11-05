@@ -10,8 +10,8 @@
 -- can read the cards before bets close: the tables have no client grants and xyz_state() only returns
 -- the hands once the 30 s are up. A right pick pays 2.9x the stake (rounded down).
 --
--- Zyna AI: one computer player makes its own pick each round (random, from the same hidden cards as
--- everyone, so it can't know the winner). Its pick shows on the seat with a robot badge and in the
+-- Zyna AI: one computer player makes its own pick each round, following the owner's fixed pattern
+-- (private.xyz_ai_seat). It never sees the cards and never changes them, so it can't know the winner. Its pick shows on the seat with a robot badge and in the
 -- rules; its stake is NOT added to the seat totals, so the totals only count real people.
 --
 -- Hands, best first: Trail (three of a rank) > Sequence (three in a row; A-2-3 is the lowest,
@@ -76,6 +76,13 @@ create or replace function private.xyz_hand_name(p_score int)
 returns text language sql immutable set search_path = ''
 as $$ select case p_score / 10000 when 4 then 'Trail' when 3 then 'Sequence' when 2 then 'Pair' else 'High card' end $$;
 
+-- Zyna AI's pick: a fixed repeating pattern set by the owner (5 Nov 2026), A = X, B = Y, C = Z:
+-- A C B B A A B B B B A B A B, then again from the start. It only decides the AI's own pick; the cards
+-- (and so the winner) are dealt at random as for everyone.
+create or replace function private.xyz_ai_seat(p_no bigint)
+returns text language sql immutable set search_path = ''
+as $$ select (array['X','Z','Y','Y','X','X','Y','Y','Y','Y','X','Y','X','Y'])[1 + (p_no % 14)::int] $$;
+
 -- Creates the round if it doesn't exist yet (deals once; concurrent callers get the same deal).
 create or replace function private.xyz_ensure_round(p_no bigint)
 returns void language plpgsql security definer set search_path = ''
@@ -92,7 +99,7 @@ begin
     values (p_no, v_start, v_start + interval '30 seconds', v_start + interval '40 seconds', v_cards,
             array[private.xyz_hand_name(s[1]), private.xyz_hand_name(s[2]), private.xyz_hand_name(s[3])],
             case greatest(s[1], s[2], s[3]) when s[1] then 'X' when s[2] then 'Y' else 'Z' end,
-            (array['X', 'Y', 'Z'])[1 + floor(random() * 3)::int],
+            private.xyz_ai_seat(p_no),
             (array[100, 1000, 1000, 10000])[1 + floor(random() * 4)::int])
     on conflict (round_no) do nothing;
 end $$;
@@ -206,6 +213,6 @@ create trigger xyz_forget_deleted after update of deleted_at on public.profiles
   for each row when (new.deleted_at is not null and old.deleted_at is null) execute function private.xyz_forget_deleted();
 
 revoke all on function private.xyz_score(smallint[]), private.xyz_hand_name(int), private.xyz_ensure_round(bigint),
-  private.xyz_settle(), private.xyz_player(text), private.xyz_forget_deleted() from public, anon, authenticated;
+  private.xyz_settle(), private.xyz_player(text), private.xyz_ai_seat(bigint), private.xyz_forget_deleted() from public, anon, authenticated;
 revoke all on function public.xyz_state(), public.xyz_bet(text, bigint) from public, anon;
 grant execute on function public.xyz_state(), public.xyz_bet(text, bigint) to authenticated;

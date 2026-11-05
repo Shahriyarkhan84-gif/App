@@ -37,6 +37,14 @@ select tests.ok(private.xyz_hand_name(private.xyz_score(array[tests.c(7), tests.
 select tests.ok(private.xyz_hand_name(private.xyz_score(array[tests.c(4), tests.c(9,1), tests.c(13)])) = 'High card', 'high card named');
 
 ---------------------------------------------------------------------------------------
+-- Zyna AI follows the owner's pattern A C B B A A B B B B A B A B (A = X, B = Y, C = Z), repeating
+---------------------------------------------------------------------------------------
+select tests.ok((select string_agg(private.xyz_ai_seat(n), '' order by n) from generate_series(0, 27) n) = 'XZYYXXYYYYXYXY' || 'XZYYXXYYYYXYXY', 'AI pattern repeats every 14 rounds');
+select private.xyz_ensure_round(1400);
+select tests.ok((select ai_seat from public.xyz_rounds where round_no = 1400) = 'X' and (select ai_seat from public.xyz_rounds where round_no = 1401) is null, 'round uses the pattern');
+delete from public.xyz_rounds where round_no = 1400;
+
+---------------------------------------------------------------------------------------
 -- No client access to the tables or the private functions
 ---------------------------------------------------------------------------------------
 select set_config('request.jwt.claims', '{"sub":"xyz_a"}', false);
