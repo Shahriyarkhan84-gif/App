@@ -1553,6 +1553,8 @@ drop table rs;
 -- key, never more than it holds; agents and outsiders can't; a suspended agency can't send.
 insert into public.profiles (id, username, display_name, signup_country) values
   ('ab_mgr', 'ab_mgr', 'Agency Boss', 'PK'), ('ab_agent', 'ab_agent', 'Agency Agent', 'PK'), ('ab_buyer', 'ab_buyer', 'Buyer', 'PK');
+-- Free the fixed code first: earlier tests create agencies with random 4-digit codes.
+update public.agencies set code = '9' || substr(code, 2) where code = '5517' and name <> 'Balance Agency';
 insert into public.agencies (name, status, code, manager_id) values ('Balance Agency', 'active', '5517', 'ab_mgr');
 insert into public.agency_members (agency_id, user_id, member_role)
   select id, 'ab_agent', 'agent' from public.agencies where name = 'Balance Agency';
@@ -1877,5 +1879,28 @@ reset role;
 select tests.ok((select status = 'suspended' from public.hosts where user_id = 'cons_host'), 'the host is suspended');
 select tests.ok((select status = 'active' and status_until is null from public.profiles where id = 'cons_user'), 'the ban is lifted');
 select tests.ok((select count(*) = 1 from public.audit_logs where action = 'moderation_lifted' and target_id = 'cons_user'), 'lifting is audited');
+
+-- Admin console batch 2: catalogue, audit log and word filters are admin-only and audited.
+select set_config('request.jwt.claims', '{"sub":"alice"}', false);
+set role authenticated;
+select tests.fails($$select public.admin_upsert_coin_package(null, 'Free', 999999, 1, 'pkr', 'PK')$$, '%forbidden%', 'users cannot add diamond packages');
+select tests.fails($$select public.admin_upsert_gift(1, 'Rose', 'R', 1)$$, '%forbidden%', 'users cannot change gift prices');
+select tests.fails($$select public.admin_audit_log()$$, '%forbidden%', 'users cannot read the audit log');
+select tests.fails($$select public.admin_set_word_filter('hello', 'block')$$, '%forbidden%', 'users cannot change word filters');
+select tests.fails($$update public.gift_catalog set coin_price = 1$$, '%permission denied%', 'gift prices are not client-writable');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"owner"}', false);
+set role authenticated;
+select tests.fails($$select public.admin_upsert_coin_package(null, 'Bad', 100, 0, 'pkr', 'PK')$$, '%invalid_amount%', 'a package needs a price');
+select tests.fails($$select public.admin_upsert_coin_package(null, 'Bad', 100, 500, 'pkr', 'XX')$$, '%invalid_region%', 'a package needs a real region');
+select tests.ok((public.admin_upsert_coin_package(null, 'Test pack', 100, 50000, 'PKR', 'PK', false, 99)).currency = 'pkr', 'admins add a diamond package');
+select tests.ok((public.admin_upsert_gift(null, 'Test gift', 'TG', 7, false, 99)).coin_price = 7, 'admins add a gift');
+select tests.fails($$select public.admin_upsert_frame('test_frame', 'Test', '{"colors": ["red"]}', 10, 30)$$, '%invalid_style%', 'frame colours must be hex');
+select tests.ok((public.admin_upsert_frame('test_frame', 'Test', '{"colors": ["#FFAA00"]}', 10, 30, false)).id = 'test_frame', 'admins add a frame');
+select tests.ok((public.admin_set_word_filter('  BadWord ', 'block')).term = 'badword', 'word filters are stored in lower case');
+select public.admin_remove_word_filter('badword');
+select tests.ok(jsonb_array_length(public.admin_audit_log('gift_saved')) >= 1, 'catalogue changes are audited');
+select tests.ok(jsonb_typeof(public.admin_coin_packages()) = 'array' and jsonb_typeof(public.admin_gifts()) = 'array' and jsonb_typeof(public.admin_frames()) = 'array', 'admins list the catalogue');
+reset role;
 
 drop schema tests cascade;

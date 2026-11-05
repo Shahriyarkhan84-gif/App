@@ -16,9 +16,9 @@ import { formatMoney } from '@/lib/types';
 // Admin console batch 1 (Figma "Admin console · admin.zynalive.com · batch 1"): Users, Hosts,
 // Live rooms, Payments. Data from the admin_* functions (20261105020000_admin_console.sql).
 
-type Tone = 'good' | 'warn' | 'bad' | 'muted' | 'live';
+export type Tone = 'good' | 'warn' | 'bad' | 'muted' | 'live';
 
-function StatusPill({ label, tone }: { label: string; tone: Tone }) {
+export function StatusPill({ label, tone }: { label: string; tone: Tone }) {
   const { c } = useTheme();
   const color = { good: c.success, warn: c.warning, bad: c.danger, muted: c.textMuted, live: c.live }[tone];
   return (
@@ -29,7 +29,7 @@ function StatusPill({ label, tone }: { label: string; tone: Tone }) {
   );
 }
 
-function StatTiles({ items }: { items: { value: string; label: string; tone?: Tone }[] }) {
+export function StatTiles({ items }: { items: { value: string; label: string; tone?: Tone }[] }) {
   const { c } = useTheme();
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
@@ -44,12 +44,12 @@ function StatTiles({ items }: { items: { value: string; label: string; tone?: To
   );
 }
 
-function Filters<T extends string>({ options, value, onChange }: { options: readonly T[]; value: T; onChange: (v: T) => void }) {
+export function Filters<T extends string>({ options, value, onChange }: { options: readonly T[]; value: T; onChange: (v: T) => void }) {
   return <Row gap={8} style={{ flexWrap: 'wrap' }}>{options.map((o) => <Chip key={o} label={o} selected={value === o} onPress={() => onChange(o)} />)}</Row>;
 }
 
 /** A table on wide screens; each row stacks into a card on phones. */
-function Table({ head, rows }: { head: { label: string; flex: number }[]; rows: { key: string; cells: ReactNode[] }[] }) {
+export function Table({ head, rows }: { head: { label: string; flex: number }[]; rows: { key: string; cells: ReactNode[] }[] }) {
   const { c } = useTheme();
   const wide = useWindowDimensions().width >= 900;
   if (!wide) {
@@ -94,12 +94,12 @@ function Person({ name, meta, uri }: { name: string; meta: string; uri?: string 
   );
 }
 
-function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+export function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return <Input value={value} onChangeText={onChange} placeholder={placeholder} autoCapitalize="none" accessibilityLabel="Search" />;
 }
 
 /** Asks for a reason before an action that affects someone (they see the reason). */
-function ReasonSheet({ title, action, danger, visible, onClose, onConfirm }: {
+export function ReasonSheet({ title, action, danger, visible, onClose, onConfirm }: {
   title: string; action: string; danger?: boolean; visible: boolean; onClose: () => void; onConfirm: (reason: string) => void;
 }) {
   const [reason, setReason] = useState('');

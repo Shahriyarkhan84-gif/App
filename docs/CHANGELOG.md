@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.39 — Admin console batch 2: catalogue, word filters, audit log
+
+- **Packages:** diamond packages per region with price, per-100 price, store product id and on/off; add or edit (Figma "Admin console · batch 2").
+- **Gifts:** the gift catalogue as cards with price, 30-day sends and region limits; add, edit, switch off.
+- **Frames:** frames with colours, price, duration and current owners; add or edit.
+- **Word filters:** add a word as Mask or Block, filter, remove.
+- **Audit log:** every admin, AI and system action, searchable, filtered by people / AI / system, with older pages.
+- Database: `20261105030000_admin_catalog.sql` (admins only; every change audited with before/after; items are switched off, never deleted). Must-pass tests added. Test fix: the agency-balance case frees its fixed code first (random codes from other tests could clash).
+
 ## 0.13.38 — Admin console at admin.zynalive.com (batch 1)
 
 - The owner admin is now web-only at **admin.zynalive.com** (Figma "Admin console · admin.zynalive.com · batch 1"): a sidebar on wide screens, chips on phones; the phone app's Admin opens the web address.

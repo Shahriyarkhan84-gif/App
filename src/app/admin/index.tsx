@@ -4,6 +4,7 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 
+import { AuditLogSection, FramesSection, GiftsSection, PackagesSection, WordFiltersSection } from '@/components/admin/CatalogSections';
 import { HostsSection, LiveRoomsSection, PaymentsSection, UsersSection } from '@/components/admin/ConsoleSections';
 import { listStyle, useAct } from '@/components/admin/shared';
 import { PressScale } from '@/components/Motion';
@@ -34,7 +35,7 @@ type Briefing = {
   };
 };
 
-const SECTIONS = ['Briefing', 'Users', 'Hosts', 'Live rooms', 'Payments', 'Refunds', 'Withdrawals', 'Reports', 'Support', 'Host applications', 'Agencies', 'Resellers', 'Events', 'AI proposals', 'Settings'] as const;
+const SECTIONS = ['Briefing', 'Users', 'Hosts', 'Live rooms', 'Payments', 'Packages', 'Gifts', 'Frames', 'Word filters', 'Audit log', 'Refunds', 'Withdrawals', 'Reports', 'Support', 'Host applications', 'Agencies', 'Resellers', 'Events', 'AI proposals', 'Settings'] as const;
 type Section = (typeof SECTIONS)[number];
 const DOMAIN_TITLES: Record<string, string> = { finance_ai: '💰 Finance AI', economy_ai: '🎁 Economy AI', streaming_ai: '📡 Streaming AI' };
 
@@ -59,6 +60,11 @@ function AdminConsole() {
       {section === 'Hosts' && <HostsSection />}
       {section === 'Live rooms' && <LiveRoomsSection />}
       {section === 'Payments' && <PaymentsSection />}
+      {section === 'Packages' && <PackagesSection />}
+      {section === 'Gifts' && <GiftsSection />}
+      {section === 'Frames' && <FramesSection />}
+      {section === 'Word filters' && <WordFiltersSection />}
+      {section === 'Audit log' && <AuditLogSection />}
       {section === 'Host applications' && <HostApplicationsSection />}
       {section === 'Agencies' && <AgenciesSection />}
       {section === 'Resellers' && <ResellersSection />}
