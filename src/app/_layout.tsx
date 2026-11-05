@@ -303,4 +303,4 @@ function RootLayout() {
 
 export default Sentry.wrap(RootLayout);
 
-export { ErrorBoundary } from 'expo-router';
+export { AppErrorBoundary as ErrorBoundary } from '@/components/AppErrorBoundary';

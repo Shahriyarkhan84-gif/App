@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.57 — No more "Loading module … failed" after an update
+
+- Website: a page left open while a new version went live showed "Something went wrong · Error: Loading module …/settings-<hash>.js failed" (the old page asked for a file the new version no longer has). The app now reloads itself once onto the new version instead (`src/components/AppErrorBoundary.tsx`, `src/lib/staleChunk.ts`); if that happens twice within a minute it shows the usual error screen with Retry, so it can never loop.
+- Android APK build: `.github/apk-public.env` was missing the (public) Clerk publishable key, so a GitHub-built APK would have opened on "Configuration needed". Added.
+
 ## 0.13.56 — Settings tidy-up
 
 - The page title showed twice ("Settings" in the bar and again on the page): the second is gone.
