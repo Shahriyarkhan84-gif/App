@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.56 — Settings tidy-up
+
+- The page title showed twice ("Settings" in the bar and again on the page): the second is gone.
+- Duplicates removed: the **Edit profile** row (the profile card's Edit button does it) and the **Delete account** button at the bottom (it lives in Account management now, with the rest of the account's sign-in and security).
+- **Clean cache** moved out of About into its own **This device** section; Privacy policy gets its own icon (it shared the padlock with Privacy).
+
 ## 0.13.55 — Account management: design I (no profile block) + devices
 
 - Settings → Account management redesigned to Figma **I · Centered profile**, without the profile block (picked 5 Nov): one list (Email, Phone number, Google & Apple, Password), then **Signed in on**: every device signed in to the account (this one first, with place and last use), each other one with **Sign out** (asks "Confirm it's you" when Clerk wants it), then Delete account. `src/lib/devices.ts` names devices ("Android phone", "Chrome on Windows").

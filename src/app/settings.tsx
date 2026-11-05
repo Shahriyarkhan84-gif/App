@@ -39,7 +39,6 @@ export default function SettingsScreen() {
       Alert.alert('Cache cleaned', 'Screens and pictures will load fresh.');
     });
 
-
   // Downloads the install profile; iOS then asks to allow it and to finish in Settings.
   const installOnIphone = () => {
     if (!isIosSafari()) return Alert.alert(t('settings.installIphone'), t('settings.installIphone.safari'));
@@ -50,8 +49,6 @@ export default function SettingsScreen() {
   return (
     <Screen edges={['bottom']}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 18, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-        <Text variant="h1">{t('settings.title')}</Text>
-
         {profile && (
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
             <FramedAvatar uri={profile.avatar_url} name={displayName(profile)} size={52} ring={c.primary} frameId={profile.active_frame_id} />
@@ -77,7 +74,6 @@ export default function SettingsScreen() {
         )}
 
         <Section title="Account">
-          <ListRow icon="person-outline" label="Edit profile" onPress={() => router.push('/profile-edit')} />
           <ListRow icon="shield-checkmark-outline" label="Account management" onPress={() => router.push('/account')} />
           <ListRow icon="lock-closed-outline" label="Privacy" value={`Messages: ${who}`} onPress={() => router.push('/privacy-settings')} />
           <ListRow icon="ban-outline" label="Blocked accounts" onPress={() => router.push('/blocked')} />
@@ -86,16 +82,18 @@ export default function SettingsScreen() {
 
         <Section title="About">
           <ListRow icon="document-text-outline" label="Terms of Service" onPress={() => router.push('/terms')} />
-          <ListRow icon="lock-closed-outline" label={t('settings.privacy')} onPress={() => router.push('/privacy')} />
+          <ListRow icon="reader-outline" label={t('settings.privacy')} onPress={() => router.push('/privacy')} />
           <ListRow icon="help-circle-outline" label="Help & feedback" onPress={() => router.push('/support')} />
           <ListRow icon="information-circle-outline" label={`About ${brand.name}`} onPress={() => void WebBrowser.openBrowserAsync(`${brand.website.replace(/\/$/, '')}/about`)} />
-          <ListRow icon="code-slash-outline" label="Open-source licences" onPress={() => router.push('/licences')} />
-          <ListRow icon="trash-bin-outline" label="Clean cache" onPress={cleanCache} last />
+          <ListRow icon="code-slash-outline" label="Open-source licences" onPress={() => router.push('/licences')} last />
+        </Section>
+
+        <Section title="This device">
+          <ListRow icon="refresh-outline" label="Clean cache" onPress={cleanCache} last />
         </Section>
 
         <Button title={t('settings.signOut')} variant="secondary" style={{ backgroundColor: c.surfaceRaised, borderColor: c.violetBorder }}
           onPress={() => confirmAction(t('settings.signOut'), 'You can sign back in any time.', t('settings.signOut'), () => void unregisterPush(supabase).then(() => signOut()).then(() => router.replace('/')))} />
-        <Button title={t('settings.delete')} variant="ghost" onPress={() => router.push('/delete-account')} style={{ marginTop: -8 }} icon={<Ionicons name="trash-outline" size={16} color={c.danger} />} />
         <Text variant="caption" faint style={{ textAlign: 'center' }}>{brand.name} {version}{build ? ` (${build})` : ''}</Text>
       </ScrollView>
     </Screen>
