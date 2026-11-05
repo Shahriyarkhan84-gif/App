@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.69 — Profile visits, read receipts and language are saved again
+
+- Three "fire and forget" server calls never ran (Supabase only sends a request once it is awaited or `.then()`'d): **profile visits** were never recorded (so Visitors stayed at 0 for everyone), **opening a chat** never marked the messages as read (unread dots stayed), and **choosing a language** never saved it to your profile. All three now run. A new test (`lazySupabaseCalls.test.ts`) fails if a `void supabase.rpc/from(...)` without `.then(...)` comes back.
+
 ## 0.13.68 — Visitors button on Me
 
 - Me: **Visitors** is now a fourth number next to Friends · Followers · Following (with your visitor count); tapping it opens the Visitors list. It replaces the Visitors row lower down.

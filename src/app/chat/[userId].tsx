@@ -57,7 +57,8 @@ export default function ChatScreen() {
   useEffect(() => {
     if (!data?.messages.some((m) => m.recipient_id === userId && !m.read_at)) return;
     void supabase.from('direct_messages').update({ read_at: new Date().toISOString() })
-      .eq('recipient_id', userId!).eq('sender_id', otherId).is('read_at', null);
+      .eq('recipient_id', userId!).eq('sender_id', otherId).is('read_at', null)
+      .then(() => {}, () => {}); // runs the request (Supabase calls are lazy)
   }, [data, supabase, userId, otherId]);
 
   // Restricted or banned accounts, and people you blocked, can't be messaged: say so up front.

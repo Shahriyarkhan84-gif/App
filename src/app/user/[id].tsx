@@ -75,7 +75,8 @@ export default function UserProfileScreen() {
   const isMe = id === userId;
   // Counts one visit per viewer per day (never your own).
   useEffect(() => {
-    if (id && !isMe) void supabase.rpc('record_profile_view', { p_user: id });
+    // Supabase calls only run once awaited or .then()'d: without it no visit was ever saved.
+    if (id && !isMe) void supabase.rpc('record_profile_view', { p_user: id }).then(() => {}, () => {});
   }, [id, isMe, supabase]);
   const isFollowing = following ?? data?.follows ?? false;
 

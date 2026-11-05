@@ -31,7 +31,7 @@ export function AppI18n({ children }: { children: ReactNode }) {
   const onLanguage = useCallback(
     (code: Language) => {
       if (profileId && profileLanguage !== code) {
-        void supabase.from('profiles').update({ language: code }).eq('id', profileId);
+        void supabase.from('profiles').update({ language: code }).eq('id', profileId).then(() => {}, () => {});
       }
     },
     [supabase, profileId, profileLanguage],
