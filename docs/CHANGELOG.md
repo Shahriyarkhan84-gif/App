@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.74 — Confirmation slip: Share card design
+
+- The reseller confirmation slip now uses design **C · Share card** (picked from three options in Figma): a colourful card with the buyer's photo and a green ✓ seal, name and ID, "received ◆ amount", and a strip with Date · Reference · From reseller. **Share to WhatsApp** opens WhatsApp with the slip text filled in (falls back to the share sheet), then **Done**. Still built only from the server's transfer record.
+
 ## 0.13.73 — Reseller confirmation slip
 
 - Reseller center: after every diamond transfer a **confirmation slip** opens (Figma "Reseller · confirmation slip"): Diamonds sent, Buyer ID, Buyer name, Diamonds, Date, **Reference no** (`ZL-R-…`, the server's transfer entry), Sent by (reseller name · ID), Status Delivered ✓, with **Share slip** (text for WhatsApp etc.) and Done. Every "Sent" row in History has a **Slip** button to open it again.

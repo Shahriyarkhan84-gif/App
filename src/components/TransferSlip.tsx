@@ -1,63 +1,83 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Modal, Pressable, View } from 'react-native';
+import { Linking, Modal, Pressable, View } from 'react-native';
 
-import { Text } from '@/components/ui';
+import { Avatar, Text } from '@/components/ui';
 import { brand } from '@/lib/brand';
+import { useAsync } from '@/lib/hooks';
 import { shareMessage } from '@/lib/share';
-import { slipRows, slipText, type SlipEntry, type SlipSender } from '@/lib/slip';
-import { useTheme } from '@/lib/theme';
+import { slipDate, slipReference, slipText, type SlipEntry, type SlipSender } from '@/lib/slip';
+import { useSupabase } from '@/lib/supabase';
 
-const INK = '#0B1024';
-const MUTED = '#64748B';
+const CARD = ['#0EA5E9', '#8B5CF6', '#EC4899'] as const;
 
 /**
- * Confirmation slip for a reseller's diamond transfer (Figma "Reseller · confirmation slip"). Built only
- * from the server's record of the transfer (the reference is that entry), so it always matches a real
- * transfer; there are no hand-typed amounts or prices on it.
+ * Confirmation slip for a reseller's diamond transfer, design C · Share card (Figma "Reseller slip ·
+ * 3 options", picked 5 Nov 2026): a colourful card made for WhatsApp with the buyer's photo and a
+ * verified seal, the amount, and date · reference · reseller. Built only from the server's record of the
+ * transfer (the reference is that entry), so it always matches a real transfer; no hand-typed amounts.
  */
 export function TransferSlip({ entry, sender, onClose }: { entry: SlipEntry | null; sender: SlipSender; onClose: () => void }) {
-  const { c } = useTheme();
+  const supabase = useSupabase();
+  const buyer = useAsync(async () => {
+    if (!entry?.recipient_number) return null;
+    const r = await supabase.from('profiles').select('avatar_url').eq('user_number', entry.recipient_number).maybeSingle();
+    return (r.data as { avatar_url: string | null } | null)?.avatar_url ?? null;
+  }, [entry?.recipient_number]);
   if (!entry) return null;
-  const rows = slipRows(entry, sender);
+  // WhatsApp with the slip text filled in; any other share sheet if WhatsApp can't be opened.
+  const shareToWhatsApp = () => {
+    const text = slipText(entry, sender, brand.name);
+    Linking.openURL(`https://wa.me/?text=${encodeURIComponent(text)}`).catch(() => void shareMessage(text));
+  };
+  const amount = Math.abs(entry.delta).toLocaleString();
+  const strip: [string, string][] = [
+    ['Date', slipDate(entry.created_at)],
+    ['Reference', slipReference(entry.id)],
+    ['From reseller', `${sender.name} · ${sender.number}`],
+  ];
+
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable onPress={onClose} accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 20 }}>
-        <Pressable onPress={() => {}} style={{ maxWidth: 380, width: '100%', alignSelf: 'center' }}>
-          <View style={{ borderRadius: 26, overflow: 'hidden', backgroundColor: '#fff' }} accessibilityLabel="Confirmation slip">
-            <LinearGradient colors={c.accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ alignItems: 'center', paddingVertical: 22, gap: 6 }}>
-              <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center' }}>
-                <Text color="#fff" style={{ fontSize: 28, fontWeight: '800' }}>✓</Text>
-              </View>
-              <Text color="rgba(255,255,255,0.9)" style={{ fontWeight: '600' }}>Diamonds sent</Text>
-              <Text color="#fff" style={{ fontSize: 32, fontWeight: '800' }}>◆ {Math.abs(entry.delta).toLocaleString()}</Text>
-            </LinearGradient>
-            {/* Ticket edge */}
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: -6, paddingHorizontal: 4 }}>
-              {Array.from({ length: 16 }, (_, i) => <View key={i} style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#fff' }} />)}
+      <Pressable onPress={onClose} accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(5,7,13,0.88)', justifyContent: 'center', padding: 20 }}>
+        <Pressable onPress={() => {}} style={{ maxWidth: 380, width: '100%', alignSelf: 'center', gap: 14 }}>
+          <LinearGradient colors={CARD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 28, padding: 18, gap: 6 }} accessibilityLabel={`Confirmation slip: ${entry.recipient_name ?? 'buyer'} received ${amount} diamonds`}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text color="#fff" style={{ fontWeight: '800', fontSize: 18 }}>{brand.name.toLowerCase()}</Text>
+              <Text color="rgba(255,255,255,0.85)" style={{ fontWeight: '800', fontSize: 11, letterSpacing: 0.6 }}>OFFICIAL RESELLER</Text>
             </View>
-            <View style={{ paddingHorizontal: 20, paddingTop: 6 }}>
-              {rows.map(([k, v], i) => (
-                <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 13, borderBottomWidth: i < rows.length - 1 ? 1 : 0, borderBottomColor: '#E2E8F0' }}>
-                  <Text color={MUTED}>{k}</Text>
-                  <Text selectable color={k === 'Diamonds' ? '#7C3AED' : k === 'Status' ? '#059669' : INK} style={{ fontWeight: '700', flexShrink: 1, textAlign: 'right' }}>{v}</Text>
+            <View style={{ alignItems: 'center', marginTop: 8 }}>
+              <View>
+                <View style={{ borderRadius: 44, borderWidth: 3, borderColor: '#fff' }}>
+                  <Avatar uri={buyer.data ?? null} name={entry.recipient_name} size={80} />
+                </View>
+                <View style={{ position: 'absolute', right: -2, bottom: 2, width: 26, height: 26, borderRadius: 13, backgroundColor: '#10B981', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="checkmark" size={15} color="#fff" />
+                </View>
+              </View>
+              <Text color="#fff" style={{ fontWeight: '800', fontSize: 18, marginTop: 10 }} numberOfLines={1}>{entry.recipient_name ?? 'Buyer'}</Text>
+              {entry.recipient_number ? <Text color="rgba(255,255,255,0.8)" variant="caption">ID {entry.recipient_number}</Text> : null}
+              <Text color="rgba(255,255,255,0.85)" style={{ fontWeight: '600', marginTop: 14 }}>received</Text>
+              <Text color="#fff" style={{ fontSize: 42, fontWeight: '800' }} adjustsFontSizeToFit numberOfLines={1}>◆ {amount}</Text>
+            </View>
+            <View style={{ backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 18, paddingHorizontal: 16, paddingVertical: 6, marginTop: 10 }}>
+              {strip.map(([k, v]) => (
+                <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 9 }}>
+                  <Text variant="caption" color="rgba(255,255,255,0.75)">{k}</Text>
+                  <Text selectable variant="caption" color="#fff" style={{ fontWeight: '800', flexShrink: 1, textAlign: 'right' }}>{v}</Text>
                 </View>
               ))}
-              <Text variant="caption" color={MUTED} style={{ textAlign: 'center', marginTop: 10 }}>
-                {`The diamonds are already in the buyer’s wallet. ${brand.name} never asks for payment inside chats.`}
-              </Text>
-              <View style={{ flexDirection: 'row', gap: 10, marginTop: 14, marginBottom: 18 }}>
-                <Pressable onPress={() => void shareMessage(slipText(entry, sender, brand.name))} accessibilityRole="button" style={{ flex: 1 }}>
-                  <LinearGradient colors={c.accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ borderRadius: 20, paddingVertical: 11, alignItems: 'center' }}>
-                    <Text color="#fff" style={{ fontWeight: '800' }}>Share slip</Text>
-                  </LinearGradient>
-                </Pressable>
-                <Pressable onPress={onClose} accessibilityRole="button" style={{ flex: 1, borderRadius: 20, paddingVertical: 11, alignItems: 'center', backgroundColor: '#F1F5F9' }}>
-                  <Text color={INK} style={{ fontWeight: '800' }}>Done</Text>
-                </Pressable>
-              </View>
             </View>
-          </View>
-          <Text variant="caption" color="rgba(255,255,255,0.7)" style={{ textAlign: 'center', marginTop: 10 }}>{brand.name.toLowerCase()} · official reseller</Text>
+          </LinearGradient>
+
+          <Pressable onPress={shareToWhatsApp} accessibilityRole="button"
+            style={{ backgroundColor: '#fff', borderRadius: 26, paddingVertical: 15, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
+            <Ionicons name="logo-whatsapp" size={20} color="#16A34A" />
+            <Text color="#0B1024" style={{ fontWeight: '800', fontSize: 15 }}>Share to WhatsApp</Text>
+          </Pressable>
+          <Pressable onPress={onClose} accessibilityRole="button" style={{ alignSelf: 'center', padding: 8 }}>
+            <Text color="rgba(255,255,255,0.85)" style={{ fontWeight: '800' }}>Done</Text>
+          </Pressable>
         </Pressable>
       </Pressable>
     </Modal>
