@@ -44,11 +44,11 @@ export function Text({ variant = 'body', muted, faint, color, style, ...rest }: 
   );
 }
 
-export function Wordmark({ size = 28 }: { size?: number }) {
+export function Wordmark({ size = 28, color, accent }: { size?: number; color?: string; accent?: string }) {
   const { c } = useTheme();
   return (
-    <Text variant="display" accessibilityRole="header" accessibilityLabel={brand.name} style={{ fontFamily: fonts.brand, fontSize: size, lineHeight: size * 1.15, letterSpacing: 0 }}>
-      {brand.wordmark[0]}<Text variant="display" color={c.primary} style={{ fontFamily: fonts.brand, fontSize: size, lineHeight: size * 1.15, letterSpacing: 0 }}>{brand.wordmark[1]}</Text>
+    <Text variant="display" color={color} accessibilityRole="header" accessibilityLabel={brand.name} style={{ fontFamily: fonts.brand, fontSize: size, lineHeight: size * 1.15, letterSpacing: 0 }}>
+      {brand.wordmark[0]}<Text variant="display" color={accent ?? c.primary} style={{ fontFamily: fonts.brand, fontSize: size, lineHeight: size * 1.15, letterSpacing: 0 }}>{brand.wordmark[1]}</Text>
     </Text>
   );
 }

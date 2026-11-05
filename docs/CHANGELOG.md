@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.45 — New loading page
+
+- The loading page (shown while the app starts) is redesigned (Figma "Loading page · B + C"): soft live-card shapes drift slowly behind on near-black, a cyan-violet-pink ring spins around the logo, "zynalive" writes itself out, and a LIVE pill with a blinking red dot sits under it. Respects reduced motion (everything shows without moving).
+- Fix: the name could be cut off ("zynaliv") if the brand font finished loading after it was measured.
+- `Wordmark` takes optional `color` / `accent` so it reads on dark backgrounds in the light theme.
+
 ## 0.13.44 — Home live cards, new style
 
 - Home live cards are a bit squarer (1 : 1.1) with nothing covering the photo: a teal sound-bars mark top left (with "PK" or "Party" next to it when it applies), the viewer count top right as an outline person icon and number, a blue-violet "Top N" pill above the name for the top 4 lives, and the host's name in larger text at the bottom. The coloured LIVE / Party / PK labels and dark pills are gone.
