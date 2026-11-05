@@ -1,0 +1,64 @@
+# Builds the downloadable Android APK on GitHub (no Expo cloud minutes needed) and publishes it as a
+# GitHub Release, so there's a download link. Run it from GitHub → Actions → "Android APK" → Run workflow.
+# The APK is signed with the standard debug key (fine for sideloading/testing, not for Google Play):
+# phones that have the Expo-built preview APK must uninstall it once before installing this one.
+name: Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      # Public app settings only (EXPO_PUBLIC_*): the same values the website ships.
+      - run: cp .github/apk-public.env .env
+      - run: npx expo prebuild --platform android --no-install --clean
+        env:
+          SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+      - name: Build release APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+        env:
+          NODE_ENV: production
+          SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+      - name: Name the APK
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          echo "APK_NAME=zynalive-${VERSION}-build${GITHUB_RUN_NUMBER}.apk" >> "$GITHUB_ENV"
+          echo "APP_VERSION=${VERSION}" >> "$GITHUB_ENV"
+          cp android/app/build/outputs/apk/release/app-release.apk "zynalive-${VERSION}-build${GITHUB_RUN_NUMBER}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.APK_NAME }}
+          path: ${{ env.APK_NAME }}
+          retention-days: 30
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-build-${{ github.run_number }}
+          name: Zynalive APK ${{ env.APP_VERSION }} (build ${{ github.run_number }})
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          body: |
+            Android APK built on GitHub from ${{ github.sha }}.
+            Signed with the debug key: if the phone has the Expo-built preview app, uninstall it first.
+          files: ${{ env.APK_NAME }}
