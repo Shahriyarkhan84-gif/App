@@ -17,29 +17,27 @@ nav: Home
   try { if (localStorage.getItem('zl-signed-in') === '1' && !/[?&]site\b/.test(location.search)) location.replace('/app'); } catch (e) {}
 </script>
 <!-- /head -->
-  <div class="wrap hero">
-    <div>
+  <div class="hero-photo">
+    <!-- Figma "Website homepage · A · Photo wall": a tilted, slowly drifting wall of live cards (made-up people,
+         AI pictures, the same as the app's loading page) behind the headline. Decorative only. -->
+    <div class="wall" aria-hidden="true">
+      <div class="wall-in">
+        <div class="row"><div class="lc"><img src="/site/hosts/singer.jpg" alt="" loading="eager" width="240" height="300"><i class="bars"></i><span class="v">1.2K</span><span class="n">Mehr</span></div><div class="lc"><img src="/site/hosts/friends.jpg" alt="" loading="eager" width="240" height="300"><i class="bars"></i><span class="v">2.4K</span><span class="n">Ayesha & Zoya</span></div><div class="lc"><img src="/site/hosts/guitar.jpg" alt="" loading="eager" width="240" height="300"><i class="bars"></i><span class="v">860</span><span class="n">Bilal</span></div><div class="lc"><img src="/site/hosts/painting.jpg" alt="" loading="eager" width="240" height="300"><i class="bars"></i><span class="v">298</span><span class="n">Hira</span></div></div>
+        <div class="row"><div class="lc"><img src="/site/hosts/painting.jpg" alt="" loading="eager" width="240" height="300"><i class="bars"></i><span class="v">298</span><span class="n">Hira</span></div><div class="lc"><img src="/site/hosts/talk.jpg" alt="" loading="eager" width="240" height="300"><i class="bars"></i><span class="v">175</span><span class="n">Noor</span></div><div class="lc glow"><img src="/site/hosts/cooking.jpg" alt="" loading="eager" width="240" height="300"><i class="bars"></i><span class="v">412</span><span class="n">Sana</span></div><div class="lc"><img src="/site/hosts/gamer.jpg" alt="" loading="eager" width="240" height="300"><i class="bars"></i><span class="v">930</span><span class="n">Hamza</span></div></div>
+        <div class="row"><div class="lc"><img src="/site/hosts/gamer.jpg" alt="" loading="eager" width="240" height="300"><i class="bars"></i><span class="v">930</span><span class="n">Hamza</span></div><div class="lc"><img src="/site/hosts/chai.jpg" alt="" loading="eager" width="240" height="300"><i class="bars"></i><span class="v">640</span><span class="n">Uncle Rafiq</span></div><div class="lc"><img src="/site/hosts/singer.jpg" alt="" loading="eager" width="240" height="300"><i class="bars"></i><span class="v">1.2K</span><span class="n">Mehr</span></div><div class="lc"><img src="/site/hosts/friends.jpg" alt="" loading="eager" width="240" height="300"><i class="bars"></i><span class="v">2.4K</span><span class="n">Ayesha & Zoya</span></div></div>
+        <div class="row"><div class="lc"><img src="/site/hosts/friends.jpg" alt="" loading="lazy" width="240" height="300"><i class="bars"></i><span class="v">2.4K</span><span class="n">Ayesha & Zoya</span></div><div class="lc glow"><img src="/site/hosts/guitar.jpg" alt="" loading="lazy" width="240" height="300"><i class="bars"></i><span class="v">860</span><span class="n">Bilal</span></div><div class="lc"><img src="/site/hosts/painting.jpg" alt="" loading="lazy" width="240" height="300"><i class="bars"></i><span class="v">298</span><span class="n">Hira</span></div><div class="lc"><img src="/site/hosts/talk.jpg" alt="" loading="lazy" width="240" height="300"><i class="bars"></i><span class="v">175</span><span class="n">Noor</span></div></div>
+        <div class="row"><div class="lc"><img src="/site/hosts/talk.jpg" alt="" loading="lazy" width="240" height="300"><i class="bars"></i><span class="v">175</span><span class="n">Noor</span></div><div class="lc"><img src="/site/hosts/cooking.jpg" alt="" loading="lazy" width="240" height="300"><i class="bars"></i><span class="v">412</span><span class="n">Sana</span></div><div class="lc"><img src="/site/hosts/gamer.jpg" alt="" loading="lazy" width="240" height="300"><i class="bars"></i><span class="v">930</span><span class="n">Hamza</span></div><div class="lc"><img src="/site/hosts/chai.jpg" alt="" loading="lazy" width="240" height="300"><i class="bars"></i><span class="v">640</span><span class="n">Uncle Rafiq</span></div></div>
+      </div>
+    </div>
+    <div class="wrap hero-copy">
       <span class="eyebrow"><span class="dot" aria-hidden="true"></span>Live now on Zynalive</span>
-      <h1>Go live. Meet people. <em>Back your favourite hosts.</em></h1>
-      <p class="lead">Zynalive is a live streaming app made for Pakistan. Watch hosts live, take a seat in voice and video party rooms, send gifts and cheer your side in PK battles.</p>
+      <h1>Go live. Meet people.<br><em>Back your favourite hosts.</em></h1>
+      <p class="lead">Watch hosts live, take a seat in voice and video party rooms, send gifts and cheer your side in PK battles. Free to watch.</p>
       <div class="ctas">
-        <a class="btn primary" href="/welcome" data-app-link>Open Zynalive</a>
-        <a class="btn ghost" href="/sign-up">Create free account</a>
+        <a class="btn primary" href="/welcome" data-app-link><span class="live-dot" aria-hidden="true"></span>Open Zynalive</a>
         <a class="btn ghost" href="/download">Get the Android app</a>
       </div>
-      <p class="fine">Free to watch. Works in your browser and on Android 7 or newer.</p>
-    </div>
-    <div class="phone" aria-hidden="true">
-      <div class="screen">
-        <div class="tabs"><span>Following</span><b>Popular</b><span>Nearby</span></div>
-        <div class="chips"><span>All</span><span>Chat</span><span>Music</span><span>Gaming</span></div>
-        <div class="grid">
-          <div class="tile t1"><span class="tag">LIVE</span><span class="name">Ayesha</span><span class="views">1.2K</span></div>
-          <div class="tile t2"><span class="tag pk">PK</span><span class="name">Hamza</span><span class="views">860</span></div>
-          <div class="tile t3"><span class="tag party">PARTY</span><span class="name">Chai Talk</span><span class="views">412</span></div>
-          <div class="tile t4"><span class="tag">LIVE</span><span class="name">Sana</span><span class="views">298</span></div>
-        </div>
-      </div>
+      <p class="fine">Works in your browser and on Android 7 or newer.</p>
     </div>
   </div>
 

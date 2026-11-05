@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.51 — Website redesign (A · Photo wall)
+
+- zynalive.com takes the app's new dark look (Figma "Website homepage · A · Photo wall"): near-black background, dark glass cards, teal accent, rounded cyan → violet → pink buttons, dark header and footer, on every page (Home, Creators, Agencies, Safety, About, Download).
+- Home hero: a tilted, slowly drifting wall of live cards (the same 8 made-up AI people as the loading page, served from `public/site/hosts/`, two with a teal "live now" outline) behind "Go live. Meet people. **Back your favourite hosts.**", with Open Zynalive and Get the Android app. Phones get the wall behind the text with a darker shade; reduced motion stops the drift.
+
 ## 0.13.50 — Go Live screen redesign (A · Clean glass)
 
 - The screen before going live (Figma "Go Live screen · A · Clean glass"): the camera stays clear. On top, a slim glass bar with the cover (tap to add/edit; still required) and the title; category chips under it (selected one in the cyan-violet gradient); round glass tools down the right side (Flip, Cover, Creator Center); at the bottom the mode tabs (Multi-guest LIVE · LIVE · Audio LIVE) and a wide cyan → violet → pink **Go LIVE** button. Voice parties keep the Spotlight / Round table choice. Soft dark fades at the top and bottom keep text readable over the camera.
