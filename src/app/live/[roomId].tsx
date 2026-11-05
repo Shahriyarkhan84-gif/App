@@ -18,6 +18,7 @@ import { ProfileCard } from '@/components/ProfileCard';
 import { PkBattleBar, PkBattleStage, usePkBattleState } from '@/components/PkBattle';
 import { SimilarLives } from '@/components/SimilarLives';
 import { StateView, type ViewState } from '@/components/StateView';
+import { XYZ_PANEL_HEIGHT, XyzGame } from '@/components/XyzGame';
 import { FramedAvatar } from '@/components/FramedAvatar';
 import { Avatar, Button, Coin, compactNumber, LiveBadge, Row, Sheet, Text } from '@/components/ui';
 import { Alert } from '@/lib/alert';
@@ -151,6 +152,8 @@ export default function LiveRoomScreen() {
   const battleLive = battle?.status === 'live' && !!opponentRoom;
   const { height: windowHeight } = useWindowDimensions();
   const [menuOpen, setMenuOpen] = useState(false);
+  // X · Y · Z mini game panel (free, points only).
+  const [gameOpen, setGameOpen] = useState(false);
 
   // Coins the host has received this live and today's top 3 gifters (with their frames). Gifts
   // refresh them, at most once every 2 s however fast gifts arrive.
@@ -321,6 +324,7 @@ export default function LiveRoomScreen() {
       <RailButton icon="share-outline" label="Share" onPress={shareRoom} />
       <RailButton icon={liveGuest.isGuest ? 'person-remove-outline' : 'person-add-outline'} label={joinLabel} active={liveGuest.requested || liveGuest.isGuest}
         onPress={() => void guestAction(liveGuest.isGuest || liveGuest.requested ? 'leave_seat' : 'request_seat')} />
+      <RailButton icon="game-controller-outline" label="Game" onPress={() => { setGameOpen(true); track('xyz_opened', { room_id: roomId }); }} />
       <RailButton icon="ellipsis-horizontal" label="More" onPress={() => setMenuOpen(true)} />
       <Pressable onPress={() => setGiftOpen(true)} accessibilityRole="button" accessibilityLabel="Send a gift" style={{ alignItems: 'center', gap: 4 }}>
         <LinearGradient colors={c.goldGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
@@ -374,12 +378,13 @@ export default function LiveRoomScreen() {
                 <Row gap={6} style={{ paddingHorizontal: 12 }}><LiveBadge /></Row>
               </View>
               <FloatingHearts hearts={reactions.hearts} onDone={reactions.removeHeart} bottom={insets.bottom + 70} />
-              {rail}
-              <View style={{ position: 'absolute', left: 12, right: 12, bottom: insets.bottom + 10, gap: 10 }}>
+              {!gameOpen && rail}
+              <View style={{ position: 'absolute', left: 12, right: 12, bottom: gameOpen ? XYZ_PANEL_HEIGHT + insets.bottom + 8 : insets.bottom + 10, gap: 10 }}>
                 <GiftToasts roomId={roomId} />
                 <JoinedLine joined={reactions.joined} />
                 {chat}
               </View>
+              {gameOpen && <XyzGame bottomInset={insets.bottom} onClose={() => setGameOpen(false)} />}
             </>
           )
         )}

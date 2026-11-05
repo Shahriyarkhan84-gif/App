@@ -10,6 +10,8 @@ const MESSAGES: Record<string, string> = {
   insufficient_coins: `You don't have enough ${U.spend}.`,
   wallet_frozen: `Your ${U.spend} are on hold while a payment is reviewed.`,
   room_not_live: 'This room is no longer live.',
+  round_closed: 'Time is up for this round. Pick again in the next one.',
+  invalid_seat: 'Pick X, Y or Z.',
   banned_from_room: "You can't join this room.",
   cannot_gift_self: "You can't send gifts to yourself.",
   muted_in_room: "You're muted in this room.",

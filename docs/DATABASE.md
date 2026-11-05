@@ -79,6 +79,11 @@ Tests: `supabase/tests/run.sh` (throwaway Postgres; needs `initdb`/`pg_ctl`/`psq
 Architecture table names map 1:1 except: `users` → Clerk + `profiles`;
 `rankings` is computed by `get_rankings()` instead of stored.
 
+## X · Y · Z game (`20261105050000_xyz_game.sql`)
+
+- `xyz_rounds` (round_no = floor(epoch/40), times, 9 cards, hand names, winner, settled), `xyz_picks` (one per user per round), `xyz_players` (points, streak, best streak, played, won). RLS on, no client grants: everything goes through `xyz_state()` / `xyz_pick()`.
+- Rounds older than a day are deleted when rounds settle. A deleted account's picks and stats are removed by the `xyz_forget_deleted` trigger on `profiles.deleted_at`.
+
 ## Conventions
 
 - Identity: `public.requesting_user_id()` = Clerk `sub`.

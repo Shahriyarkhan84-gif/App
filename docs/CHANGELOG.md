@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.43 — X · Y · Z mini game in the live room
+
+- New **Game** button on the live room's right rail opens the X · Y · Z panel (Figma option A "Compact strip"). The chat moves up above it and the rail hides while it's open.
+- One shared round every 40 s: 30 s to pick X, Y or Z, then the 9 cards turn over one by one in their own place, the hand name appears across each seat's cards, losing seats dim and the winner glows gold. Hands: Trail > Sequence > Pair > High card.
+- Last 10 results as three rows (X, Y, Z), newest on the right, with the winning hand's letter (H, P, S, T).
+- **Free, points only:** right pick +10 points, +2 more per win in a row (max +30). No coins, diamonds or money go in or come out; points can't be bought, sent or cashed out.
+- Database: `20261105050000_xyz_game.sql` (`xyz_rounds`, `xyz_picks`, `xyz_players`; `xyz_state()`, `xyz_pick()`). The server deals and picks the winner when the round is created; the cards stay hidden until picks close. Tests: `98_xyz_game.sql` and must-pass cases.
+
 ## 0.13.42 — No profile-circle row on Home
 
 - Home no longer shows the row of round profile pictures of who's live above the live cards; the grid of live cards starts right under the tabs.

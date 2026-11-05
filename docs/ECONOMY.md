@@ -268,6 +268,13 @@ to Global pricing. The purchase split above applies per payment in its own
 currency; the withdrawal rate (`pkr_per_coin`) is still PKR-only, and
 withdrawals are enabled per region (`regions.features.withdrawals`: PK only).
 
+## X · Y · Z game (free, points only)
+
+The live-room mini game never touches coins, diamonds, beans or money. Points are a separate counter (`xyz_players.points`) that can't be bought, gifted, transferred, withdrawn or exchanged; they only drive streaks and the game rank. Betting coins on X/Y/Z (pots, chip bags, top-up from the game) was declined: it would be real-money gambling (illegal in Pakistan, against Play/App Store rules, and a laundering route through cash-outs). Any change that links points to anything of value needs the Legal & Compliance review first.
+
+- Right pick: +10 points, +2 per current streak step, capped at +30 a round. Wrong pick: streak to 0. No pick: nothing changes.
+- The server deals and fixes the winner when the round is created; clients can't read the deal before picks close (no table grants).
+
 ## Event rewards
 
 Engagement events (gifting races, PK battle leagues) only *read* the gift and
