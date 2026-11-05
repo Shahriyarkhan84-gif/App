@@ -9,6 +9,7 @@
 
 ## 0.13.44 — Home live cards, new style
 
+- Home's Featured cards (shown when nobody is live, and under the live grid) get the same look: the person's own photo fills the card (cover photo, else profile picture), no profile circle and no ID line, just the name (with the blue tick) at the bottom; Official/TEST badges stay so nobody mistakes them for a person; live people get the teal sound-bars mark.
 - Home live cards are a bit squarer (1 : 1.1) with nothing covering the photo: a teal sound-bars mark top left (with "PK" or "Party" next to it when it applies), the viewer count top right as an outline person icon and number, a blue-violet "Top N" pill above the name for the top 4 lives, and the host's name in larger text at the bottom. The coloured LIVE / Party / PK labels and dark pills are gone.
 
 ## 0.13.43 — X · Y · Z mini game in the live room

@@ -114,6 +114,13 @@ function coverSource(p: Pinned) {
   return isCoverName(p.cover) ? COVERS[p.cover] : p.coverUrl ? { uri: p.coverUrl } : COVERS[defaultCover(p.id)];
 }
 
+/** Home grid picture: the person's own photo filling the card (cover photo, else profile picture), else a cover. */
+function gridPhoto(p: Pinned) {
+  if (p.coverUrl) return { uri: p.coverUrl };
+  if (p.avatar_url) return { uri: p.avatar_url };
+  return coverSource(p);
+}
+
 /**
  * Home's Discover grid: the featured people as big cover cards. In the live grid's place when nobody
  * is live (live hosts appear here too, with LIVE), and below the live grid otherwise (`hideLive`), so
@@ -133,25 +140,20 @@ export function FeaturedGrid({ width, refreshKey, hideLive }: { width: number; r
           return (
             <PressScale key={p.id} scaleTo={0.97} onPress={() => openFeatured(p)} accessibilityRole="button"
               accessibilityLabel={`${name}${p.is_test ? ', test account' : ''}${p.is_official ? ', Zynalive official account' : ''}${p.room ? ', live now' : ''}`}
-              style={{ width, aspectRatio: 0.78, borderRadius: 14, overflow: 'hidden', backgroundColor: c.surface }}>
-              <Image source={coverSource(p)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={150} accessible={false} />
+              style={{ width, height: Math.round(width * 1.1), borderRadius: 12, overflow: 'hidden', backgroundColor: c.surface }}>
+              {/* Same look as the live cards: full photo, nothing over it but a small mark and the name. */}
+              <Image source={gridPhoto(p)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" transition={150} accessible={false} />
               {p.room && !p.is_test && (
-                <View style={{ position: 'absolute', top: 8, left: 8, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: c.live }}>
-                  <Text variant="caption" color="#FFFFFF" style={{ fontWeight: '700' }}>LIVE</Text>
+                <View style={{ position: 'absolute', top: 10, left: 10, flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 12 }}>
+                  {[6, 11, 7].map((h, i) => <View key={i} style={{ width: 3, height: h, borderRadius: 1.5, backgroundColor: '#5EEAD4' }} />)}
                 </View>
               )}
               <View style={{ flex: 1, justifyContent: 'flex-end', padding: 10, gap: 6 }}>
-                <Row gap={8}>
-                  <Avatar uri={p.avatar_url} name={name} size={34} ring={c.primary} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Row gap={3}>
-                      <Text variant="label" color="#FFFFFF" numberOfLines={1} style={{ flexShrink: 1, fontSize: 13, textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 }}>{name}</Text>
-                      {p.owner_verified_at ? <VerifiedTick size={13} /> : null}
-                    </Row>
-                    {p.is_test ? <View style={{ alignSelf: 'flex-start' }}><TestBadge /></View>
-                      : p.is_official ? <View style={{ alignSelf: 'flex-start' }}><OfficialBadge /></View>
-                      : p.user_number != null && <Text variant="caption" color="rgba(255,255,255,0.92)" style={{ textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 }}>ID {p.user_number}</Text>}
-                  </View>
+                {p.is_test ? <View style={{ alignSelf: 'flex-start' }}><TestBadge /></View>
+                  : p.is_official ? <View style={{ alignSelf: 'flex-start' }}><OfficialBadge /></View> : null}
+                <Row gap={4}>
+                  <Text variant="label" color="#FFFFFF" numberOfLines={1} style={{ flexShrink: 1, fontSize: 17, lineHeight: 22, textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 }}>{name}</Text>
+                  {p.owner_verified_at ? <VerifiedTick size={15} /> : null}
                 </Row>
               </View>
             </PressScale>
