@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.44 — Home live cards, new style
+
+- Home live cards are a bit squarer (1 : 1.1) with nothing covering the photo: a teal sound-bars mark top left (with "PK" or "Party" next to it when it applies), the viewer count top right as an outline person icon and number, a blue-violet "Top N" pill above the name for the top 4 lives, and the host's name in larger text at the bottom. The coloured LIVE / Party / PK labels and dark pills are gone.
+
 ## 0.13.43 — X · Y · Z mini game in the live room
 
 - New **Game** button on the live room's right rail opens the X · Y · Z game (Figma "R3 · Floating glass"): three see-through seats over the stream, a countdown ring on the right, and a bar with your game points on the left, chips 100 / 1K / 10K / 100K and a History button. No title bar; tap the handle at the top to close. The chat moves up and the rail hides while it's open.
