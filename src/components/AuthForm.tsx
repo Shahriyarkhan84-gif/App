@@ -96,14 +96,14 @@ export function AuthTerms() {
 }
 
 /** Sign-in / sign-up frame (Aurora dark): a glass back button, big title and subtitle, then the form straight on the background. */
-export function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+export function AuthShell({ title, subtitle, children, hideBack }: { title: string; subtitle: string; children: ReactNode; hideBack?: boolean }) {
   return (
     <SkyBackground>
       <SafeAreaView style={{ flex: 1 }}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
           <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 24 }}>
-              <IconButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))} />
+              {!hideBack && <IconButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))} />}
             </View>
             <FadeIn>
               <Text variant="display" accessibilityRole="header">{title}</Text>

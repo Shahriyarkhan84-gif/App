@@ -1,13 +1,21 @@
 import { useClerk, useSignUp } from '@clerk/clerk-expo';
-import { Link, router } from 'expo-router';
+import { Link, Redirect, router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 
 import { AuthShell, clerkErrorMessage, Field, FormError, pendingTaskMessage, SocialButtons, useRedirectWhenSignedIn } from '@/components/AuthForm';
 import { OtpInput } from '@/components/OtpInput';
 import { Button, Text } from '@/components/ui';
 import { fonts, useTheme } from '@/lib/theme';
+import { usePortalHost } from '@/lib/usePortalHost';
 
-export default function SignUpScreen() {
+/** Staff portals (admin./agency./reseller.) have no sign-up: they open the sign-in page. */
+export default function SignUpScreenGate() {
+  const portal = usePortalHost();
+  if (portal) return <Redirect href="/sign-in" />;
+  return <SignUpScreen />;
+}
+
+function SignUpScreen() {
   const { c } = useTheme();
   const { signUp, setActive, isLoaded } = useSignUp();
   const clerk = useClerk();

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.47 — Sign-in-only pages for the staff portals
+
+- On **admin.zynalive.com**, **agency.zynalive.com** and **reseller.zynalive.com** the signed-out page is a sign-in page titled for that portal (Admin console / Agency portal / Reseller center): email + password and "Forgot password?" only. No "Create an account", no Google/Apple buttons (they can create accounts), no welcome screen; the sign-up pages redirect to sign-in there. Staff get access from the owner. zynalive.com, creator.zynalive.com and the phone app keep sign-up as before.
+- On admin.zynalive.com a signed-in account without admin access sees "No access" with a Sign out button (it used to bounce back to "/", which on that address leads to the console again). The agency portal and reseller center already show their own "not for you" pages.
+
 ## 0.13.46 — Owner tools off profiles
 
 - Blue tick: **only** passing the ID check (Hosting verified) gives the blue tick, everywhere including Home's Featured cards (owner decision). The hand-given tick is gone: accounts that only had the owner's tick lose it until they pass the ID check, and the admin console no longer has a "Give blue tick" button (it shows whether the person has the tick).

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native';
@@ -13,13 +13,21 @@ import { Text } from '@/components/ui';
 import { brand } from '@/lib/brand';
 import { COVER_NAMES, COVERS } from '@/lib/covers';
 import { fonts, useTheme } from '@/lib/theme';
+import { usePortalHost } from '@/lib/usePortalHost';
 
 /**
  * First screen when signed out: a dimmed wall of Zynalive covers (the app waiting behind), the
  * logo and wordmark, then big sign-in buttons (Google, email, Apple on iOS/web) with a "Last used"
  * tag, an OR row of round buttons (new account, forgot password) and the 18+ terms line.
  */
-export default function WelcomeScreen() {
+/** Staff portals (admin./agency./reseller.) have no sign-up: they open the sign-in page. */
+export default function WelcomeScreenGate() {
+  const portal = usePortalHost();
+  if (portal) return <Redirect href="/sign-in" />;
+  return <WelcomeScreen />;
+}
+
+function WelcomeScreen() {
   const { c } = useTheme();
   // sso-callback.tsx bounces here with ?notice=sso_timeout when Google/Apple sign-in opened the
   // browser but never came back with a session, so the reason is visible.

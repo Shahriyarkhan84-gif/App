@@ -1,6 +1,7 @@
+import { useAuth } from '@clerk/clerk-expo';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Redirect, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 
@@ -49,10 +50,19 @@ export default function AdminScreen() {
 
 function AdminConsole() {
   const { isPlatformAdmin, profile } = useProfile();
+  const { signOut } = useAuth();
   const { c } = useTheme();
   const wide = useWindowDimensions().width >= 900;
   const [section, setSection] = useState<Section>('Briefing');
-  if (profile && !isPlatformAdmin) return <Redirect href="/" />;
+  // On admin.zynalive.com "/" leads back here, so a non-admin gets a clear "no access" page instead of a redirect loop.
+  if (profile && !isPlatformAdmin) {
+    return (
+      <Screen edges={[]}>
+        <StateView state={{ kind: 'permission', title: 'No access', body: 'The admin console is only for Zynalive owners and staff. You are signed in with an account that has no admin access.',
+          onGrant: () => void signOut(), grantTitle: 'Sign out' }} />
+      </Screen>
+    );
+  }
   const body = (
     <View style={{ flex: 1 }}>
       {section === 'Briefing' && <BriefingSection />}
