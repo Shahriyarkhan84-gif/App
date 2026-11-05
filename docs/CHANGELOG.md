@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.42 — No profile-circle row on Home
+
+- Home no longer shows the row of round profile pictures of who's live above the live cards; the grid of live cards starts right under the tabs.
+
 ## 0.13.41 — Live cards show only the name
 
 - Home live cards: the bottom shows only the host's name (with role badges); the title, category and flag line is gone. The viewer count moves to a small pill at the top right (next to TOP rank when shown). The title and country are still read out by screen readers.
