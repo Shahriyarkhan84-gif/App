@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
+import * as Updates from 'expo-updates';
+import { AccessibilityInfo, Animated, Easing, Platform, Pressable, View } from 'react-native';
 
 import { brand } from '@/lib/brand';
 
@@ -147,8 +148,22 @@ function SpinRing({ size, t }: { size: number; t: Animated.Value }) {
 }
 
 /** Branded loading page shown after the native splash while the app starts (Figma "Loading page · B + C"). */
+/** Starts the app again (the website reloads; the phone app reloads its bundle). */
+function restartApp() {
+  if (Platform.OS === 'web') globalThis.location?.reload();
+  else void Updates.reloadAsync().catch(() => {});
+}
+
+/** After this long still loading (sign-in service unreachable, bad internet), offer a way out. */
+const SLOW_MS = 12000;
+
 export function LaunchScreen() {
   const intro = useIntro();
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(t);
+  }, []);
   const [spin] = useState(() => new Animated.Value(0));
   const [drift] = useState(() => new Animated.Value(0));
   const [blink] = useState(() => new Animated.Value(1));
@@ -185,9 +200,21 @@ export function LaunchScreen() {
           <Animated.View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: '#F43F5E', opacity: blink, shadowColor: '#F43F5E', shadowOpacity: 1, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } }} />
           <Text variant="caption" color="rgba(255,255,255,0.9)" style={{ fontWeight: '800', letterSpacing: 0.6 }}>LIVE</Text>
         </View>
+        {slow ? (
+          <View style={{ alignItems: 'center', gap: 12, marginTop: 20, paddingHorizontal: 32 }} accessibilityLiveRegion="polite">
+            <Text color="rgba(255,255,255,0.9)" style={{ textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.8)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 }}>
+              This is taking longer than usual. Check your internet connection, then try again.
+            </Text>
+            <Pressable onPress={restartApp} accessibilityRole="button" accessibilityLabel="Try again"
+              style={{ height: 44, paddingHorizontal: 28, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.92)' }}>
+              <Text variant="label" color="#0B1020">Try again</Text>
+            </Pressable>
+          </View>
+        ) : (
         <FadeIn delay={1200} from={0}>
           <Text color="rgba(255,255,255,0.9)" style={{ textAlign: 'center', paddingHorizontal: 40, marginTop: 20, textShadowColor: 'rgba(0,0,0,0.8)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 }}>Go live, meet people and support the hosts you love.</Text>
         </FadeIn>
+        )}
       </View>
     </View>
   );

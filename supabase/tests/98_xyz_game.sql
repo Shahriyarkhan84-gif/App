@@ -100,8 +100,8 @@ reset role;
 -- Payout 2.9x once; losers get nothing; daily top-up only when below 50,000
 ---------------------------------------------------------------------------------------
 delete from public.xyz_players; delete from public.xyz_bets; delete from public.xyz_rounds;
-insert into public.xyz_rounds (round_no, starts_at, picks_close_at, ends_at, cards, hands, winner, ai_seat, ai_bet) values
-  (1, now() - interval '2 hours', now() - interval '2 hours', now(), '{0,1,2,3,4,5,6,7,8}', '{High card,High card,High card}', 'X', 'Z', 1000);
+insert into public.xyz_rounds (round_no, starts_at, picks_close_at, ends_at, cards, hands, winner, ai_seat) values
+  (1, now() - interval '2 hours', now() - interval '2 hours', now(), '{0,1,2,3,4,5,6,7,8}', '{High card,High card,High card}', 'X', 'Z');
 insert into public.xyz_players (user_id, points) values ('xyz_a', 1000), ('xyz_b', 1000);
 insert into public.xyz_bets (round_no, user_id, seat, amount) values (1, 'xyz_a', 'X', 1000), (1, 'xyz_b', 'Y', 1000);
 select private.xyz_settle();

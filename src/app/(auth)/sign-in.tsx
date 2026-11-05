@@ -1,6 +1,7 @@
 import { useClerk, useSignIn } from '@clerk/clerk-expo';
 import { Link, router } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 
 import { AuthShell, clerkErrorMessage, Field, FormError, pendingTaskMessage, rememberAuthMethod, SocialButtons, useRedirectWhenSignedIn } from '@/components/AuthForm';
 import { SecondFactorStep } from '@/components/SecondFactorStep';
@@ -66,7 +67,10 @@ export default function SignInScreen() {
       <FormError message={error} />
       <Button title="Sign in" loading={loading} disabled={!email || !password} onPress={onSubmit} />
       {portal ? (
-        <Text muted style={{ textAlign: 'center' }}>No account here? Ask the Zynalive owner to give your account access.</Text>
+        <View style={{ gap: 6 }}>
+          <Text muted style={{ textAlign: 'center' }}>No account here? Ask the Zynalive owner to give your account access.</Text>
+          <Text muted style={{ textAlign: 'center' }}>Signed up with Google or Apple? This page needs a password: ask the admin to set one for you.</Text>
+        </View>
       ) : (
         <>
           <SocialButtons onError={setError} divider="above" />

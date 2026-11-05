@@ -7,6 +7,7 @@ import { ScrollView, View } from 'react-native';
 import { brand, U } from '@/lib/brand';
 import { FadeIn, Pop, PressScale } from '@/components/Motion';
 import { DiamondBalanceCard, SendDiamondsCard, TransferHistory, type TransferEntry } from '@/components/DiamondTransfer';
+import { PortalNoAccess } from '@/components/PortalNoAccess';
 import { PortalOnWeb } from '@/components/PortalOnWeb';
 import { resolveState, StateView } from '@/components/StateView';
 import { AgencyOwnerBadge, Avatar, Bean, Card, Chip, Coin, compactNumber, HostBadge, type IconName, Row, Screen, Text } from '@/components/ui';
@@ -47,7 +48,7 @@ function AgencyPortalScreenInner() {
   const { data, error, loading, reload } = useFocusedAsync(() => rpc<Portal>(supabase, 'agency_portal', {}), [], 'agency');
 
   if (error && errorCode(error) === 'not_agency_member') {
-    return <Screen edges={[]}><StateView state={{ kind: 'disabled', title: 'No agency yet', body: `The agency portal is for agency owners and staff. Ask ${brand.name} to set up your agency.` }} /></Screen>;
+    return <PortalNoAccess title="No agency yet" body={`The agency portal is for agency owners and staff. Ask ${brand.name} to set up your agency.`} />;
   }
 
   const shareCode = (p: Portal) =>

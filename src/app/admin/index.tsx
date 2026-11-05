@@ -1,4 +1,3 @@
-import { useAuth } from '@clerk/clerk-expo';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
@@ -9,6 +8,7 @@ import { AuditLogSection, FramesSection, GiftsSection, PackagesSection, WordFilt
 import { HostsSection, LiveRoomsSection, PaymentsSection, UsersSection } from '@/components/admin/ConsoleSections';
 import { listStyle, useAct } from '@/components/admin/shared';
 import { PressScale } from '@/components/Motion';
+import { PortalNoAccess } from '@/components/PortalNoAccess';
 import { PortalOnWeb } from '@/components/PortalOnWeb';
 import { resolveState, StateView } from '@/components/StateView';
 import { Button, Card, Chip, Input, Row, Screen, Text } from '@/components/ui';
@@ -50,19 +50,12 @@ export default function AdminScreen() {
 
 function AdminConsole() {
   const { isPlatformAdmin, profile } = useProfile();
-  const { signOut } = useAuth();
   const { c } = useTheme();
   const wide = useWindowDimensions().width >= 900;
   const [section, setSection] = useState<Section>('Briefing');
   // On admin.zynalive.com "/" leads back here, so a non-admin gets a clear "no access" page instead of a redirect loop.
-  if (profile && !isPlatformAdmin) {
-    return (
-      <Screen edges={[]}>
-        <StateView state={{ kind: 'permission', title: 'No access', body: 'The admin console is only for Zynalive owners and staff. You are signed in with an account that has no admin access.',
-          onGrant: () => void signOut(), grantTitle: 'Sign out' }} />
-      </Screen>
-    );
-  }
+  // On admin.zynalive.com "/" leads back here, so a non-admin gets a clear "no access" page (with Sign out) instead of a redirect loop.
+  if (profile && !isPlatformAdmin) return <PortalNoAccess title="No access" body="The admin console is only for Zynalive owners and staff." />;
   const body = (
     <View style={{ flex: 1 }}>
       {section === 'Briefing' && <BriefingSection />}

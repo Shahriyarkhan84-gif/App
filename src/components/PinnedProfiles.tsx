@@ -25,7 +25,7 @@ export type Pinned = {
   is_test?: boolean;
   /** Zynalive's own brand account (Official badge). */
   is_official?: boolean;
-  /** The owner's blue tick (pins no longer need it). */
+  /** Old hand-given owner tick: no longer shown or set (5 Nov 2026), kept only because the column exists. */
   owner_verified_at?: string | null;
   /** Passed the ID check (Hosting verified): also earns the blue tick. */
   verified_at?: string | null;
@@ -38,8 +38,8 @@ export type Pinned = {
 export const FEATURED_SLOTS = 27;
 
 /**
- * Home's Featured row, filled in this order: real IDs the owner pinned (blue tick only when the owner
- * verified them), then real hosts who are live now (added automatically), then Zynalive's Official
+ * Home's Featured row, filled in this order: real IDs the owner pinned (blue tick only for people who
+ * passed the ID check), then real hosts who are live now (added automatically), then Zynalive's Official
  * brand accounts, then "Your spot — go live"
  * invite cards for the empty places. A host going live takes an invite card's place; no made-up
  * people are ever shown. Tapping a person opens their live room when live, otherwise their profile.

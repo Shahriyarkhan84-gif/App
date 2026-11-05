@@ -697,7 +697,7 @@ select tests.ok(not exists (
 ---------------------------------------------------------------------------------------
 select set_config('request.jwt.claims', '{"sub":"alice"}', false);
 set role authenticated;
-select tests.fails($$select public.set_profile_verified('alice', true)$$, '%forbidden%', 'users cannot verify themselves');
+select tests.fails($$select public.set_profile_verified('alice', true)$$, '%permission denied%', 'nobody gives the blue tick by hand (only the ID check does)');
 select tests.fails($$select public.set_profile_pinned('alice', true)$$, '%forbidden%', 'users cannot pin themselves');
 select tests.fails($$insert into public.pinned_profiles (user_id) values ('alice')$$, '%permission denied%', 'users cannot write pins');
 reset role;
@@ -706,10 +706,9 @@ set role authenticated;
 select tests.fails($$select public.set_profile_pinned('nobody', true)$$, '%user_not_found%', 'only real accounts can be pinned');
 select tests.fails($$select public.set_profile_pinned('frank', true)$$, '%account_restricted%', 'banned accounts cannot be pinned');
 select public.set_profile_pinned('dave', true, 1); -- no verified tick needed
-select public.set_profile_verified('dave', true);
+select tests.fails($$select public.set_profile_verified('dave', true)$$, '%permission denied%', 'not even the owner gives the blue tick by hand');
 reset role;
-select tests.ok((select owner_verified_at is not null from public.profiles where id = 'dave'), 'owner verified the account');
-select tests.ok((select verified_at is null from public.profiles where id = 'dave'), 'owner tick is not the Host (Didit) badge');
+select tests.ok((select owner_verified_at is null and verified_at is null from public.profiles where id = 'dave'), 'pinning gives no tick');
 select tests.ok(exists (select 1 from public.pinned_profiles where user_id = 'dave'), 'frank is pinned');
 select tests.ok(has_column_privilege('anon', 'public.pinned_profiles', 'user_id', 'select'), 'pins are public');
 -- Covers: only the owner picks one, by name, for a pinned ID; up to 25 pins show on Home.
@@ -785,11 +784,7 @@ select tests.ok(not exists (select 1 from public.profile_photos where user_id = 
 delete from public.profile_photos where user_id = 'lc_host';
 update public.profiles set avatar_url = 'https://cdn.test/avatars/lc_host/b.jpg' where id = 'lc_host';
 select tests.ok((select cover_url from public.rooms where host_id = 'lc_host') like '%covers/lc_host/cover-9.jpg', 'changing the profile picture keeps the live cover');
-select set_config('request.jwt.claims', '{"sub":"owner"}', false);
-set role authenticated;
-select public.set_profile_verified('dave', false);
-reset role;
-select tests.ok(exists (select 1 from public.pinned_profiles where user_id = 'dave'), 'removing the tick keeps the Home pin');
+select tests.ok(exists (select 1 from public.pinned_profiles where user_id = 'dave'), 'the Home pin stays');
 
 ---------------------------------------------------------------------------------------
 -- Blocking works both ways; a ban clears the owner tick and pin; disputes unfreeze

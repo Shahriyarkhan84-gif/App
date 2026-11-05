@@ -1,6 +1,7 @@
 import { ScrollView } from 'react-native';
 
 import { DiamondBalanceCard, SendDiamondsCard, TransferHistory, type TransferEntry } from '@/components/DiamondTransfer';
+import { PortalNoAccess } from '@/components/PortalNoAccess';
 import { PortalOnWeb } from '@/components/PortalOnWeb';
 import { resolveState, StateView } from '@/components/StateView';
 import { Screen } from '@/components/ui';
@@ -33,9 +34,7 @@ function ResellerCenterScreenInner() {
 
   if (!loading && !error && data === null) {
     return (
-      <Screen edges={['bottom']}>
-        <StateView state={{ kind: 'disabled', title: 'For official resellers', body: `Only official resellers can send ${U.spend}. Contact support to become one.` }} />
-      </Screen>
+      <PortalNoAccess edges={['bottom']} title="For official resellers" body={`Only official resellers can send ${U.spend}. Contact support to become one.`} />
     );
   }
 

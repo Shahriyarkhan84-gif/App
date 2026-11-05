@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.13.49 — Bug list fixes (5 Nov)
+
+1. **Loading page never stuck:** after 12 s still loading (sign-in service unreachable, bad internet) it says so and shows **Try again** (reloads the website / restarts the app).
+2. **Wrong account on a portal:** agency.zynalive.com and reseller.zynalive.com "not for you" pages now have **Sign out** (like the admin console), via the shared `PortalNoAccess`.
+3. **Google/Apple staff on portals:** the portal sign-in explains that the page needs a password and the admin can set one (Reset password in the admin console).
+4. **Old blue-tick function switched off:** nobody can call `set_profile_verified` any more and old hand-given ticks are cleared (`20261105070000_bug_fixes.sql`).
+5. **Closing the X · Y · Z game:** a round close button (top left of the game) besides the handle.
+6. **Zyna AI's unused stake** column removed.
+7. **Game housekeeping:** finds unsettled rounds through a small index and cleans old rounds only after settling one, not on every 2-second refresh.
+8. **Loading pictures** recompressed: 164 KB → 108 KB.
+9. Out-of-date comments about the owner tick corrected.
+
 ## 0.13.48 — Admin resets staff passwords
 
 - Admin console → Users → open a person → **Reset password** (staff accounts only: agency owners/members, active resellers, super admins; never the owner, never yourself; only the owner can reset a super admin). They're signed out everywhere and the admin sees a one-time 16-character temporary password to pass on privately; it's stored nowhere. The reset is in the audit log (without the password).

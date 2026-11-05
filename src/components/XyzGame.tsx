@@ -111,6 +111,11 @@ export function XyzGame({ onClose, bottomInset }: { onClose: () => void; bottomI
       <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close the game" hitSlop={10} style={{ position: 'absolute', top: 0, alignSelf: 'center', paddingVertical: 6, paddingHorizontal: 24 }}>
         <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.6)' }} />
       </Pressable>
+      {/* A clear way out: round close button top left (the rail buttons hide while the game is open). */}
+      <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close the game" hitSlop={8}
+        style={{ position: 'absolute', left: 12, top: 14, width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(11,16,32,0.75)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' }}>
+        <Ionicons name="chevron-down" size={20} color="#fff" />
+      </Pressable>
       {ring && (
         <Pressable onPress={() => Alert.alert('How to play', XYZ_RULES)} accessibilityRole="button" accessibilityLabel={`${ring.value} seconds${ring.label === 'next' ? ' to the next round' : ' left'}. Rules`}
           style={{ position: 'absolute', right: 12, top: 4 }}>
