@@ -1,15 +1,20 @@
+import { useEffect, useState } from 'react';
 import { ScrollView } from 'react-native';
 
 import { DiamondBalanceCard, SendDiamondsCard, TransferHistory, type TransferEntry } from '@/components/DiamondTransfer';
 import { PortalNoAccess } from '@/components/PortalNoAccess';
 import { PortalOnWeb } from '@/components/PortalOnWeb';
 import { resolveState, StateView } from '@/components/StateView';
+import { TransferSlip } from '@/components/TransferSlip';
 import { Screen } from '@/components/ui';
 import { rpc } from '@/lib/api';
 import { U } from '@/lib/brand';
 import { useFocusedAsync, useOffline } from '@/lib/hooks';
 import { portalsInApp } from '@/lib/portals';
+import { useProfile } from '@/lib/profile';
+import type { SlipEntry } from '@/lib/slip';
 import { useSupabase } from '@/lib/supabase';
+import { displayName } from '@/lib/types';
 
 type Stock = { stock: number; active: boolean; entries: (Omit<TransferEntry, 'after'> & { stock_after: number })[] } | null;
 
@@ -26,11 +31,23 @@ export default function ResellerCenterScreen() {
 function ResellerCenterScreenInner() {
   const supabase = useSupabase();
   const offline = useOffline();
-  const { data, error, loading, reload } = useFocusedAsync(async () => {
+  const { profile } = useProfile();
+  const [slip, setSlip] = useState<SlipEntry | null>(null);
+  const [slipNewest, setSlipNewest] = useState(false);
+  const stock = useFocusedAsync(async () => {
     const { data, error } = await supabase.rpc('my_reseller_stock');
     if (error) throw error;
     return (data ?? null) as Stock;
   }, []);
+  const { data, error, loading, reload } = stock;
+
+  // Right after a send: once the list has the new transfer, show its slip.
+  useEffect(() => {
+    if (!slipNewest || !data) return;
+    const newest = data.entries.find((e) => e.kind === 'sent');
+    const t = setTimeout(() => { setSlipNewest(false); if (newest) setSlip(newest); }, 0);
+    return () => clearTimeout(t);
+  }, [slipNewest, data]);
 
   if (!loading && !error && data === null) {
     return (
@@ -53,12 +70,13 @@ function ResellerCenterScreenInner() {
                 });
                 return { diamonds: r.diamonds, recipient: r.recipient, left: r.stock };
               }}
-              onSent={reload}
+              onSent={() => { setSlipNewest(true); reload(); }}
             />
-            <TransferHistory entries={data.entries.map((e) => ({ ...e, after: e.stock_after }))} empty="No stock movements yet." />
+            <TransferHistory entries={data.entries.map((e) => ({ ...e, after: e.stock_after }))} empty="No stock movements yet." onSlip={setSlip} />
           </ScrollView>
         )}
       </StateView>
+      <TransferSlip entry={slip} sender={{ name: profile ? displayName(profile) : 'Reseller', number: profile?.user_number ?? 0 }} onClose={() => setSlip(null)} />
     </Screen>
   );
 }

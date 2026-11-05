@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.73 — Reseller confirmation slip
+
+- Reseller center: after every diamond transfer a **confirmation slip** opens (Figma "Reseller · confirmation slip"): Diamonds sent, Buyer ID, Buyer name, Diamonds, Date, **Reference no** (`ZL-R-…`, the server's transfer entry), Sent by (reseller name · ID), Status Delivered ✓, with **Share slip** (text for WhatsApp etc.) and Done. Every "Sent" row in History has a **Slip** button to open it again.
+- The slip is built only from the server record, so it always matches a real transfer; it has no hand-typed amounts or prices (what the buyer paid isn't recorded). `src/components/TransferSlip.tsx`, `src/lib/slip.ts` (+ tests).
+
 ## 0.13.72 — Visitors button on your profile opens the list in place
 
 - Your own profile: the "N visitors" chip is now a **Visitors** button (cyan-to-violet, footsteps icon, chevron). Tapping it opens your visitors right there in a sheet (totals, last 30 by day, VIP badge, time, follow +); tapping a person closes the sheet and opens their profile. Other people's profiles keep a plain "N visitors" chip. The list is one shared component (`src/components/VisitorsList.tsx`) used by the sheet and the Me → Visitors page.

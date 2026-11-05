@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Button, Card, Coin, Input, Row, Text } from './ui';
 import { Alert, confirmAction } from '@/lib/alert';
@@ -79,7 +79,8 @@ export function SendDiamondsCard({ available, disabled, send, onSent }: {
 const KIND: Record<string, string> = { stock_added: 'Stock bought', stock_removed: 'Stock taken back', topup: 'Balance topped up', taken_back: 'Balance taken back' };
 
 /** Movements: top-ups and sends, newest first. */
-export function TransferHistory({ entries, empty = 'No movements yet.' }: { entries: TransferEntry[]; empty?: string }) {
+/** `onSlip`: show a Slip button on each "Sent" row (reseller confirmation slip). */
+export function TransferHistory({ entries, empty = 'No movements yet.', onSlip }: { entries: TransferEntry[]; empty?: string; onSlip?: (e: TransferEntry) => void }) {
   const { c } = useTheme();
   return (
     <View style={{ gap: 0 }}>
@@ -94,6 +95,12 @@ export function TransferHistory({ entries, empty = 'No movements yet.' }: { entr
             <Text variant="caption" faint>{new Date(e.created_at).toLocaleString()} · left {e.after.toLocaleString()}</Text>
           </View>
           <Text variant="label" color={e.delta > 0 ? c.success : c.text}>{e.delta > 0 ? '+' : ''}{e.delta.toLocaleString()}</Text>
+          {onSlip && e.kind === 'sent' && (
+            <Pressable onPress={() => onSlip(e)} accessibilityRole="button" accessibilityLabel="Confirmation slip" hitSlop={6}
+              style={{ marginLeft: 10, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, borderWidth: 1, borderColor: c.primary }}>
+              <Text variant="caption" color={c.primary} style={{ fontWeight: '700' }}>Slip</Text>
+            </Pressable>
+          )}
         </Row>
       ))}
     </View>
