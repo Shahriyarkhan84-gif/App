@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.60 — "Loading module … failed" fixed for good
+
+- The automatic reload from 0.13.57 could land on the old page again (the browser answered from its cache), fail a second time and show the raw "Something went wrong · Loading module …/live-<hash>.js failed". Now: the reload asks for the page with a fresh `_v=` marker (removed from the address bar on arrival), HTML pages are served `Cache-Control: no-cache`, and a missing `/_expo/static/` file answers 404 instead of the app page. If it still fails, a friendly **"A new version of Zynalive is ready · Reload"** screen replaces the error.
+
 ## 0.13.59 — Game Center in the live room
 
 - The live room's **Game** button is now **Games** (Figma "Live room · Game Center", built from the glass kit: Rail button + new `Icon/live-games`). It shows a red "new" dot until this phone first opens it, then opens the **Game Center** sheet: your game points, the **X · Y · Z** card (live countdown, Play opens the game panel as before), two "Soon" tiles for future games, the free-points note and How to play. `src/components/GameCenterSheet.tsx`; analytics `game_center_opened`.

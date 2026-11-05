@@ -60,7 +60,7 @@
       "destination": "/:page/index.html"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!_expo/static/).*)",
       "destination": "/app.html"
     }
   ],
@@ -71,6 +71,22 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/((?!_expo/static/|assets/).*)",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": ".*text/html.*"
+        }
+      ],
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
         }
       ]
     },

@@ -9,8 +9,22 @@ export function isStaleChunkError(error: unknown): boolean {
 }
 
 const KEY = 'zyna.staleReloadAt';
+const BUST = '_v';
 
-/** Reload at most once a minute, so a real outage can't loop the page. Returns true if it reloaded. */
+/** The same address with a fresh `_v=` value, so the browser can't answer with a cached old page. */
+export function freshUrl(href: string, now = Date.now()): string {
+  const u = new URL(href);
+  u.searchParams.set(BUST, String(now));
+  return u.toString();
+}
+
+/** Loads the newest version of this page now (also used by the "Reload" button). */
+export function hardReload(now = Date.now()) {
+  if (typeof window === 'undefined' || !window.location) return;
+  window.location.replace(freshUrl(window.location.href, now));
+}
+
+/** Reload by itself at most once a minute, so a real outage can't loop the page. Returns true if it reloaded. */
 export function reloadForNewVersion(now = Date.now()): boolean {
   if (typeof window === 'undefined' || !window.location) return false;
   try {
@@ -20,6 +34,15 @@ export function reloadForNewVersion(now = Date.now()): boolean {
   } catch {
     return false; // no storage: don't risk a loop
   }
-  window.location.reload();
+  hardReload(now);
   return true;
+}
+
+/** After such a reload, take the `_v=` value back out of the address bar. */
+export function cleanReloadMarker() {
+  if (typeof window === 'undefined' || !window.location || !window.history?.replaceState) return;
+  const u = new URL(window.location.href);
+  if (!u.searchParams.has(BUST)) return;
+  u.searchParams.delete(BUST);
+  window.history.replaceState(window.history.state, '', u.toString());
 }

@@ -21,12 +21,14 @@ describe('AppErrorBoundary', () => {
     expect(screen.queryByText(/Router error/)).toBeNull();
   });
 
-  it('shows the usual error screen if it already reloaded a moment ago', async () => {
+  it('offers a Reload button (never the raw error) if it already reloaded a moment ago', async () => {
     Platform.OS = 'web';
     mockReload.mockReturnValueOnce(false);
-    await render(<AppErrorBoundary retry={retry} error={new Error('Loading module https://x/settings-1.js failed.')} />);
+    await render(<AppErrorBoundary retry={retry} error={new Error('Loading module https://x/live-1.js failed.')} />);
     await act(async () => { jest.runAllTimers(); });
-    expect(screen.getByText(/Router error/)).toBeTruthy();
+    expect(screen.getByText('A new version of Zynalive is ready')).toBeTruthy();
+    expect(screen.getByText('Reload')).toBeTruthy();
+    expect(screen.queryByText(/Router error/)).toBeNull();
   });
 
   it('shows the usual error screen for other errors', async () => {

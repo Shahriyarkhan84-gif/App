@@ -28,8 +28,12 @@ import { ProfileProvider, useProfile } from '@/lib/profile';
 import { initSentry, Sentry } from '@/lib/sentry';
 import { subdomainHome } from '@/lib/subdomain';
 import { usePushNotifications } from '@/lib/push';
+import { cleanReloadMarker } from '@/lib/staleChunk';
 import { SupabaseProvider, useSupabase } from '@/lib/supabase';
 import { appIsDark, fonts, useTheme } from '@/lib/theme';
+
+// After an automatic "new version" reload, tidy the address bar (drops the `_v=` marker).
+if (Platform.OS === 'web') cleanReloadMarker();
 
 initSentry();
 // Keep the native logo splash up until fonts are ready, then hand over to <LaunchScreen />.

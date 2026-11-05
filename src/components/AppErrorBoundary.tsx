@@ -1,24 +1,37 @@
 import { ErrorBoundary as RouterErrorBoundary, type ErrorBoundaryProps } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
 
-import { isStaleChunkError, reloadForNewVersion } from '@/lib/staleChunk';
+import { hardReload, isStaleChunkError, reloadForNewVersion } from '@/lib/staleChunk';
 
 /**
- * Root error screen. On the website, "Loading module …settings-<hash>.js failed" means a new version
- * went live while this page was open: reload once onto it instead of showing "Something went wrong".
- * Anything else (or a second failure within a minute) shows Expo Router's usual error screen with Retry.
+ * Root error screen. On the website, "Loading module …/live-<hash>.js failed" means a new version went
+ * live while this page was open: load the new version (once by itself; after that with a Reload button)
+ * instead of showing "Something went wrong". Other errors get Expo Router's usual screen with Retry.
  */
 export function AppErrorBoundary(props: ErrorBoundaryProps) {
-  const [reloading] = useState(() => Platform.OS === 'web' && isStaleChunkError(props.error));
+  const stale = Platform.OS === 'web' && isStaleChunkError(props.error);
   const [gaveUp, setGaveUp] = useState(false);
   useEffect(() => {
-    if (!reloading) return;
+    if (!stale) return;
     const t = setTimeout(() => { if (!reloadForNewVersion()) setGaveUp(true); }, 0);
     return () => clearTimeout(t);
-  }, [reloading]);
-  if (reloading && !gaveUp) {
-    return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#05070D' }}><ActivityIndicator color="#5EEAD4" /></View>;
-  }
-  return <RouterErrorBoundary {...props} />;
+  }, [stale]);
+  if (!stale) return <RouterErrorBoundary {...props} />;
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24, backgroundColor: '#05070D' }}>
+      {gaveUp ? (
+        <>
+          <Text style={{ color: '#fff', fontSize: 20, fontWeight: '700', textAlign: 'center' }}>A new version of Zynalive is ready</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 14, textAlign: 'center' }}>Reload to keep going. If it keeps showing, check your internet connection.</Text>
+          <Pressable onPress={() => hardReload()} accessibilityRole="button"
+            style={{ backgroundColor: '#5EEAD4', paddingHorizontal: 28, paddingVertical: 12, borderRadius: 24 }}>
+            <Text style={{ color: '#05070D', fontWeight: '800', fontSize: 15 }}>Reload</Text>
+          </Pressable>
+        </>
+      ) : (
+        <ActivityIndicator color="#5EEAD4" accessibilityLabel="Loading the new version" />
+      )}
+    </View>
+  );
 }
