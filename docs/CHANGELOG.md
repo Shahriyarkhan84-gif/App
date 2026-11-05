@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.48 — Admin resets staff passwords
+
+- Admin console → Users → open a person → **Reset password** (staff accounts only: agency owners/members, active resellers, super admins; never the owner, never yourself; only the owner can reset a super admin). They're signed out everywhere and the admin sees a one-time 16-character temporary password to pass on privately; it's stored nowhere. The reset is in the audit log (without the password).
+- New Edge Function `admin-reset-password` (uses `CLERK_SECRET_KEY`, server-only) and SQL `20261105060000_staff_password_reset.sql` (`internal_staff_password_reset`, service role only, decides who may reset whom and writes the audit line). Tests in `10_must_pass.sql` and `_shared/password_test.ts`.
+
 ## 0.13.47 — Sign-in-only pages for the staff portals
 
 - On **admin.zynalive.com**, **agency.zynalive.com** and **reseller.zynalive.com** the signed-out page is a sign-in page titled for that portal (Admin console / Agency portal / Reseller center): email + password only, and "Forgot password? Contact the admin." as plain text (no self-service reset there; the reset page redirects to sign-in). No "Create an account", no Google/Apple buttons (they can create accounts), no welcome screen; the sign-up pages redirect to sign-in there. Staff get access from the owner. zynalive.com, creator.zynalive.com and the phone app keep sign-up as before.

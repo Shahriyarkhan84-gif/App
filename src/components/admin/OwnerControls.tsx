@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { PressScale } from '@/components/Motion';
-import { Button, Row, Text } from '@/components/ui';
+import { Button, Row, Sheet, Text } from '@/components/ui';
 import { Alert } from '@/lib/alert';
-import { rpc } from '@/lib/api';
+import { invokeFn, rpc } from '@/lib/api';
 import { COVER_NAMES, COVERS, type CoverName } from '@/lib/covers';
 import { friendlyError } from '@/lib/errors';
 import { useAsync } from '@/lib/hooks';
@@ -14,8 +14,9 @@ import { useTheme } from '@/lib/theme';
 
 /**
  * Owner-only controls for one person, in the admin console's user card (moved off public profiles,
- * 5 Nov 2026): pinning to Home's Featured cards and the Home cover of a pinned ID. The blue tick is
- * not given by hand any more: it comes only from passing the ID check. The server checks the role too.
+ * 5 Nov 2026): pinning to Home's Featured cards, the Home cover of a pinned ID, and resetting a staff
+ * account's password (staff portals have no self-service reset). The blue tick is not given by hand any
+ * more: it comes only from passing the ID check. The server checks the role too.
  */
 export function OwnerControls({ userId }: { userId: string }) {
   const supabase = useSupabase();
@@ -39,6 +40,24 @@ export function OwnerControls({ userId }: { userId: string }) {
       setBusy(false);
     }
   };
+  // Staff portals have no self-service reset: the admin sets a temporary password and passes it on privately.
+  const [newPassword, setNewPassword] = useState<{ name: string | null; password: string } | null>(null);
+  const resetPassword = () =>
+    Alert.alert('Reset this password?', 'They are signed out everywhere and get a new temporary password from you. Only for staff accounts (agency, reseller, admin).', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Reset password', style: 'destructive', onPress: async () => {
+          setBusy(true);
+          try {
+            setNewPassword(await invokeFn<{ name: string | null; password: string }>(supabase, 'admin-reset-password', { user_id: userId }));
+          } catch (e) {
+            Alert.alert('Could not reset', friendlyError(e));
+          } finally {
+            setBusy(false);
+          }
+        },
+      },
+    ]);
   if (!data) return null;
   return (
     <View style={{ gap: 8 }}>
@@ -49,6 +68,19 @@ export function OwnerControls({ userId }: { userId: string }) {
           onPress={() => void run('set_profile_pinned', { p_pinned: !data.pinned }, data.pinned ? 'Removed from Home' : 'Pinned to Home')} />
       </Row>
       {data.pinned && <PinnedCoverPicker userId={userId} />}
+      <Text variant="label" style={{ marginTop: 6 }}>Staff sign-in</Text>
+      <Row gap={8}>
+        <Button title="Reset password" size="sm" variant="softDanger" loading={busy} onPress={resetPassword} />
+      </Row>
+      <Sheet visible={!!newPassword} onClose={() => setNewPassword(null)} title="New temporary password">
+        {newPassword && (
+          <View style={{ gap: 10 }}>
+            <Text muted>Give this to {newPassword.name ?? 'them'} privately (in person or a private message). It is shown only once and stored nowhere. Ask them to change it after signing in.</Text>
+            <Text selectable variant="h2" style={{ fontFamily: 'monospace', letterSpacing: 1 }}>{newPassword.password}</Text>
+            <Button title="Done" onPress={() => setNewPassword(null)} />
+          </View>
+        )}
+      </Sheet>
     </View>
   );
 }

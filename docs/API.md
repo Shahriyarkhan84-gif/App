@@ -2,6 +2,8 @@
 
 ## Edge functions (`supabase/functions/`)
 
+- `admin-reset-password` (POST `{ user_id }`, platform admins only): sets a new temporary password in Clerk for a **staff** account (agency, reseller, super admin; never the owner or yourself), signs them out everywhere, returns `{ password, name }` once. Checks and audit in `internal_staff_password_reset` (service role). Errors: `forbidden`, `not_staff`, `not_yourself`, `not_found`, `auth_provider_error`. Rate limit 10/h per admin.
+
 All return `{ error: { code, message } }` on failure. User-facing functions require
 `Authorization: Bearer <Clerk session JWT>`.
 

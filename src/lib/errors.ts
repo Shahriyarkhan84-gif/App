@@ -125,6 +125,8 @@ const MESSAGES: Record<string, string> = {
   already_submitted: 'This video is already uploaded.',
   upload_missing: 'The upload did not finish. Try again.',
   not_found: 'That could not be found.',
+  not_staff: 'Only staff accounts (agency, reseller, admin) can be reset here. Everyone else resets their own password in the app.',
+  not_yourself: 'Change your own password in your account settings.',
   room_not_found: 'This room no longer exists.',
   not_verified: 'Verify this ID first, then pin it.',
   not_pinned: 'Pin this ID to Home first.',

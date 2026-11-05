@@ -150,3 +150,7 @@ reports; Upstash for token/checkout) · IDOR (RLS on every table) · privilege
 escalation · session handling (Clerk) · webhook verification (Stripe, Clerk/Svix,
 LiveKit) · data exposure (column grants hide email) · logging hygiene (no
 secrets or stack traces to clients; `{ error: { code, message } }` shape).
+
+## Staff passwords (5 Nov 2026)
+
+- The staff portals (admin./agency./reseller.zynalive.com) have no sign-up and no self-service password reset. A platform admin resets a staff account's password from the admin console via the `admin-reset-password` Edge Function (Clerk secret stays server-side). The database decides who may reset whom (`internal_staff_password_reset`: admins only, staff targets only, never the owner or yourself, super admins only by the owner) and writes an audit line without the password. The temporary password is shown once to the admin and stored nowhere; the person is signed out of every other session.

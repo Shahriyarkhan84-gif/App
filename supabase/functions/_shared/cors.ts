@@ -42,6 +42,9 @@ const RPC_ERRORS: Record<string, number> = {
   invalid_provider: 400,
   purchase_not_yours: 403,
   user_not_found: 404,
+  not_found: 404,
+  not_staff: 403,
+  not_yourself: 400,
 };
 
 /** Converts a Supabase RPC error into an HttpError (known codes) or rethrows. */

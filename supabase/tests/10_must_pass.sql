@@ -1914,4 +1914,22 @@ select tests.ok((select (s ->> 'phase') = 'result' or (s -> 'cards') = 'null'::j
 reset role;
 delete from public.xyz_bets; delete from public.xyz_players; delete from public.xyz_rounds;
 
+---------------------------------------------------------------------------------------
+-- Staff password reset: only platform admins, only staff accounts, never the owner or yourself
+---------------------------------------------------------------------------------------
+insert into public.profiles (id, username, display_name) values ('pw_reseller', 'pw_reseller', 'PW Reseller'), ('pw_user', 'pw_user', 'PW User'), ('pw_super', 'pw_super', 'PW Super');
+insert into public.resellers (user_id, whatsapp) values ('pw_reseller', '923001234567');
+update public.profiles set role = 'SUPER_ADMIN' where id = 'pw_super';
+select set_config('request.jwt.claims', '{"sub":"owner"}', false);
+set role authenticated;
+select tests.fails($$select public.internal_staff_password_reset('owner', 'pw_reseller')$$, '%permission denied%', 'pw reset: clients cannot call it directly (Edge Function only)');
+reset role;
+select tests.fails($$select public.internal_staff_password_reset('pw_user', 'pw_reseller')$$, '%forbidden%', 'pw reset: non-admins cannot reset');
+select tests.fails($$select public.internal_staff_password_reset('owner', 'pw_user')$$, '%not_staff%', 'pw reset: ordinary users reset their own password');
+select tests.fails($$select public.internal_staff_password_reset('owner', 'owner')$$, '%not_yourself%', 'pw reset: not your own account');
+select tests.fails($$select public.internal_staff_password_reset('pw_super', 'owner')$$, '%forbidden%', 'pw reset: nobody resets the owner');
+select tests.ok((public.internal_staff_password_reset('owner', 'pw_reseller') ->> 'name') = 'PW Reseller', 'pw reset: owner resets a reseller');
+select tests.ok((public.internal_staff_password_reset('owner', 'pw_super') ->> 'name') = 'PW Super', 'pw reset: owner resets a super admin');
+select tests.ok((select count(*) from public.audit_logs where action = 'staff_password_reset' and target_id = 'pw_reseller' and actor_id = 'owner') = 1, 'pw reset: audited (without the password)');
+
 drop schema tests cascade;
