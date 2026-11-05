@@ -13,7 +13,7 @@ import { useSupabase } from '@/lib/supabase';
 import { svipProgress } from '@/lib/svip';
 import { useTheme } from '@/lib/theme';
 import { displayName } from '@/lib/types';
-import { groupByDay, visitTime, type Visitor, type VisitorsPage } from '@/lib/visitors';
+import { groupByDay, toVisitorsPage, visitTime, type Visitor } from '@/lib/visitors';
 
 /**
  * Me → Visitors: total visitors and visitors today on top, then the last 30 visitors under day
@@ -28,7 +28,7 @@ export default function VisitorsScreen() {
   const [busy, setBusy] = useState<string | null>(null);
 
   const { data, error, loading, reload } = useFocusedAsync(async () => {
-    const page = await rpc<VisitorsPage>(supabase, 'my_profile_visitors', { p_limit: 30 });
+    const page = toVisitorsPage(await rpc<unknown>(supabase, 'my_profile_visitors', { p_limit: 30 }));
     const ids = page.visitors.map((v) => v.viewer_id);
     const following = ids.length
       ? await supabase.from('follows').select('followee_id').eq('follower_id', userId!).in('followee_id', ids)
