@@ -1,13 +1,21 @@
 import { useClerk, useSignIn } from '@clerk/clerk-expo';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { AuthShell, clerkErrorMessage, Field, FormError, pendingTaskMessage, useRedirectWhenSignedIn } from '@/components/AuthForm';
 import { OtpInput } from '@/components/OtpInput';
 import { SecondFactorStep } from '@/components/SecondFactorStep';
 import { Button } from '@/components/ui';
+import { usePortalHost } from '@/lib/usePortalHost';
 
-export default function ForgotPasswordScreen() {
+/** Staff portals (admin./agency./reseller.) have no self-service reset: staff contact the admin. */
+export default function ForgotPasswordScreenGate() {
+  const portal = usePortalHost();
+  if (portal) return <Redirect href="/sign-in" />;
+  return <ForgotPasswordScreen />;
+}
+
+function ForgotPasswordScreen() {
   const { signIn, setActive, isLoaded } = useSignIn();
   const clerk = useClerk();
   useRedirectWhenSignedIn();

@@ -13,7 +13,8 @@ export default function SignInScreen() {
   const { c } = useTheme();
   const { signIn, setActive, isLoaded } = useSignIn();
   const clerk = useClerk();
-  // On admin./agency./reseller.zynalive.com: sign in only (no new accounts, no Google/Apple, which can create one).
+  // On admin./agency./reseller.zynalive.com: sign in only (no new accounts, no Google/Apple, which can
+  // create one, and no self-service password reset: staff contact the admin).
   const portal = usePortalHost();
   useRedirectWhenSignedIn();
   const [email, setEmail] = useState('');
@@ -55,9 +56,13 @@ export default function SignInScreen() {
     <AuthShell title={portal ? PORTAL_TITLES[portal].title : 'Welcome back'} subtitle={portal ? PORTAL_TITLES[portal].subtitle : 'Sign in to join the live rooms.'} hideBack={!!portal}>
       <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" placeholder="you@example.com" />
       <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" placeholder="••••••••" />
-      <Link href={{ pathname: '/forgot-password', params: email.trim() ? { email: email.trim() } : {} }} style={{ alignSelf: 'flex-end', color: c.accent, fontFamily: fonts.bold, paddingVertical: 6 }}>
-        Forgot password?
-      </Link>
+      {portal ? (
+        <Text muted style={{ alignSelf: 'flex-end', paddingVertical: 6 }}>Forgot password? Contact the admin.</Text>
+      ) : (
+        <Link href={{ pathname: '/forgot-password', params: email.trim() ? { email: email.trim() } : {} }} style={{ alignSelf: 'flex-end', color: c.accent, fontFamily: fonts.bold, paddingVertical: 6 }}>
+          Forgot password?
+        </Link>
+      )}
       <FormError message={error} />
       <Button title="Sign in" loading={loading} disabled={!email || !password} onPress={onSubmit} />
       {portal ? (
