@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.64 — Fan club above Contributions
+
+- A host's profile now shows the **Fan club** card first, directly above **Contributions** (it was lower down, inside the profile tab under Basic information).
+
 ## 0.13.63 — Friends, Followers and Following on Me
 
 - Me: the "View profile ›" link is gone (tapping your photo still opens your profile). In its place, three numbers: **Friends · Followers · Following**; each opens the new **Friends & followers** page (`/connections`) on that tab.

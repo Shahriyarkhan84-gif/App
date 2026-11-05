@@ -233,6 +233,8 @@ export default function UserProfileScreen() {
               );
             })()}
           <View style={{ paddingHorizontal: 16, gap: 14, marginTop: 18, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
+            {/* Fan club first, then Contributions (5 Nov 2026). */}
+            {data.host && <FanClubCard hostId={id!} isFollowing={isFollowing} />}
             {data.host && <ContributionsCard hostId={id!} plain />}
 
             {/* With videos off (brand setting) there is only the About tab (host contributions), so no tab bar. */}
@@ -249,7 +251,6 @@ export default function UserProfileScreen() {
                     {data.profile.created_at && <InfoChip icon="calendar-outline" label={`Joined ${new Date(data.profile.created_at).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}`} />}
                   </Row>
                 </View>
-                {data.host && <FanClubCard hostId={id} isFollowing={isFollowing} />}
               </View>
             )}
           </View>
