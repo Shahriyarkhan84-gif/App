@@ -1,4 +1,4 @@
-import { cardFace, handLetter, pickShares, revealedCount, REVEAL_STEP_MS, secondsUntil } from '../xyz';
+import { cardFace, handLetter, revealedCount, REVEAL_STEP_MS, secondsUntil, shortPoints } from '../xyz';
 
 describe('xyz helpers', () => {
   it('reads server card numbers', () => {
@@ -21,9 +21,8 @@ describe('xyz helpers', () => {
     expect(secondsUntil('2026-11-05T10:00:30.000Z', new Date('2026-11-05T10:01:00.000Z').getTime())).toBe(0);
   });
 
-  it('shares picks as percentages', () => {
-    expect(pickShares({ X: 0, Y: 0, Z: 0 })).toEqual({ X: 0, Y: 0, Z: 0 });
-    expect(pickShares({ X: 1, Y: 2, Z: 1 })).toEqual({ X: 25, Y: 50, Z: 25 });
+  it('short point amounts', () => {
+    expect([100, 1000, 10000, 100000, 312400, 1250000].map(shortPoints)).toEqual(['100', '1K', '10K', '100K', '312K', '1.3M']);
   });
 
   it('letters for the history board', () => {

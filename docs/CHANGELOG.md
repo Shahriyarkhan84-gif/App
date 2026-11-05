@@ -2,11 +2,12 @@
 
 ## 0.13.43 — X · Y · Z mini game in the live room
 
-- New **Game** button on the live room's right rail opens the X · Y · Z panel (Figma option A "Compact strip"). The chat moves up above it and the rail hides while it's open.
-- One shared round every 40 s: 30 s to pick X, Y or Z, then the 9 cards turn over one by one in their own place, the hand name appears across each seat's cards, losing seats dim and the winner glows gold. Hands: Trail > Sequence > Pair > High card.
-- Last 10 results as three rows (X, Y, Z), newest on the right, with the winning hand's letter (H, P, S, T).
-- **Free, points only:** right pick +10 points, +2 more per win in a row (max +30). No coins, diamonds or money go in or come out; points can't be bought, sent or cashed out.
-- Database: `20261105050000_xyz_game.sql` (`xyz_rounds`, `xyz_picks`, `xyz_players`; `xyz_state()`, `xyz_pick()`). The server deals and picks the winner when the round is created; the cards stay hidden until picks close. Tests: `98_xyz_game.sql` and must-pass cases.
+- New **Game** button on the live room's right rail opens the X · Y · Z game (Figma "R3 · Floating glass"): three see-through seats over the stream, a countdown ring on the right, and a bar with your game points on the left, chips 100 / 1K / 10K / 100K and a History button. No title bar; tap the handle at the top to close. The chat moves up and the rail hides while it's open.
+- One shared round every 40 s: 30 s to put points on X, Y or Z (one seat a round, tap again to add, up to 100,000), then the 9 cards turn over one by one in their own place, the hand name appears across each seat's cards, losing seats dim and the winner glows gold. Hands: Trail > Sequence > Pair > High card. A right pick pays 2.9x.
+- History shows only the last 10 results as three rows (X, Y, Z) with the winning hand's letter (H, P, S, T).
+- **Zyna AI** plays every round too: a robot badge marks its seat. It can't see the cards (same hidden deal as everyone) and its stake isn't added to the seat totals.
+- **Game points only, never coins:** 50,000 to start and a free top-up to 50,000 once a day. Points can't be bought, sent, withdrawn or swapped for coins, diamonds or money.
+- Database: `20261105050000_xyz_game.sql` (`xyz_rounds`, `xyz_bets`, `xyz_players`; `xyz_state()`, `xyz_bet()`). The server deals and fixes the winner when the round is created; the cards stay hidden until bets close. Tests: `98_xyz_game.sql` and must-pass cases.
 
 ## 0.13.42 — No profile-circle row on Home
 

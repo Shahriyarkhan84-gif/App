@@ -12,14 +12,21 @@ export type XyzState = {
   picks_close_at: string;
   ends_at: string;
   phase: 'pick' | 'result';
-  counts: Record<Seat, number>;
-  my_pick: Seat | null;
-  me: { points: number; streak: number; best_streak: number; played: number; won: number; rank: number | null };
-  cards: number[] | null; // 9 cards once picks close: X = 0..2, Y = 3..5, Z = 6..8
+  totals: Record<Seat, number>; // points people put on each seat (the AI's pick isn't counted)
+  my_bet: { seat: Seat; amount: number } | null;
+  ai_seat: Seat; // Zyna AI's pick this round
+  points: number; // your game points (free; not coins)
+  last: { round_no: number; seat: Seat; amount: number; payout: number } | null;
+  cards: number[] | null; // 9 cards once bets close: X = 0..2, Y = 3..5, Z = 6..8
   hands: string[] | null;
   winner: Seat | null;
   history: { round_no: number; winner: Seat; hand: string }[];
 };
+
+/** Chip values (points). */
+export const CHIPS = [100, 1000, 10000, 100000] as const;
+export const MAX_BET = 100000;
+export const PAYOUT = 2.9;
 
 /** Time between two cards turning over during the reveal. */
 export const REVEAL_STEP_MS = 500;
@@ -45,11 +52,11 @@ export function revealedCount(picksCloseAt: string, nowMs: number) {
   return Math.min(9, Math.floor(since / REVEAL_STEP_MS) + 1);
 }
 
-/** Share of picks per seat, whole percentages (0 when nobody has picked yet). */
-export function pickShares(counts: Record<Seat, number>): Record<Seat, number> {
-  const total = counts.X + counts.Y + counts.Z;
-  if (!total) return { X: 0, Y: 0, Z: 0 };
-  return { X: Math.round((counts.X / total) * 100), Y: Math.round((counts.Y / total) * 100), Z: Math.round((counts.Z / total) * 100) };
+/** 1,000 → "1K", 100,000 → "100K", 312,400 → "312K". */
+export function shortPoints(n: number) {
+  if (n >= 1_000_000) return `${+(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1000) return `${Math.floor(n / 1000)}K`;
+  return String(n);
 }
 
 /** First letter of a hand for the history board: H, P, S, T. */
@@ -58,6 +65,7 @@ export function handLetter(hand: string) {
 }
 
 export const XYZ_RULES =
-  'Pick X, Y or Z in 30 seconds. Each gets 3 cards, which turn over one by one.\n\n' +
+  'Pick a chip, then tap X, Y or Z within 30 seconds (one seat a round, up to 100,000). Each seat gets 3 cards, which turn over one by one.\n\n' +
   'Best hand wins:\n1. Trail: three of the same rank\n2. Sequence: three in a row (A-K-Q highest, A-2-3 lowest)\n3. Pair\n4. High card\n\n' +
-  'Right pick: +10 points, +2 more for every win in a row (up to +30). It is free: points are just for fun and the ranking, they can\'t be bought or cashed out.';
+  'A right pick pays 2.9x. Zyna AI (the robot badge) plays too; it can\'t see the cards either.\n\n' +
+  'Game points are free: you get 50,000 to start and a top-up to 50,000 each day. They can\'t be bought, sent or cashed out, and they aren\'t coins.';

@@ -32,8 +32,8 @@ All return `{ error: { code, message } }` on failure. User-facing functions requ
 
 ## Postgres RPCs (call with `supabase.rpc(name, args)`)
 
-- `xyz_state()` → the current X · Y · Z round: times, phase (`pick`/`result`), pick counts, your pick, your points/streak/rank, the last 10 results, and the 9 cards + hand names + winner only once picks have closed. Creates the round and settles finished ones as a side effect. Signed-in users only.
-- `xyz_pick(p_seat 'X'|'Y'|'Z')` → pick (or change) your seat for the current round; `round_closed` after the 30 s, `invalid_seat`, `account_restricted`.
+- `xyz_state()` → the current X · Y · Z round: times, phase (`pick`/`result`), points on each seat (people only), your bet, Zyna AI's seat, your game points, your last settled bet, the last 10 results, and the 9 cards + hand names + winner only once bets have closed. Creates the round, settles finished ones and gives the daily top-up as side effects. Signed-in users only.
+- `xyz_bet(p_seat 'X'|'Y'|'Z', p_amount 100|1000|10000|100000)` → stake game points on a seat for the current round (tap again to add); returns your points left. Errors: `round_closed`, `one_seat_per_round`, `bet_limit` (100,000 a round), `insufficient_points`, `invalid_seat`, `invalid_amount`, `account_restricted`.
 
 | Area | RPCs |
 |---|---|

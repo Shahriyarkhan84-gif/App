@@ -81,8 +81,8 @@ Architecture table names map 1:1 except: `users` → Clerk + `profiles`;
 
 ## X · Y · Z game (`20261105050000_xyz_game.sql`)
 
-- `xyz_rounds` (round_no = floor(epoch/40), times, 9 cards, hand names, winner, settled), `xyz_picks` (one per user per round), `xyz_players` (points, streak, best streak, played, won). RLS on, no client grants: everything goes through `xyz_state()` / `xyz_pick()`.
-- Rounds older than a day are deleted when rounds settle. A deleted account's picks and stats are removed by the `xyz_forget_deleted` trigger on `profiles.deleted_at`.
+- `xyz_rounds` (round_no = floor(epoch/40), times, 9 cards, hand names, winner, Zyna AI's seat and stake, settled), `xyz_bets` (one seat per user per round, amount ≤ 100,000, payout once settled), `xyz_players` (game points, daily top-up date, played, won). RLS on, no client grants: everything goes through `xyz_state()` / `xyz_bet()`.
+- Rounds older than a day are deleted when rounds settle. A deleted account's bets and points are removed by the `xyz_forget_deleted` trigger on `profiles.deleted_at`.
 
 ## Conventions
 

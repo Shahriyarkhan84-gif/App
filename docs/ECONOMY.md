@@ -268,12 +268,16 @@ to Global pricing. The purchase split above applies per payment in its own
 currency; the withdrawal rate (`pkr_per_coin`) is still PKR-only, and
 withdrawals are enabled per region (`regions.features.withdrawals`: PK only).
 
-## X · Y · Z game (free, points only)
+## X · Y · Z game (game points, never coins)
 
-The live-room mini game never touches coins, diamonds, beans or money. Points are a separate counter (`xyz_players.points`) that can't be bought, gifted, transferred, withdrawn or exchanged; they only drive streaks and the game rank. Betting coins on X/Y/Z (pots, chip bags, top-up from the game) was declined: it would be real-money gambling (illegal in Pakistan, against Play/App Store rules, and a laundering route through cash-outs). Any change that links points to anything of value needs the Legal & Compliance review first.
+The live-room mini game uses its own **game points** (`xyz_players.points`). They never touch coins, diamonds, beans or money: they can't be bought, gifted, transferred, withdrawn or exchanged. Everyone starts with 50,000 and is topped back up to 50,000 once a day (Pakistan time) when below that.
 
-- Right pick: +10 points, +2 per current streak step, capped at +30 a round. Wrong pick: streak to 0. No pick: nothing changes.
-- The server deals and fixes the winner when the round is created; clients can't read the deal before picks close (no table grants).
+- Stakes: chips of 100, 1K, 10K or 100K; one seat a round; up to 100,000 a round. The stake leaves your points when placed.
+- Payout: a right pick pays 2.9x the stake (rounded down). Three seats, so players lose about 3% of what they stake over time; the daily top-up keeps everyone playing.
+- The server deals and fixes the winner when the round is created; clients can't read the deal before bets close (no table grants).
+- Zyna AI places its own random pick each round; its stake isn't counted in the seat totals.
+- Betting coins/diamonds (or paying out coins) was declined: it would be real-money gambling (illegal in Pakistan, against Play/App Store rules, a laundering route through cash-outs). Any change linking game points to anything of value needs the Legal & Compliance review first.
+- Store listings: this is **simulated gambling**. Declare it in the Google Play content rating questionnaire and App Store age rating (expect a higher age rating).
 
 ## Event rewards
 
