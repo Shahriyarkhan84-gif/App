@@ -2,7 +2,7 @@
 
 ## 0.13.64 — Fan club above Contributions
 
-- A host's profile now shows the **Fan club** card first, directly above **Contributions** (it was lower down, inside the profile tab under Basic information).
+- A host's social profile now shows **Fan club** as a one-line button directly above the **Contributions** button, in the same style (icon tile, "Fan club", member count, latest member photos). Followers tap **Join** right there; members see **Joined** (tap to leave, with a confirm); others see "Follow to join". It was a big card lower down, inside the profile tab under Basic information.
 
 ## 0.13.63 — Friends, Followers and Following on Me
 

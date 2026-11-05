@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { brand, hasFeature, U } from '@/lib/brand';
 import { svipProgress } from '@/lib/svip';
 import { ContributionsCard } from '@/components/Contributions';
-import { FanClubCard } from '@/components/FanClub';
+import { FanClubButton } from '@/components/FanClub';
 import { PressScale } from '@/components/Motion';
 import { OfficialBadge, TestBadge } from '@/components/PinnedProfiles';
 import { resolveState, StateView } from '@/components/StateView';
@@ -234,7 +234,7 @@ export default function UserProfileScreen() {
             })()}
           <View style={{ paddingHorizontal: 16, gap: 14, marginTop: 18, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
             {/* Fan club first, then Contributions (5 Nov 2026). */}
-            {data.host && <FanClubCard hostId={id!} isFollowing={isFollowing} />}
+            {data.host && <FanClubButton hostId={id!} isFollowing={isFollowing} />}
             {data.host && <ContributionsCard hostId={id!} plain />}
 
             {/* With videos off (brand setting) there is only the About tab (host contributions), so no tab bar. */}
