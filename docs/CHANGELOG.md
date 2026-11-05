@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.70 — Visitors page redesign
+
+- **Visitors** now shows **Total visitors** and **Visitors today** at the top, then **Last 30 visitors** under day headings (Today, Yesterday, the date). Each row: photo, name, VIP level badge, the time of the visit, and a round **+** button to follow (✓ when you already follow; tap to unfollow). Tap a person to open their profile.
+- Server (`20261105090000_visitors_page.sql`): `profile_views.last_at` keeps the time of each person's latest visit that day; `my_profile_visitors(p_limit)` now returns `{ total, today, visitors[] }` with each visitor's VIP progress. Still only your own visitors; blocked people and deleted accounts left out. Must-pass tests updated.
+
 ## 0.13.69 — Profile visits, read receipts and language are saved again
 
 - Three "fire and forget" server calls never ran (Supabase only sends a request once it is awaited or `.then()`'d): **profile visits** were never recorded (so Visitors stayed at 0 for everyone), **opening a chat** never marked the messages as read (unread dots stayed), and **choosing a language** never saved it to your profile. All three now run. A new test (`lazySupabaseCalls.test.ts`) fails if a `void supabase.rpc/from(...)` without `.then(...)` comes back.

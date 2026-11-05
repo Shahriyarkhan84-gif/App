@@ -1,9 +1,18 @@
-import { visitDay } from '../visitors';
+import { dayHeading, groupByDay, type Visitor } from '../visitors';
 
-const today = new Date(2026, 10, 5, 15, 0);
-it('says Today, Yesterday, n days ago, then the date', () => {
-  expect(visitDay('2026-11-05', today)).toBe('Today');
-  expect(visitDay('2026-11-04', today)).toBe('Yesterday');
-  expect(visitDay('2026-11-01', today)).toBe('4 days ago');
-  expect(visitDay('2026-10-20', today)).toMatch(/20/);
+const now = new Date(2026, 10, 5, 15, 0);
+const at = (y: number, m: number, d: number, h = 12) => new Date(y, m, d, h).toISOString();
+const v = (id: string, when: string): Visitor => ({ viewer_id: id, display_name: id, username: null, avatar_url: null, user_number: 1, last_at: when, diamonds_bought: 0 });
+
+it('heads days as Today, Yesterday, then the date', () => {
+  expect(dayHeading(at(2026, 10, 5, 9), now)).toBe('Today');
+  expect(dayHeading(at(2026, 10, 4, 23), now)).toBe('Yesterday');
+  expect(dayHeading(at(2026, 10, 3), now)).toMatch(/3/);
+});
+
+it('groups newest-first visitors under their day', () => {
+  const g = groupByDay([v('a', at(2026, 10, 5, 10)), v('b', at(2026, 10, 5, 8)), v('c', at(2026, 10, 4)), v('d', at(2026, 10, 2))], now);
+  expect(g.map((x) => [x.day, x.visitors.map((y) => y.viewer_id)])).toEqual([
+    ['Today', ['a', 'b']], ['Yesterday', ['c']], [expect.stringMatching(/2/), ['d']],
+  ]);
 });
