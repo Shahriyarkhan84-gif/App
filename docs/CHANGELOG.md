@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.83 — SVIP is now VIP; old VIP levels removed
+
+- The earned **VIP levels** page (V1…, by diamonds bought) is removed, with its Me row and the level chips on profiles and in Visitors (`src/app/vip.tsx`, `src/lib/svip.ts` and its test deleted).
+- The paid monthly membership formerly called **SVIP** is now called **VIP** everywhere: Me row "VIP", page title, tiers **VIP · Super VIP · Diamond VIP**, admin prices, terms, privacy and the `vip` Edge Function's messages. The route stays `/svip` so Stripe return links keep working.
+
 ## 0.13.82 — Agency hub: Join an agency hidden
 
 - The "Join an agency · Hosts" card is hidden from the agency hub; only "Create an agency" shows (and "Open my agency" for agency staff). The join screen itself is unchanged.

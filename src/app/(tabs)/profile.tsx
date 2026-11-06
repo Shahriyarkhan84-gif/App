@@ -162,8 +162,7 @@ export default function ProfileScreen() {
 
           <FadeIn delay={160}>
             <Group>
-              <MenuRow icon="star-outline" label="SVIP membership" onPress={() => router.push('/svip')} />
-              <MenuRow icon="diamond-outline" label={t('menu.svip')} onPress={() => router.push('/vip')} />
+              <MenuRow icon="diamond-outline" label={t('menu.svip')} onPress={() => router.push('/svip')} />
               <MenuRow icon="checkbox-outline" label={t('menu.tasks')} onPress={() => router.push('/tasks')} />
               <MenuRow icon="heart-outline" label="Fans group" onPress={() => router.push('/fans')} />
               {hasFeature('rankings') && <MenuRow icon="podium-outline" label={t('menu.rankings')} onPress={() => router.push('/rankings')} />}

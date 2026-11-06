@@ -8,7 +8,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { brand, hasFeature, U } from '@/lib/brand';
-import { svipProgress } from '@/lib/svip';
 import { ContributionsCard } from '@/components/Contributions';
 import { FanClubButton } from '@/components/FanClub';
 import { PressScale } from '@/components/Motion';
@@ -154,7 +153,6 @@ export default function UserProfileScreen() {
               const pics = data.profile.avatar_url ? [data.profile.avatar_url] : [];
               const shown = pics[Math.min(photoIndex, pics.length - 1)] ?? null;
               const live = data.room?.status === 'live';
-              const vip = data.card ? svipProgress(data.card.diamonds_bought).current : null;
               return (
                 <View style={{ alignItems: 'center', paddingTop: insets.top + 64 }}>
                   <View style={[StyleSheet.absoluteFill, { height: insets.top + 300 }]} pointerEvents="none">
@@ -195,10 +193,9 @@ export default function UserProfileScreen() {
                       ID {data.profile.user_number}{data.profile.username ? ` · @${data.profile.username}` : ''}{data.profile.signup_country && !data.hideLocation ? ` · ${flag(data.profile.signup_country)} ${countryName(data.profile.signup_country)}` : ''}
                     </Text>
                     {data.profile.bio && <Text muted style={{ textAlign: 'center' }}>{data.profile.bio}</Text>}
-                    {/* VIP · Host · agency · visitors in one row. */}
+                    {/* Host · agency · visitors in one row. */}
                     {data.card && (
                       <Row gap={8} style={{ flexWrap: 'wrap', justifyContent: 'center', marginTop: 6 }}>
-                        {vip && <LevelChip label={`VIP ${vip.level}`} colors={vip.colors} icon="diamond" />}
                         {data.card.is_host && <LevelChip label="Host" colors={c.accentGradient} icon="mic" />}
                         {data.card.agency && <LevelChip label={`${data.card.agency} agency`} colors={c.goldGradient} icon="business" dark />}
                         {/* Your own profile: a Visitors button that opens the list right here in a sheet (only you can see it). */}

@@ -8,7 +8,7 @@ import { rateLimit } from '../_shared/redis.ts';
 import { getStripe, returnUrl } from '../_shared/stripe.ts';
 import { adminClient } from '../_shared/supabase.ts';
 
-const TIERS = { vip: 'SVIP', super: 'Super SVIP', diamond: 'Diamond SVIP' } as const;
+const TIERS = { vip: 'VIP', super: 'Super VIP', diamond: 'Diamond VIP' } as const;
 type Tier = keyof typeof TIERS;
 
 Deno.serve(
@@ -22,7 +22,7 @@ Deno.serve(
     if (action === 'portal') {
       const { data } = await db.from('vip_memberships').select('stripe_customer_id').eq('user_id', userId).maybeSingle();
       const customer = (data as { stripe_customer_id?: string | null } | null)?.stripe_customer_id;
-      if (!customer) throw new HttpError(404, 'not_a_member', 'You have no SVIP membership to manage.');
+      if (!customer) throw new HttpError(404, 'not_a_member', 'You have no VIP membership to manage.');
       const portal = await stripe.billingPortal.sessions.create({ customer, return_url: returnUrl('/checkout-return', returnTo, 'status=svip') });
       return json({ url: portal.url });
     }
@@ -37,10 +37,10 @@ Deno.serve(
     const value = (plans as { value?: Record<string, unknown> } | null)?.value ?? {};
     const price = Number(value[tier]);
     const currency = String(value.currency ?? 'pkr');
-    if (!Number.isInteger(price) || price <= 0) throw new HttpError(409, 'vip_not_on_sale', 'SVIP is coming soon.');
+    if (!Number.isInteger(price) || price <= 0) throw new HttpError(409, 'vip_not_on_sale', 'VIP is coming soon.');
     const m = member as { status?: string; stripe_customer_id?: string | null } | null;
     // One membership at a time; changing tier is done in the portal.
-    if (m && (m.status === 'active' || m.status === 'past_due')) throw new HttpError(409, 'already_member', 'You already have SVIP. Manage it to change tier.');
+    if (m && (m.status === 'active' || m.status === 'past_due')) throw new HttpError(409, 'already_member', 'You already have VIP. Manage it to change tier.');
 
     const email = (profile as { email?: string | null } | null)?.email ?? undefined;
     const session = await stripe.checkout.sessions.create({

@@ -1,7 +1,6 @@
 import { useAuth } from '@clerk/clerk-expo';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
@@ -10,14 +9,13 @@ import { Avatar, compactNumber, Row, Text } from '@/components/ui';
 import { rpc } from '@/lib/api';
 import { useFocusedAsync, useOffline } from '@/lib/hooks';
 import { useSupabase } from '@/lib/supabase';
-import { svipProgress } from '@/lib/svip';
 import { useTheme } from '@/lib/theme';
 import { displayName } from '@/lib/types';
 import { groupByDay, toVisitorsPage, visitTime, type Visitor } from '@/lib/visitors';
 
 /**
  * Visitors list, used by the Visitors page and the sheet on your own profile. Me → Visitors: total visitors and visitors today on top, then the last 30 visitors under day
- * headings, each with their VIP level, the time of the visit and a Follow (+) button. Only you see it.
+ * headings, each with the time of the visit and a Follow (+) button. Only you see it.
  */
 /** The visitors list (totals, last 30 by day). `compact`: inside a sheet (no outer padding/width). */
 export function VisitorsList({ compact, onOpenPerson }: { compact?: boolean; onOpenPerson?: () => void }) {
@@ -100,7 +98,6 @@ export function VisitorsList({ compact, onOpenPerson }: { compact?: boolean; onO
 
 function VisitorRow({ v, following, busy, onFollow, onOpen }: { v: Visitor; following: boolean; busy: boolean; onFollow: () => void; onOpen?: () => void }) {
   const { c } = useTheme();
-  const vip = svipProgress(Number(v.diamonds_bought)).current;
   const name = displayName(v) || `ID ${v.user_number}`;
   return (
     <Row gap={12} style={{ paddingVertical: 10 }}>
@@ -110,13 +107,6 @@ function VisitorRow({ v, following, busy, onFollow, onOpen }: { v: Visitor; foll
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={{ fontWeight: '600', fontSize: 16 }} numberOfLines={1}>{name}</Text>
           <Row gap={8}>
-            {vip && (
-              <LinearGradient colors={vip.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 }}>
-                <Ionicons name="diamond" size={11} color="#fff" />
-                <Text variant="caption" color="#fff" style={{ fontWeight: '800' }}>{vip.level}</Text>
-              </LinearGradient>
-            )}
             <Text variant="caption" muted>{visitTime(v.last_at)}</Text>
           </Row>
         </View>

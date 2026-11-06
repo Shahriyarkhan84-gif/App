@@ -23,7 +23,7 @@ People want to watch and support creators live, and creators want a simple way t
 2. **Discover:** Home feeds (Following, Popular, Nearby, New), search by name or 8-digit ID, rankings, events.
 3. **Live:** solo lives, multi-guest and audio parties, PK battles, chat (slow mode, admins), gifts with animations, host tools (beauty, filters, HD, mirror, recorder, comments, newcomers, share).
 4. **Economy:** diamonds bought by card (Stripe), Google Play or App Store; gifts split between host, stream pool and platform; host beans withdrawn after an ID check; agency commission paid by the platform.
-5. **Memberships:** VIP (earned levels from diamonds bought) and SVIP (monthly paid tiers via Stripe Billing, cancel any time).
+5. **Memberships:** VIP (monthly paid tiers VIP / Super VIP / Diamond VIP via Stripe Billing, cancel any time; formerly "SVIP"). The earned VIP levels were removed on 6 Nov 2026.
 6. **Agencies:** apply to create (owner approves), join with a 4-digit code, agency portal on the web (agency.zynalive.com).
 7. **Resellers:** official list in the app; reseller center on the web (reseller.zynalive.com).
 8. **Social:** follow, fans, fan club, DMs with requests, blocks, notifications (in-app and push).
