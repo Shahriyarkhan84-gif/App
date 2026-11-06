@@ -198,14 +198,15 @@ const midnight: Palette = {
   aurora: null,
 };
 
-// Aurora dark (Figma "Page options", option B): a deep night background lit by cyan, violet and
-// teal glows, frosted glass cards with bright hairline edges, and cyan-to-violet actions with
-// near-black text on them (6:1 or better across the blend). Live video screens use the same palette.
+// Aurora dark (Figma "Page options", option B), outline look since 6 Nov (Figma "Remove glass ·
+// 3 options", C · Outline): a plain deep night background, no glows, no see-through glass: cards have
+// no fill and a thin solid line, and cyan-to-violet actions keep near-black text on them (6:1 or
+// better across the blend). Live video screens use the same palette.
 const aurora: Palette = {
   background: '#070B14',
-  surface: 'rgba(255,255,255,0.07)',
+  surface: '#0E1422',
   surfaceRaised: '#141D30',
-  border: 'rgba(255,255,255,0.14)',
+  border: '#2A3550',
   divider: 'rgba(255,255,255,0.08)',
   tabBar: '#0B1220',
   text: '#FFFFFF',
@@ -230,15 +231,15 @@ const aurora: Palette = {
   overlay: 'rgba(0,0,0,0.7)',
   gradient: ['#38BDF8', '#818CF8', '#A78BFA'] as Gradient,
   glow: 'rgba(103,232,249,0.35)',
-  sky: ['#0B2A3C', '#0A1424', '#070B14'] as Gradient,
-  glassBorder: 'rgba(255,255,255,0.14)',
-  glassFill: 'rgba(255,255,255,0.06)',
-  glassSheen: ['rgba(255,255,255,0.12)', 'rgba(255,255,255,0.02)', 'rgba(255,255,255,0)'] as Gradient,
-  glassEdge: 'rgba(255,255,255,0.16)',
+  sky: ['#070B14', '#070B14', '#070B14'] as Gradient,
+  glassBorder: '#2A3550',
+  glassFill: 'transparent',
+  glassSheen: ['rgba(255,255,255,0)', 'rgba(255,255,255,0)', 'rgba(255,255,255,0)'] as Gradient,
+  glassEdge: '#2A3550',
   accentGradient: ['#38BDF8', '#818CF8', '#A78BFA'] as Gradient,
   goldGradient: ['#FFD877', '#FFC24B', '#F5A524'] as Gradient,
   dangerGradient: ['#FF6B72', '#FF5A61', '#E11D48'] as Gradient,
-  aurora: ['rgba(34,211,238,0.30)', 'rgba(139,92,246,0.30)', 'rgba(20,184,166,0.24)'] as Gradient,
+  aurora: null,
 };
 
 /** `light` is the palette for everyday screens, `dark` for live video; `appearance` says which one everyday screens look like. */

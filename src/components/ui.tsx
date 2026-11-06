@@ -1,12 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Modal,
-  Platform,
   Pressable,
   Text as RNText,
   StyleSheet,
@@ -85,23 +83,23 @@ function AuroraGlows({ colors: [cyan, violet, teal] }: { colors: readonly [strin
   );
 }
 
-/** Soft shadow under frosted cards. */
-export const glassShadow: ViewStyle = { shadowColor: '#0C4A6E', shadowOpacity: 0.1, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 2 };
+/** Cards have no shadow since the glass look was removed (6 Nov, "C · Outline"); kept so callers don't change. */
+export const glassShadow: ViewStyle = {};
 
 // Glass kit (Figma page "App glass kit"): a frosted fill, a top-down sheen, a bright hairline edge
 // and a soft sky shadow. Lists of cards use the sheen only (cheap); floating chrome (tab dock,
 // sheets) also gets a real backdrop blur where the platform does it natively (iOS, web).
 
-/** The top-down light that makes a surface read as glass. Put it first inside the surface. */
-export function GlassSheen({ radius: r, colors }: { radius: number; colors?: readonly [string, string, string] }) {
-  const { c } = useTheme();
-  return <LinearGradient pointerEvents="none" colors={colors ?? c.glassSheen} locations={[0, 0.55, 1]} style={[StyleSheet.absoluteFill, { borderRadius: r }]} />;
+/**
+ * The glass look is switched off app-wide (owner's choice 6 Nov, Figma "Remove glass · 3 options",
+ * C · Outline): no sheen and no backdrop blur. Both stay as no-ops so every screen keeps compiling.
+ */
+export function GlassSheen(_props: { radius: number; colors?: readonly [string, string, string] }) {
+  return null;
 }
 
-/** Real backdrop blur on iOS and web; Android keeps the frosted tint (its blur needs every screen wrapped in a blur target). */
-export function GlassBlur({ intensity = 40, tint = 'light' }: { intensity?: number; tint?: 'light' | 'dark' }) {
-  if (Platform.OS === 'android') return null;
-  return <BlurView pointerEvents="none" intensity={intensity} tint={tint} style={StyleSheet.absoluteFill} />;
+export function GlassBlur(_props: { intensity?: number; tint?: 'light' | 'dark' }) {
+  return null;
 }
 
 const BUTTON_SHEEN = ['rgba(255,255,255,0.28)', 'rgba(255,255,255,0)', 'rgba(255,255,255,0)'] as const;
@@ -447,19 +445,14 @@ export function ListRow({ icon, label, onPress, color, last, value, tint, valueC
 /** Bottom sheet built on Modal (no extra native deps). */
 /** `tone="live"` gives the dark navy sheet used over live video (gifts). */
 export function Sheet({ visible, onClose, title, children, tone = 'light' }: { visible: boolean; onClose: () => void; title?: string; children: ReactNode; tone?: 'light' | 'live' }) {
-  const { c: light, radius, scheme } = useTheme();
+  const { c: light, radius } = useTheme();
   const c = tone === 'live' ? liveColors : light;
-  // Frosted only where the backdrop blur exists (iOS, web); the dark Midnight preset gets dark frost.
-  const frost = tone === 'light' && Platform.OS !== 'android';
-  const frostFill = scheme === 'dark' ? 'rgba(20,20,24,0.78)' : 'rgba(255,255,255,0.78)';
   // Over video the sheet must be solid: presets whose surface is see-through glass (Aurora) use the tab-bar colour.
   const liveSheetFill = c.surface.startsWith('#') ? c.surface : c.tabBar;
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: c.overlay }} onPress={onClose} accessibilityLabel="Close" />
-      <SafeAreaView edges={['bottom']} style={{ backgroundColor: tone === 'live' ? liveSheetFill : frost ? frostFill : c.tabBar, borderTopLeftRadius: radius[24] + 4, borderTopRightRadius: radius[24] + 4, borderWidth: 1, borderColor: tone === 'live' ? c.border : light.glassEdge, padding: 20, gap: 12, maxHeight: '80%', overflow: 'hidden' }}>
-        {frost && <GlassBlur intensity={60} tint={scheme === 'dark' ? 'dark' : 'light'} />}
-        {tone === 'light' && <GlassSheen radius={radius[24] + 4} />}
+      <SafeAreaView edges={['bottom']} style={{ backgroundColor: tone === 'live' ? liveSheetFill : c.tabBar, borderTopLeftRadius: radius[24] + 4, borderTopRightRadius: radius[24] + 4, borderWidth: 1, borderColor: tone === 'live' ? c.border : light.glassEdge, padding: 20, gap: 12, maxHeight: '80%', overflow: 'hidden' }}>
         <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: c.border }} />
         {title && <Text variant="h2" color={c.text}>{title}</Text>}
         {children}

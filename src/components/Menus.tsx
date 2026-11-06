@@ -2,11 +2,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Modal, Platform, Pressable, ScrollView, View, useWindowDimensions, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pop, PressScale } from '@/components/Motion';
-import { Button, GlassBlur, Sheet, Text, Wordmark, type IconName } from '@/components/ui';
+import { Button, Sheet, Text, Wordmark, type IconName } from '@/components/ui';
 import { brand, U } from '@/lib/brand';
 import { SIDEBAR_WIDTH, useIsDesktop } from '@/lib/layout';
 import { useI18n } from '@/lib/i18n';
@@ -176,11 +176,7 @@ export function TabBarCenterButton({ icon = 'add', label, onPress }: { icon?: Ic
 const DOCK_HEIGHT = 66;
 const DOCK_GAP = 10;
 
-/**
- * Glass capsule dock: the tab bar floats above the bottom edge as a rounded, see-through pill.
- * Dark frosted look from a translucent fill, a faint bright edge and a sky-tinted sheen (real backdrop blur
- * on web; on phones it needs a native blur module in the next APK).
- */
+/** Capsule dock: the tab bar floats above the bottom edge as a rounded pill (solid, outlined; no glass since 6 Nov). */
 export function useTabBarStyle(): ViewStyle {
   const insets = useSafeAreaInsets();
   return {
@@ -190,27 +186,15 @@ export function useTabBarStyle(): ViewStyle {
   };
 }
 
-/** `tabBarBackground` for the glass dock. */
+/** `tabBarBackground` for the dock: a solid pill with a thin outline (glass removed 6 Nov, "C · Outline"). */
 export function TabBarGlass() {
   const { c, scheme } = useTheme();
   const dark = scheme === 'dark';
-  // Dark presets (Aurora, Midnight) get a smoked-glass dock; Glass & sky keeps the white one.
-  const fill = dark ? (Platform.OS === 'ios' ? 'rgba(14,20,36,0.6)' : 'rgba(14,20,36,0.9)') : Platform.OS === 'ios' ? 'rgba(255,255,255,0.62)' : 'rgba(255,255,255,0.88)';
-  const sheen: readonly [string, string, string] = dark ? c.glassSheen : ['rgba(255,255,255,0.6)', 'rgba(255,255,255,0.2)', 'rgba(2,119,189,0.05)'];
   return (
     <View style={{
       position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: DOCK_HEIGHT / 2,
-      shadowColor: '#0B0F14', shadowOpacity: dark ? 0.4 : 0.12, shadowRadius: 22, shadowOffset: { width: 0, height: 10 },
-    }}>
-      <View style={[
-        // iPhone gets a real backdrop blur, so the dock can be more see-through; the web blurs with CSS.
-        { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: DOCK_HEIGHT / 2, overflow: 'hidden', borderWidth: 1, borderColor: dark ? c.glassEdge : 'rgba(255,255,255,0.9)', backgroundColor: fill },
-        Platform.OS === 'web' ? ({ backdropFilter: 'blur(22px) saturate(170%)', WebkitBackdropFilter: 'blur(22px) saturate(170%)' } as object) : null,
-      ]}>
-        {Platform.OS === 'ios' && <GlassBlur intensity={50} tint={dark ? 'dark' : 'light'} />}
-        <LinearGradient colors={sheen} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
-      </View>
-    </View>
+      borderWidth: 1, borderColor: dark ? c.glassEdge : c.border, backgroundColor: dark ? c.background : '#FFFFFF',
+    }} />
   );
 }
 

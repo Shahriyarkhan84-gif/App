@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.81 — Glass look removed (Outline)
+
+- Owner picked **C · Outline** (Figma "Remove glass · 3 options", 6 Nov). App-wide: no see-through cards, no sheen, no backdrop blur and no card shadows. Cards, chips, tabs and buttons have no fill and a thin solid line (`#2A3550`); the screen background is plain night (`#070B14`) with no cyan/violet glows. Sheets and the tab dock are solid with the same outline. Live video rooms keep their colours.
+- Done in one place: the Aurora palette (`src/lib/theme.ts`) and `GlassSheen`/`GlassBlur`/`glassShadow`/`Sheet` in `ui.tsx`, plus the tab dock in `Menus.tsx`.
+
 ## 0.13.80 — Host stats bar without Viewers
 
 - Host live room: the stats bar under the top row now shows **Beans · New fans · Live time**; the Viewers cell is removed (the 👁 viewer count in the top row stays).

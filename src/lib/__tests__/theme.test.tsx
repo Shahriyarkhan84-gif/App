@@ -13,7 +13,7 @@ describe('useTheme', () => {
     expect(result.current.scheme).toBe('dark');
     expect(appIsDark).toBe(true);
     expect(result.current.c.background).toBe('#070B14');
-    expect(result.current.c.aurora).not.toBeNull();
+    expect(result.current.c.aurora).toBeNull();
     expect(result.current.c.primary).toBe('#67E8F9');
   });
 
