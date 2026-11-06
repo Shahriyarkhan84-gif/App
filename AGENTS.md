@@ -47,6 +47,14 @@ Read `docs/ARCHITECTURE.md` first. Status of every product: `docs/REMAINING_WORK
 - **Never duplicate what exists.** Before adding a package, component, hook, screen, table, RPC, Edge Function or doc, search for one that already does the job and reuse or extend it. Add packages only with `npx expo install` (never a second version of one already installed); if a library brings its own copy, point it at the app's copy with `overrides` in `package.json`. `npm run check:duplicates` (in CI) fails when React, an Expo or another native module is installed twice.
 - **Load a page only when it's opened.** Every route is its own chunk (`asyncRoutes` on web in `app.json`). Heavy libraries used by a few screens are imported on demand, never from `_layout.tsx` or shared components: LiveKit only through `@/components/LiveLazy` (never import `LiveStage`, `PartyStage`, `HostControls`, `HostToolsSheet` or `FaceCheck` directly from a route).
 - **Design choices belong to the owner.** For every new screen, feature or redesign: make **three options** in Figma, show them side by side, and let the owner pick. Don't recommend one, don't pick one yourself, and don't build until the owner has chosen.
+- **Find bugs before users do.** Every day, and whenever you finish a change, look for problems before anyone reports them, and tell the owner first, in plain words: what breaks, who it hits, and the fix. Check:
+  - Supabase logs (last 24 h): API calls failing with 4xx/5xx, database errors, Edge Function failures.
+  - Live database vs `supabase/migrations/`: any migration the app needs that was never applied.
+  - Vercel: failed deployments and runtime errors on the website.
+  - GitHub Actions: failed APK or CI runs.
+  - The app itself: typecheck, lint, tests, web build.
+
+  Fix small, safe bugs straight away (and say so); anything touching money, roles, data or design goes to the owner first. If nothing is wrong, say so in one line.
 - **Smallest safe change.** Don't rebuild for one feature: locate the relevant code, change it, keep existing behaviour.
 - **Never trust the client** for roles, balances, prices or payment success. Money, roles and moderation go through `security definer` RPCs; clients get no write grants on those tables. Coins are credited only by `internal_credit_payment()` with data Stripe itself returned to the server (the verified webhook, or `payments-reconcile` asking Stripe directly).
 - **Every schema change** gets RLS policies and, for money or authorization, a case in `supabase/tests/10_must_pass.sql`.
