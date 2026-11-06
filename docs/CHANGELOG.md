@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.82 — Agency hub: Join an agency hidden
+
+- The "Join an agency · Hosts" card is hidden from the agency hub; only "Create an agency" shows (and "Open my agency" for agency staff). The join screen itself is unchanged.
+
 ## 0.13.81 — Glass look removed (Outline)
 
 - Owner picked **C · Outline** (Figma "Remove glass · 3 options", 6 Nov). App-wide: no see-through cards, no sheen, no backdrop blur and no card shadows. Cards, chips, tabs and buttons have no fill and a thin solid line (`#2A3550`); the screen background is plain night (`#070B14`) with no cyan/violet glows. Sheets and the tab dock are solid with the same outline. Live video rooms keep their colours.

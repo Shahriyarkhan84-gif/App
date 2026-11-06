@@ -10,14 +10,13 @@ import { useOffline } from '@/lib/hooks';
 import { useProfile } from '@/lib/profile';
 import { useTheme } from '@/lib/theme';
 
-const AURORA = ['#6B52FF', '#338CFF', '#1AD1EB'] as const;
 const SUNSET = ['#9947FF', '#FF6699'] as const;
 
-/** Agency hub (Figma "Agency · Hosts & users"): join an agency as a host, or apply to create one. */
+/** Agency hub (Figma "Agency · Hosts & users"): apply to create an agency. The "Join an agency" card is hidden (owner, 6 Nov); /join-agency still exists. */
 export default function AgencyHubScreen() {
   const { c } = useTheme();
   const offline = useOffline();
-  const { profile, host, error, reload } = useProfile();
+  const { profile, error, reload } = useProfile();
 
   if (!profile) {
     return <Screen edges={[]}><StateView state={offline ? { kind: 'offline', onRetry: reload } : error ? { kind: 'error', error, onRetry: reload } : { kind: 'loading' }} /></Screen>;
@@ -29,15 +28,9 @@ export default function AgencyHubScreen() {
 
   const paths = [
     {
-      key: 'join', colors: AURORA, icon: 'people' as const, title: 'Join an agency', tag: 'Hosts', tagColor: c.primary,
-      body: 'For hosts. Type the 4-digit code your agency gives you.',
-      cta: host ? 'Join with a code' : 'Become a host first', variant: 'primary' as const,
-      ctaIcon: 'people-outline' as const, go: () => router.push(host ? '/join-agency' : '/hosting'),
-    },
-    {
       key: 'create', colors: SUNSET, icon: 'create' as const, title: 'Create an agency', tag: 'Anyone 18+', tagColor: '#FF6BB8',
       body: 'Recruit hosts and earn a commission on their beans.',
-      cta: 'Apply to create', variant: 'secondary' as const, ctaIcon: 'create-outline' as const, go: () => router.push('/create-agency'),
+      cta: 'Apply to create', variant: 'secondary' as 'primary' | 'secondary', ctaIcon: 'create-outline' as const, go: () => router.push('/create-agency'),
     },
   ];
 
@@ -79,7 +72,6 @@ export default function AgencyHubScreen() {
           </FadeIn>
         ))}
 
-        {!staff && !host && <Text variant="caption" muted style={{ textAlign: 'center' }}>Not a host yet? Pass the host check first, then join an agency.</Text>}
       </ScrollView>
     </Screen>
   );
