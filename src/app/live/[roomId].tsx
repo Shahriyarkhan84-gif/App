@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -33,6 +33,7 @@ import { useSupabase } from '@/lib/supabase';
 import { liveColors as c } from '@/lib/theme';
 import { displayName, normalizeRoom, ROOM_SELECT, type Room } from '@/lib/types';
 import { shareMessage } from '@/lib/share';
+import { classifyGesture, pickNextRoom } from '@/lib/liveGestures';
 
 type Gifter = { user_id: string; display_name: string | null; username: string | null; avatar_url: string | null; coins: number };
 
@@ -157,6 +158,9 @@ export default function LiveRoomScreen() {
   // X · Y · Z mini game panel (free, points only).
   const [gameOpen, setGameOpen] = useState(false);
   const [gameCenterOpen, setGameCenterOpen] = useState(false);
+  // Clean view (Figma "Viewer live room · C", picked 6 Nov 2026): tap the video to hide/show the controls.
+  const [controlsHidden, setControlsHidden] = useState(false);
+  const [hintVisible, setHintVisible] = useState(true);
   const gamesSeen = useGamesSeen();
 
   // Coins the host has received this live and today's top 3 gifters (with their frames). Gifts
@@ -267,21 +271,26 @@ export default function LiveRoomScreen() {
           </View>
         </Pressable>
         {r.host_id !== userId && !isFollowing && (
-          <Pressable onPress={toggleFollow} accessibilityRole="button" accessibilityLabel={`Follow ${displayName(r.host)}`} hitSlop={6}
-            style={{ width: 40, height: 34, borderRadius: 17, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="add" size={24} color={c.primaryText} />
+          <Pressable onPress={toggleFollow} accessibilityRole="button" accessibilityLabel={`Follow ${displayName(r.host)}`} hitSlop={6}>
+            <LinearGradient colors={c.accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+              style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+              <Ionicons name="add" size={16} color="#fff" />
+              <Text variant="caption" color="#fff" style={{ fontWeight: '800' }}>Follow</Text>
+            </LinearGradient>
           </Pressable>
         )}
       </Row>
       <View style={{ flex: 1 }} />
-      <Row gap={2}>
+      {/* Clean view keeps the top bar to host · Follow · viewers · close; top gifters stay in PK. */}
+      {battleLive && <Row gap={2}>
         {gifters.map((g, i) => (
           <Pressable key={g.user_id} onPress={() => setCardUser(g.user_id)} onLongPress={() => router.push({ pathname: '/contributions/[id]', params: { id: r.host_id } })} accessibilityRole="button" accessibilityLabel={`Top gifter ${i + 1}: ${g.display_name ?? g.username ?? ''}`}>
             <FramedAvatar uri={g.avatar_url} name={g.display_name ?? g.username} size={30} frameId={g.frame} ring={RANK_RINGS[i]} />
           </Pressable>
         ))}
-      </Row>
-      <View accessibilityLabel={`${viewers} watching`} style={{ minWidth: 38, height: 38, paddingHorizontal: 6, borderRadius: 19, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' }}>
+      </Row>}
+      <View accessibilityLabel={`${viewers} watching`} style={{ height: 32, paddingHorizontal: 10, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.5)', flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <Ionicons name="eye-outline" size={14} color={c.text} />
         <Text variant="label" color={c.text} style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{compactNumber(viewers)}</Text>
       </View>
       <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Leave live room" hitSlop={8} style={{ width: 38, height: 44, alignItems: 'center', justifyContent: 'center' }}>
@@ -299,46 +308,51 @@ export default function LiveRoomScreen() {
       placeholder="Say Hi…"
       fill={battleLive}
       onUserPress={setCardUser}
-      // Figma "Merged" viewer: the buttons live in the right-side rail; PK keeps them in the bar.
-      listInsetRight={battleLive ? 0 : 62}
-      actions={battleLive ? (
+      // Clean view: one floating bar under the chat (Say hi · Like · Games · More · Gift); Share and
+      // Join are in More. PK uses the same bar without Games.
+      actions={(
         <>
-          <Pressable onPress={() => setMenuOpen(true)} accessibilityRole="button" accessibilityLabel="More: message, share, join, report" style={roundButton('rgba(20,24,30,0.78)')}>
-            <Ionicons name="menu" size={24} color={c.text} />
+          <Pressable onPress={reactions.like} accessibilityRole="button" accessibilityLabel="Send a heart" style={[roundButton('rgba(0,0,0,0.45)'), { borderWidth: 1, borderColor: c.glassEdge }]}>
+            <Ionicons name="heart" size={22} color="#F472B6" />
           </Pressable>
-          <Pressable onPress={reactions.like} accessibilityRole="button" accessibilityLabel="Send a heart" style={[roundButton(c.glassFill), { borderWidth: 1, borderColor: c.glassEdge }]}>
-            <Ionicons name="heart" size={22} color="#fff" />
+          {!battleLive && (
+            <Pressable onPress={() => { setGameCenterOpen(true); gamesSeen.markSeen(); track('game_center_opened', { room_id: roomId }); }} accessibilityRole="button" accessibilityLabel="Games"
+              style={[roundButton('rgba(0,0,0,0.45)'), { borderWidth: 1, borderColor: c.glassEdge }]}>
+              <Ionicons name="game-controller-outline" size={22} color={c.text} />
+              {!gamesSeen.seen && <View style={{ position: 'absolute', top: 2, right: 2, width: 10, height: 10, borderRadius: 5, backgroundColor: '#F43F5E', borderWidth: 1.5, borderColor: '#fff' }} />}
+            </Pressable>
+          )}
+          <Pressable onPress={() => setMenuOpen(true)} accessibilityRole="button" accessibilityLabel="More: share, join, message, report" style={[roundButton('rgba(0,0,0,0.45)'), { borderWidth: 1, borderColor: c.glassEdge }]}>
+            <Ionicons name="ellipsis-horizontal" size={22} color={c.text} />
           </Pressable>
-          {/* Aurora dark: the gift button is the glowing cyan-to-violet one. */}
           <Pressable onPress={() => setGiftOpen(true)} accessibilityRole="button" accessibilityLabel="Send a gift"
-            style={{ borderRadius: 25, shadowColor: c.violet, shadowOpacity: 0.6, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 6 }}>
-            <LinearGradient colors={c.accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={roundButton('transparent')}>
-              <Ionicons name="gift" size={22} color={c.primaryText} />
+            style={{ borderRadius: 25, shadowColor: '#F5A524', shadowOpacity: 0.6, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 6 }}>
+            <LinearGradient colors={c.goldGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={roundButton('transparent')}>
+              <Ionicons name="gift" size={22} color="#3B2300" />
             </LinearGradient>
           </Pressable>
         </>
-      ) : undefined}
+      )}
     />
   );
 
-  const joinLabel = liveGuest.isGuest ? 'Leave' : liveGuest.requested ? 'Requested' : 'Join';
-  const rail = r && (
-    <View style={{ position: 'absolute', right: 12, bottom: insets.bottom + 10 + 46 + 14, gap: 12, alignItems: 'center' }}>
-      <RailButton icon="heart" color="#F472B6" label="Like" onPress={reactions.like} />
-      <RailButton icon="share-outline" label="Share" onPress={shareRoom} />
-      <RailButton icon={liveGuest.isGuest ? 'person-remove-outline' : 'person-add-outline'} label={joinLabel} active={liveGuest.requested || liveGuest.isGuest}
-        onPress={() => void guestAction(liveGuest.isGuest || liveGuest.requested ? 'leave_seat' : 'request_seat')} />
-      <RailButton icon="game-controller-outline" label="Games" badge={!gamesSeen.seen} onPress={() => { setGameCenterOpen(true); gamesSeen.markSeen(); track('game_center_opened', { room_id: roomId }); }} />
-      <RailButton icon="ellipsis-horizontal" label="More" onPress={() => setMenuOpen(true)} />
-      <Pressable onPress={() => setGiftOpen(true)} accessibilityRole="button" accessibilityLabel="Send a gift" style={{ alignItems: 'center', gap: 4 }}>
-        <LinearGradient colors={c.goldGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-          style={{ width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', shadowColor: '#F5A524', shadowOpacity: 0.6, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 6 }}>
-          <Ionicons name="gift" size={24} color="#3B2300" />
-        </LinearGradient>
-        <Text variant="caption" color={c.text} style={RAIL_LABEL}>Gift</Text>
-      </Pressable>
-    </View>
-  );
+  // Tap = hide/show the controls; swipe up = the next live (most-watched first, skipping ones seen in this run).
+  const seenRooms = useRef<string[]>([]);
+  const goNext = async () => {
+    const { data: rooms } = await supabase.from('rooms').select('id').eq('status', 'live').order('viewer_count', { ascending: false }).limit(30);
+    const next = pickNextRoom((rooms ?? []) as { id: string }[], roomId, seenRooms.current);
+    if (!next) return Alert.alert('No other lives right now', 'Check back soon.');
+    seenRooms.current = [...seenRooms.current, roomId].slice(-30);
+    track('live_swiped_next', { room_id: roomId });
+    router.replace({ pathname: '/live/[roomId]', params: { roomId: next } });
+  };
+  // Where a touch on the video started (for the swipe-up check; read only in touch handlers).
+  const touchStart = useRef<{ x: number; y: number; t: number } | null>(null);
+  const toggleControls = () => { setControlsHidden((h) => !h); setHintVisible(false); };
+  useEffect(() => {
+    const t = setTimeout(() => setHintVisible(false), 4000);
+    return () => clearTimeout(t);
+  }, []);
 
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
@@ -369,6 +383,15 @@ export default function LiveRoomScreen() {
           ) : (
             <>
               <LiveStage token={token.data.token} url={token.data.url} role={stageRole} hostId={r.host_id} onError={onStageError} onDisconnected={onStageDisconnected} />
+              {/* Gesture layer over the video: tap = hide/show controls, swipe up = next live. */}
+              <Pressable onPress={toggleControls} accessibilityRole="button" accessibilityLabel="Live video. Tap to hide or show the controls, swipe up for the next live"
+                onTouchStart={(e) => { touchStart.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, t: Date.now() }; }}
+                onTouchEnd={(e) => {
+                  const st = touchStart.current;
+                  touchStart.current = null;
+                  if (st && classifyGesture(e.nativeEvent.pageX - st.x, e.nativeEvent.pageY - st.y, Date.now() - st.t) === 'swipe_up') void goNext();
+                }}
+                style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
               <LiveSticker sticker={sticker} top={insets.top + 130} />
               {hostPaused && (
                 <View accessibilityLiveRegion="polite" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#061826' }}>
@@ -377,17 +400,33 @@ export default function LiveRoomScreen() {
                   <Text variant="bodySmall" color={c.textMuted}>The live is paused. Stay here, it carries on when they return.</Text>
                 </View>
               )}
-              <View style={{ position: 'absolute', top: insets.top + 6, left: 0, right: 0, gap: 10 }}>
-                {topBar}
-                <Row gap={6} style={{ paddingHorizontal: 12 }}><LiveBadge /></Row>
-              </View>
+              {!controlsHidden && (
+                <View style={{ position: 'absolute', top: insets.top + 6, left: 0, right: 0, gap: 10 }}>
+                  {topBar}
+                  <Row gap={6} style={{ paddingHorizontal: 12 }}><LiveBadge /></Row>
+                </View>
+              )}
+              {controlsHidden && (
+                <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Leave live room" hitSlop={8}
+                  style={{ position: 'absolute', top: insets.top + 8, right: 12, width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="close" size={24} color={c.text} />
+                </Pressable>
+              )}
+              {hintVisible && !controlsHidden && (
+                <View pointerEvents="none" style={{ position: 'absolute', top: '45%', alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.45)' }}>
+                  <Text variant="caption" color={c.text}>Tap to hide controls · swipe up for the next live</Text>
+                </View>
+              )}
               <FloatingHearts hearts={reactions.hearts} onDone={reactions.removeHeart} bottom={insets.bottom + 70} />
-              {!gameOpen && rail}
-              <View style={{ position: 'absolute', left: 12, right: 12, bottom: gameOpen ? XYZ_PANEL_HEIGHT + insets.bottom + 8 : insets.bottom + 10, gap: 10 }}>
+              <View pointerEvents={controlsHidden ? 'none' : 'box-none'}
+                style={{ position: 'absolute', left: 12, right: 12, bottom: gameOpen ? XYZ_PANEL_HEIGHT + insets.bottom + 8 : insets.bottom + 22, gap: 10, opacity: controlsHidden ? 0 : 1 }}>
                 <GiftToasts roomId={roomId} />
                 <JoinedLine joined={reactions.joined} />
                 {chat}
               </View>
+              {!controlsHidden && !gameOpen && (
+                <Text pointerEvents="none" variant="caption" color="rgba(255,255,255,0.7)" style={{ position: 'absolute', bottom: insets.bottom + 2, alignSelf: 'center', fontSize: 11 }}>⌃ Swipe up for the next live</Text>
+              )}
               {gameOpen && <XyzGame bottomInset={insets.bottom} onClose={() => setGameOpen(false)} />}
               <GameCenterSheet visible={gameCenterOpen} onClose={() => setGameCenterOpen(false)}
                 onPlayXyz={() => { setGameCenterOpen(false); setGameOpen(true); track('xyz_opened', { room_id: roomId }); }} />
@@ -437,21 +476,6 @@ function useGamesSeen() {
 }
 
 const RANK_RINGS = ['#FFC24B', '#C9D3DE', '#D99A5B'];
-const RAIL_LABEL = { fontSize: 10, fontWeight: '700', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 } as const;
-
-/** A clear-glass round button with its label under it (the viewer's right-side rail). */
-function RailButton({ icon, label, onPress, color, active, badge }: { icon: ComponentProps<typeof Ionicons>['name']; label: string; onPress: () => void; color?: string; active?: boolean; badge?: boolean }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: active }} style={{ alignItems: 'center', gap: 4 }}>
-      <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: c.glassFill, borderWidth: active ? 1.5 : 1, borderColor: active ? c.primary : c.glassEdge }}>
-        <Ionicons name={icon} size={21} color={color ?? c.text} />
-        {/* "New" dot (kit Rail button · Badge), e.g. on Games until it's first opened. */}
-        {badge && <View style={{ position: 'absolute', top: 0, right: 0, width: 11, height: 11, borderRadius: 6, backgroundColor: '#F43F5E', borderWidth: 1.5, borderColor: '#fff' }} />}
-      </View>
-      <Text variant="caption" color={c.text} style={RAIL_LABEL}>{label}</Text>
-    </Pressable>
-  );
-}
 
 function roundButton(backgroundColor: string) {
   return { width: 46, height: 46, borderRadius: 23, backgroundColor, alignItems: 'center', justifyContent: 'center' } as const;

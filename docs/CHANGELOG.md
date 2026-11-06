@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.77 — Viewer live room: Clean view
+
+- The viewer's live room uses design **C · Clean view** (Figma "Viewer live room · 3 options", picked 6 Nov): the right-hand button column is gone. The top bar is host · gradient **+ Follow** · 👁 viewers · close (top gifters stay in PK battles). One floating bar under the chat: **Say hi · ♥ Like · Games · More · Gift** (Share and Join are in More).
+- **Tap the video** to hide or show all controls (a close button stays); a short hint shows when you arrive. **Swipe up** opens the next live (most-watched first, skipping ones you just saw); a small "⌃ Swipe up for the next live" sits at the bottom. `src/lib/liveGestures.ts` (+ tests); analytics `live_swiped_next`.
+
 ## 0.13.76 — Owner, agency owners and resellers can send to their own wallet
 
 - Owner decision: a reseller (the owner included) can send diamonds from their reseller stock to their **own** ID, and an agency owner (the agency's admin) can send from the agency balance to their own ID. Agency managers still can't send to themselves. Each self-send is an ordinary "sent" entry (recipient = sender) plus a wallet credit, so it stays on the record. Migration `20261105100000_self_send.sql` (applied live); must-pass tests updated.

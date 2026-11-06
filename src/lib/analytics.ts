@@ -24,6 +24,7 @@ type AnalyticsEvent =
   | { name: 'pk_battle_ended'; props: { battle_id: string } }
   | { name: 'room_shared'; props: { room_id: string } }
   | { name: 'xyz_opened'; props: { room_id: string } }
+  | { name: 'live_swiped_next'; props: { room_id: string } }
   | { name: 'game_center_opened'; props: { room_id: string } }
   | { name: 'profile_shared'; props: { user_id: string } }
   | { name: 'video_uploaded'; props: { ext: string; visibility: string } }
