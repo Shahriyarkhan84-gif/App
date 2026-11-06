@@ -20,7 +20,6 @@ import { PkBattleBar, PkBattleStage, usePkBattleState } from '@/components/PkBat
 import { SimilarLives } from '@/components/SimilarLives';
 import { StateView, type ViewState } from '@/components/StateView';
 import { GameCenterSheet } from '@/components/GameCenterSheet';
-import { LiveGoalBar, PinnedMessage, useLiveExtras } from '@/components/LiveExtras';
 import { XYZ_PANEL_HEIGHT, XyzGame } from '@/components/XyzGame';
 import { FramedAvatar } from '@/components/FramedAvatar';
 import { Avatar, Button, Coin, compactNumber, LiveBadge, Row, Sheet, Text } from '@/components/ui';
@@ -159,8 +158,6 @@ export default function LiveRoomScreen() {
   // X · Y · Z mini game panel (free, points only).
   const [gameOpen, setGameOpen] = useState(false);
   const [gameCenterOpen, setGameCenterOpen] = useState(false);
-  // The host's goal bar and pinned message (Live control).
-  const liveExtras = useLiveExtras(roomId);
   // Clean view (Figma "Viewer live room · C", picked 6 Nov 2026): tap the video to hide/show the controls.
   const [controlsHidden, setControlsHidden] = useState(false);
   const [hintVisible, setHintVisible] = useState(true);
@@ -407,7 +404,6 @@ export default function LiveRoomScreen() {
                 <View style={{ position: 'absolute', top: insets.top + 6, left: 0, right: 0, gap: 10 }}>
                   {topBar}
                   <Row gap={6} style={{ paddingHorizontal: 12 }}><LiveBadge /></Row>
-                  {liveExtras?.goal && <LiveGoalBar goal={liveExtras.goal} />}
                 </View>
               )}
               {controlsHidden && (
@@ -426,7 +422,6 @@ export default function LiveRoomScreen() {
                 style={{ position: 'absolute', left: 12, right: 12, bottom: gameOpen ? XYZ_PANEL_HEIGHT + insets.bottom + 8 : insets.bottom + 22, gap: 10, opacity: controlsHidden ? 0 : 1 }}>
                 <GiftToasts roomId={roomId} />
                 <JoinedLine joined={reactions.joined} />
-                <PinnedMessage text={liveExtras?.pinned_message} />
                 {chat}
               </View>
               {!controlsHidden && !gameOpen && (

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.79 — Live control removed (owner's choice)
+
+- The host's Live control panel (0.13.78) is removed from the app; the host and viewer live rooms are back to how they were before it (no swipe panel, goal bar or pinned message). The server functions and room columns from `20261106010000_live_control.sql` stay in place, unused, so nothing on the server had to be undone.
+
 ## 0.13.78 — Host Live control panel
 
 - Host live room: a **Live control** panel (Figma "Host features · C Control panel", picked 6 Nov) slides in when the host **swipes right from the left edge** (or taps the gradient tab there); swipe left or tap outside to close. Five tabs:
