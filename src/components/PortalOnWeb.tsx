@@ -29,7 +29,7 @@ export function PortalOnWeb({ portal }: { portal: Portal }) {
             </LinearGradient>
             <Text variant="h2">{copy.title}</Text>
             <Text muted style={{ textAlign: 'center' }}>{copy.body}</Text>
-            <View style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: c.glassFill }}>
+            <View style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: c.glassFill, borderWidth: 1, borderColor: c.glassEdge }}>
               <Text variant="label" selectable color={c.primary}>{url.replace('https://', '')}</Text>
             </View>
           </Card>

@@ -137,7 +137,7 @@ export default function CreateAgencyScreen() {
                           <Text variant="label" color="#FFFFFF">1</Text>
                         </LinearGradient>
                       ) : (
-                        <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: c.glassFill }}>
+                        <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: c.glassFill, borderWidth: 1, borderColor: c.glassEdge }}>
                           <Text variant="label" muted>{i + 1}</Text>
                         </View>
                       )}
