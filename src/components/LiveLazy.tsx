@@ -33,3 +33,4 @@ export const LivePausedCard = part('LivePausedCard');
 export const MicOffBanner = part('MicOffBanner');
 export const HostDock = part('HostDock');
 export const HostToolsCard = part('HostToolsCard');
+export const LiveControlPanel = part('LiveControlPanel');

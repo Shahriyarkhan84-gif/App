@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.78 — Host Live control panel
+
+- Host live room: a **Live control** panel (Figma "Host features · C Control panel", picked 6 Nov) slides in when the host **swipes right from the left edge** (or taps the gradient tab there); swipe left or tap outside to close. Five tabs:
+  - **Goal**: name it and pick ◆ 10K / 50K / 100K / 500K; counts gifts from when it starts; clear any time. Viewers (and the host) see a gold progress bar under the top bar, with "Goal reached!" when met.
+  - **Pin**: one message (≤120, word-filtered) shown at the top of everyone's chat until unpinned.
+  - **Stats**: viewers now, peak, new fans, gifts, beans earned, live time (refreshes every 5 s) and the top 3 gifters.
+  - **Managers**: the room's admins with Remove, and add by 8-digit ID (followers only, up to 5 — the existing rule).
+  - **Viewers**: Watching now (from the LiveKit room) and Contributions this live (top 50); tap anyone for their profile card.
+- Server (`20261106010000_live_control.sql`, applied live): rooms get `pinned_message`, `goal_label`, `goal_target`, `goal_started_at`; host-only `set_room_pin`, `set_room_goal`, `host_live_stats`, `my_room_admins`, `set_room_admin_by_number`; signed-in `room_live_extras(room)` for the goal and pin. Must-pass tests added.
+
 ## 0.13.77 — Viewer live room: Clean view
 
 - The viewer's live room uses design **C · Clean view** (Figma "Viewer live room · 3 options", picked 6 Nov): the right-hand button column is gone. The top bar is host · gradient **+ Follow** · 👁 viewers · close (top gifters stay in PK battles). One floating bar under the chat: **Say hi · ♥ Like · Games · More · Gift** (Share and Join are in More).

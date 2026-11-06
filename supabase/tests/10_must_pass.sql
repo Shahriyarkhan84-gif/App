@@ -308,6 +308,34 @@ select tests.fails($$select public.room_moderate((select id from public.rooms wh
 select tests.fails($$select public.set_room_admin('frank', true)$$, '%not_a_host%', 'non-host adds admin');
 reset role;
 
+-- Live control: pin, goal, stats and managers are the host's alone; viewers read pin and goal.
+select set_config('request.jwt.claims', '{"sub":"bob"}', false);
+set role authenticated;
+select tests.ok(public.set_room_pin('Live every night 9 pm') = 'Live every night 9 pm', 'the host pins a message');
+select tests.fails($$select public.set_room_pin(repeat('x', 121))$$, '%invalid_text%', 'a pinned message is at most 120 characters');
+select public.set_room_goal('New mic', 50000);
+select tests.fails($$select public.set_room_goal('New mic', 0)$$, '%invalid_amount%', 'a goal needs a real target');
+select tests.ok((public.host_live_stats() ? 'top'), 'the host sees live stats');
+select tests.ok(jsonb_array_length(public.my_room_admins()) = 5, 'the host sees their room managers');
+select tests.fails($$select public.set_room_admin_by_number(99999999999, true)$$, '%user_not_found%', 'managers are added by a real ID');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"frank"}', false);
+set role authenticated;
+select tests.fails($$select public.set_room_pin('hijack')$$, '%not_a_host%', 'only hosts pin messages');
+select tests.fails($$select public.set_room_goal('x', 10)$$, '%not_a_host%', 'only hosts set goals');
+select tests.fails($$select public.host_live_stats()$$, '%not_a_host%', 'live stats are the host''s');
+select tests.fails($$select public.my_room_admins()$$, '%not_a_host%', 'the managers list is the host''s');
+select tests.ok((public.room_live_extras((select id from public.rooms where host_id = 'bob')) ->> 'pinned_message') = 'Live every night 9 pm', 'viewers see the pinned message');
+select tests.ok((public.room_live_extras((select id from public.rooms where host_id = 'bob')) -> 'goal' ->> 'target')::bigint = 50000, 'viewers see the goal');
+reset role;
+select tests.ok(not has_function_privilege('anon', 'public.room_live_extras(uuid)', 'execute'), 'signed-out callers cannot read live extras');
+select set_config('request.jwt.claims', '{"sub":"bob"}', false);
+set role authenticated;
+select public.set_room_goal(null, null);
+select tests.ok((public.room_live_extras((select id from public.rooms where host_id = 'bob')) -> 'goal') = 'null'::jsonb, 'the host clears the goal');
+select tests.ok(public.set_room_pin('') is null, 'the host unpins');
+reset role;
+
 -- Chat: muted user blocked; anti-spam; word filter.
 select set_config('request.jwt.claims', '{"sub":"frank"}', false);
 set role authenticated;

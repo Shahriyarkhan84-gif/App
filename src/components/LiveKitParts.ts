@@ -4,5 +4,6 @@
 export { FaceCheck } from './FaceCheck';
 export { ConnectionBadge, LivePausedCard, MicOffBanner } from './HostControls';
 export { HostDock, HostToolsCard } from './HostToolsSheet';
+export { LiveControlPanel } from './LiveControlPanel';
 export { LiveStage, OpponentStage } from './LiveStage';
 export { PartyStage } from './PartyStage';

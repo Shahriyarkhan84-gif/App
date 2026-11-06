@@ -93,6 +93,7 @@ const MESSAGES: Record<string, string> = {
   invalid_agency_code: 'That agency code was not found. Check the 4 digits with your agency.',
   not_agency_member: "You're not part of an agency.",
   user_not_found: 'No user with that ID.',
+  invalid_text: 'That text is too long or empty.',
   already_in_agency: 'That user already belongs to an agency.',
   invalid_period: 'Unknown period.',
   cover_required: 'Add a cover picture to go live.',

@@ -10,7 +10,8 @@ import { brand, hasFeature, units } from '@/lib/brand';
 import { ChatPanel } from '@/components/ChatPanel';
 import { BigGiftBurst, GiftToasts } from '@/components/GiftSheet';
 import { BeautySheet, FilterPreview, useBeauty } from '@/components/BeautySheet';
-import { ConnectionBadge, FaceCheck, HostDock, HostToolsCard, LivePausedCard, LiveStage, MicOffBanner } from '@/components/LiveLazy';
+import { ConnectionBadge, FaceCheck, HostDock, HostToolsCard, LiveControlPanel, LivePausedCard, LiveStage, MicOffBanner } from '@/components/LiveLazy';
+import { LiveGoalBar, PinnedMessage, useLiveExtras } from '@/components/LiveExtras';
 import { useElapsed } from '@/lib/useElapsed';
 import { LiveSticker, useLiveSticker } from '@/components/LiveSticker';
 import { GuestRequestsSheet, useLiveGuest } from '@/components/LiveGuest';
@@ -78,6 +79,8 @@ export default function HostLiveScreen() {
 
   const roomId = session.data?.room.id;
   const liveGuest = useLiveGuest(roomId, userId);
+  // Goal and pinned message set from Live control (also shown to viewers).
+  const extras = useLiveExtras(roomId);
   const sticker = useLiveSticker(roomId);
   // No-face rule: the face check pauses the live; the host resumes it. Opening this screen means
   // the host is here, so a pause left over from a crash is cleared.
@@ -300,6 +303,7 @@ export default function HostLiveScreen() {
           </View>
         ))}
       </View>
+      {extras?.goal && <View style={{ marginHorizontal: -12 }}><LiveGoalBar goal={extras.goal} /></View>}
       {battleLive && <Row><Button title="End battle" size="sm" variant="secondary" onPress={endBattle} /></Row>}
       {inRoom && <MicOffBanner />}
     </View>
@@ -323,6 +327,7 @@ export default function HostLiveScreen() {
     <View style={[{ position: 'absolute', left: 12, right: 12, gap: 10 }, style]}>
       <GiftToasts roomId={roomId} />
       <JoinedLine joined={reactions.joined} />
+      <PinnedMessage text={extras?.pinned_message} />
       <ChatPanel roomId={roomId} hostId={userId!} isHost canModerate onUserPress={setCardUser} hideInput listMaxHeight={240} />
     </View>
   );
@@ -359,6 +364,8 @@ export default function HostLiveScreen() {
                 <LiveSticker sticker={sticker} top={insets.top + 150} />
                 {chatBlock({ bottom: insets.bottom + 12 + DOCK_H + 10 })}
                 {controls(insets.bottom + 12, 12)}
+                {/* Live control: swipe from the left edge (Figma "Host features · C"). */}
+                <LiveControlPanel roomId={roomId} top={insets.top} bottom={insets.bottom} onUserPress={setCardUser} />
                 <FaceCheck paused={paused} onPause={pauseLive} />
                 {paused && <LivePausedCard onResume={resumeLive} />}
               </LiveStage>
