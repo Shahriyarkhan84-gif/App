@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.80 — Host stats bar without Viewers
+
+- Host live room: the stats bar under the top row now shows **Beans · New fans · Live time**; the Viewers cell is removed (the 👁 viewer count in the top row stays).
+
 ## 0.13.79 — Live control removed (owner's choice)
 
 - The host's Live control panel (0.13.78) is removed from the app; the host and viewer live rooms are back to how they were before it (no swipe panel, goal bar or pinned message). The server functions and room columns from `20261106010000_live_control.sql` stay in place, unused, so nothing on the server had to be undone.

@@ -291,9 +291,9 @@ export default function HostLiveScreen() {
           <Ionicons name="power" size={18} color="#FB7185" />
         </Pressable>
       </Row>
-      <View accessible accessibilityLabel={`${viewerCount} viewers, ${units(coins, 'earn')} this live, ${newFans} new fans, live for ${elapsed}`}
+      <View accessible accessibilityLabel={`${units(coins, 'earn')} this live, ${newFans} new fans, live for ${elapsed}`}
         style={{ flexDirection: 'row', paddingVertical: 10, borderRadius: 20, backgroundColor: c.glassFill, borderWidth: 1, borderColor: c.glassEdge }}>
-        {[[compactNumber(viewerCount), 'Viewers', c.text], [compactNumber(coins), 'Beans', '#FDE68A'], [`+${newFans}`, 'New fans', '#7DD3FC'], [elapsed, 'Live time', '#FDA4AF']].map(([v, l, col]) => (
+        {[[compactNumber(coins), 'Beans', '#FDE68A'], [`+${newFans}`, 'New fans', '#7DD3FC'], [elapsed, 'Live time', '#FDA4AF']].map(([v, l, col]) => (
           <View key={l} style={{ flex: 1, alignItems: 'center' }}>
             <Text variant="h3" color={col} style={{ fontSize: 17, fontVariant: ['tabular-nums'] }}>{v}</Text>
             <Text variant="caption" color={c.textMuted} style={{ fontSize: 11 }}>{l}</Text>
