@@ -13,10 +13,10 @@ brand's own names from `brand.json` → `units` (helpers `U` and `units()` in `s
 
 Server notification texts still say coins/diamonds; the app swaps the words when showing them.
 
-**VIP membership** (monthly tiers VIP / Super VIP / Diamond VIP; called SVIP until 6 Nov 2026, when the
-earned VIP levels V1–V6 were removed) is built: `vip` Edge Function (subscription Checkout / Customer Portal),
-`stripe-webhook` mirrors `customer.subscription.*` onto `vip_memberships`, prices in `platform_settings.vip_plans`
-(off sale until set). VIP never credits coins. The owner should only set prices once VIP perks are live. **Tasks (display only).** Daily tasks count today's
+The earned VIP levels (V1–V6) were removed on 6 Nov 2026. The **SVIP membership** (monthly tiers SVIP / Super SVIP / Diamond SVIP, Figma "SVIP & VIP")
+is built: `vip` Edge Function (subscription Checkout / Customer Portal), `stripe-webhook` mirrors
+`customer.subscription.*` onto `vip_memberships`, prices in `platform_settings.vip_plans` (off sale
+until set). SVIP never credits coins. The owner should only set prices once SVIP perks are live. **Tasks (display only).** Daily tasks count today's
 follows, chat messages, gifts and live minutes. Neither pays anything yet: rewards would need server
 functions, and diamonds may only come from real payments.
 

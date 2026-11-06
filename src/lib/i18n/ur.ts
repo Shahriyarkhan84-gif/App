@@ -20,7 +20,7 @@ export const ur: Catalog = {
   'menu.rankings': 'رینکنگ',
   'menu.events': 'ایونٹس',
   'menu.support': 'مدد اور فیڈبیک',
-  'menu.svip': 'VIP',
+  'menu.svip': 'SVIP',
   'menu.tasks': 'ٹاسک سینٹر',
   'menu.fans': 'میرے فینز',
   'menu.itemBag': 'آئٹم بیگ',
