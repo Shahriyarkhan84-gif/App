@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.85 — Verification first, then Creator Center
+
+- Owner's rule: everyone completes host verification before using Creator Center. Me has one **Creator Center** row: approved hosts open the dashboard; everyone else (not verified, in review, declined, or not a host yet) opens the verification steps ("Verify first" / "Become a host"). The separate "Verification for hosting" row is gone.
+- `/host/dashboard` (also creator.zynalive.com and the Go Live "Center" button) sends anyone not approved to `/hosting`. Once approved, the verification page's button is **Open Creator Center**. Titles: "Creator Center" and "Creator Center · Verification".
+
 ## 0.13.84 — SVIP renamed VIP
 
 - The monthly membership formerly called **SVIP** is now **VIP** everywhere: Me row, page title, tiers **VIP · Super VIP · Diamond VIP**, admin prices, terms, privacy and the `vip` Edge Function's messages. The old earned VIP levels stay removed (0.13.83). The route stays `/svip` so Stripe return links keep working.

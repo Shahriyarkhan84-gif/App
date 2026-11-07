@@ -181,7 +181,7 @@ function RootNavigator() {
         </Stack.Protected>
         <Stack.Screen name="host/live" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="host/summary" options={{ title: 'Stream summary', headerBackVisible: false }} />
-        <Stack.Screen name="host/dashboard" options={{ title: 'Host dashboard' }} />
+        <Stack.Screen name="host/dashboard" options={{ title: 'Creator Center' }} />
         <Stack.Screen name="user/[id]" options={{ title: '' }} />
         <Stack.Screen name="chat/[userId]" options={{ title: 'Chat' }} />
         <Stack.Screen name="wallet" options={{ title: U.Spend }} />
@@ -194,7 +194,7 @@ function RootNavigator() {
           <Stack.Screen name="rankings" options={{ title: 'Rankings' }} />
         </Stack.Protected>
         <Stack.Screen name="delete-account" options={{ title: 'Delete account' }} />
-        <Stack.Screen name="hosting" options={{ title: 'Hosting' }} />
+        <Stack.Screen name="hosting" options={{ title: 'Creator Center · Verification' }} />
         <Stack.Screen name="join-agency" options={{ title: 'Join an agency' }} />
         <Stack.Screen name="agency-hub" options={{ title: 'Agency' }} />
         <Stack.Screen name="create-agency" options={{ title: 'Create an agency' }} />

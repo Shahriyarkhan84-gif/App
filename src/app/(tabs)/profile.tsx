@@ -142,10 +142,10 @@ export default function ProfileScreen() {
 
           <FadeIn delay={60}>
             <Group>
-              {isHost
+              {/* Verification first, then Creator Center (owner, 7 Nov): until approved, Creator Center opens the verification steps. */}
+              {isHost && verified
                 ? <MenuRow icon="trending-up-outline" label="Creator Center" onPress={() => router.push('/host/dashboard')} />
-                : <MenuRow icon="trending-up-outline" label="Creator Center" detail="Become a host" onPress={() => router.push('/hosting')} />}
-              {isHost && !verified && <MenuRow icon="shield-checkmark-outline" label={t('menu.hostingVerification')} onPress={() => router.push('/hosting')} />}
+                : <MenuRow icon="trending-up-outline" label="Creator Center" detail={host ? 'Verify first' : 'Become a host'} onPress={() => router.push('/hosting')} />}
               {hasFeature('events') && <MenuRow icon="megaphone-outline" label="Event Center" onPress={() => router.push('/events')} />}
             </Group>
           </FadeIn>

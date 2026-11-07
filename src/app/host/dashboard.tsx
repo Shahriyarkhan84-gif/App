@@ -1,9 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { brand, U, units } from '@/lib/brand';
+import { U, units } from '@/lib/brand';
 import { FadeIn, PressScale } from '@/components/Motion';
 import { resolveState, StateView } from '@/components/StateView';
 import { Avatar, Button, Coin, compactNumber, glassShadow, Row, Screen, Sheet, Text } from '@/components/ui';
@@ -120,21 +120,9 @@ export default function HostDashboardScreen() {
   const weekHours = (data?.weekSeconds ?? 0) / 3600;
   const pct = Math.min(1, weekHours / WEEKLY_GOAL_HOURS);
 
-  // creator.zynalive.com opens this screen for anyone signed in; it only has numbers for hosts.
-  if (profile && !isHost) {
-    return (
-      <Screen edges={[]}>
-        <StateView
-          state={{
-            kind: 'empty',
-            title: 'Become a host',
-            body: `The creator dashboard is for ${brand.name} hosts. Apply with your agency code to start going live and earning from gifts.`,
-            action: { title: 'Apply to host', onPress: () => router.push('/hosting') },
-          }}
-        />
-      </Screen>
-    );
-  }
+  // Verification first, then Creator Center (owner, 7 Nov): anyone not yet an approved host (including
+  // creator.zynalive.com visitors) is sent to the verification steps instead.
+  if (profile && (!isHost || host?.verification_status !== 'approved')) return <Redirect href="/hosting" />;
 
   return (
     <Screen edges={[]}>
