@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.89 — Owner picks A · A · A
+
+- **Verification page — A · Timeline** (Figma "Verification pages · 3 options"): a title for each state (Become a verified host / We are checking your ID / You are verified / Not approved this time), a 3-step timeline with ticks (the declined step shows the reason in red), "Have these ready" and tips while you still need to submit, and the action at the bottom (Start verification · Refresh status · Open Creator Center · Try again + Contact support).
+- **Creator Center — A · Simple lists**: the dashboard gets a menu card (**Earnings**, **Live history**) in place of the Recent lives list. New **Live history** page (`/host/history`): This week / Last week / This month, total live time and gifts, every live with its length, peak viewers and gifts (tap for the summary). Shared helpers in `src/lib/liveHistory.ts` (+ tests). The Earnings page already matches A and is unchanged.
+- **Public APK download — A · public GitHub repo**: the "Android APK" workflow also publishes `zynalive.apk` as the latest release of the public repo `Shahriyarkhan84-gif/zynalive-download` (only when the `DOWNLOAD_REPO_TOKEN` secret is set). zynalive.com/download reads that release for the button link, size and date, and falls back to `/download/android` until it exists. It no longer asks Supabase storage for `latest.json`.
+
 ## 0.13.88 — Host live: viewers list
 
 - Owner picked **A · Bottom sheet list** (Figma "Host live · viewers list · 3 options", 7 Nov). In the host live room the 👁 viewer count is now a button: it opens **Viewers** with two tabs, **Watching now · N** (who is in the room right now, from LiveKit) and **Top gifters** (this live, from `host_live_stats`). Rows show photo, name, ID and diamonds sent this live; tap anyone for their profile card (follow, mute, kick, make admin). Works in PK battles too.

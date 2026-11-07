@@ -121,19 +121,18 @@ coach stop (the app still works).
   and network access to `api.expo.dev`, or build minutes on the Expo plan.
 - New native code (e.g. `expo-observe`) needs a new build: `npx eas-cli build --profile preview`.
 - **App size:** Android builds contain only phone processors (`armeabi-v7a`, `arm64-v8a`, set with `expo-build-properties` in `app.json`) with compressed native libraries. To test on an emulator, use an arm64 system image; x86/x86_64 emulators can't run these builds.
-- **APK download on the website:** `/download/android` is a redirect in `vercel.json`. It points at
-  the Expo artifact link of the latest preview build, which **expires** (build `bac268f0`: on
-  2026-11-02), so update it after each build (`npx eas-cli build:list --platform android`).
-  **Permanent link (ready, needs Supabase Pro):** the public `downloads` bucket and the `apk-publish`
-  Edge Function copy the APK to `downloads/android/zynalive.apk`. The free plan caps every file at
-  50 MB and the APK is 64 MB, so the copy fails with "Payload too large" until the project is on
-  Pro (then raise Storage → Settings → upload file size limit above 300 MB). After that, per build:
-  1. Save the build's APK link: `update platform_settings set value = jsonb_build_object('source', '<link>') where key = 'android_apk';`
-  2. Open `https://<project-ref>.supabase.co/functions/v1/apk-publish` once. It answers
-     `started`, then `up_to_date` when the copy is done (a minute or two). `/download` shows the
-     size and date from `downloads/android/latest.json`.
-  3. The first time only: point the `vercel.json` redirect at
-     `https://<project-ref>.supabase.co/storage/v1/object/public/downloads/android/zynalive.apk?download=Zynalive.apk`.
+- **APK download on the website (owner's choice, 7 Nov 2026: a public GitHub repo):** this repo is
+  private, so the "Android APK" workflow also publishes `zynalive.apk` as the **latest release** of the
+  public repo `Shahriyarkhan84-gif/zynalive-download` (APK files only, never code). Setup, once:
+  1. On GitHub, create the **public** repo `zynalive-download` (tick "Add a README").
+  2. Create a fine-grained token (Settings → Developer settings → Fine-grained tokens): repository
+     access *only* `zynalive-download`, permission **Contents: Read and write**.
+  3. In this repo: Settings → Secrets and variables → Actions → New secret `DOWNLOAD_REPO_TOKEN`.
+  4. Run "Android APK" once. zynalive.com/download then reads that release (button link, size, date)
+     through the public GitHub API; `/download/android` (`vercel.json`, an old Expo link) is only the
+     fallback until the first release exists. After that, point the redirect at
+     `https://github.com/Shahriyarkhan84-gif/zynalive-download/releases/latest/download/zynalive.apk`.
+  (The older Supabase `downloads` bucket + `apk-publish` route needs Supabase Pro for files over 50 MB.)
   Point the redirect at the Play Store once the app is published there.
 
 ## Accounts checklist (the $20/month stack)

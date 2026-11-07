@@ -182,6 +182,7 @@ function RootNavigator() {
         <Stack.Screen name="host/live" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="host/summary" options={{ title: 'Stream summary', headerBackVisible: false }} />
         <Stack.Screen name="host/dashboard" options={{ title: 'Creator Center' }} />
+        <Stack.Screen name="host/history" options={{ title: 'Live history' }} />
         <Stack.Screen name="user/[id]" options={{ title: '' }} />
         <Stack.Screen name="chat/[userId]" options={{ title: 'Chat' }} />
         <Stack.Screen name="wallet" options={{ title: U.Spend }} />

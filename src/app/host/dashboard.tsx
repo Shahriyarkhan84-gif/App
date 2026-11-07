@@ -3,18 +3,18 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { U, units } from '@/lib/brand';
-import { FadeIn, PressScale } from '@/components/Motion';
+import { U } from '@/lib/brand';
+import { FadeIn } from '@/components/Motion';
 import { resolveState, StateView } from '@/components/StateView';
-import { Avatar, Button, Coin, compactNumber, glassShadow, Row, Screen, Sheet, Text } from '@/components/ui';
+import { Avatar, Button, Card, compactNumber, glassShadow, ListRow, Row, Screen, Sheet, Text } from '@/components/ui';
 import { Alert, confirmAction } from '@/lib/alert';
 import { rpc } from '@/lib/api';
 import { friendlyError } from '@/lib/errors';
 import { useFocusedAsync, useOffline } from '@/lib/hooks';
+import { duration, streamSeconds as seconds } from '@/lib/liveHistory';
 import { useProfile } from '@/lib/profile';
 import { useSupabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/lib/theme';
-import { shortTime } from '@/lib/time';
 import { displayName, type Profile } from '@/lib/types';
 
 const WEEKLY_GOAL_HOURS = 20;
@@ -33,16 +33,6 @@ type Dashboard = {
   warnings: number;
   recent: (StreamRow & { secs: number })[];
 };
-
-function seconds(s: StreamRow, now: number) {
-  return Math.max(0, ((s.ended_at ? new Date(s.ended_at).getTime() : now) - new Date(s.started_at).getTime()) / 1000);
-}
-
-function duration(sec: number) {
-  const h = Math.floor(sec / 3600);
-  const m = Math.round((sec % 3600) / 60);
-  return h ? `${h}h ${m}m` : `${m}m`;
-}
 
 /** Host app dashboard from the design canvas: today's numbers, weekly hours, room admins, standing, recent lives. */
 export default function HostDashboardScreen() {
@@ -196,26 +186,11 @@ export default function HostDashboardScreen() {
               </View>
             </Row>
 
-            <View style={{ gap: 4 }}>
-              <Text variant="h3">Recent lives</Text>
-              {data.recent.length === 0 ? (
-                <Text muted style={{ paddingVertical: 8 }}>No lives yet — tap Go live now to start.</Text>
-              ) : data.recent.map((s) => (
-                <PressScale key={s.id} scaleTo={0.98} onPress={() => s.ended_at && router.push({ pathname: '/host/summary', params: { streamId: s.id } })} accessibilityRole="button">
-                  <Row style={{ paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.divider }}>
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Text style={{ fontSize: 14, fontWeight: '500' }} numberOfLines={1}>{s.title || 'Live stream'}</Text>
-                      <Text variant="caption" faint>{shortTime(s.started_at)} · {duration(s.secs)}</Text>
-                    </View>
-                    {/* gift_coins is the gifts' full value in the viewers' unit (not the host's share). */}
-                    <Row gap={4}>
-                      <Coin size={14} />
-                      <Text variant="label" color={c.violetText} accessibilityLabel={`${units(s.gift_coins ?? 0)} in gifts`}>{(s.gift_coins ?? 0).toLocaleString()}</Text>
-                    </Row>
-                  </Row>
-                </PressScale>
-              ))}
-            </View>
+            {/* Creator Center menu (Figma "Creator Center pages", picked A · Simple lists, 7 Nov). */}
+            <Card style={{ gap: 0, paddingVertical: 4 }}>
+              <ListRow icon="cash-outline" label="Earnings" value={U.Earn} onPress={() => router.push('/earnings')} />
+              <ListRow icon="time-outline" label="Live history" value={data.recent[0] ? `Last: ${duration(data.recent[0].secs)}` : undefined} onPress={() => router.push('/host/history')} last />
+            </Card>
           </ScrollView>
         )}
       </StateView>
