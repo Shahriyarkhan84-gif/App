@@ -23,7 +23,7 @@ export const env = {
 };
 
 /**
- * Payments outside the app stores (official resellers for JazzCash / Easypaisa, and SVIP by card
+ * Payments outside the app stores (official resellers for JazzCash / Easypaisa, and VIP by card
  * through Stripe) are offered on the website and the downloadable APK only: store apps must use the
  * store's own billing for digital goods (docs/legal/15-payments-subscriptions.md).
  * Store builds are recognised by their update channel too (baked into the binary, so an OTA update

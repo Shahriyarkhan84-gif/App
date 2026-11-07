@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.84 — SVIP renamed VIP
+
+- The monthly membership formerly called **SVIP** is now **VIP** everywhere: Me row, page title, tiers **VIP · Super VIP · Diamond VIP**, admin prices, terms, privacy and the `vip` Edge Function's messages. The old earned VIP levels stay removed (0.13.83). The route stays `/svip` so Stripe return links keep working.
+
 ## 0.13.83 — VIP levels removed; SVIP stays
 
 - The earned **VIP levels** page (V1…, by diamonds bought) is removed, with its Me row, the shortcut on the SVIP page, and the level chips on profiles and in Visitors (`src/app/vip.tsx`, `src/lib/svip.ts` and its test deleted).

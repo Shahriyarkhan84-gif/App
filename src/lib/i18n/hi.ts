@@ -22,7 +22,7 @@ export const hi: Catalog = {
   'menu.rankings': 'रैंकिंग',
   'menu.events': 'इवेंट',
   'menu.support': 'मदद और फ़ीडबैक',
-  'menu.svip': 'SVIP',
+  'menu.svip': 'VIP',
   'menu.tasks': 'टास्क सेंटर',
   'menu.fans': 'मेरे फ़ैन',
   'menu.itemBag': 'आइटम बैग',

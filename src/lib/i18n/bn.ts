@@ -20,7 +20,7 @@ export const bn: Catalog = {
   'menu.rankings': 'র‍্যাংকিং',
   'menu.events': 'ইভেন্ট',
   'menu.support': 'সাহায্য ও মতামত',
-  'menu.svip': 'SVIP',
+  'menu.svip': 'VIP',
   'menu.tasks': 'টাস্ক সেন্টার',
   'menu.fans': 'আমার ফ্যান',
   'menu.itemBag': 'আইটেম ব্যাগ',

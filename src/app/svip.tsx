@@ -23,23 +23,23 @@ import { fonts } from '@/lib/theme';
 type Icon = ComponentProps<typeof Ionicons>['name'];
 type TierKey = 'vip' | 'super' | 'diamond';
 
-// Figma "SVIP & VIP": three monthly tiers, each with its own colours, and 12 privileges
-// (SVIP 6, Super SVIP 9, Diamond SVIP 12).
+// Figma "SVIP & VIP" (renamed VIP, 7 Nov): three monthly tiers, each with its own colours, and 12 privileges
+// (VIP 6, Super VIP 9, Diamond VIP 12).
 const TIERS: { key: TierKey; name: string; tag: string; colors: [string, string]; glow: string; bg: string; count: number }[] = [
-  { key: 'vip', name: 'SVIP', tag: 'Start here', colors: ['#38BDF8', '#2563EB'], glow: 'rgba(29,78,216,0.55)', bg: '#060B1F', count: 6 },
-  { key: 'super', name: 'Super SVIP', tag: 'Most chosen', colors: ['#FBBF24', '#EA580C'], glow: 'rgba(180,83,9,0.5)', bg: '#140A05', count: 9 },
-  { key: 'diamond', name: 'Diamond SVIP', tag: 'Everything', colors: ['#C084FC', '#6366F1'], glow: 'rgba(126,34,206,0.55)', bg: '#0E0618', count: 12 },
+  { key: 'vip', name: 'VIP', tag: 'Start here', colors: ['#38BDF8', '#2563EB'], glow: 'rgba(29,78,216,0.55)', bg: '#060B1F', count: 6 },
+  { key: 'super', name: 'Super VIP', tag: 'Most chosen', colors: ['#FBBF24', '#EA580C'], glow: 'rgba(180,83,9,0.5)', bg: '#140A05', count: 9 },
+  { key: 'diamond', name: 'Diamond VIP', tag: 'Everything', colors: ['#C084FC', '#6366F1'], glow: 'rgba(126,34,206,0.55)', bg: '#0E0618', count: 12 },
 ];
 
 const PRIVILEGES: { icon: Icon; title: string; sub: string }[] = [
-  { icon: 'star-outline', title: 'SVIP badge', sub: 'In chat & profile' },
+  { icon: 'star-outline', title: 'VIP badge', sub: 'In chat & profile' },
   { icon: 'text-outline', title: 'Coloured name', sub: 'Tier colour' },
-  { icon: 'aperture-outline', title: 'SVIP frame', sub: 'Profile photo' },
+  { icon: 'aperture-outline', title: 'VIP frame', sub: 'Profile photo' },
   { icon: 'chatbox-ellipses-outline', title: 'Chat bubble', sub: 'Exclusive style' },
   { icon: 'language-outline', title: 'Live translation', sub: 'Any chat message' },
   { icon: 'headset-outline', title: 'Priority support', sub: 'Front of the queue' },
   { icon: 'rocket-outline', title: 'Entrance effect', sub: 'When you join' },
-  { icon: 'gift-outline', title: 'SVIP gifts', sub: 'Only SVIPs send' },
+  { icon: 'gift-outline', title: 'VIP gifts', sub: 'Only VIPs send' },
   { icon: 'ribbon-outline', title: 'Party crown seat', sub: 'Seat priority' },
   { icon: 'eye-off-outline', title: 'Invisible visitor', sub: 'Watch quietly' },
   { icon: 'shield-outline', title: 'Hide spend level', sub: 'Your choice' },
@@ -49,7 +49,7 @@ const PRIVILEGES: { icon: Icon; title: string; sub: string }[] = [
 type Plans = { currency: string } & Partial<Record<TierKey, number | null>>;
 type Membership = { tier: TierKey; status: string; current_period_end: string | null } | null;
 
-/** SVIP membership: monthly tiers bought through Stripe. (The earned VIP levels were removed on 6 Nov.) */
+/** VIP membership: monthly tiers bought through Stripe. (The earned VIP levels were removed on 6 Nov.) */
 export default function SvipMembershipScreen() {
   const supabase = useSupabase();
   const { userId } = useAuth();
@@ -91,14 +91,14 @@ export default function SvipMembershipScreen() {
         }
       }
     } catch (e) {
-      Alert.alert('SVIP', friendlyError(e));
+      Alert.alert('VIP', friendlyError(e));
     } finally {
       setBusy(false);
     }
   };
 
   const cta = active
-    ? { label: 'Manage SVIP', onPress: () => void open({ action: 'portal' }), disabled: false }
+    ? { label: 'Manage VIP', onPress: () => void open({ action: 'portal' }), disabled: false }
     : onSale && !canPayOutsideStore
       ? { label: `${tier.name} · not available in this app yet`, onPress: () => {}, disabled: true }
       : onSale
@@ -187,7 +187,7 @@ export default function SvipMembershipScreen() {
           {onSale && !active && canPayOutsideStore && (
             // Subscription disclosure (docs/legal/15-payments-subscriptions.md): price, renewal, cancellation.
             <Text variant="caption" muted style={{ textAlign: 'center' }}>
-              {`${formatMoney(price as number, data?.plans.currency ?? 'pkr')} a month, charged to your card now and every month after until you cancel. Cancel any time in Manage SVIP: you keep SVIP until the end of the month you paid for, and there are no refunds for part of a month except where the law requires. `}
+              {`${formatMoney(price as number, data?.plans.currency ?? 'pkr')} a month, charged to your card now and every month after until you cancel. Cancel any time in Manage VIP: you keep VIP until the end of the month you paid for, and there are no refunds for part of a month except where the law requires. `}
               <Text variant="caption" color={tier.colors[0]} onPress={() => router.push('/terms')}>Terms</Text>
             </Text>
           )}
