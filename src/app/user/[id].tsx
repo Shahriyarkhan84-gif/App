@@ -193,10 +193,9 @@ export default function UserProfileScreen() {
                       ID {data.profile.user_number}{data.profile.username ? ` · @${data.profile.username}` : ''}{data.profile.signup_country && !data.hideLocation ? ` · ${flag(data.profile.signup_country)} ${countryName(data.profile.signup_country)}` : ''}
                     </Text>
                     {data.profile.bio && <Text muted style={{ textAlign: 'center' }}>{data.profile.bio}</Text>}
-                    {/* Host · agency · visitors in one row. */}
+                    {/* Agency · visitors in one row (the Host chip is hidden, owner 7 Nov). */}
                     {data.card && (
                       <Row gap={8} style={{ flexWrap: 'wrap', justifyContent: 'center', marginTop: 6 }}>
-                        {data.card.is_host && <LevelChip label="Host" colors={c.accentGradient} icon="mic" />}
                         {data.card.agency && <LevelChip label={`${data.card.agency} agency`} colors={c.goldGradient} icon="business" dark />}
                         {/* Your own profile: a Visitors button that opens the list right here in a sheet (only you can see it). */}
                         {isMe ? (
@@ -311,7 +310,7 @@ export default function UserProfileScreen() {
 type ProfileCardData = { fans: number; following: number; friends: number; beans: number; diamonds_sent: number; diamonds_bought: number; visitors: number; is_host: boolean; agency: string | null };
 
 /** Small gradient chip for levels (VIP, Host). */
-function LevelChip({ label, colors, icon, dark }: { label: string; colors: readonly [string, string, ...string[]]; icon: 'diamond' | 'mic' | 'business'; dark?: boolean }) {
+function LevelChip({ label, colors, icon, dark }: { label: string; colors: readonly [string, string, ...string[]]; icon: 'diamond' | 'business'; dark?: boolean }) {
   const fg = dark ? '#2A1A00' : '#FFFFFF';
   return (
     <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }}>

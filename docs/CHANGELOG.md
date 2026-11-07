@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.87 — Profile badges hidden
+
+- Me: the "Not verified" / "Verification pending" / "Verification declined" badge under your name is hidden (verification now lives in Creator Center).
+- Social profile: the **Host** chip is hidden; the agency chip and Visitors stay. The blue verified tick next to the name is unchanged.
+
 ## 0.13.86 — VIP pages: option A (Tier tabs)
 
 - Owner picked **A · Tier tabs** (Figma "VIP pages · 3 options", 7 Nov). The VIP page keeps its tier tabs and coloured tier card, now with the monthly price on the card when on sale.

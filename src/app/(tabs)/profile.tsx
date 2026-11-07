@@ -114,10 +114,10 @@ export default function ProfileScreen() {
                 {verified && <HostBadge />}
               </Row>
               <Text variant="bodySmall" color={d.textMuted} selectable accessibilityLabel={`Your ID ${String(profile.user_number).split('').join(' ')}`}>ID {profile.user_number}</Text>
-              {(isAgencyOwner || (host && !verified)) && (
+              {/* The "Not verified / pending / declined" badge is hidden (owner, 7 Nov): verification lives in Creator Center. */}
+              {isAgencyOwner && (
                 <Row gap={6} style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
-                  {host && !verified && <Badge label={host.verification_status === 'declined' ? 'Verification declined' : host.verification_status === 'unverified' ? 'Not verified' : 'Verification pending'} />}
-                  {isAgencyOwner && <AgencyOwnerBadge small />}
+                  <AgencyOwnerBadge small />
                 </Row>
               )}
               <Row gap={0} style={{ alignSelf: 'stretch', marginTop: 8 }}>
@@ -220,11 +220,3 @@ function MenuRow({ icon, label, detail, onPress }: { icon: IconName; label: stri
   );
 }
 
-function Badge({ label, gold }: { label: string; gold?: boolean }) {
-  const { c } = useTheme();
-  return (
-    <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, backgroundColor: gold ? c.gold : c.surfaceRaised }}>
-      <Text variant="caption" color={gold ? c.onGold : c.textMuted} style={{ fontSize: 11, fontWeight: gold ? '700' : '500' }}>{label}</Text>
-    </View>
-  );
-}
