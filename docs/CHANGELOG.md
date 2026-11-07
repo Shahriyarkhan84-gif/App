@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.86 — VIP pages: option A (Tier tabs)
+
+- Owner picked **A · Tier tabs** (Figma "VIP pages · 3 options", 7 Nov). The VIP page keeps its tier tabs and coloured tier card, now with the monthly price on the card when on sale.
+- **Tap any privilege** to open a sheet: what it does, and which tiers include it (tap a tier to switch to it).
+- **My VIP** for members: plan, status, price and next payment, a **Change plan** button and "Cancel any time … you keep VIP until <date>". The bottom button reads **Manage or cancel** (Stripe's billing portal), also in the terms.
+
 ## 0.13.85 — Verification first, then Creator Center
 
 - Owner's rule: everyone completes host verification before using Creator Center. Me has one **Creator Center** row: approved hosts open the dashboard; everyone else (not verified, in review, declined, or not a host yet) opens the verification steps ("Verify first" / "Become a host"). The separate "Verification for hosting" row is gone.

@@ -38,7 +38,7 @@ export default function TermsPage() {
       <Bullets items={[
         'VIP is a monthly subscription. The price for each tier is shown on the VIP screen before you pay.',
         'It renews automatically every month and charges the same card until you cancel.',
-        'Cancel any time in VIP → Manage VIP. You keep VIP until the end of the month you already paid for; we do not refund part-months, except where the law requires.',
+        'Cancel any time in VIP → Manage or cancel. You keep VIP until the end of the month you already paid for; we do not refund part-months, except where the law requires.',
         'If we change the price, we will tell you at least 30 days before it applies to your next renewal, and you can cancel before then.',
         'One membership per person. Buying with extra accounts to get more perks can lead to a ban without refund.',
       ]} />
