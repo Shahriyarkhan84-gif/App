@@ -6,13 +6,18 @@ nav: Download
 ---
 <!-- scripts -->
 <script>
-  // Shows the size and date of the APK that is on offer (written by the apk-publish function).
-  fetch('%SUPABASE_URL%/storage/v1/object/public/downloads/android/latest.json', { cache: 'no-store' })
+  // The newest APK is the latest release of the public repo Shahriyarkhan84-gif/zynalive-download
+  // (published by the "Android APK" workflow). When it is there, the button downloads it directly and
+  // the size and date show; otherwise the button keeps its /download/android fallback.
+  fetch('https://api.github.com/repos/Shahriyarkhan84-gif/zynalive-download/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
     .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (m) {
-      if (!m || !m.bytes) return;
-      var date = new Date(m.published_at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
-      document.getElementById('apk-meta').textContent = 'APK · ' + Math.round(m.bytes / 1048576) + ' MB · updated ' + date;
+    .then(function (rel) {
+      var apk = rel && (rel.assets || []).filter(function (a) { return /\.apk$/.test(a.name); })[0];
+      if (!apk) return;
+      var link = document.getElementById('apk-link');
+      if (link) link.href = apk.browser_download_url;
+      var date = new Date(rel.published_at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+      document.getElementById('apk-meta').textContent = 'APK · ' + Math.round(apk.size / 1048576) + ' MB · updated ' + date;
     })
     .catch(function () {});
 </script>
@@ -26,7 +31,7 @@ nav: Download
     <div>
       <h2>Zynalive for Android</h2>
       <p id="apk-meta">APK · free</p>
-      <div class="ctas"><a class="btn primary" href="/download/android">Download the APK</a></div>
+      <div class="ctas"><a id="apk-link" class="btn primary" href="/download/android">Download the APK</a></div>
     </div>
   </div>
   <p class="fine">On a computer? Open <b>zynalive.com/download</b> on your phone, or <a href="/welcome" data-app-link>use Zynalive in this browser</a>.</p>

@@ -69,3 +69,26 @@ jobs:
             Android APK built on GitHub from ${{ github.sha }}.
             Signed with the debug key: if the phone has the Expo-built preview app, uninstall it first.
           files: ${{ env.APK_NAME }}
+      # Public download (owner's choice A, 7 Nov 2026): this repo is private, so the APK is also published
+      # as the latest release of the PUBLIC repo Shahriyarkhan84-gif/zynalive-download (APK files only, no
+      # code), always named zynalive.apk. Needs the repo secret DOWNLOAD_REPO_TOKEN: a fine-grained token
+      # with "Contents: read and write" on zynalive-download only. Skipped until that secret exists.
+      - name: Public download copy
+        if: env.DOWNLOAD_REPO_TOKEN != ''
+        run: cp "$APK_NAME" zynalive.apk
+        env:
+          DOWNLOAD_REPO_TOKEN: ${{ secrets.DOWNLOAD_REPO_TOKEN }}
+      - uses: softprops/action-gh-release@v2
+        if: env.DOWNLOAD_REPO_TOKEN != ''
+        env:
+          DOWNLOAD_REPO_TOKEN: ${{ secrets.DOWNLOAD_REPO_TOKEN }}
+        with:
+          repository: Shahriyarkhan84-gif/zynalive-download
+          token: ${{ secrets.DOWNLOAD_REPO_TOKEN }}
+          tag_name: build-${{ github.run_number }}
+          name: Zynalive ${{ env.APP_VERSION }} (build ${{ github.run_number }})
+          make_latest: 'true'
+          body: |
+            Zynalive for Android, version ${{ env.APP_VERSION }} (build ${{ github.run_number }}).
+            Download zynalive.apk below, or get it from zynalive.com/download.
+          files: zynalive.apk
