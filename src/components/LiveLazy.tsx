@@ -31,5 +31,6 @@ export const FaceCheck = part('FaceCheck');
 export const ConnectionBadge = part('ConnectionBadge');
 export const LivePausedCard = part('LivePausedCard');
 export const MicOffBanner = part('MicOffBanner');
+export const ViewerIds = part('ViewerIds');
 export const HostDock = part('HostDock');
 export const HostToolsCard = part('HostToolsCard');

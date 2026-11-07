@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.88 — Host live: viewers list
+
+- Owner picked **A · Bottom sheet list** (Figma "Host live · viewers list · 3 options", 7 Nov). In the host live room the 👁 viewer count is now a button: it opens **Viewers** with two tabs, **Watching now · N** (who is in the room right now, from LiveKit) and **Top gifters** (this live, from `host_live_stats`). Rows show photo, name, ID and diamonds sent this live; tap anyone for their profile card (follow, mute, kick, make admin). Works in PK battles too.
+- New `ViewersSheet` component; `ViewerIds` (in HostControls, loaded through LiveLazy) reports who is in the LiveKit room.
+
 ## 0.13.87 — Profile badges hidden
 
 - Me: the "Not verified" / "Verification pending" / "Verification declined" badge under your name is hidden (verification now lives in Creator Center).

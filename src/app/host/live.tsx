@@ -10,13 +10,14 @@ import { brand, hasFeature, units } from '@/lib/brand';
 import { ChatPanel } from '@/components/ChatPanel';
 import { BigGiftBurst, GiftToasts } from '@/components/GiftSheet';
 import { BeautySheet, FilterPreview, useBeauty } from '@/components/BeautySheet';
-import { ConnectionBadge, FaceCheck, HostDock, HostToolsCard, LivePausedCard, LiveStage, MicOffBanner } from '@/components/LiveLazy';
+import { ConnectionBadge, FaceCheck, HostDock, HostToolsCard, LivePausedCard, LiveStage, MicOffBanner, ViewerIds } from '@/components/LiveLazy';
 import { useElapsed } from '@/lib/useElapsed';
 import { LiveSticker, useLiveSticker } from '@/components/LiveSticker';
 import { GuestRequestsSheet, useLiveGuest } from '@/components/LiveGuest';
 import { FloatingHearts, JoinedLine, useLiveReactions } from '@/components/LiveReactions';
 import { endBattleIfExpired, PkBattleBar, PkBattleStage, usePkBattleState } from '@/components/PkBattle';
 import { ProfileCard } from '@/components/ProfileCard';
+import { ViewersSheet } from '@/components/ViewersSheet';
 import { StateView, type ViewState } from '@/components/StateView';
 import { Avatar, Button, compactNumber, Row, Sheet, Text } from '@/components/ui';
 import { Alert } from '@/lib/alert';
@@ -44,6 +45,8 @@ export default function HostLiveScreen() {
   // under the old token must not be added again.
   const [newCoins, setCoins] = useState<{ key: string | null; n: number }>({ key: null, n: 0 });
   const [cardUser, setCardUser] = useState<string | null>(null);
+  const [viewersOpen, setViewersOpen] = useState(false);
+  const [viewerIds, setViewerIds] = useState<string[]>([]);
   const [battleId, setBattleId] = useState<string | null | undefined>(undefined);
   const [ending, setEnding] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -282,10 +285,13 @@ export default function HostLiveScreen() {
         </View>
         {inRoom && <ConnectionBadge />}
         <View style={{ flex: 1 }} />
-        <View accessibilityLabel={`${viewerCount} watching`} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 30, borderRadius: 15, backgroundColor: 'rgba(5,11,20,0.55)' }}>
+        {/* Tap the viewer count for the viewers list (Figma "Host live · viewers list", A, 7 Nov). */}
+        <Pressable onPress={() => setViewersOpen(true)} accessibilityRole="button" accessibilityLabel={`${viewerCount} watching. Show viewers`} hitSlop={6}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 30, borderRadius: 15, backgroundColor: 'rgba(5,11,20,0.55)' }}>
           <Ionicons name="eye-outline" size={14} color={c.text} />
           <Text variant="label" color={c.text} style={{ fontSize: 12, fontVariant: ['tabular-nums'] }}>{compactNumber(viewerCount)}</Text>
-        </View>
+          <Ionicons name="chevron-forward" size={12} color={c.textMuted} />
+        </Pressable>
         <Pressable onPress={end} disabled={ending} accessibilityRole="button" accessibilityLabel="End live" hitSlop={6}
           style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: c.glassFill, borderWidth: 1, borderColor: c.glassEdge }}>
           <Ionicons name="power" size={18} color="#FB7185" />
@@ -340,6 +346,7 @@ export default function HostLiveScreen() {
                   myStage={
                     <LiveStage key={session.data.token.token} token={session.data.token.token} url={session.data.token.url} role="host" facing={facing} onError={onStageError} onDisconnected={onStageDisconnected}>
                       <FilterPreview settings={beauty.settings} />
+                      <ViewerIds onChange={setViewerIds} />
                       <LiveSticker sticker={sticker} top={8} />
                       {controls(8, 8)}
                     </LiveStage>
@@ -355,6 +362,7 @@ export default function HostLiveScreen() {
               <LiveStage key={session.data.token.token} token={session.data.token.token} url={session.data.token.url} role="host" hostId={userId!} facing={facing} onError={onStageError} onDisconnected={onStageDisconnected}>
                 {/* Inside the LiveKit room: these read the host's own mic, camera and connection. */}
                 <FilterPreview settings={beauty.settings} />
+                <ViewerIds onChange={setViewerIds} />
                 {topBar(true)}
                 <LiveSticker sticker={sticker} top={insets.top + 150} />
                 {chatBlock({ bottom: insets.bottom + 12 + DOCK_H + 10 })}
@@ -386,6 +394,7 @@ export default function HostLiveScreen() {
             <FloatingHearts hearts={reactions.hearts} onDone={reactions.removeHeart} bottom={insets.bottom + 90} />
             {battleLive && chatBlock({ bottom: insets.bottom + 12 })}
             <BeautySheet visible={beautyOpen} onClose={() => setBeautyOpen(false)} beauty={beauty} />
+            <ViewersSheet visible={viewersOpen} ids={viewerIds} onClose={() => setViewersOpen(false)} onUserPress={(id) => { setViewersOpen(false); setCardUser(id); }} />
             <ProfileCard userId={cardUser} roomId={roomId} hostId={userId!} canModerate isHost onClose={() => setCardUser(null)} />
           </>
         )}

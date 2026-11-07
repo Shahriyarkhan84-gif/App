@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useConnectionQualityIndicator, useConnectionState, useLocalParticipant } from '@livekit/components-react';
+import { useConnectionQualityIndicator, useConnectionState, useLocalParticipant, useRemoteParticipants } from '@livekit/components-react';
 import { ConnectionQuality, ConnectionState } from 'livekit-client';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -85,4 +85,11 @@ export function LivePausedCard({ onResume }: { onResume: () => void }) {
       <Button title="I'm back, resume" onPress={() => void resume()} loading={busy} />
     </View>
   );
+}
+
+/** Reports who is in the LiveKit room (their user ids) to the host screen, for the viewers list. Renders nothing. */
+export function ViewerIds({ onChange }: { onChange: (ids: string[]) => void }) {
+  const ids = useRemoteParticipants().map((p) => p.identity).filter(Boolean).sort().join(',');
+  useEffect(() => { onChange(ids ? ids.split(',') : []); }, [ids, onChange]);
+  return null;
 }

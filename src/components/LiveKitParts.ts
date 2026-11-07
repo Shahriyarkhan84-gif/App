@@ -2,7 +2,7 @@
 // that downloads only when a live room or party opens (see LiveLazy.tsx). Import these through
 // '@/components/LiveLazy', never directly, or LiveKit is pulled into the startup bundle again.
 export { FaceCheck } from './FaceCheck';
-export { ConnectionBadge, LivePausedCard, MicOffBanner } from './HostControls';
+export { ConnectionBadge, LivePausedCard, MicOffBanner, ViewerIds } from './HostControls';
 export { HostDock, HostToolsCard } from './HostToolsSheet';
 export { LiveStage, OpponentStage } from './LiveStage';
 export { PartyStage } from './PartyStage';
