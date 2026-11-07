@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.90 — New logo colours (teal → blue)
+
+- Owner picked **B · Teal → blue** (no purple or pink). The Ring Z logo is redrawn on a teal-to-blue tile everywhere: app icon, Android adaptive icon (background, foreground, monochrome), splash, in-app logo, website logo and favicon, and the share image (`og-image.png`, which still showed the old cat).
+- All of them are rendered from one definition: `node scripts/make-logo.mjs` (master copy in `assets/logo-mark.svg`). The unused purple `logo-animated.svg` is removed. Phones show the new icon after the next APK build.
+
 ## 0.13.89 — Owner picks A · A · A
 
 - **Verification page — A · Timeline** (Figma "Verification pages · 3 options"): a title for each state (Become a verified host / We are checking your ID / You are verified / Not approved this time), a 3-step timeline with ticks (the declined step shows the reason in red), "Have these ready" and tips while you still need to submit, and the action at the bottom (Start verification · Refresh status · Open Creator Center · Try again + Contact support).
