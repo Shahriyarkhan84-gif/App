@@ -2,14 +2,15 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Linking, Modal, Pressable, View } from 'react-native';
 
-import { Avatar, Text } from '@/components/ui';
+import { Avatar, LogoMark, Text } from '@/components/ui';
 import { brand } from '@/lib/brand';
 import { useAsync } from '@/lib/hooks';
 import { shareMessage } from '@/lib/share';
 import { slipDate, slipReference, slipText, type SlipEntry, type SlipSender } from '@/lib/slip';
 import { useSupabase } from '@/lib/supabase';
 
-const CARD = ['#0EA5E9', '#8B5CF6', '#EC4899'] as const;
+// The logo's teal-to-blue (no purple or pink, owner 7 Nov).
+const CARD = ['#2DD4BF', '#0EA5E9', '#1D4ED8'] as const;
 
 /**
  * Confirmation slip for a reseller's diamond transfer, design C · Share card (Figma "Reseller slip ·
@@ -43,7 +44,10 @@ export function TransferSlip({ entry, sender, onClose }: { entry: SlipEntry | nu
         <Pressable onPress={() => {}} style={{ maxWidth: 380, width: '100%', alignSelf: 'center', gap: 14 }}>
           <LinearGradient colors={CARD} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 28, padding: 18, gap: 6 }} accessibilityLabel={`Confirmation slip: ${entry.recipient_name ?? 'buyer'} received ${amount} diamonds`}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text color="#fff" style={{ fontWeight: '800', fontSize: 18 }}>{brand.name.toLowerCase()}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <LogoMark size={28} />
+                <Text color="#fff" style={{ fontWeight: '800', fontSize: 18 }}>{brand.name.toLowerCase()}</Text>
+              </View>
               <Text color="rgba(255,255,255,0.85)" style={{ fontWeight: '800', fontSize: 11, letterSpacing: 0.6 }}>OFFICIAL RESELLER</Text>
             </View>
             <View style={{ alignItems: 'center', marginTop: 8 }}>

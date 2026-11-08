@@ -230,7 +230,7 @@ export function DesktopSidebar({ state, navigation, tabs, goLive }: SidebarProps
       Platform.OS === 'web' ? ({ backdropFilter: 'blur(22px) saturate(170%)', WebkitBackdropFilter: 'blur(22px) saturate(170%)' } as object) : null,
     ]}>
       <Pressable onPress={() => navigation.navigate(state.routes[0].name)} accessibilityRole="link" accessibilityLabel={`${brand.name} home`} style={{ paddingHorizontal: 8, paddingBottom: 18 }}>
-        <Wordmark size={26} />
+        <Wordmark size={26} logo />
       </Pressable>
       {tabs.map((t) => <SidebarTabRow key={t.name} tab={t} focused={current === t.name} onPress={() => navigation.navigate(t.name)} />)}
       <PressScale onPress={() => navigation.navigate(goLive.name)} accessibilityRole="button" accessibilityLabel={goLive.label} style={{ marginTop: 10, borderRadius: 16, overflow: 'hidden' }}>

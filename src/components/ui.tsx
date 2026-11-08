@@ -42,13 +42,26 @@ export function Text({ variant = 'body', muted, faint, color, style, ...rest }: 
   );
 }
 
-export function Wordmark({ size = 28, color, accent }: { size?: number; color?: string; accent?: string }) {
+export function Wordmark({ size = 28, color, accent, logo }: { size?: number; color?: string; accent?: string; /** Show the app logo before the name. */ logo?: boolean }) {
   const { c } = useTheme();
+  if (logo) {
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: size * 0.35 }}>
+        <LogoMark size={Math.round(size * 1.3)} />
+        <Wordmark size={size} color={color} accent={accent} />
+      </View>
+    );
+  }
   return (
     <Text variant="display" color={color} accessibilityRole="header" accessibilityLabel={brand.name} style={{ fontFamily: fonts.brand, fontSize: size, lineHeight: size * 1.15, letterSpacing: 0 }}>
       {brand.wordmark[0]}<Text variant="display" color={accent ?? c.primary} style={{ fontFamily: fonts.brand, fontSize: size, lineHeight: size * 1.15, letterSpacing: 0 }}>{brand.wordmark[1]}</Text>
     </Text>
   );
+}
+
+/** The app logo (Ring Z on the teal-to-blue tile, assets/logo.png from scripts/make-logo.mjs). */
+export function LogoMark({ size = 32 }: { size?: number }) {
+  return <Image source={require('../../assets/logo.png')} style={{ width: size, height: size }} contentFit="contain" accessible={false} />;
 }
 
 /** Full-screen page on the brand's sky background (Glass & sky: light blue fading to near white). */

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.91 — The new logo everywhere
+
+- New `LogoMark` (assets/logo.png). The computer sidebar and the Terms/Privacy pages show the logo next to the name (`<Wordmark logo />`); the reseller confirmation slip shows it at the top, and the slip card is now the logo's teal-to-blue (it was blue-purple-pink). The website's Pay and Recharge pages use the real logo instead of an old drawn "Z".
+
 ## 0.13.90 — New logo colours (teal → blue)
 
 - Owner picked **B · Teal → blue** (no purple or pink). The Ring Z logo is redrawn on a teal-to-blue tile everywhere: app icon, Android adaptive icon (background, foreground, monochrome), splash, in-app logo, website logo and favicon, and the share image (`og-image.png`, which still showed the old cat).

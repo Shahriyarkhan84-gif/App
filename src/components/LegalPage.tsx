@@ -16,7 +16,7 @@ export function LegalPage({ title, updated, children }: { title: string; updated
         <ScrollView contentContainerStyle={{ padding: 16, gap: 14, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             {router.canGoBack() ? <IconButton icon="chevron-back" label="Back" onPress={() => router.back()} /> : <View style={{ width: 44 }} />}
-            <Wordmark size={22} />
+            <Wordmark size={22} logo />
             <View style={{ width: 44 }} />
           </View>
           <Text variant="h1" accessibilityRole="header">{title}</Text>
