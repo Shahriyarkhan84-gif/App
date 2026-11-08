@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.92 — Auto bug check fix
+
+- Host live: the "clear a leftover pause" call on opening the screen now runs only when the room is live; before, it was sent before the room went live and the server refused it (`set_live_paused` → `not_live`, twice on 7 Nov). Harmless to users, but noise in the logs.
+
 ## 0.13.91 — The new logo everywhere
 
 - New `LogoMark` (assets/logo.png). The computer sidebar and the Terms/Privacy pages show the logo next to the name (`<Wordmark logo />`); the reseller confirmation slip shows it at the top, and the slip card is now the logo's teal-to-blue (it was blue-purple-pink). The website's Pay and Recharge pages use the real logo instead of an old drawn "Z".

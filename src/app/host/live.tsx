@@ -85,9 +85,11 @@ export default function HostLiveScreen() {
   // No-face rule: the face check pauses the live; the host resumes it. Opening this screen means
   // the host is here, so a pause left over from a crash is cleared.
   const [paused, setPaused] = useState(false);
+  // Only while the room is live: the server refuses it otherwise ("not_live", seen in the logs 7 Nov).
+  const roomLive = session.data?.room.status === 'live';
   useEffect(() => {
-    if (roomId) void rpc(supabase, 'set_live_paused', { p_paused: false }).catch(() => {});
-  }, [roomId, supabase]);
+    if (roomId && roomLive) void rpc(supabase, 'set_live_paused', { p_paused: false }).catch(() => {});
+  }, [roomId, roomLive, supabase]);
   const pauseLive = useCallback(() => {
     setPaused(true);
     void rpc(supabase, 'set_live_paused', { p_paused: true, p_reason: 'no_face' }).catch(() => {});
