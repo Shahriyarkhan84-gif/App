@@ -85,7 +85,7 @@ function WelcomeScreen() {
               <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.3)' }} />
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 40, marginTop: 20 }}>
-              <RoundButton icon="person-add" label="New account" color="#818CF8" onPress={() => router.push('/sign-up')} />
+              <RoundButton icon="person-add" label="New account" color="#0EA5E9" onPress={() => router.push('/sign-up')} />
               <RoundButton icon="key" label="Forgot password" color="#F59E0B" onPress={() => router.push('/forgot-password')} />
             </View>
           </FadeIn>

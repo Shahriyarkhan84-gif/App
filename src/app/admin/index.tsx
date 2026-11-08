@@ -99,7 +99,7 @@ function AdminConsole() {
           <PressScale key={s} onPress={() => setSection(s)} accessibilityRole="button" accessibilityState={{ selected: section === s }}
             style={{ borderRadius: 10, overflow: 'hidden' }}>
             {section === s ? (
-              <LinearGradient colors={['#6B52FF', '#338CFF', '#1AD1EB']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ paddingHorizontal: 12, paddingVertical: 9 }}>
+              <LinearGradient colors={['#2563EB', '#338CFF', '#1AD1EB']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ paddingHorizontal: 12, paddingVertical: 9 }}>
                 <Text variant="label" color="#FFFFFF">{s}</Text>
               </LinearGradient>
             ) : (

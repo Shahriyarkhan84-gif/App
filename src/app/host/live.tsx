@@ -281,7 +281,7 @@ export default function HostLiveScreen() {
             <Text variant="label" color={c.text} numberOfLines={1} style={{ fontSize: 13 }}>{displayName(me)}</Text>
             <Row gap={4}>
               <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#F43F5E' }} />
-              <Text variant="caption" color="#FDA4AF" style={{ fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] }}>LIVE {elapsed}</Text>
+              <Text variant="caption" color="#93C5FD" style={{ fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] }}>LIVE {elapsed}</Text>
             </Row>
           </View>
         </View>
@@ -301,7 +301,7 @@ export default function HostLiveScreen() {
       </Row>
       <View accessible accessibilityLabel={`${units(coins, 'earn')} this live, ${newFans} new fans, live for ${elapsed}`}
         style={{ flexDirection: 'row', paddingVertical: 10, borderRadius: 20, backgroundColor: c.glassFill, borderWidth: 1, borderColor: c.glassEdge }}>
-        {[[compactNumber(coins), 'Beans', '#FDE68A'], [`+${newFans}`, 'New fans', '#7DD3FC'], [elapsed, 'Live time', '#FDA4AF']].map(([v, l, col]) => (
+        {[[compactNumber(coins), 'Beans', '#FDE68A'], [`+${newFans}`, 'New fans', '#7DD3FC'], [elapsed, 'Live time', '#93C5FD']].map(([v, l, col]) => (
           <View key={l} style={{ flex: 1, alignItems: 'center' }}>
             <Text variant="h3" color={col} style={{ fontSize: 17, fontVariant: ['tabular-nums'] }}>{v}</Text>
             <Text variant="caption" color={c.textMuted} style={{ fontSize: 11 }}>{l}</Text>

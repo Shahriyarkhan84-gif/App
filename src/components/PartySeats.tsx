@@ -31,7 +31,7 @@ type Props = {
 // Figma "Multi live & Audio live · 3 options": video parties use Option A (Spotlight), voice
 // parties Option A (Spotlight) or Option B (Round table), whichever the host chose.
 const TILE_BG: [string, string][] = [['#1E3A5F', '#0B1220'], ['#3B0764', '#0B1220'], ['#064E3B', '#0B1220'], ['#7C2D12', '#0B1220'], ['#312E81', '#0B1220'], ['#134E4A', '#0B1220']];
-const HOST_BG: [string, string] = ['#4C1D95', '#0E7490'];
+const HOST_BG: [string, string] = ['#1E3A8A', '#0E7490'];
 const PILL = 'rgba(5,11,20,0.55)';
 
 export function PartySeats({ mode, layout = 'spotlight', seats, speaking, renderVideo, onSeatPress }: Props) {

@@ -162,7 +162,7 @@ export default function UserProfileScreen() {
                   <PressScale scaleTo={0.96} disabled={!live && pics.length < 2}
                     onPress={() => (live ? router.push({ pathname: '/live/[roomId]', params: { roomId: data.room!.id } }) : setPhotoIndex((i) => (i + 1) % pics.length))}
                     accessibilityRole="button" accessibilityLabel={live ? `${displayName(data.profile)} is live, ${data.room!.viewer_count} watching. Watch` : 'Next photo'}>
-                    <LinearGradient colors={live ? ['#F43F5E', '#E11D48', '#F43F5E'] : ['#0EA5E9', '#A78BFA', '#0EA5E9']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+                    <LinearGradient colors={live ? ['#F43F5E', '#E11D48', '#F43F5E'] : ['#0EA5E9', '#5AA2F0', '#0EA5E9']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
                       style={{ width: 176, height: 176, borderRadius: 88, alignItems: 'center', justifyContent: 'center', shadowColor: live ? '#E11D48' : c.primary, shadowOpacity: 0.4, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } }}>
                       <View style={{ width: 166, height: 166, borderRadius: 83, borderWidth: 4, borderColor: '#FFFFFF', overflow: 'hidden', backgroundColor: c.surfaceRaised, alignItems: 'center', justifyContent: 'center' }}>
                         {shown ? <Image source={shown} contentFit="cover" transition={150} style={{ width: '100%', height: '100%' }} /> : <Text variant="display">{displayName(data.profile).slice(0, 1).toUpperCase()}</Text>}

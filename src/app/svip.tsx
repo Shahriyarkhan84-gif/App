@@ -28,7 +28,7 @@ type TierKey = 'vip' | 'super' | 'diamond';
 const TIERS: { key: TierKey; name: string; tag: string; colors: [string, string]; glow: string; bg: string; count: number }[] = [
   { key: 'vip', name: 'VIP', tag: 'Start here', colors: ['#38BDF8', '#2563EB'], glow: 'rgba(29,78,216,0.55)', bg: '#060B1F', count: 6 },
   { key: 'super', name: 'Super VIP', tag: 'Most chosen', colors: ['#FBBF24', '#EA580C'], glow: 'rgba(180,83,9,0.5)', bg: '#140A05', count: 9 },
-  { key: 'diamond', name: 'Diamond VIP', tag: 'Everything', colors: ['#C084FC', '#6366F1'], glow: 'rgba(126,34,206,0.55)', bg: '#0E0618', count: 12 },
+  { key: 'diamond', name: 'Diamond VIP', tag: 'Everything', colors: ['#94A3B8', '#334155'], glow: 'rgba(148,163,184,0.4)', bg: '#0D1014', count: 12 },
 ];
 
 const PRIVILEGES: { icon: Icon; title: string; sub: string; about: string }[] = [

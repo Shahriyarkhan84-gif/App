@@ -174,26 +174,25 @@ export function TabBarCenterButton({ icon = 'add', label, onPress }: { icon?: Ic
 }
 
 const DOCK_HEIGHT = 66;
-const DOCK_GAP = 10;
 
-/** Capsule dock: the tab bar floats above the bottom edge as a rounded pill (solid, outlined; no glass since 6 Nov). */
+/** Classic tab bar (Classic dark, 8 Nov): full width along the bottom edge, solid, with a thin top line. */
 export function useTabBarStyle(): ViewStyle {
   const insets = useSafeAreaInsets();
   return {
-    position: 'absolute', left: 16, right: 16, bottom: insets.bottom + DOCK_GAP,
-    height: DOCK_HEIGHT, paddingBottom: 0, paddingTop: 0, paddingHorizontal: 6,
-    backgroundColor: 'transparent', borderTopWidth: 0, borderRadius: DOCK_HEIGHT / 2, elevation: 0,
+    position: 'absolute', left: 0, right: 0, bottom: 0,
+    height: DOCK_HEIGHT + insets.bottom, paddingBottom: insets.bottom, paddingTop: 0, paddingHorizontal: 6,
+    backgroundColor: 'transparent', borderTopWidth: 0, borderRadius: 0, elevation: 0,
   };
 }
 
-/** `tabBarBackground` for the dock: a solid pill with a thin outline (glass removed 6 Nov, "C · Outline"). */
+/** `tabBarBackground` for the tab bar: solid, with a thin line on top. */
 export function TabBarGlass() {
   const { c, scheme } = useTheme();
   const dark = scheme === 'dark';
   return (
     <View style={{
-      position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: DOCK_HEIGHT / 2,
-      borderWidth: 1, borderColor: dark ? c.glassEdge : c.border, backgroundColor: dark ? c.background : '#FFFFFF',
+      position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+      borderTopWidth: 1, borderColor: dark ? c.glassEdge : c.border, backgroundColor: dark ? c.tabBar : '#FFFFFF',
     }} />
   );
 }
@@ -202,7 +201,7 @@ export function TabBarGlass() {
 export function useTabBarSpace(): number {
   const bottom = useSafeAreaInsets().bottom;
   // Computers have the sidebar on the left instead, so nothing covers the bottom.
-  return useIsDesktop() ? 24 : DOCK_HEIGHT + DOCK_GAP + 8 + bottom;
+  return useIsDesktop() ? 24 : DOCK_HEIGHT + 8 + bottom;
 }
 
 // Desktop sidebar ------------------------------------------------------------------------

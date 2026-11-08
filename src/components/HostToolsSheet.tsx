@@ -155,7 +155,7 @@ export function HostToolsCard({ visible, onClose, roomId, sticker, onShare, onBe
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
               <View style={cell}><GlassTool icon="camera-reverse-outline" label="Flip" onPress={flip} disabled={busy !== null} /></View>
               <View style={cell}><GlassTool icon="sparkles-outline" label={hd ? 'HD' : 'SD'} active={hd} tint="#FDE68A" onPress={toggleHd} disabled={busy !== null} /></View>
-              <View style={cell}><GlassTool icon="color-wand-outline" label="Beauty" active={beautyOn} tint="#F9A8D4" onPress={then(onBeauty)} /></View>
+              <View style={cell}><GlassTool icon="color-wand-outline" label="Beauty" active={beautyOn} tint="#A5F3FC" onPress={then(onBeauty)} /></View>
               <View style={cell}><GlassTool icon="people-outline" label="Guests" dot={guestRequests || false} onPress={then(onGuests)} /></View>
               <View style={cell}><GlassTool icon="share-outline" label="Share" onPress={then(onShare)} /></View>
               <View style={cell}><GlassTool icon="swap-horizontal-outline" label="Mirror" active={mirror} onPress={() => setMirror(!mirror)} disabled={facing !== 'user'} /></View>

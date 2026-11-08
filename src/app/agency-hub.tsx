@@ -10,7 +10,7 @@ import { useOffline } from '@/lib/hooks';
 import { useProfile } from '@/lib/profile';
 import { useTheme } from '@/lib/theme';
 
-const SUNSET = ['#9947FF', '#FF6699'] as const;
+const SUNSET = ['#0EA5E9', '#2DD4BF'] as const;
 
 /** Agency hub (Figma "Agency · Hosts & users"): apply to create an agency. The "Join an agency" card is hidden (owner, 6 Nov); /join-agency still exists. */
 export default function AgencyHubScreen() {
@@ -28,7 +28,7 @@ export default function AgencyHubScreen() {
 
   const paths = [
     {
-      key: 'create', colors: SUNSET, icon: 'create' as const, title: 'Create an agency', tag: 'Anyone 18+', tagColor: '#FF6BB8',
+      key: 'create', colors: SUNSET, icon: 'create' as const, title: 'Create an agency', tag: 'Anyone 18+', tagColor: '#2DD4BF',
       body: 'Recruit hosts and earn a commission on their beans.',
       cta: 'Apply to create', variant: 'secondary' as 'primary' | 'secondary', ctaIcon: 'create-outline' as const, go: () => router.push('/create-agency'),
     },

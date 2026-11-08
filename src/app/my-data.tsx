@@ -60,7 +60,7 @@ export default function MyDataScreen() {
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
         <FadeIn>
           <Card style={{ alignItems: 'center', gap: 10, paddingVertical: 22 }}>
-            <LinearGradient colors={['#6B52FF', '#338CFF', '#1AD1EB']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+            <LinearGradient colors={['#2563EB', '#338CFF', '#1AD1EB']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
               style={{ width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="download-outline" size={30} color="#FFFFFF" />
             </LinearGradient>

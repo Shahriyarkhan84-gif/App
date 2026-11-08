@@ -17,7 +17,7 @@ export default function NotFoundScreen() {
       <Stack.Screen options={{ title: 'Page not found', headerShown: false }} />
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
         <FadeIn style={{ alignItems: 'center', gap: 14 }}>
-          <LinearGradient colors={['#6B52FF', '#338CFF', '#1AD1EB']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+          <LinearGradient colors={['#2563EB', '#338CFF', '#1AD1EB']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
             style={{ width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="compass-outline" size={40} color="#FFFFFF" />
           </LinearGradient>

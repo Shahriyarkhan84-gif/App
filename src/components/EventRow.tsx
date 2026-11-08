@@ -21,7 +21,7 @@ export function EventRow({ event, phase }: { event: AppEvent; phase: EventPhase 
     // Aurora dark: the event running now is a big rose-to-violet hero card.
     return (
       <PressScale onPress={() => router.push(`/events/${event.id}`)} accessibilityRole="button" accessibilityLabel={`${event.title}, live now`} scaleTo={0.98}>
-        <LinearGradient colors={['#BE123C', '#9D174D', '#6D28D9']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+        <LinearGradient colors={['#BE123C', '#0E7490', '#1E40AF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
           style={{ padding: 18, borderRadius: radius[24], gap: 6, shadowColor: '#E11D48', shadowOpacity: 0.35, shadowRadius: 20, shadowOffset: { width: 0, height: 8 } }}>
           <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, height: 22, borderRadius: 11, backgroundColor: c.live }}>
             <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFFFFF' }} />

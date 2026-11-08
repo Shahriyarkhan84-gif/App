@@ -21,7 +21,7 @@ type AgencyRequest = {
   reason: string | null; created_at: string;
 };
 
-const AURORA = ['#6B52FF', '#338CFF', '#1AD1EB'] as const;
+const AURORA = ['#2563EB', '#338CFF', '#1AD1EB'] as const;
 const STEPS = [
   { title: 'Tell us about it', body: 'Name, WhatsApp, city' },
   { title: 'We review', body: 'Usually within 24 hours' },

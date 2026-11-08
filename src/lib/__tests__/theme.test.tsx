@@ -7,25 +7,27 @@ import { appIsDark, brandPalettes, liveColors, useTheme } from '../theme';
 const PINK = ['#F48FB8', '#D62872', '#FF7AA2', '#C98CF5', '#9B2FE0'];
 
 describe('useTheme', () => {
-  it('is always the brand look (Aurora dark), whatever the phone setting', async () => {
+  it('is always the brand look (Classic dark), whatever the phone setting', async () => {
     jest.spyOn(RN, 'useColorScheme').mockReturnValue('light');
     const { result } = await renderHook(() => useTheme());
     expect(result.current.scheme).toBe('dark');
     expect(appIsDark).toBe(true);
-    expect(result.current.c.background).toBe('#070B14');
+    expect(result.current.c.background).toBe('#121417');
     expect(result.current.c.aurora).toBeNull();
-    expect(result.current.c.primary).toBe('#67E8F9');
+    expect(result.current.c.primary).toBe('#2F7FE4');
   });
 
-  it('uses cyan-to-violet buttons with near-black text', async () => {
+  it('uses flat blue buttons with white text, and no purple', async () => {
     const { result } = await renderHook(() => useTheme());
-    expect(result.current.c.gradient).toEqual(['#38BDF8', '#818CF8', '#A78BFA']);
-    expect(result.current.c.primaryText).toBe('#06121F');
+    expect(result.current.c.gradient).toEqual(['#2F7FE4', '#2F7FE4', '#2F7FE4']);
+    expect(result.current.c.primaryText).toBe('#FFFFFF');
+    const all = JSON.stringify(result.current.c).toUpperCase();
+    for (const purple of ['#A78BFA', '#818CF8', '#8B5CF6', '#C084FC', '#6366F1']) expect(all).not.toContain(purple);
   });
 
   it('uses the same night palette and red LIVE tag in live video screens', async () => {
     const { result } = await renderHook(() => useTheme());
-    expect(liveColors.background).toBe('#070B14');
+    expect(liveColors.background).toBe('#121417');
     expect(result.current.c.live).toBe(liveColors.live);
   });
 

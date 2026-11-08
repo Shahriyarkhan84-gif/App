@@ -137,11 +137,11 @@ function SpinRing({ size, t }: { size: number; t: Animated.Value }) {
       }}>
         <View style={{
           width: size, height: size, borderRadius: size / 2, borderWidth: w,
-          borderTopColor: '#22D3EE', borderRightColor: '#A78BFA', borderBottomColor: '#F472B6', borderLeftColor: 'transparent',
-          shadowColor: '#A78BFA', shadowOpacity: 0.9, shadowRadius: 14, shadowOffset: { width: 0, height: 0 },
+          borderTopColor: '#22D3EE', borderRightColor: '#5AA2F0', borderBottomColor: '#2DD4BF', borderLeftColor: 'transparent',
+          shadowColor: '#5AA2F0', shadowOpacity: 0.9, shadowRadius: 14, shadowOffset: { width: 0, height: 0 },
         }} />
         {/* Bright tip where the arc starts. */}
-        <View style={{ position: 'absolute', top: size * 0.146 - 7 + w / 2, left: size * 0.146 - 7 + w / 2, width: 14, height: 14, borderRadius: 7, backgroundColor: '#fff', shadowColor: '#F472B6', shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } }} />
+        <View style={{ position: 'absolute', top: size * 0.146 - 7 + w / 2, left: size * 0.146 - 7 + w / 2, width: 14, height: 14, borderRadius: 7, backgroundColor: '#fff', shadowColor: '#2DD4BF', shadowOpacity: 1, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } }} />
       </Animated.View>
     </>
   );

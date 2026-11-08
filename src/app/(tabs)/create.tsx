@@ -36,8 +36,8 @@ const LIVE_MODES: { key: LiveMode; label: string }[] = [
   { key: 'voice' as const, label: 'Audio LIVE' },
 ].filter((m) => m.key === 'live' || hasFeature('partyRooms'));
 
-const GO_GRADIENT = ['#22D3EE', '#8B5CF6', '#EC4899'] as const;
-const GO_GRADIENT_2 = ['#22D3EE', '#A78BFA'] as const;
+const GO_GRADIENT = ['#22D3EE', '#2563EB', '#0EA5E9'] as const;
+const GO_GRADIENT_2 = ['#22D3EE', '#5AA2F0'] as const;
 
 /** Round glass button with a label under it, down the right side of the camera (Flip, Cover, Creator Center). */
 function SideTool({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
@@ -344,7 +344,7 @@ export default function CreateScreen() {
             </View>
             <Pressable onPress={goLive} disabled={busy || offline || !cover || uploading} accessibilityRole="button"
               accessibilityLabel={cover ? 'Go live' : 'Add a cover to go live'} accessibilityState={{ disabled: busy || offline || !cover || uploading, busy }}
-              style={{ height: 60, borderRadius: 30, overflow: 'hidden', opacity: offline || !cover || uploading ? 0.55 : 1, shadowColor: '#A78BFA', shadowOpacity: 0.7, shadowRadius: 18, shadowOffset: { width: 0, height: 0 }, elevation: 8 }}>
+              style={{ height: 60, borderRadius: 30, overflow: 'hidden', opacity: offline || !cover || uploading ? 0.55 : 1, shadowColor: '#5AA2F0', shadowOpacity: 0.7, shadowRadius: 18, shadowOffset: { width: 0, height: 0 }, elevation: 8 }}>
               <LinearGradient colors={GO_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                 {busy ? <ActivityIndicator color="#fff" /> : <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: '#fff' }} />}
                 <Text variant="label" color="#fff" style={{ fontSize: 20 }}>{cover ? 'Go LIVE' : 'Add a cover to go live'}</Text>

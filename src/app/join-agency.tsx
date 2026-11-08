@@ -106,7 +106,7 @@ export default function JoinAgencyScreen() {
         ) : (
           <Card style={{ gap: 14 }}>
             <Row gap={12}>
-              <LinearGradient colors={['#6B52FF', '#338CFF', '#1AD1EB']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+              <LinearGradient colors={['#2563EB', '#338CFF', '#1AD1EB']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
                 style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="people" size={22} color="#FFFFFF" />
               </LinearGradient>
@@ -118,7 +118,7 @@ export default function JoinAgencyScreen() {
             <CodeBoxes value={code} error={!!problem} onChange={(t) => { setCode(t); setProblem(null); }} />
             {preview.data && code.length === 4 && (
               <Row gap={12} style={{ padding: 12, borderRadius: 16, borderWidth: 1, borderColor: `${c.success}80`, backgroundColor: c.glassFill }}>
-                <LinearGradient colors={['#9947FF', '#FF6699']} style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}>
+                <LinearGradient colors={['#0EA5E9', '#2DD4BF']} style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}>
                   <Text variant="label" color="#FFFFFF">{initials(preview.data.name)}</Text>
                 </LinearGradient>
                 <View style={{ flex: 1 }}>

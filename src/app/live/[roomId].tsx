@@ -313,7 +313,7 @@ export default function LiveRoomScreen() {
       actions={(
         <>
           <Pressable onPress={reactions.like} accessibilityRole="button" accessibilityLabel="Send a heart" style={[roundButton('rgba(0,0,0,0.45)'), { borderWidth: 1, borderColor: c.glassEdge }]}>
-            <Ionicons name="heart" size={22} color="#F472B6" />
+            <Ionicons name="heart" size={22} color="#2DD4BF" />
           </Pressable>
           {!battleLive && (
             <Pressable onPress={() => { setGameCenterOpen(true); gamesSeen.markSeen(); track('game_center_opened', { room_id: roomId }); }} accessibilityRole="button" accessibilityLabel="Games"

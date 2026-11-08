@@ -127,7 +127,7 @@ export default function EarningsScreen() {
           <ScrollView contentContainerStyle={{ padding: 16, gap: 16, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
             <FadeIn>
               {/* Aurora dark: earnings sit on a warm amber-to-violet card, white text. */}
-              <LinearGradient colors={['#B45309', '#9A3412', '#7C3AED']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 20, borderRadius: 22, gap: 10 }}>
+              <LinearGradient colors={['#B45309', '#9A3412', '#1D4ED8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 20, borderRadius: 22, gap: 10 }}>
                 <Text variant="bodySmall" color="#FFFFFF">Available {U.earn}</Text>
                 <Row gap={10}><Bean size={24} /><Text variant="display" color="#FFFFFF" accessibilityLiveRegion="polite">{data.earnings.balance.toLocaleString()}</Text></Row>
                 <Row gap={24}>

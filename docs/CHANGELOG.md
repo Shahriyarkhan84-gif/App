@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.0 — Classic dark look
+
+- Owner picked **B · Classic dark** (Figma "Classic look · 3 options", 8 Nov). Zynalive's palette (`src/lib/theme.ts`, preset id still "aurora") is now flat charcoal: background `#121417`, solid cards `#1C1F24` with `#2A2E35` lines, white text, one blue accent `#2F7FE4` with white button text. No gradients, glow, purple or pink. Live rooms use the same palette.
+- The tab bar is a classic full-width bar along the bottom edge (was a floating pill).
+- Every hard-coded purple or pink in screens (games, beauty, gifts, agency, launch screen, profile ring, etc.) is swapped for blues and teals; Diamond VIP is now platinum grey. The website (`site/site.css`) matches: charcoal, blue buttons, no purple-pink gradient.
+- Other brands' presets (Glass & sky, Midnight) are unchanged.
+
 ## 0.13.92 — Auto bug check fix
 
 - Host live: the "clear a leftover pause" call on opening the screen now runs only when the room is live; before, it was sent before the room went live and the server refused it (`set_live_paused` → `not_live`, twice on 7 Nov). Harmless to users, but noise in the logs.

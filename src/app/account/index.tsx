@@ -14,7 +14,7 @@ import { maskEmail, maskPhone } from '@/lib/mask';
 import { useTheme } from '@/lib/theme';
 
 // One colour per row's icon tile (Figma "Account management · I", without the profile block).
-const TINT = { email: '#38BDF8', phone: '#34D399', linked: '#F59E0B', password: '#A78BFA' };
+const TINT = { email: '#38BDF8', phone: '#34D399', linked: '#F59E0B', password: '#5AA2F0' };
 
 /**
  * Settings → Account management (design I · Centered profile, without the profile, 5 Nov 2026):

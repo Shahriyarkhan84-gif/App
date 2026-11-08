@@ -10,8 +10,8 @@ import { useSupabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
 import { PAYOUT, XYZ_RULES, type XyzState } from '@/lib/xyz';
 
-const XYZ_GRADIENT = ['#0EA5E9', '#8B5CF6', '#EC4899'] as const;
-const LETTER_COLORS = ['#0EA5E9', '#8B5CF6', '#EC4899'];
+const XYZ_GRADIENT = ['#0EA5E9', '#2563EB', '#0EA5E9'] as const;
+const LETTER_COLORS = ['#0EA5E9', '#2563EB', '#0EA5E9'];
 
 /**
  * Live room → Games (Figma "Live room · Game Center", 5 Nov 2026): the list of games a viewer can open
@@ -59,7 +59,7 @@ export function GameCenterSheet({ visible, onClose, onPlayXyz }: { visible: bool
                 </Text>
               </View>
               <View style={{ paddingHorizontal: 16, paddingVertical: 7, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.9)' }}>
-                <Text color="#6D28D9" style={{ fontWeight: '800' }}>Play</Text>
+                <Text color="#1E40AF" style={{ fontWeight: '800' }}>Play</Text>
               </View>
             </Row>
           </View>

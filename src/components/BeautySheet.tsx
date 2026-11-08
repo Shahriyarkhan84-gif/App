@@ -22,11 +22,11 @@ type BeautyKey = (typeof BEAUTY_ITEMS)[number]['key'];
 // Each filter's preview: a colour laid over the host's own camera picture, at up to `max` strength.
 export const FILTERS = [
   { key: 'original', label: 'Original', colors: ['#475569', '#1E293B'], tint: null, max: 0 },
-  { key: 'natural', label: 'Natural', colors: ['#FDE68A', '#F9A8D4'], tint: '#FDE68A', max: 0.12 },
+  { key: 'natural', label: 'Natural', colors: ['#FDE68A', '#A5F3FC'], tint: '#FDE68A', max: 0.12 },
   { key: 'warm', label: 'Warm', colors: ['#F59E0B', '#F43F5E'], tint: '#F59E0B', max: 0.24 },
-  { key: 'cool', label: 'Cool', colors: ['#38BDF8', '#6366F1'], tint: '#38BDF8', max: 0.22 },
-  { key: 'vivid', label: 'Vivid', colors: ['#22D3EE', '#D946EF'], tint: '#D946EF', max: 0.16 },
-  { key: 'rose', label: 'Rose', colors: ['#F9A8D4', '#FB7185'], tint: '#FB7185', max: 0.2 },
+  { key: 'cool', label: 'Cool', colors: ['#38BDF8', '#1D4ED8'], tint: '#38BDF8', max: 0.22 },
+  { key: 'vivid', label: 'Vivid', colors: ['#22D3EE', '#22D3EE'], tint: '#22D3EE', max: 0.16 },
+  { key: 'rose', label: 'Rose', colors: ['#A5F3FC', '#FB7185'], tint: '#FB7185', max: 0.2 },
   { key: 'film', label: 'Film', colors: ['#A3A3A3', '#78716C'], tint: '#A8A29E', max: 0.26 },
   { key: 'bw', label: 'B&W', colors: ['#E5E7EB', '#111827'], tint: '#111827', max: 0.35 },
 ] as const;
@@ -123,7 +123,7 @@ function Slider({ value, onChange, label }: { value: number; onChange: (v: numbe
         style={{ height: 28, justifyContent: 'center' }}
       >
         <View pointerEvents="none" style={{ height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.18)' }} />
-        <LinearGradient pointerEvents="none" colors={['#22D3EE', '#A78BFA']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: 'absolute', left: 0, width: width * pct, height: 4, borderRadius: 2 }} />
+        <LinearGradient pointerEvents="none" colors={['#22D3EE', '#5AA2F0']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: 'absolute', left: 0, width: width * pct, height: 4, borderRadius: 2 }} />
         <View pointerEvents="none" style={{ position: 'absolute', left: Math.max(0, width * pct - 10), width: 20, height: 20, borderRadius: 10, backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 3 }} />
       </View>
     </View>
@@ -149,7 +149,7 @@ export function BeautySheet({ visible, onClose, beauty }: { visible: boolean; on
               return (
                 <Pressable key={t} onPress={() => setTab(t)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} style={{ borderRadius: 16, overflow: 'hidden' }}>
                   {on ? (
-                    <LinearGradient colors={['#22D3EE', '#818CF8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingHorizontal: 18, paddingVertical: 8 }}>
+                    <LinearGradient colors={['#22D3EE', '#0EA5E9']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingHorizontal: 18, paddingVertical: 8 }}>
                       <Text variant="label" color="#06121F" style={{ fontSize: 13 }}>{label}</Text>
                     </LinearGradient>
                   ) : (
@@ -222,7 +222,7 @@ function Item({ icon, label, on, dot, onPress }: { icon: Icon; label: string; on
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} style={{ alignItems: 'center', gap: 6, width: 60 }}>
       <View style={{ width: 50, height: 50, borderRadius: 25, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: on ? 2 : 1, borderColor: on ? c.primary : 'rgba(255,255,255,0.14)', backgroundColor: on ? undefined : 'rgba(255,255,255,0.08)' }}>
-        {on && <LinearGradient colors={['#22D3EE', '#818CF8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />}
+        {on && <LinearGradient colors={['#22D3EE', '#0EA5E9']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />}
         <Ionicons name={icon} size={22} color={on ? '#06121F' : c.text} />
         {dot && !on && <View style={{ position: 'absolute', top: 6, right: 6, width: 6, height: 6, borderRadius: 3, backgroundColor: c.primary }} />}
       </View>

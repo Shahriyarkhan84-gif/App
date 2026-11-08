@@ -16,8 +16,8 @@ import {
 /** Figma "X / Y / Z game · redesign", R3 Floating glass (with chips, ring timer, history button). */
 const WIN = '#FACC15';
 const PICK = '#22D3EE';
-const CHIP_COLOR = ['#38BDF8', '#A78BFA', '#F472B6', '#FBBF24'] as const;
-const HIST_COLOR: Record<Seat, string> = { X: '#38BDF8', Y: '#E879F9', Z: '#FBBF24' };
+const CHIP_COLOR = ['#38BDF8', '#5AA2F0', '#2DD4BF', '#FBBF24'] as const;
+const HIST_COLOR: Record<Seat, string> = { X: '#38BDF8', Y: '#22D3EE', Z: '#FBBF24' };
 const CARD_BACK = ['rgba(255,255,255,0.28)', 'rgba(255,255,255,0.1)'] as const;
 const POLL_MS = 2000;
 /** Height the live room keeps free above the game (the chat sits on top of it). */
@@ -100,7 +100,7 @@ export function XyzGame({ onClose, bottomInset }: { onClose: () => void; bottomI
     ? { value: secondsUntil(state.picks_close_at, serverNow), of: 30, label: 'sec', color: PICK }
     : allShown
       ? { value: secondsUntil(state.ends_at, serverNow), of: 10, label: 'next', color: WIN }
-      : { value: 0, of: 30, label: 'cards', color: '#A78BFA' };
+      : { value: 0, of: 30, label: 'cards', color: '#5AA2F0' };
 
   // Points shown: what the server says; after a win this round it already includes the payout.
   const lastHere = state?.last && state.last.round_no === state.round_no ? state.last : null;
@@ -169,7 +169,7 @@ export function XyzGame({ onClose, bottomInset }: { onClose: () => void; bottomI
                   <Text variant="caption" color="rgba(255,255,255,0.85)" style={{ fontSize: 11, textAlign: 'center', fontWeight: '700' }}>⭐ {shortPoints(state.totals[s])}</Text>
                 </View>
                 {mine && (
-                  <View style={{ position: 'absolute', top: -11, alignSelf: 'center', paddingHorizontal: 9, height: 22, borderRadius: 11, justifyContent: 'center', backgroundColor: '#A78BFA', borderWidth: 1.5, borderColor: '#fff' }}>
+                  <View style={{ position: 'absolute', top: -11, alignSelf: 'center', paddingHorizontal: 9, height: 22, borderRadius: 11, justifyContent: 'center', backgroundColor: '#5AA2F0', borderWidth: 1.5, borderColor: '#fff' }}>
                     <Text variant="caption" color="#fff" style={{ fontSize: 11, fontWeight: '800' }}>⭐ {shortPoints(state.my_bet!.amount)}</Text>
                   </View>
                 )}
@@ -262,12 +262,12 @@ function TimerRing({ value, of, label, color }: { value: number; of: number; lab
 /** Zyna AI's mark on the seat it picked: a small robot face. */
 function RobotBadge() {
   return (
-    <LinearGradient colors={['#22D3EE', '#8B5CF6']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+    <LinearGradient colors={['#22D3EE', '#2563EB']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
       style={{ width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#fff' }}>
       <View style={{ width: 2, height: 3, backgroundColor: '#fff', marginBottom: -1 }} />
       <View style={{ width: 13, height: 9, borderRadius: 2.5, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 }}>
-        <View style={{ width: 2.5, height: 2.5, borderRadius: 1.25, backgroundColor: '#4C1D95' }} />
-        <View style={{ width: 2.5, height: 2.5, borderRadius: 1.25, backgroundColor: '#4C1D95' }} />
+        <View style={{ width: 2.5, height: 2.5, borderRadius: 1.25, backgroundColor: '#1E3A8A' }} />
+        <View style={{ width: 2.5, height: 2.5, borderRadius: 1.25, backgroundColor: '#1E3A8A' }} />
       </View>
     </LinearGradient>
   );

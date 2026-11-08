@@ -71,7 +71,7 @@ function AgencyPortalScreenInner() {
 
             <FadeIn delay={60}>
               {/* Aurora dark: the code on a warm amber-to-violet card, white digits. */}
-              <LinearGradient colors={['#B45309', '#9A3412', '#6D28D9']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ gap: 12, padding: 18, borderRadius: 24 }}>
+              <LinearGradient colors={['#B45309', '#9A3412', '#1E40AF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ gap: 12, padding: 18, borderRadius: 24 }}>
                 <Row style={{ justifyContent: 'space-between' }}>
                   <Text variant="label" color="#FFFFFF">Your agency code</Text>
                   <Row gap={4}><Ionicons name="lock-closed" size={12} color="#FFFFFF" /><Text variant="caption" color="#FFFFFF">Permanent</Text></Row>
@@ -288,7 +288,7 @@ function CommissionCard({ agencyId }: { agencyId: string }) {
 }
 
 
-const AURORA = ['#6B52FF', '#338CFF', '#1AD1EB'] as const;
+const AURORA = ['#2563EB', '#338CFF', '#1AD1EB'] as const;
 
 function QuickTile({ icon, label, onPress, highlight }: { icon: IconName; label: string; onPress: () => void; highlight?: boolean }) {
   const { c } = useTheme();

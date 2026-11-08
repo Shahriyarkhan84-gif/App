@@ -227,12 +227,12 @@ export function GiftToasts({ roomId }: { roomId: string }) {
         <FadeIn key={t.key} from={0} style={{ alignSelf: 'flex-start' }}>
         {/* Figma "Chat 3" gift card: sender, gift in a gold circle, big ×count. */}
         <SlideIn style={{ borderRadius: 22, overflow: 'hidden' }}>
-          <LinearGradient colors={['#7C3AED', '#DB2777']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+          <LinearGradient colors={['#1D4ED8', '#0891B2']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 6, paddingRight: 14, paddingVertical: 6 }}>
             <Avatar uri={t.avatar} name={t.sender} size={34} />
             <View style={{ maxWidth: 140 }}>
               <Text variant="label" color="#fff" numberOfLines={1} style={{ fontSize: 13 }}>{t.sender}</Text>
-              <Text variant="caption" color="#FBCFE8" numberOfLines={1}>sent {t.gift}</Text>
+              <Text variant="caption" color="#CFFAFE" numberOfLines={1}>sent {t.gift}</Text>
             </View>
             <LinearGradient colors={liveColors.goldGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ fontSize: 18, lineHeight: 22 }}>{t.icon}</Text>
