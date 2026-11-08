@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.1 — Owner command center row hidden
+
+- Me: the "Owner command center" row is hidden. The console itself is unchanged and still opens at **admin.zynalive.com** (or `/admin`) and from AI briefing notifications.
+
 ## 0.14.0 — Classic dark look
 
 - Owner picked **B · Classic dark** (Figma "Classic look · 3 options", 8 Nov). Zynalive's palette (`src/lib/theme.ts`, preset id still "aurora") is now flat charcoal: background `#121417`, solid cards `#1C1F24` with `#2A2E35` lines, white text, one blue accent `#2F7FE4` with white button text. No gradients, glow, purple or pink. Live rooms use the same palette.

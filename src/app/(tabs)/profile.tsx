@@ -30,7 +30,7 @@ export default function ProfileScreen() {
   const supabase = useSupabase();
   const { t } = useI18n();
   const track = useAnalytics();
-  const { profile, host, isHost, isPlatformAdmin, error, reload } = useProfile();
+  const { profile, host, isHost, error, reload } = useProfile();
   const offline = useOffline();
   const focused = useIsFocused();
   const { c: d } = useTheme();
@@ -177,7 +177,7 @@ export default function ProfileScreen() {
               {!!env.productBridgeUrl && <MenuRow icon="chatbubble-ellipses-outline" label={t('menu.feedback')} onPress={openFeedback} />}
               {isAgencyStaff && hasFeature('agencies') && <MenuRow icon="business-outline" label={t('menu.agency')} onPress={() => (portalsInApp ? router.push('/agency') : void openPortal('agency'))} />}
               {!isAgencyStaff && hasFeature('agencies') && <MenuRow icon="business-outline" label="Agency" onPress={() => router.push('/agency-hub')} />}
-              {isPlatformAdmin && <MenuRow icon="analytics-outline" label={t('menu.admin')} onPress={() => (portalsInApp ? router.push('/admin') : void openPortal('admin'))} />}
+              {/* "Owner command center" row hidden (owner, 8 Nov); the console stays at admin.zynalive.com and /admin. */}
             </Group>
           </FadeIn>
         </ScrollView>
