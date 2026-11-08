@@ -169,7 +169,7 @@ export default function UserProfileScreen() {
                       </View>
                     </LinearGradient>
                     {live && (
-                      <LinearGradient colors={['#F43F5E', '#E11D48']} style={{ position: 'absolute', bottom: -10, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, borderWidth: 2, borderColor: '#FFFFFF' }}>
+                      <LinearGradient colors={['#F43F5E', '#E11D48']} style={{ position: 'absolute', bottom: -10, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 6, borderWidth: 2, borderColor: '#FFFFFF' }}>
                         <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFFFFF' }} />
                         <Text variant="caption" color="#FFFFFF" style={{ fontWeight: '700' }}>LIVE · {compactNumber(data.room!.viewer_count)}</Text>
                       </LinearGradient>
@@ -201,7 +201,7 @@ export default function UserProfileScreen() {
                         {isMe ? (
                           <Pressable onPress={() => setVisitorsOpen(true)} accessibilityRole="button" accessibilityLabel={`${data.card.visitors} visitors. See who visited`}>
                             <LinearGradient colors={c.accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-                              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 6, paddingRight: 10, paddingVertical: 4, borderRadius: 999 }}>
+                              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 6, paddingRight: 10, paddingVertical: 4, borderRadius: 6 }}>
                               <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center' }}>
                                 <Ionicons name="footsteps" size={13} color="#fff" />
                               </View>
@@ -210,7 +210,7 @@ export default function UserProfileScreen() {
                             </LinearGradient>
                           </Pressable>
                         ) : (
-                          <Row gap={5} style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: c.glassFill, borderWidth: 1, borderColor: c.glassEdge }}>
+                          <Row gap={5} style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: c.glassFill, borderWidth: 1, borderColor: c.glassEdge }}>
                             <Ionicons name="footsteps-outline" size={13} color={c.textMuted} />
                             <Text variant="caption" style={{ fontWeight: '700' }}>{compactNumber(data.card.visitors)} visitors</Text>
                           </Row>
@@ -313,7 +313,7 @@ type ProfileCardData = { fans: number; following: number; friends: number; beans
 function LevelChip({ label, colors, icon, dark }: { label: string; colors: readonly [string, string, ...string[]]; icon: 'diamond' | 'business'; dark?: boolean }) {
   const fg = dark ? '#2A1A00' : '#FFFFFF';
   return (
-    <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }}>
+    <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6 }}>
       <Ionicons name={icon} size={12} color={fg} />
       <Text variant="caption" color={fg} style={{ fontWeight: '700' }} numberOfLines={1}>{label}</Text>
     </LinearGradient>
@@ -324,7 +324,7 @@ function LevelChip({ label, colors, icon, dark }: { label: string; colors: reado
 function InfoChip({ icon, label }: { icon: 'location-outline' | 'language-outline' | 'calendar-outline'; label: string }) {
   const { c } = useTheme();
   return (
-    <Row gap={8} style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, backgroundColor: c.glassFill, borderWidth: 1, borderColor: c.glassEdge }}>
+    <Row gap={8} style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 6, backgroundColor: c.glassFill, borderWidth: 1, borderColor: c.glassEdge }}>
       <Ionicons name={icon} size={16} color={c.textMuted} />
       <Text>{label}</Text>
     </Row>

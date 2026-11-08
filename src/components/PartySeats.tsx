@@ -187,10 +187,7 @@ function VoiceSeat({ seat, host, size, talking, onPress, badgeOnly }: {
       style={{ alignItems: 'center', gap: 6, width: Math.max(size + 18, 72) }}
     >
       <View style={{ width: ring, height: ring, alignItems: 'center', justifyContent: 'center' }}>
-        {/* While someone talks: soft waves (host) and a glowing cyan-to-violet ring. */}
-        {u && host && talking && [1.5, 1.28].map((k) => (
-          <View key={k} pointerEvents="none" style={{ position: 'absolute', width: size * k, height: size * k, borderRadius: (size * k) / 2, borderWidth: 2, borderColor: k > 1.4 ? 'rgba(34,211,238,0.12)' : 'rgba(34,211,238,0.22)' }} />
-        ))}
+        {/* While someone talks: a blue ring (no decorative circles, owner 8 Nov). */}
         {u && (host || talking) && (
           <LinearGradient colors={c.accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
             style={{ position: 'absolute', width: ring, height: ring, borderRadius: ring / 2, shadowColor: c.primary, shadowOpacity: talking ? 0.8 : 0.3, shadowRadius: talking ? 14 : 8, shadowOffset: { width: 0, height: 0 } }} />

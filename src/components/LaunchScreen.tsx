@@ -196,7 +196,7 @@ export function LaunchScreen() {
           <MascotLogo size={80} v={intro} />
         </View>
         <WrittenWordmark size={36} v={intro.word} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, height: 26, paddingHorizontal: 12, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, height: 26, paddingHorizontal: 12, borderRadius: 6, backgroundColor: 'rgba(0,0,0,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' }}>
           <Animated.View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: '#F43F5E', opacity: blink, shadowColor: '#F43F5E', shadowOpacity: 1, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } }} />
           <Text variant="caption" color="rgba(255,255,255,0.9)" style={{ fontWeight: '800', letterSpacing: 0.6 }}>LIVE</Text>
         </View>

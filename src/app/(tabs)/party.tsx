@@ -220,7 +220,7 @@ function PartyRow({ room, mode, rank }: { room: Room; mode: Mode; rank?: number 
           <Text variant="caption" color="#FFFFFF" style={{ fontSize: 10, fontWeight: '700', letterSpacing: 0.5 }}>{mode === 'voice' ? 'VOICE' : mode === 'video' ? 'VIDEO' : 'LIVE'}</Text>
         </View>
         {rank !== undefined && (
-          <View style={{ position: 'absolute', left: 6, bottom: 6, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: c.gold, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999 }}>
+          <View style={{ position: 'absolute', left: 6, bottom: 6, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: c.gold, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
             <Ionicons name="trophy" size={9} color={c.onGold} />
             <Text variant="caption" color={c.onGold} style={{ fontSize: 9, fontWeight: '800' }}>TOP {rank}</Text>
           </View>

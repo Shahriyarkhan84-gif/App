@@ -59,7 +59,7 @@ export default function AgencyHubScreen() {
                 <View style={{ flex: 1, gap: 4 }}>
                   <Row gap={8} style={{ flexWrap: 'wrap' }}>
                     <Text variant="h3">{p.title}</Text>
-                    <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: `${p.tagColor}29` }}>
+                    <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, backgroundColor: `${p.tagColor}29` }}>
                       <Text variant="caption" color={p.tagColor} style={{ fontWeight: '700' }}>{p.tag}</Text>
                     </View>
                   </Row>

@@ -289,7 +289,7 @@ export default function LiveRoomScreen() {
           </Pressable>
         ))}
       </Row>}
-      <View accessibilityLabel={`${viewers} watching`} style={{ height: 32, paddingHorizontal: 10, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.5)', flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      <View accessibilityLabel={`${viewers} watching`} style={{ height: 32, paddingHorizontal: 10, borderRadius: 6, backgroundColor: 'rgba(0,0,0,0.5)', flexDirection: 'row', alignItems: 'center', gap: 4 }}>
         <Ionicons name="eye-outline" size={14} color={c.text} />
         <Text variant="label" color={c.text} style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{compactNumber(viewers)}</Text>
       </View>

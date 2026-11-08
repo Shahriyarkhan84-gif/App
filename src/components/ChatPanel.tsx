@@ -161,7 +161,7 @@ export function ChatPanel({ roomId, hostId, canModerate, isHost, onUserPress, ac
         style={fill ? { flex: 1 } : { maxHeight: listMaxHeight }}
         onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
         contentContainerStyle={{ paddingRight: listInsetRight }}
-        // Figma "Chat 3": small avatar, the name above, the message in a bubble.
+        // Small avatar, the name above, the message as a plain line (no bubble).
         renderItem={({ item }) => {
           const host = item.sender_id === hostId;
           return (
@@ -173,8 +173,9 @@ export function ChatPanel({ roomId, hostId, canModerate, isHost, onUserPress, ac
                   {fans.has(item.sender_id) && <Text variant="caption" color={c.gold} style={{ fontSize: 11, fontWeight: '700' }}>♥ Fan </Text>}
                   {host ? `${displayName(item.sender)} · Host` : displayName(item.sender)}
                 </Text>
-                <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(5,11,20,0.55)', borderRadius: 14, borderTopLeftRadius: 4, paddingHorizontal: 10, paddingVertical: 6 }}>
-                  <Text color={c.text} style={{ fontSize: 14, lineHeight: 19 }}>{translations[item.id] ?? item.body}</Text>
+                {/* No chat bubbles (owner, 8 Nov): plain lines, with a shadow so they stay readable over video. */}
+                <View style={{ alignSelf: 'flex-start' }}>
+                  <Text color={c.text} style={{ fontSize: 14, lineHeight: 19, textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } }}>{translations[item.id] ?? item.body}</Text>
                   {translations[item.id] && <Text variant="caption" color={c.textMuted}>Translated · {item.body}</Text>}
                 </View>
               </View>

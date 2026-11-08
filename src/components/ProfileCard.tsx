@@ -177,7 +177,7 @@ function CardButton({ title, onPress, primary, disabled }: { title: string; onPr
   const { c } = useTheme();
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={title}
-      style={{ flex: 1, minHeight: 46, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, backgroundColor: primary ? c.primary : c.surface, opacity: disabled ? 0.6 : 1 }}>
+      style={{ flex: 1, minHeight: 46, borderRadius: 6, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, backgroundColor: primary ? c.primary : c.surface, opacity: disabled ? 0.6 : 1 }}>
       <Text variant="label" color={primary ? c.primaryText : c.text}>{title}</Text>
     </Pressable>
   );

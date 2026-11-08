@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.14.2 — No bubbles
+
+- Owner: remove bubbles from the whole app.
+  - **Chat bubbles:** live chat shows plain lines (name above, message with a soft shadow so it reads over video); direct messages are plain text, yours on the right in blue.
+  - **Floating hearts** in live rooms are off (likes still count).
+  - **Decorative circles:** the VIP page's glow and the circle on the tier card, and the ripple rings around a talking party host, are gone (the talking ring stays).
+  - **Round pill badges:** every `borderRadius: 999` pill (chips, tags, badges) and the viewer-count pills are now square-cornered (6); `radius.pill` is 8, so buttons, chips and tab switches are rounded rectangles.
+
 ## 0.14.1 — Owner command center row hidden
 
 - Me: the "Owner command center" row is hidden. The console itself is unchanged and still opens at **admin.zynalive.com** (or `/admin`) and from AI briefing notifications.

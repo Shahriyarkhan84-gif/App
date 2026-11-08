@@ -124,7 +124,7 @@ function PillButton({ label, icon, onPress, primary, lastUsed, loading }: {
         <View style={{ borderRadius: 29, backgroundColor: '#FFFFFF' }}>{inner}</View>
       )}
       {lastUsed && (
-        <View style={{ position: 'absolute', right: 10, top: -12, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: '#FBBF24', borderWidth: 2, borderColor: '#FFFFFF' }}>
+        <View style={{ position: 'absolute', right: 10, top: -12, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 6, backgroundColor: '#FBBF24', borderWidth: 2, borderColor: '#FFFFFF' }}>
           <Text style={{ fontSize: 12, fontFamily: fonts.bold }} color="#3B2600">Last used</Text>
         </View>
       )}

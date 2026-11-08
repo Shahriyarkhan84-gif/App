@@ -109,7 +109,6 @@ export default function SvipMembershipScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: tier.bg }}>
       <Stack.Screen options={{ headerShown: false }} />
-      <View pointerEvents="none" style={{ position: 'absolute', top: -170, left: -40, right: -40, height: 330, borderRadius: 200, backgroundColor: tier.glow }} />
 
       {/* Header: back, tier tabs */}
       <Row style={{ paddingTop: insets.top + 6, paddingHorizontal: 10, gap: 6 }}>
@@ -134,7 +133,6 @@ export default function SvipMembershipScreen() {
           {/* Tier card */}
           <LinearGradient colors={tier.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
             style={{ borderRadius: 24, padding: 20, gap: 8, overflow: 'hidden', shadowColor: tier.colors[1], shadowOpacity: 0.5, shadowRadius: 20, shadowOffset: { width: 0, height: 8 } }}>
-            <View pointerEvents="none" style={{ position: 'absolute', right: -60, top: -90, width: 220, height: 220, borderRadius: 110, backgroundColor: 'rgba(255,255,255,0.14)' }} />
             <Row style={{ justifyContent: 'space-between' }}>
               <Row gap={8}>
                 <Ionicons name="diamond-outline" size={26} color="#fff" />

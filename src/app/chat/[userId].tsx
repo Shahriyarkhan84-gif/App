@@ -23,7 +23,7 @@ export default function ChatScreen() {
   const { userId: otherId } = useLocalSearchParams<{ userId: string }>();
   const supabase = useSupabase();
   const { userId } = useAuth();
-  const { c, radius } = useTheme();
+  const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const offline = useOffline();
   const { profile } = useProfile();
@@ -146,23 +146,9 @@ export default function ChatScreen() {
               return (
                 <Row gap={8} style={{ justifyContent: mine ? 'flex-end' : 'flex-start', marginTop: showAvatar || mine ? 10 : 2 }}>
                   {!mine && (showAvatar ? <Avatar uri={data?.other?.avatar_url} name={displayName(data?.other)} size={26} /> : <View style={{ width: 26 }} />)}
-                  {/* Aurora dark: your messages on the cyan-to-violet gradient, theirs on glass. */}
-                  <View
-                    style={{
-                      maxWidth: '75%',
-                      backgroundColor: mine ? c.primary : c.surface,
-                      borderWidth: mine ? 0 : 1,
-                      borderColor: c.glassBorder,
-                      borderRadius: radius[20],
-                      borderBottomRightRadius: mine ? 6 : radius[20],
-                      borderBottomLeftRadius: mine ? radius[20] : 6,
-                      paddingHorizontal: 14,
-                      paddingVertical: 9,
-                      overflow: 'hidden',
-                    }}
-                  >
-                    {mine && <LinearGradient colors={c.accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
-                    <Text color={mine ? c.primaryText : c.text}>{item.body}</Text>
+                  {/* No chat bubbles (owner, 8 Nov): plain text; yours on the right in blue, theirs on the left. */}
+                  <View style={{ maxWidth: '75%', paddingVertical: 2 }}>
+                    <Text color={mine ? c.primary : c.text} style={{ textAlign: mine ? 'right' : 'left' }}>{item.body}</Text>
                   </View>
                 </Row>
               );

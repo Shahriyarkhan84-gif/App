@@ -1,6 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useSupabase } from '@/lib/supabase';
 import { liveColors } from '@/lib/theme';
@@ -80,41 +79,20 @@ export function useLiveReactions(roomId: string | undefined, myName: string | nu
 }
 
 /** Hearts rising up the right side of the video. */
+/**
+ * Floating hearts are switched off app-wide (owner, 8 Nov 2026: no bubbles). Likes still count; this
+ * only clears each heart at once so none pile up in memory. Kept as a component so screens don't change.
+ */
 export function FloatingHearts({ hearts, onDone, bottom }: { hearts: Heart[]; onDone: (id: number) => void; bottom: number }) {
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', right: 18, bottom, width: 60, height: 260 }}>
-      {hearts.map((h) => <RisingHeart key={h.id} heart={h} onDone={onDone} />)}
-    </View>
-  );
-}
-
-function RisingHeart({ heart, onDone }: { heart: Heart; onDone: (id: number) => void }) {
-  const [t] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    const anim = Animated.timing(t, { toValue: 1, duration: 2200, easing: Easing.out(Easing.quad), useNativeDriver: true });
-    anim.start(() => onDone(heart.id));
-    return () => anim.stop();
-  }, [t, heart.id, onDone]);
-  return (
-    <Animated.View style={{
-      position: 'absolute', bottom: 0, right: 14,
-      opacity: t.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 0.9, 0] }),
-      transform: [
-        { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, -240] }) },
-        { translateX: t.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, heart.drift, heart.drift / 2] }) },
-        { scale: t.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0.4, 1.1, 0.9] }) },
-      ],
-    }}>
-      <Ionicons name="heart" size={28} color={heart.color} />
-    </Animated.View>
-  );
+  useEffect(() => { hearts.forEach((h) => onDone(h.id)); }, [hearts, onDone]);
+  return null;
 }
 
 /** "✨ Name joined" line above the chat. */
 export function JoinedLine({ joined }: { joined: { id: number; name: string } | null }) {
   if (!joined) return null;
   return (
-    <View key={joined.id} accessibilityLiveRegion="polite" style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(56,189,248,0.38)' }}>
+    <View key={joined.id} accessibilityLiveRegion="polite" style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: 'rgba(56,189,248,0.38)' }}>
       <Text variant="caption" color="#fff" style={{ fontWeight: '600' }}>✨ {joined.name} joined the live</Text>
     </View>
   );

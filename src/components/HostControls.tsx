@@ -17,7 +17,7 @@ export function MicOffBanner() {
   const { isMicrophoneEnabled } = useLocalParticipant();
   if (isMicrophoneEnabled) return null;
   return (
-    <View accessibilityLiveRegion="polite" style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(255,90,97,0.88)' }}>
+    <View accessibilityLiveRegion="polite" style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, backgroundColor: 'rgba(255,90,97,0.88)' }}>
       <Ionicons name="mic-off" size={14} color="#fff" />
       <Text variant="label" color="#fff" style={{ fontSize: 12 }}>Your mic is off</Text>
     </View>

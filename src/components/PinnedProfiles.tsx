@@ -201,7 +201,7 @@ export function PinnedRow({ items, invites = 0 }: { items: Pinned[]; invites?: n
               />
               <LinearGradient colors={['rgba(7,11,20,0)', 'rgba(7,11,20,0.85)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 96 }} />
               {p.room && (
-                <View style={{ position: 'absolute', top: 8, left: 8, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: c.live }}>
+                <View style={{ position: 'absolute', top: 8, left: 8, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, backgroundColor: c.live }}>
                   <Text variant="caption" color="#FFFFFF" style={{ fontWeight: '700' }}>LIVE</Text>
                 </View>
               )}
@@ -244,7 +244,7 @@ export function PinnedRow({ items, invites = 0 }: { items: Pinned[]; invites?: n
 /** Marks Zynalive's own brand accounts so nobody takes them for a person. */
 export function OfficialBadge() {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: 'rgba(103,232,249,0.22)', borderWidth: 1, borderColor: 'rgba(103,232,249,0.6)' }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, backgroundColor: 'rgba(103,232,249,0.22)', borderWidth: 1, borderColor: 'rgba(103,232,249,0.6)' }}>
       <Ionicons name="shield-checkmark" size={11} color="#67E8F9" />
       <Text variant="caption" color="#E0FBFF" style={{ fontWeight: '700', fontSize: 11 }}>Official</Text>
     </View>
@@ -254,7 +254,7 @@ export function OfficialBadge() {
 /** Marks the owner's test accounts so nobody takes them for a real person. */
 export function TestBadge() {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: 'rgba(251,191,36,0.22)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.7)' }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, backgroundColor: 'rgba(251,191,36,0.22)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.7)' }}>
       <Ionicons name="flask" size={11} color="#FBBF24" />
       <Text variant="caption" color="#FEF3C7" style={{ fontWeight: '700', fontSize: 11 }}>TEST</Text>
     </View>
