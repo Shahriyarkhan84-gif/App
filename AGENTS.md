@@ -54,7 +54,7 @@ Read `docs/ARCHITECTURE.md` first. Status of every product: `docs/REMAINING_WORK
   - GitHub Actions: failed APK or CI runs.
   - The app itself: typecheck, lint, tests, web build.
 
-  Fix small, safe bugs straight away (and say so); anything touching money, roles, data or design goes to the owner first. If nothing is wrong, say so in one line.
+  **Fix automatically** (owner, 8 Nov 2026), without asking: code bugs, failed CI/APK runs, and missing migrations that already exist in `supabase/migrations/`; then tell the owner what was fixed. Only prices, payout rates, balances, roles, other people's data, deleting data and redesigns wait for the owner. A scheduled check runs every 6 hours. If nothing is wrong, say so in one line.
 - **Smallest safe change.** Don't rebuild for one feature: locate the relevant code, change it, keep existing behaviour.
 - **Never trust the client** for roles, balances, prices or payment success. Money, roles and moderation go through `security definer` RPCs; clients get no write grants on those tables. Coins are credited only by `internal_credit_payment()` with data Stripe itself returned to the server (the verified webhook, or `payments-reconcile` asking Stripe directly).
 - **Every schema change** gets RLS policies and, for money or authorization, a case in `supabase/tests/10_must_pass.sql`.
