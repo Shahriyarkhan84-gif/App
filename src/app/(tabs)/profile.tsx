@@ -2,7 +2,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Children, isValidElement, type ReactNode } from 'react';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as WebBrowser from 'expo-web-browser';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,7 +10,7 @@ import { useTabBarSpace } from '@/components/Menus';
 import { StateView } from '@/components/StateView';
 import { FadeIn, PressScale } from '@/components/Motion';
 import { FramedAvatar } from '@/components/FramedAvatar';
-import { AgencyOwnerBadge, compactNumber, glassShadow, GlassSheen, HostBadge, IconButton, Row, Screen, SkyBackground, Text, type IconName } from '@/components/ui';
+import { AgencyOwnerBadge, compactNumber, HostBadge, Row, Screen, SkyBackground, Text, type IconName } from '@/components/ui';
 import { hasFeature, U } from '@/lib/brand';
 import { Alert } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
@@ -85,56 +84,46 @@ export default function ProfileScreen() {
     <SkyBackground>
       {focused && <StatusBar style={appIsDark ? 'light' : 'dark'} />}
       <SafeAreaView edges={['top']} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: tabSpace + 16, gap: 16, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-          <Row style={{ justifyContent: 'space-between', paddingTop: 4 }}>
-            <IconButton icon="create-outline" label="Edit profile" onPress={() => router.push('/profile-edit')} />
-            <IconButton icon="settings-outline" label="Settings" onPress={() => router.push('/settings')} />
-          </Row>
-
-          {/* Aurora dark: a centred photo in a cyan-to-violet glowing ring, then the name and ID. */}
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: tabSpace + 16, gap: 0, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
+          {/* Me · simple list (Figma "Me · simple list", picked A, 8 Nov): a small header, then one plain list. */}
           <FadeIn>
-            <View style={{ alignItems: 'center', gap: 6 }}>
+            <Row gap={12} style={{ paddingTop: 12, paddingBottom: 10 }}>
               <View>
-                <Pressable onPress={() => router.push({ pathname: '/user/[id]', params: { id: profile.id } })} accessibilityRole="button" accessibilityLabel="View your profile"
-                  style={{ borderRadius: 60, shadowColor: d.primary, shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 0 } }}>
-                  <LinearGradient colors={d.accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 3, borderRadius: 60 }}>
-                    <FramedAvatar uri={profile.avatar_url} name={displayName(profile)} size={96} ring={d.background} frameId={profile.active_frame_id} />
-                  </LinearGradient>
+                <Pressable onPress={() => router.push({ pathname: '/user/[id]', params: { id: profile.id } })} accessibilityRole="button" accessibilityLabel="View your profile">
+                  <FramedAvatar uri={profile.avatar_url} name={displayName(profile)} size={56} ring={d.background} frameId={profile.active_frame_id} />
                 </Pressable>
-                {/* Frame button on the photo: opens the frames shop to pick or change a frame. */}
                 {hasFeature('frames') && (
                   <Pressable onPress={() => router.push('/frames')} accessibilityRole="button" accessibilityLabel="Profile frame" hitSlop={8}
-                    style={{ position: 'absolute', right: 0, bottom: 0, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: d.primary, borderWidth: 2, borderColor: d.background }}>
-                    <Ionicons name="sparkles" size={14} color={d.primaryText} />
+                    style={{ position: 'absolute', right: -4, bottom: -4, width: 22, height: 22, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: d.primary, borderWidth: 2, borderColor: d.background }}>
+                    <Ionicons name="sparkles" size={11} color={d.primaryText} />
                   </Pressable>
                 )}
               </View>
-              <Row gap={6} style={{ justifyContent: 'center', maxWidth: '100%' }}>
-                <Text variant="h1" color={d.text} numberOfLines={1} style={{ flexShrink: 1 }}>{displayName(profile)}</Text>
-                {verified && <HostBadge />}
-              </Row>
-              <Text variant="bodySmall" color={d.textMuted} selectable accessibilityLabel={`Your ID ${String(profile.user_number).split('').join(' ')}`}>ID {profile.user_number}</Text>
-              {/* The "Not verified / pending / declined" badge is hidden (owner, 7 Nov): verification lives in Creator Center. */}
-              {isAgencyOwner && (
-                <Row gap={6} style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
-                  <AgencyOwnerBadge small />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Row gap={6}>
+                  <Text variant="h3" color={d.text} numberOfLines={1} style={{ flexShrink: 1 }}>{displayName(profile)}</Text>
+                  {verified && <HostBadge />}
+                  {isAgencyOwner && <AgencyOwnerBadge small />}
                 </Row>
-              )}
-              <Row gap={0} style={{ alignSelf: 'stretch', marginTop: 8 }}>
-                {CONNECTION_TABS.map((tb, i) => (
-                  <Pressable key={tb.id} onPress={() => router.push({ pathname: '/connections', params: { tab: tb.id } })} accessibilityRole="button"
-                    accessibilityLabel={`${social.data ? social.data[tb.id] : ''} ${tb.label}`}
-                    style={{ flex: 1, alignItems: 'center', gap: 2, paddingVertical: 6, borderLeftWidth: i ? 1 : 0, borderLeftColor: d.divider }}>
-                    <Text variant="h2" color={d.text}>{social.data ? compactNumber(social.data[tb.id]) : '–'}</Text>
-                    <Text variant="caption" color={d.textMuted}>{tb.label}</Text>
-                  </Pressable>
-                ))}
-              </Row>
-            </View>
+                <Text variant="caption" color={d.textMuted} selectable accessibilityLabel={`Your ID ${String(profile.user_number).split('').join(' ')}`}>ID {profile.user_number}</Text>
+              </View>
+              <Pressable onPress={() => router.push('/profile-edit')} accessibilityRole="button" accessibilityLabel="Edit profile" hitSlop={10}>
+                <Text color={d.primary} style={{ fontWeight: '700' }}>Edit</Text>
+              </Pressable>
+            </Row>
+            <Row gap={0} style={{ paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: d.divider }}>
+              {CONNECTION_TABS.map((tb) => (
+                <Pressable key={tb.id} onPress={() => router.push({ pathname: '/connections', params: { tab: tb.id } })} accessibilityRole="button"
+                  accessibilityLabel={`${social.data ? social.data[tb.id] : ''} ${tb.label}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+                  <Text color={d.text} style={{ fontWeight: '700', fontSize: 15 }}>{social.data ? compactNumber(social.data[tb.id]) : '–'}</Text>
+                  <Text variant="caption" color={d.textMuted}>{tb.label}</Text>
+                </Pressable>
+              ))}
+            </Row>
           </FadeIn>
 
           {profile.status !== 'active' && (
-            <View style={{ padding: 14, borderRadius: 16, borderWidth: 1, borderColor: d.warning, gap: 4, backgroundColor: d.glassFill }}>
+            <View style={{ padding: 14, marginVertical: 10, borderRadius: 6, borderWidth: 1, borderColor: d.warning, gap: 4, backgroundColor: d.glassFill }}>
               <Text variant="label" color={d.warning}>Account {profile.status}</Text>
               <Text color={d.textMuted}>{profile.status_until ? `Until ${new Date(profile.status_until).toLocaleString()}` : 'Contact support for details.'}</Text>
             </View>
@@ -178,6 +167,7 @@ export default function ProfileScreen() {
               {isAgencyStaff && hasFeature('agencies') && <MenuRow icon="business-outline" label={t('menu.agency')} onPress={() => (portalsInApp ? router.push('/agency') : void openPortal('agency'))} />}
               {!isAgencyStaff && hasFeature('agencies') && <MenuRow icon="business-outline" label="Agency" onPress={() => router.push('/agency-hub')} />}
               {/* "Owner command center" row hidden (owner, 8 Nov); the console stays at admin.zynalive.com and /admin. */}
+              <MenuRow icon="settings-outline" label="Settings" onPress={() => router.push('/settings')} />
             </Group>
           </FadeIn>
         </ScrollView>
@@ -186,32 +176,26 @@ export default function ProfileScreen() {
   );
 }
 
-/** A frosted glass group of menu rows; dividers between rows, none after the last. */
+/** Rows of the Me list: no box, a thin line under every row (groups simply follow each other). */
 function Group({ children }: { children: ReactNode }) {
   const { c } = useTheme();
   const rows = Children.toArray(children).filter(isValidElement);
   return (
-    <View style={{ borderRadius: 22, backgroundColor: c.glassFill, borderWidth: 1, borderColor: c.glassEdge, ...glassShadow }}>
-      <GlassSheen radius={22} />
+    <View>
       {rows.map((r, i) => (
-        <View key={i}>
-          {r}
-          {i < rows.length - 1 && <View style={{ height: 1, marginLeft: 64, backgroundColor: c.divider }} />}
-        </View>
+        <View key={i} style={{ borderBottomWidth: 1, borderBottomColor: c.divider }}>{r}</View>
       ))}
     </View>
   );
 }
 
-/** Menu row (kit "List row"): tinted icon tile, label, optional detail, chevron. */
+/** Menu row: small icon, label, optional value, arrow (Me · simple list A). */
 function MenuRow({ icon, label, detail, onPress }: { icon: IconName; label: string; detail?: string; onPress: () => void }) {
   const { c: d } = useTheme();
   return (
     <PressScale onPress={onPress} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={detail ? `${label}, ${detail}` : label}>
-      <Row gap={14} style={{ paddingHorizontal: 14, minHeight: 56 }}>
-        <LinearGradient colors={[d.violetSurface, d.violetBorder]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name={icon} size={19} color={d.primary} />
-        </LinearGradient>
+      <Row gap={12} style={{ minHeight: 50 }}>
+        <Ionicons name={icon} size={18} color={d.primary} />
         <Text style={{ flex: 1, fontSize: 15, fontWeight: '500' }} color={d.text} numberOfLines={1}>{label}</Text>
         {detail && <Text variant="bodySmall" color={d.textMuted} numberOfLines={1}>{detail}</Text>}
         <Ionicons name="chevron-forward" size={18} color={d.textFaint} />

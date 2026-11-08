@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.3 — Me: simple list (A)
+
+- Owner picked **A · One list, small icons** (Figma "Me · simple list · 3 options", 8 Nov). Me now has a small header (56 px photo with the frame button, name and badges, ID, **Edit**), one line of counts (Friends · Followers · Following, tap to open), then one plain list: small blue icon, name, value, arrow, a thin line under each row, no boxes or icon tiles. **Settings** is the last row (the top Edit/Settings buttons are gone). Same items and the same who-sees-what rules as before.
+
 ## 0.14.2 — No bubbles
 
 - Owner: remove bubbles from the whole app.
