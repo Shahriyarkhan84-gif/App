@@ -16,6 +16,19 @@ const at = (f) => new URL(f, dist);
 
 if (!existsSync(at('index.html'))) throw new Error('dist/index.html missing: run expo export first');
 renameSync(at('index.html'), at('app.html'));
+// No zoom in the app (owner, 9 Nov 2026): it should feel like an installed app, so pinch and double-tap
+// zoom are off. iPhone Safari ignores the viewport setting, so its pinch gesture is cancelled as well.
+{
+  const NO_ZOOM = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+  const guard = "<style>html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}</style>" +
+    "<script>for(const e of['gesturestart','gesturechange','gestureend'])document.addEventListener(e,function(v){v.preventDefault()},{passive:false});" +
+    "document.addEventListener('touchmove',function(v){if(v.touches.length>1)v.preventDefault()},{passive:false});" +
+    "document.addEventListener('wheel',function(v){if(v.ctrlKey)v.preventDefault()},{passive:false});</script>";
+  const html = readFileSync(at('app.html'), 'utf8');
+  const out = html.replace(/<meta name="viewport"[^>]*>/, `<meta name="viewport" content="${NO_ZOOM}" />`).replace('</head>', `${guard}</head>`);
+  if (out === html || !out.includes(NO_ZOOM)) throw new Error('app.html: could not switch zoom off (viewport tag not found)');
+  writeFileSync(at('app.html'), out);
+}
 copyFileSync(at('app.html'), at('404.html'));
 copyFileSync(new URL('site.css', site), at('site.css'));
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.4 — No zoom
+
+- Owner: remove zoom in and zoom out. On the web, the app and the website pages (home, download, pay, recharge and the rest) no longer zoom: pinch, double-tap and the iPhone auto-zoom when typing in a field are off (`maximum-scale=1, user-scalable=no`, `touch-action: pan-x pan-y`, and iPhone Safari's pinch gesture cancelled, since it ignores the viewport setting). Ctrl+scroll zoom is off inside the app on computers. Scrolling is unchanged. `scripts/web-landing.mjs` patches `app.html` at build time and fails the build if it can't. The Android app never zoomed.
+
 ## 0.14.3 — Me: simple list (A)
 
 - Owner picked **A · One list, small icons** (Figma "Me · simple list · 3 options", 8 Nov). Me now has a small header (56 px photo with the frame button, name and badges, ID, **Edit**), one line of counts (Friends · Followers · Following, tap to open), then one plain list: small blue icon, name, value, arrow, a thin line under each row, no boxes or icon tiles. **Settings** is the last row (the top Edit/Settings buttons are gone). Same items and the same who-sees-what rules as before.
