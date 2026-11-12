@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Children, isValidElement, type ReactNode } from 'react';
+import { Children, isValidElement, useState, type ReactNode } from 'react';
 import * as WebBrowser from 'expo-web-browser';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,11 +10,12 @@ import { useTabBarSpace } from '@/components/Menus';
 import { StateView } from '@/components/StateView';
 import { FadeIn, PressScale } from '@/components/Motion';
 import { FramedAvatar } from '@/components/FramedAvatar';
-import { AgencyOwnerBadge, compactNumber, HostBadge, Row, Screen, SkyBackground, Text, type IconName } from '@/components/ui';
+import { AgencyOwnerBadge, compactNumber, HostBadge, Row, Screen, Sheet, SkyBackground, Text, type IconName } from '@/components/ui';
 import { hasFeature, U } from '@/lib/brand';
 import { Alert } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
 import { CONNECTION_TABS, splitConnections } from '@/lib/connections';
+import { levelProgress, type Level, type MyLevels } from '@/lib/levels';
 import { env } from '@/lib/env';
 import { useFocusedAsync, useOffline, useRealtime } from '@/lib/hooks';
 import { useI18n } from '@/lib/i18n';
@@ -67,6 +68,14 @@ export default function ProfileScreen() {
     return { friends: lists.friends.length, followers: lists.followers.length, following: lists.following.length };
   }, [profile?.id], profile ? `me-social:${profile.id}` : undefined);
 
+  // Wealth (diamonds spent on gifts) and host (beans received) levels for the cards.
+  const levels = useFocusedAsync(async () => {
+    if (!profile) return null;
+    const r = await supabase.rpc('my_levels');
+    return r.error ? null : (r.data as MyLevels);
+  }, [profile?.id], profile ? `me-levels:${profile.id}` : undefined);
+  const [levelOpen, setLevelOpen] = useState<'wealth' | 'host' | null>(null);
+
   const openFeedback = async () => {
     if (!env.productBridgeUrl) return Alert.alert('Feedback', 'Set EXPO_PUBLIC_PRODUCTBRIDGE_URL to your ProductBridge board.');
     track('feedback_opened', {});
@@ -82,11 +91,13 @@ export default function ProfileScreen() {
   // Me (owner's reference, 13 Nov): settings and edit at the top right, a big centred photo and name,
   // Friends · Following · Followers, four shortcut cards, then plain rows with round colour icons,
   // groups split by a darker band. Zynalive's own colours and icons; no purple or pink.
-  const cards: { icon: IconName; label: string; tint: string; onPress: () => void; value?: string }[] = [
-    { icon: 'wallet', label: 'Wallet', tint: '#2F7FE4', value: stats.data ? compactNumber(stats.data.coins) : undefined, onPress: () => router.push('/wallet') },
-    { icon: 'diamond', label: t('menu.svip'), tint: '#F2B33D', onPress: () => router.push('/svip') },
-    ...(hasFeature('agencies') ? [{ icon: 'business' as IconName, label: 'Agency', tint: '#14B8A6', onPress: () => (isAgencyStaff ? (portalsInApp ? router.push('/agency') : void openPortal('agency')) : router.push('/agency-hub')) }] : []),
-    { icon: 'cash', label: 'Earn money', tint: '#22C55E', onPress: () => router.push(isHost && verified ? '/host/dashboard' : '/hosting') },
+  // Cards (owner, 13 Nov): ID, Wealth level, Host level, VIP. Each level card shows its progress to the next target.
+  const lv = levels.data;
+  const cards: { key: string; icon: IconName; label: string; value?: string; tint: string; pct?: number; onPress: () => void }[] = [
+    { key: 'id', icon: 'finger-print', label: 'ID', value: String(profile.user_number), tint: '#2F7FE4', onPress: () => router.push({ pathname: '/user/[id]', params: { id: profile.id } }) },
+    { key: 'wealth', icon: 'diamond', label: 'Wealth', value: lv ? `Lv.${lv.wealth.level}` : undefined, tint: '#06B6D4', pct: lv ? levelProgress(lv.wealth).pct : undefined, onPress: () => setLevelOpen('wealth') },
+    { key: 'host', icon: 'mic', label: 'Host', value: lv ? `Lv.${lv.host.level}` : undefined, tint: '#22C55E', pct: lv ? levelProgress(lv.host).pct : undefined, onPress: () => setLevelOpen('host') },
+    { key: 'vip', icon: 'star', label: t('menu.svip'), tint: '#F2B33D', onPress: () => router.push('/svip') },
   ];
   const counts = [CONNECTION_TABS[0], CONNECTION_TABS[2], CONNECTION_TABS[1]];
 
@@ -136,12 +147,18 @@ export default function ProfileScreen() {
 
           <Row gap={8} style={{ paddingHorizontal: 16, paddingTop: 18 }}>
             {cards.map((cd) => (
-              <PressScale key={cd.label} onPress={cd.onPress} scaleTo={0.96} accessibilityRole="button" accessibilityLabel={cd.value ? `${cd.label}, ${cd.value}` : cd.label}
-                style={{ flex: 1, alignItems: 'center', gap: 8, paddingVertical: 14, paddingHorizontal: 4, borderRadius: 10, backgroundColor: `${cd.tint}26`, borderWidth: 1, borderColor: `${cd.tint}55` }}>
-                <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: cd.tint }}>
-                  <Ionicons name={cd.icon} size={24} color="#FFFFFF" />
+              <PressScale key={cd.key} onPress={cd.onPress} scaleTo={0.96} accessibilityRole="button" accessibilityLabel={cd.value ? `${cd.label}, ${cd.value}` : cd.label}
+                style={{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 12, paddingHorizontal: 4, borderRadius: 10, backgroundColor: `${cd.tint}26`, borderWidth: 1, borderColor: `${cd.tint}55` }}>
+                <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: cd.tint }}>
+                  <Ionicons name={cd.icon} size={21} color="#FFFFFF" />
                 </View>
-                <Text color={cd.tint} numberOfLines={1} style={{ fontSize: 13, fontWeight: '700' }}>{cd.value ?? cd.label}</Text>
+                <Text color={cd.tint} numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 13, fontWeight: '800' }}>{cd.value ?? cd.label}</Text>
+                {cd.value && cd.key !== 'vip' && <Text variant="caption" color={d.textMuted} style={{ fontSize: 11 }}>{cd.label}</Text>}
+                {cd.pct != null && (
+                  <View style={{ alignSelf: 'stretch', marginHorizontal: 8, height: 4, borderRadius: 2, backgroundColor: `${cd.tint}33`, overflow: 'hidden' }}>
+                    <View style={{ width: `${Math.round(cd.pct * 100)}%`, height: 4, backgroundColor: cd.tint }} />
+                  </View>
+                )}
               </PressScale>
             ))}
           </Row>
@@ -159,6 +176,7 @@ export default function ProfileScreen() {
             {isHost && verified
               ? <MenuRow icon="trending-up" tint="#14B8A6" label="Creator Center" onPress={() => router.push('/host/dashboard')} />
               : <MenuRow icon="trending-up" tint="#14B8A6" label="Creator Center" detail={host ? 'Verify first' : 'Become a host'} onPress={() => router.push('/hosting')} />}
+            {hasFeature('agencies') && <MenuRow icon="business" tint="#14B8A6" label={isAgencyStaff ? t('menu.agency') : 'Agency'} onPress={() => (isAgencyStaff ? (portalsInApp ? router.push('/agency') : void openPortal('agency')) : router.push('/agency-hub'))} />}
             {hasFeature('events') && <MenuRow icon="megaphone" tint="#06B6D4" label="Event Center" onPress={() => router.push('/events')} />}
           </Group>
 
@@ -185,7 +203,37 @@ export default function ProfileScreen() {
           </Group>
         </ScrollView>
       </SafeAreaView>
+      <Sheet visible={!!levelOpen && !!lv} onClose={() => setLevelOpen(null)} title={levelOpen === 'host' ? 'Host level' : 'Wealth level'}>
+        {levelOpen && lv && <LevelDetail kind={levelOpen} level={lv[levelOpen]} />}
+      </Sheet>
     </SkyBackground>
+  );
+}
+
+/** What a level means and how far it is to the next target. */
+function LevelDetail({ kind, level }: { kind: 'wealth' | 'host'; level: Level }) {
+  const { c } = useTheme();
+  const tint = kind === 'host' ? '#22C55E' : '#06B6D4';
+  const unit = kind === 'host' ? U.earn : U.spend;
+  const { pct, toGo } = levelProgress(level);
+  return (
+    <View style={{ gap: 12 }}>
+      <Row gap={10}>
+        <Text style={{ fontSize: 34, fontWeight: '800' }} color={tint}>Lv.{level.level}</Text>
+        <Text color={c.textMuted}>of {level.max}</Text>
+      </Row>
+      <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct * 100) }} style={{ height: 8, borderRadius: 4, backgroundColor: `${tint}33`, overflow: 'hidden' }}>
+        <View style={{ width: `${Math.round(pct * 100)}%`, height: 8, backgroundColor: tint }} />
+      </View>
+      <Text color={c.text}>
+        {toGo == null ? 'Top level reached.' : `${toGo.toLocaleString()} more ${unit} to Lv.${level.level + 1} (target ${level.next!.toLocaleString()}).`}
+      </Text>
+      <Text variant="caption" color={c.textMuted}>
+        {kind === 'host'
+          ? `Grows with the ${U.earn} you receive from gifts while live. So far: ${level.amount.toLocaleString()}.`
+          : `Grows with the ${U.spend} you spend on gifts. So far: ${level.amount.toLocaleString()}.`}
+      </Text>
+    </View>
   );
 }
 

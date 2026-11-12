@@ -1969,4 +1969,18 @@ select tests.ok((public.internal_staff_password_reset('owner', 'pw_reseller') ->
 select tests.ok((public.internal_staff_password_reset('owner', 'pw_super') ->> 'name') = 'PW Super', 'pw reset: owner resets a super admin');
 select tests.ok((select count(*) from public.audit_logs where action = 'staff_password_reset' and target_id = 'pw_reseller' and actor_id = 'owner') = 1, 'pw reset: audited (without the password)');
 
+---------------------------------------------------------------------------------------
+-- Wealth and host levels: own data only, curve from platform_settings.levels
+---------------------------------------------------------------------------------------
+select tests.ok((private.level_on_curve(0, '{"base":50,"exp":2.5,"max":50}') ->> 'level')::int = 1, 'levels: nothing spent = Lv 1');
+select tests.ok((private.level_on_curve(50, '{"base":50,"exp":2.5,"max":50}') ->> 'level')::int = 2, 'levels: 50 diamonds = Lv 2');
+select tests.ok((private.level_on_curve(282, '{"base":50,"exp":2.5,"max":50}') ->> 'level')::int = 2, 'levels: just below the Lv 3 target stays Lv 2');
+select tests.ok((private.level_on_curve(283, '{"base":50,"exp":2.5,"max":50}') ->> 'next')::bigint = 779, 'levels: at Lv 3 the next target is 50 × 3^2.5 = 779');
+select tests.ok((private.level_on_curve(999999999, '{"base":50,"exp":2.5,"max":50}') ->> 'next') is null, 'levels: top level has no next target');
+select set_config('request.jwt.claims', '{"sub":"pw_user"}', false);
+set role authenticated;
+select tests.ok((public.my_levels() -> 'wealth' ->> 'level')::int >= 1, 'levels: a signed-in user reads their own levels');
+reset role;
+select tests.ok(not has_function_privilege('anon', 'public.my_levels()', 'execute'), 'levels: signed-out visitors cannot call it');
+
 drop schema tests cascade;

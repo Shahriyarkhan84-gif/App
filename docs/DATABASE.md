@@ -129,3 +129,9 @@ Architecture table names map 1:1 except: `users` → Clerk + `profiles`;
 - `agency_balance_entries`: `topup`, `taken_back`, `sent`, with `balance_after`, recipient, rupees received and an idempotency key unique per agency. RLS on, no client grants; read through `agency_balance()`.
 - `private.agency_role(agency, user)`: `admin` for the manager of record, else the member role.
 - `coin_transactions.kind` adds `agency`.
+
+### Levels (`20261113010000_levels.sql`)
+
+- `platform_settings.levels`: `{wealth:{base,exp,max}, host:{base,exp,max}}`. Level L starts at round(base × (L−1)^exp).
+- `private.level_on_curve(amount, curve)` → `{level, amount, current, next, max}` (`next` null at the top).
+- `public.my_levels()` (authenticated only): wealth from diamonds you spent on gifts (minus claw-backs), host from beans you received. Index `gifts_sender_idx`.

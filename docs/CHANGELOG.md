@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.7 — ID, Wealth and Host levels on Me
+
+- Me cards are now **ID · Wealth · Host · VIP**. Wealth level grows with diamonds you spend on gifts; Host level grows with beans you receive. Each card shows Lv.N and a progress bar; tapping opens how many more you need to reach the next level.
+- Targets (proposed, waiting for the owner's approval): level L needs base × (L−1)^2.5, 50 levels. Wealth base 50 diamonds (Lv2 50, Lv3 283, Lv10 ≈12,150, Lv50 ≈840k); Host base 100 beans (double). Stored in `platform_settings.levels`, changeable without an app update.
+- Database: migration `20261113010000_levels.sql` (applied live) — `private.level_on_curve`, `public.my_levels()` (signed-in users only, reads only your own gifts), index `gifts_sender_idx`. Must-pass tests added.
+
 ## 0.14.6 — Me page like the owner's reference
 
 - Me follows the layout the owner sent (13 Nov), in Zynalive's own colours and icons: Settings and Edit profile icons at the top right; a big centred photo (gold ring, frame button), name, badges and ID; Friends · Following · Followers in large numbers; four shortcut cards (Wallet with your diamonds, VIP, Agency, Earn money → Creator Center); then plain rows with round colour icons, groups split by a darker band (Creator Center · Event Center / Wallet · Earnings · Reseller center · Item bag / Task center · Fans group · Rankings / Help). Same rows and who-sees-what rules as before; Settings moved to the top-right icon. No purple or pink.
