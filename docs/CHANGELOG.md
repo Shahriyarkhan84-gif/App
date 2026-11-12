@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.6 — Me page like the owner's reference
+
+- Me follows the layout the owner sent (13 Nov), in Zynalive's own colours and icons: Settings and Edit profile icons at the top right; a big centred photo (gold ring, frame button), name, badges and ID; Friends · Following · Followers in large numbers; four shortcut cards (Wallet with your diamonds, VIP, Agency, Earn money → Creator Center); then plain rows with round colour icons, groups split by a darker band (Creator Center · Event Center / Wallet · Earnings · Reseller center · Item bag / Task center · Fans group · Rankings / Help). Same rows and who-sees-what rules as before; Settings moved to the top-right icon. No purple or pink.
+
 ## 0.14.5 — Me page remake (B)
 
 - Owner picked **B · Profile card + sections** (Figma "Me page remake · 3 options", 12 Nov). Me is now a profile card (photo with the frame button, name, badges, ID, **Edit**, and Friends · Followers · Following centred under it), then four titled boxes: **Hosting** (Creator Center, Agency, Event Center), **Money** (Wallet, Earnings, Reseller center, VIP), **More** (Task center, Fans group, Item bag, Rankings, videos) and **Help** (Help & support, feedback, Settings). Same rows and the same who-sees-what rules; only the grouping and look changed.

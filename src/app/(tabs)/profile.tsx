@@ -79,127 +79,138 @@ export default function ProfileScreen() {
   const isAgencyOwner = profile?.role === 'AGENCY_ADMIN';
   const isAgencyStaff = isAgencyOwner || profile?.role === 'AGENCY_MEMBER';
 
+  // Me (owner's reference, 13 Nov): settings and edit at the top right, a big centred photo and name,
+  // Friends · Following · Followers, four shortcut cards, then plain rows with round colour icons,
+  // groups split by a darker band. Zynalive's own colours and icons; no purple or pink.
+  const cards: { icon: IconName; label: string; tint: string; onPress: () => void; value?: string }[] = [
+    { icon: 'wallet', label: 'Wallet', tint: '#2F7FE4', value: stats.data ? compactNumber(stats.data.coins) : undefined, onPress: () => router.push('/wallet') },
+    { icon: 'diamond', label: t('menu.svip'), tint: '#F2B33D', onPress: () => router.push('/svip') },
+    ...(hasFeature('agencies') ? [{ icon: 'business' as IconName, label: 'Agency', tint: '#14B8A6', onPress: () => (isAgencyStaff ? (portalsInApp ? router.push('/agency') : void openPortal('agency')) : router.push('/agency-hub')) }] : []),
+    { icon: 'cash', label: 'Earn money', tint: '#22C55E', onPress: () => router.push(isHost && verified ? '/host/dashboard' : '/hosting') },
+  ];
+  const counts = [CONNECTION_TABS[0], CONNECTION_TABS[2], CONNECTION_TABS[1]];
+
   return (
     <SkyBackground>
       {focused && <StatusBar style={appIsDark ? 'light' : 'dark'} />}
       <SafeAreaView edges={['top']} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: tabSpace + 16, gap: 12, paddingTop: 12, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-          {/* Me (Figma "Me page remake", picked B · Profile card + sections, 12 Nov): a profile card, then titled boxes. */}
-          <FadeIn style={{ padding: 14, gap: 14, borderRadius: 8, backgroundColor: d.surface, borderWidth: 1, borderColor: d.border }}>
-            <Row gap={12}>
-              <View>
-                <Pressable onPress={() => router.push({ pathname: '/user/[id]', params: { id: profile.id } })} accessibilityRole="button" accessibilityLabel="View your profile">
-                  <FramedAvatar uri={profile.avatar_url} name={displayName(profile)} size={64} ring={d.surface} frameId={profile.active_frame_id} />
-                </Pressable>
-                {hasFeature('frames') && (
-                  <Pressable onPress={() => router.push('/frames')} accessibilityRole="button" accessibilityLabel="Profile frame" hitSlop={8}
-                    style={{ position: 'absolute', right: -4, bottom: -4, width: 22, height: 22, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: d.primary, borderWidth: 2, borderColor: d.surface }}>
-                    <Ionicons name="sparkles" size={11} color={d.primaryText} />
-                  </Pressable>
-                )}
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Row gap={6}>
-                  <Text variant="h3" color={d.text} numberOfLines={1} style={{ flexShrink: 1 }}>{displayName(profile)}</Text>
-                  {verified && <HostBadge />}
-                  {isAgencyOwner && <AgencyOwnerBadge small />}
-                </Row>
-                <Text variant="caption" color={d.textMuted} selectable accessibilityLabel={`Your ID ${String(profile.user_number).split('').join(' ')}`}>ID {profile.user_number}</Text>
-              </View>
-              <Pressable onPress={() => router.push('/profile-edit')} accessibilityRole="button" accessibilityLabel="Edit profile" hitSlop={10}>
-                <Text color={d.primary} style={{ fontWeight: '700' }}>Edit</Text>
+        <ScrollView contentContainerStyle={{ paddingBottom: tabSpace + 16, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
+          <Row gap={18} style={{ justifyContent: 'flex-end', paddingHorizontal: 16, paddingTop: 8 }}>
+            <Pressable onPress={() => router.push('/settings')} accessibilityRole="button" accessibilityLabel="Settings" hitSlop={10}>
+              <Ionicons name="settings-outline" size={26} color={d.text} />
+            </Pressable>
+            <Pressable onPress={() => router.push('/profile-edit')} accessibilityRole="button" accessibilityLabel="Edit profile" hitSlop={10}>
+              <Ionicons name="person-circle-outline" size={28} color={d.text} />
+            </Pressable>
+          </Row>
+
+          <FadeIn style={{ alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 8 }}>
+            <View>
+              <Pressable onPress={() => router.push({ pathname: '/user/[id]', params: { id: profile.id } })} accessibilityRole="button" accessibilityLabel="View your profile">
+                <FramedAvatar uri={profile.avatar_url} name={displayName(profile)} size={104} ring={d.gold} frameId={profile.active_frame_id} />
               </Pressable>
-            </Row>
-            <Row gap={0}>
-              {CONNECTION_TABS.map((tb) => (
-                <Pressable key={tb.id} onPress={() => router.push({ pathname: '/connections', params: { tab: tb.id } })} accessibilityRole="button"
-                  accessibilityLabel={`${social.data ? social.data[tb.id] : ''} ${tb.label}`} style={{ flex: 1, alignItems: 'center', gap: 1 }}>
-                  <Text color={d.text} style={{ fontWeight: '700', fontSize: 16 }}>{social.data ? compactNumber(social.data[tb.id]) : '–'}</Text>
-                  <Text variant="caption" color={d.textMuted}>{tb.label}</Text>
+              {hasFeature('frames') && (
+                <Pressable onPress={() => router.push('/frames')} accessibilityRole="button" accessibilityLabel="Profile frame" hitSlop={8}
+                  style={{ position: 'absolute', right: 0, bottom: 0, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: d.primary, borderWidth: 2, borderColor: d.background }}>
+                  <Ionicons name="sparkles" size={13} color={d.primaryText} />
                 </Pressable>
-              ))}
+              )}
+            </View>
+            <Row gap={6} style={{ justifyContent: 'center', maxWidth: '100%' }}>
+              <Text variant="h2" color={d.text} numberOfLines={1} style={{ flexShrink: 1 }}>{displayName(profile)}</Text>
+              {verified && <HostBadge />}
+              {isAgencyOwner && <AgencyOwnerBadge small />}
             </Row>
+            <Text variant="caption" color={d.textMuted} selectable accessibilityLabel={`Your ID ${String(profile.user_number).split('').join(' ')}`}>ID {profile.user_number}</Text>
           </FadeIn>
 
+          <Row gap={0} style={{ paddingHorizontal: 16, paddingTop: 18 }}>
+            {counts.map((tb) => (
+              <Pressable key={tb.id} onPress={() => router.push({ pathname: '/connections', params: { tab: tb.id } })} accessibilityRole="button"
+                accessibilityLabel={`${social.data ? social.data[tb.id] : ''} ${tb.label}`} style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+                <Text color={d.text} style={{ fontWeight: '800', fontSize: 22 }}>{social.data ? compactNumber(social.data[tb.id]) : '–'}</Text>
+                <Text color={d.textMuted} style={{ fontSize: 14 }}>{tb.label}</Text>
+              </Pressable>
+            ))}
+          </Row>
+
+          <Row gap={8} style={{ paddingHorizontal: 16, paddingTop: 18 }}>
+            {cards.map((cd) => (
+              <PressScale key={cd.label} onPress={cd.onPress} scaleTo={0.96} accessibilityRole="button" accessibilityLabel={cd.value ? `${cd.label}, ${cd.value}` : cd.label}
+                style={{ flex: 1, alignItems: 'center', gap: 8, paddingVertical: 14, paddingHorizontal: 4, borderRadius: 10, backgroundColor: `${cd.tint}26`, borderWidth: 1, borderColor: `${cd.tint}55` }}>
+                <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: cd.tint }}>
+                  <Ionicons name={cd.icon} size={24} color="#FFFFFF" />
+                </View>
+                <Text color={cd.tint} numberOfLines={1} style={{ fontSize: 13, fontWeight: '700' }}>{cd.value ?? cd.label}</Text>
+              </PressScale>
+            ))}
+          </Row>
+
           {profile.status !== 'active' && (
-            <View style={{ padding: 14, borderRadius: 8, borderWidth: 1, borderColor: d.warning, gap: 4, backgroundColor: d.glassFill }}>
+            <View style={{ margin: 16, marginBottom: 0, padding: 14, borderRadius: 8, borderWidth: 1, borderColor: d.warning, gap: 4, backgroundColor: d.glassFill }}>
               <Text variant="label" color={d.warning}>Account {profile.status}</Text>
               <Text color={d.textMuted}>{profile.status_until ? `Until ${new Date(profile.status_until).toLocaleString()}` : 'Contact support for details.'}</Text>
             </View>
           )}
 
-          <FadeIn delay={60}>
-            <Group title="Hosting">
-              {/* Verification first, then Creator Center (owner, 7 Nov): until approved, Creator Center opens the verification steps. */}
-              {isHost && verified
-                ? <MenuRow icon="trending-up-outline" label="Creator Center" onPress={() => router.push('/host/dashboard')} />
-                : <MenuRow icon="trending-up-outline" label="Creator Center" detail={host ? 'Verify first' : 'Become a host'} onPress={() => router.push('/hosting')} />}
-              {isAgencyStaff && hasFeature('agencies') && <MenuRow icon="business-outline" label={t('menu.agency')} onPress={() => (portalsInApp ? router.push('/agency') : void openPortal('agency'))} />}
-              {!isAgencyStaff && hasFeature('agencies') && <MenuRow icon="business-outline" label="Agency" onPress={() => router.push('/agency-hub')} />}
-              {hasFeature('events') && <MenuRow icon="megaphone-outline" label="Event Center" onPress={() => router.push('/events')} />}
-            </Group>
-          </FadeIn>
+          <View style={{ height: 16 }} />
+          <Group>
+            {/* Verification first, then Creator Center (owner, 7 Nov): until approved, Creator Center opens the verification steps. */}
+            {isHost && verified
+              ? <MenuRow icon="trending-up" tint="#14B8A6" label="Creator Center" onPress={() => router.push('/host/dashboard')} />
+              : <MenuRow icon="trending-up" tint="#14B8A6" label="Creator Center" detail={host ? 'Verify first' : 'Become a host'} onPress={() => router.push('/hosting')} />}
+            {hasFeature('events') && <MenuRow icon="megaphone" tint="#06B6D4" label="Event Center" onPress={() => router.push('/events')} />}
+          </Group>
 
-          <FadeIn delay={110}>
-            <Group title="Money">
-              <MenuRow icon="wallet-outline" label="Wallet" detail={stats.data ? `${compactNumber(stats.data.coins)} ${U.spend}` : undefined} onPress={() => router.push('/wallet')} />
-              {(host || stats.data?.hasEarnings) && <MenuRow icon="cash-outline" label="Earnings" detail={stats.data ? `${compactNumber(stats.data.earnings)} ${U.earn}` : undefined} onPress={() => router.push('/earnings')} />}
-              {stats.data?.resellerStock != null && <MenuRow icon="storefront-outline" label="Reseller center" detail={`${compactNumber(stats.data.resellerStock)} in stock`} onPress={() => (portalsInApp ? router.push('/reseller-center') : void openPortal('reseller'))} />}
-              <MenuRow icon="diamond-outline" label={t('menu.svip')} onPress={() => router.push('/svip')} />
-            </Group>
-          </FadeIn>
+          <Group>
+            <MenuRow icon="wallet" tint="#2F7FE4" label="Wallet" detail={stats.data ? `${compactNumber(stats.data.coins)} ${U.spend}` : undefined} onPress={() => router.push('/wallet')} />
+            {(host || stats.data?.hasEarnings) && <MenuRow icon="cash" tint="#22C55E" label="Earnings" detail={stats.data ? `${compactNumber(stats.data.earnings)} ${U.earn}` : undefined} onPress={() => router.push('/earnings')} />}
+            {stats.data?.resellerStock != null && <MenuRow icon="storefront" tint="#0EA5E9" label="Reseller center" detail={`${compactNumber(stats.data.resellerStock)} in stock`} onPress={() => (portalsInApp ? router.push('/reseller-center') : void openPortal('reseller'))} />}
+            {hasFeature('frames') && <MenuRow icon="briefcase" tint="#F59E0B" label={t('menu.itemBag')} onPress={() => router.push('/item-bag')} />}
+          </Group>
 
-          <FadeIn delay={160}>
-            <Group title="More">
-              <MenuRow icon="checkbox-outline" label={t('menu.tasks')} onPress={() => router.push('/tasks')} />
-              <MenuRow icon="heart-outline" label="Fans group" onPress={() => router.push('/fans')} />
-              {hasFeature('frames') && <MenuRow icon="briefcase-outline" label={t('menu.itemBag')} onPress={() => router.push('/item-bag')} />}
-              {hasFeature('rankings') && <MenuRow icon="podium-outline" label={t('menu.rankings')} onPress={() => router.push('/rankings')} />}
-              {hasFeature('videos') && <MenuRow icon="play-circle-outline" label={t('menu.videos')} onPress={() => router.push('/videos')} />}
-              {hasFeature('videos') && <MenuRow icon="create-outline" label="Post" detail="Share a video" onPress={() => router.push('/videos/upload')} />}
-            </Group>
-          </FadeIn>
+          <Group>
+            <MenuRow icon="checkbox" tint="#22C55E" label={t('menu.tasks')} onPress={() => router.push('/tasks')} />
+            <MenuRow icon="heart" tint="#EF4444" label="Fans group" onPress={() => router.push('/fans')} />
+            {hasFeature('rankings') && <MenuRow icon="podium" tint="#F2B33D" label={t('menu.rankings')} onPress={() => router.push('/rankings')} />}
+            {hasFeature('videos') && <MenuRow icon="play-circle" tint="#0EA5E9" label={t('menu.videos')} onPress={() => router.push('/videos')} />}
+            {hasFeature('videos') && <MenuRow icon="create" tint="#14B8A6" label="Post" detail="Share a video" onPress={() => router.push('/videos/upload')} />}
+          </Group>
 
-          <FadeIn delay={210}>
-            <Group title="Help">
-              <MenuRow icon="help-buoy-outline" label={t('menu.support')} onPress={() => router.push('/support')} />
-              {/* Only when a feedback board is configured; otherwise the row would just show a setup message. */}
-              {!!env.productBridgeUrl && <MenuRow icon="chatbubble-ellipses-outline" label={t('menu.feedback')} onPress={openFeedback} />}
-              {/* "Owner command center" row hidden (owner, 8 Nov); the console stays at admin.zynalive.com and /admin. */}
-              <MenuRow icon="settings-outline" label="Settings" onPress={() => router.push('/settings')} />
-            </Group>
-          </FadeIn>
+          <Group>
+            <MenuRow icon="help-buoy" tint="#2F7FE4" label={t('menu.support')} onPress={() => router.push('/support')} />
+            {/* Only when a feedback board is configured; otherwise the row would just show a setup message. */}
+            {!!env.productBridgeUrl && <MenuRow icon="chatbubble-ellipses" tint="#06B6D4" label={t('menu.feedback')} onPress={openFeedback} />}
+            {/* "Owner command center" row hidden (owner, 8 Nov); the console stays at admin.zynalive.com and /admin. */}
+          </Group>
         </ScrollView>
       </SafeAreaView>
     </SkyBackground>
   );
 }
 
-/** A titled box of Me rows (Me remake B): small caps title, then a card with a line between rows. */
-function Group({ title, children }: { title: string; children: ReactNode }) {
+/** A group of Me rows: no box or lines, a darker band above it separates it from the last group. */
+function Group({ children }: { children: ReactNode }) {
   const { c } = useTheme();
   const rows = Children.toArray(children).filter(isValidElement);
   if (rows.length === 0) return null;
   return (
-    <View style={{ gap: 6 }}>
-      <Text variant="caption" color={c.textFaint} accessibilityRole="header" style={{ fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase', fontSize: 11 }}>{title}</Text>
-      <View style={{ borderRadius: 8, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
-        {rows.map((r, i) => (
-          <View key={i} style={{ borderBottomWidth: i < rows.length - 1 ? 1 : 0, borderBottomColor: c.divider }}>{r}</View>
-        ))}
-      </View>
+    <View style={{ borderTopWidth: 10, borderTopColor: c.surface, paddingVertical: 4 }}>
+      {rows}
     </View>
   );
 }
 
-/** Menu row: small icon, label, optional value, arrow. */
-function MenuRow({ icon, label, detail, onPress }: { icon: IconName; label: string; detail?: string; onPress: () => void }) {
+/** Menu row: round colour icon, label, optional value, arrow. */
+function MenuRow({ icon, tint, label, detail, onPress }: { icon: IconName; tint: string; label: string; detail?: string; onPress: () => void }) {
   const { c: d } = useTheme();
   return (
     <PressScale onPress={onPress} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={detail ? `${label}, ${detail}` : label}>
-      <Row gap={12} style={{ minHeight: 50, paddingHorizontal: 14 }}>
-        <Ionicons name={icon} size={18} color={d.primary} />
-        <Text style={{ flex: 1, fontSize: 15, fontWeight: '500' }} color={d.text} numberOfLines={1}>{label}</Text>
+      <Row gap={14} style={{ minHeight: 60, paddingHorizontal: 16 }}>
+        <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: tint }}>
+          <Ionicons name={icon} size={19} color="#FFFFFF" />
+        </View>
+        <Text style={{ flex: 1, fontSize: 17, fontWeight: '500' }} color={d.text} numberOfLines={1}>{label}</Text>
         {detail && <Text variant="bodySmall" color={d.textMuted} numberOfLines={1}>{detail}</Text>}
         <Ionicons name="chevron-forward" size={18} color={d.textFaint} />
       </Row>
