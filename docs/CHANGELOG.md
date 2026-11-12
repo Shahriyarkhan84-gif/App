@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.5 — Me page remake (B)
+
+- Owner picked **B · Profile card + sections** (Figma "Me page remake · 3 options", 12 Nov). Me is now a profile card (photo with the frame button, name, badges, ID, **Edit**, and Friends · Followers · Following centred under it), then four titled boxes: **Hosting** (Creator Center, Agency, Event Center), **Money** (Wallet, Earnings, Reseller center, VIP), **More** (Task center, Fans group, Item bag, Rankings, videos) and **Help** (Help & support, feedback, Settings). Same rows and the same who-sees-what rules; only the grouping and look changed.
+
 ## 0.14.4 — No zoom
 
 - Owner: remove zoom in and zoom out. On the web, the app and the website pages (home, download, pay, recharge and the rest) no longer zoom: pinch, double-tap and the iPhone auto-zoom when typing in a field are off (`maximum-scale=1, user-scalable=no`, `touch-action: pan-x pan-y`, and iPhone Safari's pinch gesture cancelled, since it ignores the viewport setting). Ctrl+scroll zoom is off inside the app on computers. Scrolling is unchanged. `scripts/web-landing.mjs` patches `app.html` at build time and fails the build if it can't. The Android app never zoomed.
