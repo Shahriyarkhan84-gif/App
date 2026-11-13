@@ -14,7 +14,7 @@ import { LevelBadge, useLevelsOf } from '@/components/LevelBadge';
 import { PressScale } from '@/components/Motion';
 import { OfficialBadge, TestBadge } from '@/components/PinnedProfiles';
 import { resolveState, StateView } from '@/components/StateView';
-import { Button, compactNumber, IconButton, RoleBadges, Row, Screen, Sheet, Text, TextTabs } from '@/components/ui';
+import { Button, compactNumber, GlassSheen, IconButton, RoleBadges, Row, Screen, Sheet, Text, TextTabs } from '@/components/ui';
 import { VisitorsList } from '@/components/VisitorsList';
 import { ProfileMedia } from '@/components/ProfileMedia';
 import { Alert } from '@/lib/alert';
@@ -201,21 +201,22 @@ export default function UserProfileScreen() {
                           {lv && lv.host > 0 && data.host && <LevelBadge kind="host" level={lv.host} size="md" />}
                           <RoleBadges profile={data.profile} small />
                         </Row>
-                        {data.card && (isMe ? (
-                          // Your own profile: opens the list of who visited, right here in a sheet (only you can see it).
-                          <Pressable onPress={() => setVisitorsOpen(true)} accessibilityRole="button" accessibilityLabel={`${data.card.visitors} visitors. See who visited`} hitSlop={6}>
-                            <Row gap={5} style={{ paddingLeft: 8, paddingRight: 6, paddingVertical: 4, borderRadius: 6, backgroundColor: c.primary }}>
-                              <Ionicons name="footsteps" size={13} color="#fff" />
-                              <Text variant="caption" color="#fff" style={{ fontWeight: '800' }}>{compactNumber(data.card.visitors)} Visitors</Text>
-                              <Ionicons name="chevron-forward" size={13} color="#fff" />
+                        {/* Visitors, design A (13 Nov): a frosted glass pill — eye, number, "Visitors", and an arrow on your own profile. */}
+                        {data.card && (() => {
+                          const pill = (
+                            <Row gap={6} style={{ paddingLeft: 10, paddingRight: isMe ? 8 : 12, paddingVertical: 6, borderRadius: 999, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.32)' }}>
+                              <GlassSheen radius={999} />
+                              <Ionicons name="eye-outline" size={14} color="#FFFFFF" />
+                              <Text variant="caption" color="#FFFFFF" style={{ fontWeight: '800', fontSize: 13 }}>{compactNumber(data.card.visitors)}</Text>
+                              <Text variant="caption" color="rgba(255,255,255,0.8)" style={{ fontWeight: '500' }}>Visitors</Text>
+                              {isMe && <Ionicons name="chevron-forward" size={13} color="#FFFFFF" />}
                             </Row>
-                          </Pressable>
-                        ) : (
-                          <Row gap={5} style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: 'rgba(0,0,0,0.45)' }}>
-                            <Ionicons name="footsteps-outline" size={13} color="#FFFFFF" />
-                            <Text variant="caption" color="#FFFFFF" style={{ fontWeight: '700' }}>{compactNumber(data.card.visitors)} visitors</Text>
-                          </Row>
-                        ))}
+                          );
+                          // Your own profile opens the list of who visited, right here in a sheet (only you can see it).
+                          return isMe
+                            ? <Pressable onPress={() => setVisitorsOpen(true)} accessibilityRole="button" accessibilityLabel={`${data.card.visitors} visitors. See who visited`} hitSlop={6}>{pill}</Pressable>
+                            : <View accessible accessibilityLabel={`${data.card.visitors} visitors`}>{pill}</View>;
+                        })()}
                       </Row>
                     </View>
                   </PressScale>

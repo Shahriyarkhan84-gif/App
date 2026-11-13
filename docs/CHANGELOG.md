@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.1 — Visitors button A
+
+- Profile: Visitors is a frosted glass pill (eye, number, "Visitors"; an arrow on your own profile, where it opens the list), design A of "Visitors button · 3 options".
+
 ## 0.20.0 — Liquid Glass look
 
 - The Zynalive look (the `aurora` preset) is now **Liquid Glass** (owner, 13 Nov, Figma "Liquid Glass · Components"): near-black #07090C with soft blue and teal glows, frosted see-through cards (7% white, bright hairline rim, top sheen, soft shadow), glowing blue gradient buttons (white text), gold coins, red LIVE. No purple or pink.
