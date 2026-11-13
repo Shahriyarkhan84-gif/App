@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.6 — PK page A
+
+- Host live → PK opens the new PK sheet (design A, `src/components/PkInviteSheet.tsx`): "Invite a host who is live now. N minutes, gifts decide" (N from `platform_settings.pk_battle`), a search box, Following / All live tabs (Following first when someone you follow is live), and each live host with photo, host level, title, viewers and Invite. Up to 60 live hosts are listed.
+
 ## 0.20.5 — Live chat size
 
 - Live and party chat: the message list takes the left 72% of the screen and about 30% of its height (200–320 pt), so the video and the right-side buttons stay clear. Host live keeps its own 240 pt.

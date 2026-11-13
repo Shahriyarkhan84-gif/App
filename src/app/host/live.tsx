@@ -2,7 +2,7 @@ import { useAuth } from '@clerk/clerk-expo';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,10 +16,11 @@ import { LiveSticker, useLiveSticker } from '@/components/LiveSticker';
 import { GuestRequestsSheet, useLiveGuest } from '@/components/LiveGuest';
 import { FloatingHearts, JoinedLine, useLiveReactions } from '@/components/LiveReactions';
 import { endBattleIfExpired, PkBattleBar, PkBattleStage, usePkBattleState } from '@/components/PkBattle';
+import { PkInviteSheet } from '@/components/PkInviteSheet';
 import { ProfileCard } from '@/components/ProfileCard';
 import { ViewersSheet } from '@/components/ViewersSheet';
 import { StateView, type ViewState } from '@/components/StateView';
-import { Avatar, Button, compactNumber, Row, Sheet, Text } from '@/components/ui';
+import { Avatar, Button, compactNumber, Row, Text } from '@/components/ui';
 import { Alert } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
 import { getLiveKitToken, rpc } from '@/lib/api';
@@ -174,7 +175,7 @@ export default function HostLiveScreen() {
   const opponents = useFocusedAsync<Room[]>(async () => {
     if (!inviteOpen) return [];
     const { data, error } = await supabase.from('rooms').select(ROOM_SELECT)
-      .eq('status', 'live').is('current_battle_id', null).neq('host_id', userId!).order('viewer_count', { ascending: false }).limit(30);
+      .eq('status', 'live').is('current_battle_id', null).neq('host_id', userId!).order('viewer_count', { ascending: false }).limit(60);
     if (error) throw error;
     return normalizeRooms(data);
   }, [inviteOpen]);
@@ -413,25 +414,8 @@ export default function HostLiveScreen() {
         <GuestRequestsSheet roomId={roomId} visible={guestsOpen} onClose={() => setGuestsOpen(false)}
           guest={liveGuest.guest} requests={liveGuest.requests} onChange={liveGuest.reload} />
       )}
-      <Sheet visible={inviteOpen} onClose={() => setInviteOpen(false)} title="PK battle a live host">
-        <FlatList
-          data={opponents.data ?? []}
-          keyExtractor={(r) => r.id}
-          ListEmptyComponent={<Text muted style={{ textAlign: 'center', paddingVertical: 20 }}>{opponents.loading ? 'Loading…' : 'No other hosts are live right now.'}</Text>}
-          renderItem={({ item }) => (
-            <Row style={{ paddingVertical: 10, justifyContent: 'space-between' }}>
-              <Row gap={10} style={{ flex: 1 }}>
-                <Avatar uri={item.host?.avatar_url} name={displayName(item.host)} size={40} />
-                <View style={{ flex: 1 }}>
-                  <Text variant="label" numberOfLines={1}>{displayName(item.host)}</Text>
-                  <Text variant="caption" muted numberOfLines={1}>{item.title}</Text>
-                </View>
-              </Row>
-              <Button title="Invite" size="sm" loading={inviting === item.id} disabled={inviting !== null} onPress={() => invite(item.id)} />
-            </Row>
-          )}
-        />
-      </Sheet>
+      <PkInviteSheet visible={inviteOpen} onClose={() => setInviteOpen(false)} rooms={opponents.data ?? []} loading={opponents.loading}
+        inviting={inviting} onInvite={(id) => void invite(id)} />
     </View>
   );
 }
