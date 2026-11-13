@@ -51,7 +51,7 @@ export function LevelSection({ kind, level }: { kind: 'wealth' | 'host'; level: 
           <View style={{ width: `${Math.round(pct * 100)}%`, height: 6, backgroundColor: tint }} />
         </View>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Text variant="caption" color={tint} style={{ fontWeight: '700' }}>{fmt(level.amount)} {U.spend}</Text>
+          <Text variant="caption" color={tint} style={{ fontWeight: '700' }}>{fmt(level.amount)} {U.spend} {kind === 'host' ? 'received' : 'spent'}</Text>
           {level.next != null && <Text variant="caption" color={c.textMuted}>Lv.{level.level + 1} at {fmt(level.next)}</Text>}
         </Row>
       </View>

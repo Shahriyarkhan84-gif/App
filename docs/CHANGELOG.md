@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.3 — Wealth level page and Host level page
+
+- Level is now **two pages of their own**, `/level/wealth` and `/level/host` (owner, 13 Nov; Figma "Wealth level page + Host level page", built from the new **Level kit** on the Components page: Header tabs, Banner, Group header, Ladder row). The header tabs switch between the two pages. Each page: banner, progress (diamonds spent / received), level groups with the top-to-bottom ladder, and a "How to grow" card. Me's Level and Wealth cards open the Wealth level page; the Host card opens the Host level page.
+
 ## 0.15.2 — Level: Wealth level / Host level tabs in the header
 
 - The Level header now holds two tabs, **Wealth level** and **Host level** (owner, 13 Nov), with a coloured underline on the open one; the page shows that one section. The Wealth and Host cards on Me open their own tab.
