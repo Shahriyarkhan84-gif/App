@@ -20,7 +20,7 @@ import {
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { brand } from '@/lib/brand';
-import { bodyFont, fonts, liveColors, useTheme, type TypeVariant } from '@/lib/theme';
+import { bodyFont, fonts, liveColors, UI_SCALE, useTheme, type TypeVariant } from '@/lib/theme';
 
 import { PressScale, Pulse } from './Motion';
 
@@ -34,9 +34,15 @@ export function Text({ variant = 'body', muted, faint, color, style, ...rest }: 
   // 'normal' so Android doesn't synthesise bold on top of it.
   const fontFamily = flat.fontFamily ?? base.fontFamily ?? bodyFont(flat.fontWeight ?? base.fontWeight);
   const loaded = fontFamily === fonts.brand || fontFamily.startsWith('DMSans');
+  const size = flat.fontSize ?? base.fontSize;
+  const line = flat.lineHeight ?? base.lineHeight;
   return (
     <RNText
-      style={[base, { color: color ?? (faint ? c.textFaint : muted ? c.textMuted : c.text) }, style, { fontFamily, fontWeight: loaded ? 'normal' : flat.fontWeight }]}
+      style={[base, { color: color ?? (faint ? c.textFaint : muted ? c.textMuted : c.text) }, style, {
+        fontFamily, fontWeight: loaded ? 'normal' : flat.fontWeight,
+        ...(size ? { fontSize: Math.round(size * UI_SCALE * 2) / 2 } : null),
+        ...(line ? { lineHeight: Math.round(line * UI_SCALE) } : null),
+      }]}
       {...rest}
     />
   );

@@ -110,7 +110,7 @@ export default function ProfileScreen() {
           <FadeIn style={{ alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 8 }}>
             <View>
               <Pressable onPress={() => router.push({ pathname: '/user/[id]', params: { id: profile.id } })} accessibilityRole="button" accessibilityLabel="View your profile">
-                <FramedAvatar uri={profile.avatar_url} name={displayName(profile)} size={104} ring={d.gold} frameId={profile.active_frame_id} />
+                <FramedAvatar uri={profile.avatar_url} name={displayName(profile)} size={88} ring={d.gold} frameId={profile.active_frame_id} />
               </Pressable>
               {hasFeature('frames') && (
                 <Pressable onPress={() => router.push('/frames')} accessibilityRole="button" accessibilityLabel="Profile frame" hitSlop={8}
@@ -141,8 +141,8 @@ export default function ProfileScreen() {
             {shortcuts.map((sc) => (
               <PressScale key={sc.key} onPress={sc.onPress} scaleTo={0.96} accessibilityRole="button" accessibilityLabel={sc.detail ? `${sc.label}, ${sc.detail}` : sc.label}
                 style={{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 12, paddingHorizontal: 4, borderRadius: 12, backgroundColor: `${sc.tint}26`, borderWidth: 1, borderColor: `${sc.tint}55` }}>
-                <View style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: sc.tint }}>
-                  <Ionicons name={sc.icon} size={22} color="#FFFFFF" />
+                <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: sc.tint }}>
+                  <Ionicons name={sc.icon} size={19} color="#FFFFFF" />
                 </View>
                 <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '800' }}>{sc.label}</Text>
                 {sc.detail && <Text numberOfLines={1} adjustsFontSizeToFit color={sc.tint} style={{ fontSize: 11, fontWeight: '700' }}>{sc.detail}</Text>}

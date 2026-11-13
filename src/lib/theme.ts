@@ -5,6 +5,12 @@ import { brand, type Brand, type ThemePreset } from './brand';
 // Design tokens. Colours come from the brand's theme preset (brands/<id>/brand.json); red LIVE
 // tags and gold coins are shared by every brand. No preset uses pink.
 // Chunky Bricolage Grotesque for big headings and the wordmark, DM Sans for everything else.
+/**
+ * All app text is drawn at this size (owner, 13 Nov: "the app looks very zoomed"). Phone settings for
+ * bigger text still apply on top.
+ */
+export const UI_SCALE = 0.88;
+
 export const spacing = { 4: 4, 8: 8, 12: 12, 16: 16, 20: 20, 24: 24, 32: 32, 40: 40, 48: 48, 64: 64 } as const;
 export const radius = { 8: 8, 12: 12, 16: 16, 20: 20, 24: 24, 32: 32, pill: 8 } as const;
 

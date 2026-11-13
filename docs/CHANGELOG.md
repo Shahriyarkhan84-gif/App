@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.2 — Smaller, less zoomed look
+
+- All app text is drawn 12% smaller (`UI_SCALE` 0.88 in `theme.ts`, applied in the shared `Text`) — the owner found the app "very zoomed" (13 Nov). Phone text-size settings still apply on top. Me: photo 104 → 88, the four button icons 42 → 36.
+
 ## 0.17.1 — Level button without numbers
 
 - Me: the **Level** button no longer shows "Lv.1 · Lv.1" under it (owner, 13 Nov); Me no longer loads levels for it.
