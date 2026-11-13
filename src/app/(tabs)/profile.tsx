@@ -94,8 +94,8 @@ export default function ProfileScreen() {
   const lv = levels.data;
   const cards: { key: string; icon: IconName; label: string; value?: string; tint: string; pct?: number; onPress: () => void }[] = [
     { key: 'level', icon: 'ribbon', label: 'Level', tint: '#2F7FE4', onPress: () => router.push('/level') },
-    { key: 'wealth', icon: 'diamond', label: 'Wealth', value: lv ? `Lv.${lv.wealth.level}` : undefined, tint: '#06B6D4', pct: lv ? levelProgress(lv.wealth).pct : undefined, onPress: () => router.push({ pathname: '/level', params: { tab: 'wealth' } }) },
-    { key: 'host', icon: 'mic', label: 'Host', value: lv ? `Lv.${lv.host.level}` : undefined, tint: '#22C55E', pct: lv ? levelProgress(lv.host).pct : undefined, onPress: () => router.push({ pathname: '/level', params: { tab: 'host' } }) },
+    { key: 'wealth', icon: 'diamond', label: 'Wealth', value: lv ? `Lv.${lv.wealth.level}` : undefined, tint: '#06B6D4', pct: lv ? levelProgress(lv.wealth).pct : undefined, onPress: () => router.push('/level/wealth') },
+    { key: 'host', icon: 'mic', label: 'Host', value: lv ? `Lv.${lv.host.level}` : undefined, tint: '#22C55E', pct: lv ? levelProgress(lv.host).pct : undefined, onPress: () => router.push('/level/host') },
     { key: 'vip', icon: 'star', label: t('menu.svip'), tint: '#F2B33D', onPress: () => router.push('/svip') },
   ];
   const counts = [CONNECTION_TABS[0], CONNECTION_TABS[2], CONNECTION_TABS[1]];

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.9 — Wealth level and Host level pages
+
+- The Level page now holds two pages: **Wealth level** and **Host level**. Level shows both as cards (Lv.N, progress bar); tapping one opens its own full page (`/level/wealth`, `/level/host`). The Wealth and Host cards on Me open those pages directly. Replaces the two tabs from 0.14.8.
+
 ## 0.14.8 — Level page
 
 - Me: the ID card is now **Level**. It opens a Level page with two tabs, **Lv.N Wealth** and **Lv.N Host**, each showing the level, a progress bar and how much more is needed for the next one. The Wealth and Host cards open the same page on their tab (the pop-up sheet is gone). Your ID still shows under your name.
