@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.3 — Your agency from the Agency button, whatever your account role
+
+- Me → **Agency** and the Agency hub now open **your agency** when you belong to one (owner, admin, manager or agent), not only for AGENCY_* account roles. The platform owner (OWNER_ADMIN) who runs "Zynalive Official" (code 1162) now lands on that agency instead of "Create an agency". New `useAgencyMember()` (reads your own `agency_members` row, allowed by RLS).
+
 ## 0.17.2 — Smaller, less zoomed look
 
 - All app text is drawn 12% smaller (`UI_SCALE` 0.88 in `theme.ts`, applied in the shared `Text`) — the owner found the app "very zoomed" (13 Nov). Phone text-size settings still apply on top. Me: photo 104 → 88, the four button icons 42 → 36.

@@ -20,6 +20,7 @@ import { useFocusedAsync, useOffline, useRealtime } from '@/lib/hooks';
 import { useI18n } from '@/lib/i18n';
 import { openPortal, portalsInApp } from '@/lib/portals';
 import { useProfile } from '@/lib/profile';
+import { useAgencyMember } from '@/lib/useAgencyMember';
 import { useSupabase } from '@/lib/supabase';
 import { appIsDark, useTheme } from '@/lib/theme';
 import { displayName } from '@/lib/types';
@@ -78,7 +79,8 @@ export default function ProfileScreen() {
 
   const verified = host?.verification_status === 'approved';
   const isAgencyOwner = profile?.role === 'AGENCY_ADMIN';
-  const isAgencyStaff = isAgencyOwner || profile?.role === 'AGENCY_MEMBER';
+  const agencyMember = useAgencyMember();
+  const isAgencyStaff = isAgencyOwner || profile?.role === 'AGENCY_MEMBER' || agencyMember;
 
   // Me (owner's reference, 13 Nov): settings and edit at the top right, a big centred photo and name,
   // Friends · Following · Followers, four shortcut cards, then plain rows with round colour icons,

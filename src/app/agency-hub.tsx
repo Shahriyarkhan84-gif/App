@@ -8,6 +8,7 @@ import { StateView } from '@/components/StateView';
 import { Button, Card, Row, Screen, Text } from '@/components/ui';
 import { useOffline } from '@/lib/hooks';
 import { useProfile } from '@/lib/profile';
+import { useAgencyMember } from '@/lib/useAgencyMember';
 import { useTheme } from '@/lib/theme';
 
 const SUNSET = ['#0EA5E9', '#2DD4BF'] as const;
@@ -17,11 +18,12 @@ export default function AgencyHubScreen() {
   const { c } = useTheme();
   const offline = useOffline();
   const { profile, error, reload } = useProfile();
+  const agencyMember = useAgencyMember();
 
   if (!profile) {
     return <Screen edges={[]}><StateView state={offline ? { kind: 'offline', onRetry: reload } : error ? { kind: 'error', error, onRetry: reload } : { kind: 'loading' }} /></Screen>;
   }
-  const staff = profile.role === 'AGENCY_ADMIN' || profile.role === 'AGENCY_MEMBER';
+  const staff = profile.role === 'AGENCY_ADMIN' || profile.role === 'AGENCY_MEMBER' || agencyMember;
   if (profile.age_check === 'minor') {
     return <Screen edges={[]}><StateView state={{ kind: 'disabled', title: 'Agencies are 18+', body: 'Agencies are for people 18 or older.' }} /></Screen>;
   }
