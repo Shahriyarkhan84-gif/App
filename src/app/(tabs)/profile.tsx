@@ -34,6 +34,7 @@ export default function ProfileScreen() {
   const offline = useOffline();
   const focused = useIsFocused();
   const { c: d } = useTheme();
+  const agencyMember = useAgencyMember();
 
   // Balances shown beside Wallet and Earnings.
   const stats = useFocusedAsync(async () => {
@@ -79,7 +80,6 @@ export default function ProfileScreen() {
 
   const verified = host?.verification_status === 'approved';
   const isAgencyOwner = profile?.role === 'AGENCY_ADMIN';
-  const agencyMember = useAgencyMember();
   const isAgencyStaff = isAgencyOwner || profile?.role === 'AGENCY_MEMBER' || agencyMember;
 
   // Me (owner's reference, 13 Nov): settings and edit at the top right, a big centred photo and name,
