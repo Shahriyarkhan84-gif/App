@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.6 — Level button
+
+- Me has a **Level** button (owner, 13 Nov) above the Wealth level and Host level cards, showing both level badges. It opens **Level**: the owner's level page design with **Wealth Level / Host Level** tabs in the header (diamond page and mic page, same layout, curved track, privileges). The two cards open Level on their own tab. `/level/wealth` and `/level/host` still open a single page.
+
 ## 0.16.5 — Cleaner diamond
 
 - Wealth diamond: far fewer facets (crown 4+2 top, 12 bezel, 8 pavilion) and no lines between facets (owner, 13 Nov: "remove many lines"); only the girdle shine line stays. Figma kit and app match.

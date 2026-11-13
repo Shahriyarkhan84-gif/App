@@ -16,6 +16,7 @@ import { Alert } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
 import { CONNECTION_TABS, splitConnections } from '@/lib/connections';
 import { LEVEL_TINT, levelProgress, type MyLevels } from '@/lib/levels';
+import { LevelBadge } from '@/components/LevelBadge';
 import { env } from '@/lib/env';
 import { useFocusedAsync, useOffline, useRealtime } from '@/lib/hooks';
 import { useI18n } from '@/lib/i18n';
@@ -93,8 +94,8 @@ export default function ProfileScreen() {
   // Level cards (owner, 13 Nov; Figma "Level cards · Me + level pages"): Wealth level and Host level.
   const lv = levels.data;
   const levelCards = [
-    { kind: 'wealth' as const, icon: 'diamond' as IconName, label: 'Wealth level', level: lv?.wealth, tint: LEVEL_TINT.wealth, href: '/level/wealth' as const },
-    { kind: 'host' as const, icon: 'mic' as IconName, label: 'Host level', level: lv?.host, tint: LEVEL_TINT.host, href: '/level/host' as const },
+    { kind: 'wealth' as const, icon: 'diamond' as IconName, label: 'Wealth level', level: lv?.wealth, tint: LEVEL_TINT.wealth, href: { pathname: '/level', params: { tab: 'wealth' } } as const },
+    { kind: 'host' as const, icon: 'mic' as IconName, label: 'Host level', level: lv?.host, tint: LEVEL_TINT.host, href: { pathname: '/level', params: { tab: 'host' } } as const },
   ];
   const counts = [CONNECTION_TABS[0], CONNECTION_TABS[2], CONNECTION_TABS[1]];
 
@@ -142,7 +143,20 @@ export default function ProfileScreen() {
             ))}
           </Row>
 
-          <Row gap={16} style={{ paddingHorizontal: 16, paddingTop: 18, alignItems: 'stretch' }}>
+          {/* Level button (owner, 13 Nov): opens Level with Wealth Level and Host Level as tabs. */}
+          <PressScale onPress={() => router.push('/level')} scaleTo={0.98} accessibilityRole="button"
+            accessibilityLabel={lv ? `Level: wealth ${lv.wealth.level}, host ${lv.host.level}` : 'Level'}
+            style={{ marginHorizontal: 16, marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 12, backgroundColor: d.surface, borderWidth: 1, borderColor: d.border }}>
+            <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2F7FE4' }}>
+              <Ionicons name="ribbon" size={18} color="#FFFFFF" />
+            </View>
+            <Text style={{ flex: 1, fontSize: 16, fontWeight: '800' }}>Level</Text>
+            {lv && <LevelBadge kind="wealth" level={lv.wealth.level} size="md" />}
+            {lv && <LevelBadge kind="host" level={lv.host.level} size="md" />}
+            <Ionicons name="chevron-forward" size={18} color={d.textMuted} />
+          </PressScale>
+
+          <Row gap={16} style={{ paddingHorizontal: 16, paddingTop: 12, alignItems: 'stretch' }}>
             {levelCards.map((cd) => {
               const prog = cd.level ? levelProgress(cd.level) : null;
               return (

@@ -46,16 +46,19 @@ function usePrivileges(kind: Kind) {
  * arrows, the group track, Unlocked/Locked, then the group's privileges. "?" explains points and lists
  * every level's target.
  */
-export function LevelPage({ kind }: { kind: Kind }) {
+export function LevelPage({ kind: initial, switchable = false }: { kind: Kind; switchable?: boolean }) {
   const { c } = useTheme();
   const offline = useOffline();
   const [help, setHelp] = useState(false);
+  const [kind, setKind] = useState<Kind>(initial);
   const { data, error, loading, reload } = useMyLevels();
   const copy = COPY[kind];
   return (
     <Screen edges={['bottom']}>
       <Stack.Screen options={{
         title: copy.title,
+        // From the Me "Level" button: Wealth Level and Host Level as two tabs in the header (owner, 13 Nov).
+        ...(switchable ? { headerTitle: () => <KindTabs value={kind} onChange={setKind} /> } : null),
         headerRight: () => (
           <Pressable onPress={() => setHelp(true)} accessibilityRole="button" accessibilityLabel="How levels work" hitSlop={10}>
             <Ionicons name="help-circle-outline" size={26} color={c.text} />
@@ -63,12 +66,29 @@ export function LevelPage({ kind }: { kind: Kind }) {
         ),
       }} />
       <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
-        {data && <LevelBody kind={kind} level={data[kind]} />}
+        {data && <LevelBody key={kind} kind={kind} level={data[kind]} />}
       </StateView>
       <Sheet visible={help && !!data} onClose={() => setHelp(false)} title={`How ${copy.title} works`}>
         {data && <HelpBody kind={kind} level={data[kind]} />}
       </Sheet>
     </Screen>
+  );
+}
+
+function KindTabs({ value, onChange }: { value: Kind; onChange: (k: Kind) => void }) {
+  const { c } = useTheme();
+  return (
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 20 }}>
+      {(['wealth', 'host'] as const).map((k) => {
+        const on = k === value;
+        return (
+          <Pressable key={k} onPress={() => onChange(k)} accessibilityRole="tab" accessibilityState={{ selected: on }} hitSlop={8} style={{ alignItems: 'center', gap: 5, paddingTop: 6 }}>
+            <Text style={{ fontSize: 17, fontWeight: on ? '800' : '500' }} color={on ? c.text : c.textMuted}>{COPY[k].title}</Text>
+            <View style={{ width: 26, height: 3, borderRadius: 2, backgroundColor: on ? LEVEL_TINT[k] : 'transparent' }} />
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
