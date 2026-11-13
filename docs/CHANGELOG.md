@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.1 — Glass diamond
+
+- Wealth emblem is now a **glassy brilliant-cut diamond** in 2–3 colours per level group (owner, 13 Nov): crown and two-ring pavilion facets, see-through with white edges, bright table, reflections, sparkles, glow and shadow. Same art in the Figma kit (`Level/Emblem`, Wealth variants) and the app (`scripts/make-level-emblems.mjs`, `GEM` colours). Host mic unchanged.
+
 ## 0.16.0 — Real level badges, realistic emblems
 
 - **Level badges are real** (owner, 13 Nov): in live-room chat every viewer's name has their **Wealth level** badge and the host's has their **Host level** badge (coloured by level group). New `public.levels_of(users)` (signed-in only, at most 100 people, levels only — amounts stay private) and `private.level_number`; migration `20261113040000_level_badges.sql` (applied live) also drops "Coming soon" from the two badge privileges. `LevelBadge` + `useLevelsOf` (batched, cached 5 min). Tests added.

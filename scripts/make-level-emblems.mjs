@@ -15,34 +15,69 @@ export const GROUPS = {
   crystal: ['#E0FBFF', '#22C3E0', '#22C55E', '#0B5E70'],
   sapphire: ['#DCEBFF', '#2F7FE4', '#14B8A6', '#14306B'],
 };
+// The diamond's 2–3 colours per group.
+export const GEM = {
+  bronze: ['#F6B98A', '#D9823F', '#F2B33D'],
+  silver: ['#E6EEF6', '#9FB2C6', '#7DD3FC'],
+  gold: ['#FFE07A', '#F5B82E', '#F97316'],
+  crystal: ['#7FE7F7', '#14B8D6', '#22C55E'],
+  sapphire: ['#8EC1FF', '#2F7FE4', '#14B8A6'],
+};
 
 const lin = (id, a, b, x1 = 0, y1 = 0, x2 = 0, y2 = 1) => `<linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
 const poly = (pts, f) => `<polygon points="${pts.map((p) => p.join(',')).join(' ')}" fill="${f}"/>`;
 const sparkle = (x, y, r) => `<path d="M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r} Z" fill="#FFFFFF"/>`;
 
-export const gem = ([l, m, a, d]) => `
-<defs>
-  ${lin('t', l, m)}${lin('ca', a, m)}${lin('cb', l, a, 1, 0, 0, 1)}
-  ${lin('p1', m, d)}${lin('p2', l, m)}${lin('p3', a, d)}${lin('p4', l, a)}
-  <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="${m}" stop-opacity="0.55"/><stop offset="1" stop-color="${m}" stop-opacity="0"/></radialGradient>
-  <radialGradient id="sh" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#000" stop-opacity="0.55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+// Glass brilliant-cut diamond in 2–3 colours (owner, 13 Nov: "real diamond, glassy, 2-3 colours"):
+// a ring of crown facets, a two-ring pavilion to the culet, see-through facets with white edges,
+// a bright table, reflections and sparkles.
+const mix = (h, k, t) => {
+  const p = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16));
+  const [a, b] = [p(h), p(k)];
+  return `#${a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join('')}`;
+};
+export const gem = ([c1, c2, c3]) => {
+  const cols = [c1, c2, c3];
+  const T = [150, 203, 256, 309, 362].map((x) => [x, 100]);
+  const G = [40, 112, 184, 256, 328, 400, 472].map((x) => [x, 200]);
+  const M = G.map(([x]) => [256 + (x - 256) * 0.42, 330]);
+  const C = [256, 468];
+  const tris = [];
+  // crown: zig-zag between the table edge (5 points) and the girdle (7 points)
+  let i = 0; let j = 0;
+  while (i < T.length - 1 || j < G.length - 1) {
+    const useG = j < G.length - 1 && (i === T.length - 1 || (j + 1) / (G.length - 1) <= (i + 1) / (T.length - 1));
+    if (useG) { tris.push([T[i], G[j], G[j + 1]]); j++; } else { tris.push([G[j], T[i], T[i + 1]]); i++; }
+  }
+  const crown = tris.length;
+  for (let k = 0; k < G.length - 1; k++) {
+    tris.push([G[k], G[k + 1], M[k]]); tris.push([G[k + 1], M[k + 1], M[k]]); tris.push([M[k], M[k + 1], C]);
+  }
+  const defs = cols.map((c, n) => [
+    `<linearGradient id="u${n}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${mix(c, '#FFFFFF', 0.55)}"/><stop offset="1" stop-color="${c}"/></linearGradient>`,
+    `<linearGradient id="d${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${mix(c, '#0B1020', 0.45)}"/></linearGradient>`,
+  ].join('')).join('');
+  const facets = tris.map((t, n) => {
+    const top = n < crown;
+    const col = (n * 2 + (top ? 0 : 1)) % cols.length;
+    const op = top ? 0.88 : 0.82 - (n % 3) * 0.08;
+    return `<polygon points="${t.map((q) => q.join(',')).join(' ')}" fill="url(#${top ? 'u' : 'd'}${col})" fill-opacity="${op.toFixed(2)}" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="2" stroke-linejoin="round"/>`;
+  }).join('');
+  return `
+<defs>${defs}
+  <linearGradient id="tab" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/><stop offset="1" stop-color="${c1}" stop-opacity="0.35"/></linearGradient>
+  <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="${c2}" stop-opacity="0.5"/><stop offset="1" stop-color="${c2}" stop-opacity="0"/></radialGradient>
+  <radialGradient id="sh" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#000" stop-opacity="0.5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
 </defs>
-<circle cx="256" cy="250" r="240" fill="url(#glow)"/>
-<ellipse cx="256" cy="470" rx="150" ry="22" fill="url(#sh)"/>
-${poly([[150, 80], [362, 80], [452, 180], [60, 180]], 'url(#t)')}
-${poly([[200, 80], [312, 80], [342, 180], [170, 180]], 'url(#cb)')}
-${poly([[150, 80], [200, 80], [170, 180], [60, 180]], 'url(#ca)')}
-${poly([[312, 80], [362, 80], [452, 180], [342, 180]], 'url(#ca)')}
-${poly([[60, 180], [170, 180], [256, 455]], 'url(#p1)')}
-${poly([[170, 180], [256, 180], [256, 455]], 'url(#p2)')}
-${poly([[256, 180], [342, 180], [256, 455]], 'url(#p3)')}
-${poly([[342, 180], [452, 180], [256, 455]], 'url(#p4)')}
-${poly([[214, 180], [298, 180], [256, 340]], `${l}`)}
-<polygon points="200,80 312,80 342,180 170,180" fill="#FFFFFF" opacity="0.18"/>
-<polyline points="60,180 452,180" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="5" fill="none"/>
-<polyline points="150,80 362,80" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="4" fill="none"/>
-<polygon points="182,96 232,96 214,170 120,170" fill="#FFFFFF" opacity="0.35"/>
-${sparkle(330, 112, 34)}${sparkle(150, 230, 18)}`;
+<circle cx="256" cy="260" r="236" fill="url(#glow)"/>
+<ellipse cx="256" cy="482" rx="140" ry="18" fill="url(#sh)"/>
+${facets}
+<polygon points="150,100 362,100 330,118 182,118" fill="url(#tab)"/>
+<polyline points="40,200 472,200" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="4" fill="none"/>
+<polygon points="64,196 150,104 172,104 96,196" fill="#FFFFFF" opacity="0.4"/>
+<polygon points="200,220 236,220 252,420" fill="#FFFFFF" opacity="0.28"/>
+${sparkle(352, 104, 30)}${sparkle(132, 236, 16)}${sparkle(300, 300, 12)}`;
+};
 
 export const mic = ([l, m, a, d]) => `
 <defs>
@@ -77,7 +112,7 @@ if (process.argv[1]?.endsWith('make-level-emblems.mjs')) {
   const page = await browser.newPage({ viewport: { width: 512, height: 512 } });
   for (const [name, colours] of Object.entries(GROUPS)) {
     for (const [kind, draw] of [['wealth', gem], ['host', mic]]) {
-      const s = svg(draw(colours));
+      const s = svg(draw(kind === 'wealth' ? GEM[name] : colours));
       await page.setContent(`<html><body style="margin:0;background:transparent">${s}</body></html>`);
       const out = `assets/levels/${kind}-${name}.png`;
       await page.locator('svg').screenshot({ path: out, omitBackground: true });
