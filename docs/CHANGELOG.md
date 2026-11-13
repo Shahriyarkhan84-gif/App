@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.5 — Cleaner diamond
+
+- Wealth diamond: far fewer facets (crown 4+2 top, 12 bezel, 8 pavilion) and no lines between facets (owner, 13 Nov: "remove many lines"); only the girdle shine line stays. Figma kit and app match.
+
 ## 0.16.4 — Rich glossy diamond
 
 - Wealth diamond now looks like the owner's jewel reference (13 Nov), without the star on top: solid, saturated facets shaded darker within their own colour, softer facet edges, glossy white reflections on the crown and pavilion, still 2–3 colours per stone (no purple). Figma kit and app match.

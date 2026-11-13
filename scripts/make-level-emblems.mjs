@@ -38,35 +38,28 @@ const flowCol = (cols, t, light) => {
   const base = mixA(c[k], c[k + 1], s - k);
   return toHex(light >= 0 ? mixA(base, [255, 255, 255], light * 0.5) : base.map((v) => v * (1 + light * 0.8)));
 };
-const pt = (cx, cy, r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-const P = (pts, f, o = 1) => `<polygon points="${pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}" fill="${f}" fill-opacity="${o}" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.2" stroke-linejoin="round"/>`;
+const F = (pts, f) => `<polygon points="${pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}" fill="${f}"/>`;
 const flowT = ([x, y]) => Math.max(0, Math.min(1, ((x - 40) / 432) * 0.8 + ((y - 120) / 330) * 0.2));
 const cen = (pts) => [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
-// pseudo-random but fixed light pattern so facets sparkle like a real stone
-const L = (i, j) => [0.55, -0.35, 0.15, 0.7, -0.15, 0.35, -0.45, 0.05][(i * 3 + j * 5) % 8];
 
 export function gem(cols) {
   const out = [];
-  const W = [40, 76, 112, 148, 184, 220, 256, 292, 328, 364, 400, 436, 472];         // girdle points
+  // Fewer facets, no facet lines (owner, 13 Nov: "remove many lines").
+  const W = [40, 94, 148, 202, 256, 310, 364, 418, 472];                              // girdle points
   const gy = (x) => 214 + 6 * Math.cos(((x - 256) / 216) * Math.PI / 2);              // girdle slight curve
   const G = W.map((x) => [x, gy(x)]);
-  const T = [150, 185, 221, 256, 291, 327, 362].map((x) => [x, 132]);                 // table edge
-  const B = [92, 150, 203, 256, 309, 362, 420].map((x, i) => [x, i === 0 || i === 6 ? 196 : 170]); // bezel row
-  const M = W.map((x) => [256 + (x - 256) * 0.5, 330]);                               // pavilion mid ring
+  const T = [160, 208, 256, 304, 352].map((x) => [x, 132]);                           // table edge
+  const B = [96, 178, 256, 334, 416].map((x, i) => [x, i === 0 || i === 4 ? 196 : 172]); // bezel row
   const C = [256, 452];
   const lt = (i, j) => [0.7, -0.25, -0.6, 0.45, 0.05, -0.45, 0.85, -0.3, 0.3, -0.7][(i * 7 + j * 3) % 10];
-  const add = (pts, i, j, o = 1) => out.push(P(pts, flowCol(cols, flowT(cen(pts)), lt(i, j)), o));
-  // crown: table edge → bezel row → girdle
+  const add = (pts, i, j) => out.push(F(pts, flowCol(cols, flowT(cen(pts)), lt(i, j))));
   for (let k = 0; k < T.length - 1; k++) { add([T[k], T[k + 1], B[k + 1]], k, 0); add([T[k], B[k + 1], B[k]], k, 1); }
-  add([T[0], B[0], [40, gy(40)]], 9, 2); add([T[6], B[6], [472, gy(472)]], 8, 3);
+  add([T[0], B[0], G[0]], 9, 2); add([T[4], B[4], G[8]], 8, 3);
   for (let k = 0; k < B.length - 1; k++) {
     const g0 = G[2 * k], g1 = G[2 * k + 1], g2 = G[2 * k + 2];
     add([B[k], g0, g1], k, 4); add([B[k], g1, B[k + 1]], k, 5); add([B[k + 1], g1, g2], k, 6);
   }
-  // pavilion: girdle → mid ring → culet
-  for (let k = 0; k < G.length - 1; k++) {
-    add([G[k], G[k + 1], M[k]], k, 7); add([G[k + 1], M[k + 1], M[k]], k, 8); add([M[k], M[k + 1], C], k, 9);
-  }
+  for (let k = 0; k < G.length - 1; k++) add([G[k], G[k + 1], C], k, 9);
   return `<defs><radialGradient id="g" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="${cols[1]}" stop-opacity="0.45"/><stop offset="1" stop-color="${cols[1]}" stop-opacity="0"/></radialGradient>
   <linearGradient id="tb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/><stop offset="0.5" stop-color="${cols[0]}" stop-opacity="0.6"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0.9"/></linearGradient>
   <radialGradient id="sh" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#000" stop-opacity="0.45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
