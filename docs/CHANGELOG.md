@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.6 — Level pages: the owner's liked design with a curved track
+
+- Back to the design the owner liked (Figma "Level pages · owner reference layout"): flat diamond emblem per group with the level icon, gold **Get VIP** / **Go live**, "Wealth points 520 / 779", "Bronze · Lv.1–Lv.9 / Unlocked", privilege cards with VIP / Lv tags. The level-group track is now a **gentle curve** with all five groups on it (owner: no straight line). The faceted PNG emblems from 0.15.5 are removed. Privileges still come from `platform_settings.level_privileges`.
+
 ## 0.15.5 — Level pages same as the owner's reference
 
 - Wealth Level / Host Level now match the owner's reference screen (13 Nov) in Zynalive's own art: "Purchase VIP" cream pill (Host: "Go live"), points as "Wealth Points 520/779", a big **faceted gem** (Wealth) or **crystal crest** (Host) per level group (new PNGs from `scripts/make-level-emblems.mjs`), arrows, a **curved track** with the shown group in the middle and its neighbours lower at the sides, **Unlocked/Locked**, then **My Privileges(n)** with **More ›** and privilege cards with an emblem pill.
