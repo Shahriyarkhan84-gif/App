@@ -25,6 +25,7 @@ import { env, missingRequiredEnv } from '@/lib/env';
 import { loadCacheFor } from '@/lib/hooks';
 import { AppI18n } from '@/lib/i18n/AppI18n';
 import { ProfileProvider, useProfile } from '@/lib/profile';
+import { useClaimInviteCode } from '@/lib/referral';
 import { initSentry, Sentry } from '@/lib/sentry';
 import { subdomainHome } from '@/lib/subdomain';
 import { usePushNotifications } from '@/lib/push';
@@ -145,6 +146,12 @@ function PushNotifications() {
   return null;
 }
 
+/** Credits a remembered invite link to its inviter after sign-in (once). */
+function ReferralClaim() {
+  useClaimInviteCode();
+  return null;
+}
+
 function AgeGate() {
   const { isSignedIn } = useAuth();
   const { profile } = useProfile();
@@ -208,6 +215,7 @@ function RootNavigator() {
         <Stack.Screen name="tasks" options={{ title: 'Task center' }} />
         <Stack.Screen name="fans" options={{ title: 'My fans' }} />
         <Stack.Screen name="level/index" options={{ title: 'Level' }} />
+        <Stack.Screen name="referral" options={{ title: 'Invite friends' }} />
         <Stack.Screen name="level/wealth" options={{ title: 'Wealth Level', headerTitleAlign: 'center' }} />
         <Stack.Screen name="level/host" options={{ title: 'Host Level', headerTitleAlign: 'center' }} />
         <Stack.Screen name="connections" options={{ title: 'Friends & followers' }} />
@@ -252,6 +260,8 @@ function RootNavigator() {
       </Stack.Protected>
       <Stack.Screen name="app" options={{ headerShown: false }} />
       <Stack.Screen name="checkout-return" options={{ headerShown: false }} />
+      {/* Invite link zynalive.com/i/<ID>: works signed out (remembers the inviter, then sign up). */}
+      <Stack.Screen name="i/[code]" options={{ headerShown: false }} />
       <Stack.Screen name="sso-callback" options={{ headerShown: false }} />
       {/* Public pages linked from the store listings; readable signed out. */}
       <Stack.Screen name="privacy" options={{ headerShown: false }} />
@@ -296,6 +306,7 @@ function RootLayout() {
                 <IdentityAndScreens />
                 <SubdomainHome />
                 <AgeGate />
+                <ReferralClaim />
                 <PushNotifications />
                 <StatusBar style={appIsDark ? 'light' : 'dark'} />
                 <RootNavigator />

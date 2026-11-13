@@ -97,8 +97,7 @@ export default function ProfileScreen() {
     { key: 'level', icon: 'ribbon', label: 'Level', tint: '#2F7FE4', detail: lv ? `Lv.${lv.wealth.level} · Lv.${lv.host.level}` : undefined, onPress: () => router.push('/level') },
     { key: 'vip', icon: 'star', label: t('menu.svip'), tint: '#F2B33D', onPress: () => router.push('/svip') },
     ...(hasFeature('agencies') ? [{ key: 'agency', icon: 'business' as IconName, label: 'Agency', tint: '#14B8A6', onPress: openAgency }] : []),
-    // The Referral page waits for the owner's pick of the three Figma designs (13 Nov).
-    { key: 'referral', icon: 'gift', label: 'Referral', tint: '#22C55E', onPress: () => Alert.alert('Referral', 'Invite friends to Zynalive — coming soon.') },
+    { key: 'referral', icon: 'gift', label: 'Referral', tint: '#22C55E', onPress: () => router.push('/referral') },
   ];
   const counts = [CONNECTION_TABS[0], CONNECTION_TABS[2], CONNECTION_TABS[1]];
 

@@ -28,7 +28,9 @@ type AnalyticsEvent =
   | { name: 'game_center_opened'; props: { room_id: string } }
   | { name: 'profile_shared'; props: { user_id: string } }
   | { name: 'video_uploaded'; props: { ext: string; visibility: string } }
-  | { name: 'frame_bought'; props: { frame: string; coins: number } };
+  | { name: 'frame_bought'; props: { frame: string; coins: number } }
+  | { name: 'referral_copy'; props: Record<string, never> }
+  | { name: 'referral_share'; props: { to: string } };
 
 /** Typed PostHog capture; no-op when PostHog isn't configured. */
 export function useAnalytics() {

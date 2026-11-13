@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.0 — Referral (invite friends)
+
+- **Referral page** (owner's pick **A**, Figma "Referral page · 3 options", 13 Nov), from the Me **Referral** button: blue "Invite friends to Zynalive" banner, your invite link (`zynalive.com/i/<your ID>`) with **Copy**, **Share to WhatsApp**, more ways to share, "How it works", a box to type a friend's ID in your first 7 days, and **Friends who joined** (joined / went live).
+- Invite links open `/i/<ID>` (works signed out): the ID is remembered and credited to the inviter right after sign-up/sign-in.
+- Database `20261113050000_referrals.sql` (applied live): `referrals` (RLS: you see only your own rows; no client writes), `claim_referral(code)` (once, within 7 days of signing up, never your own code), `my_referrals()`. Must-pass tests added. **No rewards** — those need the owner's numbers.
+
 ## 0.16.7 — Me: four buttons
 
 - Under Friends · Following · Followers, Me now has four buttons (owner, 13 Nov): **Level** (shows Lv.wealth · Lv.host, opens Level with the Wealth Level / Host Level tabs), **VIP**, **Agency** (same routing as the old Agency row: portal for agency staff, Agency hub for others) and **Referral**. The Wealth/Host level cards, the separate Level button and the VIP and Agency rows are removed (no duplicates). The Referral page waits for the owner's pick of three Figma designs; until then the button says it is coming soon.

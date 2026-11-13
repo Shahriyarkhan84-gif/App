@@ -1990,4 +1990,25 @@ select tests.ok((public.levels_of(array[public.requesting_user_id()]) -> public.
 select tests.ok(not has_function_privilege('anon', 'public.levels_of(text[])', 'execute'), 'levels: signed-out visitors cannot read badge levels');
 select tests.fails($$select public.levels_of(array(select g::text from generate_series(1, 101) g))$$, '%too_many_users%', 'levels: at most 100 people per call');
 
+---------------------------------------------------------------------------------------
+-- Referrals: once per new account, never your own code, only your own list
+---------------------------------------------------------------------------------------
+reset role;
+insert into public.profiles (id, user_number, display_name) values ('ref_inviter', 87000001, 'Inviter'), ('ref_new', 87000002, 'Newcomer'), ('ref_old', 87000003, 'Old timer');
+update public.profiles set created_at = now() - interval '30 days' where id = 'ref_old';
+select set_config('request.jwt.claims', '{"sub":"ref_new"}', false);
+set role authenticated;
+select tests.fails($$select public.claim_referral((select user_number from public.profiles where id = 'ref_new'))$$, '%own_code%', 'referrals: not your own code');
+select tests.fails($$select public.claim_referral(1)$$, '%invalid_code%', 'referrals: unknown code');
+select tests.ok(public.claim_referral((select user_number from public.profiles where id = 'ref_inviter')) ->> 'inviter' = 'Inviter', 'referrals: a new account joins with a friend''s code');
+select tests.fails($$select public.claim_referral((select user_number from public.profiles where id = 'ref_inviter'))$$, '%already_referred%', 'referrals: only once');
+select tests.fails($$insert into public.referrals (user_id, referrer_id) values ('ref_new', 'ref_old')$$, '%permission denied%', 'referrals: no direct writes');
+select set_config('request.jwt.claims', '{"sub":"ref_old"}', false);
+select tests.fails($$select public.claim_referral((select user_number from public.profiles where id = 'ref_inviter'))$$, '%too_late%', 'referrals: only within 7 days of signing up');
+select tests.ok((select count(*) from public.referrals) = 0, 'referrals: others cannot read someone else''s referrals');
+select set_config('request.jwt.claims', '{"sub":"ref_inviter"}', false);
+select tests.ok((public.my_referrals() ->> 'count')::int = 1 and public.my_referrals() -> 'people' -> 0 ->> 'display_name' = 'Newcomer', 'referrals: the inviter sees who joined');
+reset role;
+select tests.ok(not has_function_privilege('anon', 'public.my_referrals()', 'execute'), 'referrals: signed-out visitors cannot read referrals');
+
 drop schema tests cascade;
