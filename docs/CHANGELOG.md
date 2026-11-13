@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.3 — Profile: Visitors next to the level badges
+
+- Profile: the Edit profile and Share buttons under the stats are removed (edit and share stay as the icons at the top); Visitors now sits on the right of the Wealth/Host level badge line over the photo.
+
 ## 0.19.2 — Update reminder
 
 - Old app versions keep working; when a newer build exists they show a blue bar at the top, "A new version of Zynalive is ready · Update" (opens the download), with ✕ to hide it until the next launch.

@@ -194,10 +194,28 @@ export default function UserProfileScreen() {
                       <Text variant="bodySmall" color="#E2E8F0" selectable style={{ textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 6 }}>
                         ID {data.profile.user_number}{data.profile.username ? ` · @${data.profile.username}` : ''}{data.profile.signup_country && !data.hideLocation ? ` · ${flag(data.profile.signup_country)} ${countryName(data.profile.signup_country)}` : ''}{joined ? ` · Joined ${joined}` : ''}
                       </Text>
-                      <Row gap={6} style={{ flexWrap: 'wrap' }}>
-                        {lv && lv.wealth > 0 && <LevelBadge kind="wealth" level={lv.wealth} size="md" />}
-                        {lv && lv.host > 0 && data.host && <LevelBadge kind="host" level={lv.host} size="md" />}
-                        <RoleBadges profile={data.profile} small />
+                      {/* Level badges on the left, Visitors on the right of the same line (owner, 13 Nov). */}
+                      <Row gap={6}>
+                        <Row gap={6} style={{ flex: 1, flexWrap: 'wrap' }}>
+                          {lv && lv.wealth > 0 && <LevelBadge kind="wealth" level={lv.wealth} size="md" />}
+                          {lv && lv.host > 0 && data.host && <LevelBadge kind="host" level={lv.host} size="md" />}
+                          <RoleBadges profile={data.profile} small />
+                        </Row>
+                        {data.card && (isMe ? (
+                          // Your own profile: opens the list of who visited, right here in a sheet (only you can see it).
+                          <Pressable onPress={() => setVisitorsOpen(true)} accessibilityRole="button" accessibilityLabel={`${data.card.visitors} visitors. See who visited`} hitSlop={6}>
+                            <Row gap={5} style={{ paddingLeft: 8, paddingRight: 6, paddingVertical: 4, borderRadius: 6, backgroundColor: c.primary }}>
+                              <Ionicons name="footsteps" size={13} color="#fff" />
+                              <Text variant="caption" color="#fff" style={{ fontWeight: '800' }}>{compactNumber(data.card.visitors)} Visitors</Text>
+                              <Ionicons name="chevron-forward" size={13} color="#fff" />
+                            </Row>
+                          </Pressable>
+                        ) : (
+                          <Row gap={5} style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: 'rgba(0,0,0,0.45)' }}>
+                            <Ionicons name="footsteps-outline" size={13} color="#FFFFFF" />
+                            <Text variant="caption" color="#FFFFFF" style={{ fontWeight: '700' }}>{compactNumber(data.card.visitors)} visitors</Text>
+                          </Row>
+                        ))}
                       </Row>
                     </View>
                   </PressScale>
@@ -217,31 +235,10 @@ export default function UserProfileScreen() {
                       ))}
                     </Row>
                     {data.profile.bio && <Text style={{ paddingHorizontal: 4 }}>{data.profile.bio}</Text>}
-                    {/* Agency · visitors in one row (the Host chip is hidden, owner 7 Nov). */}
-                    {data.card && (
-                      <Row gap={8} style={{ flexWrap: 'wrap', paddingHorizontal: 4 }}>
-                        {data.card.agency && <LevelChip label={`${data.card.agency} agency`} colors={c.goldGradient} icon="business" dark />}
-                        {/* Your own profile: a Visitors button that opens the list right here in a sheet (only you can see it). */}
-                        {isMe ? (
-                          <Pressable onPress={() => setVisitorsOpen(true)} accessibilityRole="button" accessibilityLabel={`${data.card.visitors} visitors. See who visited`}>
-                            <Row gap={6} style={{ paddingLeft: 6, paddingRight: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: c.primary }}>
-                              <Ionicons name="footsteps" size={13} color="#fff" />
-                              <Text variant="caption" color="#fff" style={{ fontWeight: '800' }}>{compactNumber(data.card.visitors)} Visitors</Text>
-                              <Ionicons name="chevron-forward" size={13} color="#fff" />
-                            </Row>
-                          </Pressable>
-                        ) : (
-                          <Row gap={5} style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
-                            <Ionicons name="footsteps-outline" size={13} color={c.textMuted} />
-                            <Text variant="caption" style={{ fontWeight: '700' }}>{compactNumber(data.card.visitors)} visitors</Text>
-                          </Row>
-                        )}
-                      </Row>
-                    )}
-                    {isMe && (
-                      <Row style={{ alignSelf: 'stretch' }}>
-                        <Button title="Edit profile" variant="secondary" onPress={() => router.push('/profile-edit')} style={{ flex: 1 }} />
-                        <Button title="Share" variant="secondary" onPress={shareProfile} style={{ flex: 1 }} />
+                    {/* Agency (visitors moved up next to the level badges; Edit profile and Share buttons removed, owner 13 Nov). */}
+                    {data.card?.agency && (
+                      <Row style={{ paddingHorizontal: 4 }}>
+                        <LevelChip label={`${data.card.agency} agency`} colors={c.goldGradient} icon="business" dark />
                       </Row>
                     )}
                   </View>
