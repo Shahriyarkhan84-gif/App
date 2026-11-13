@@ -55,8 +55,11 @@ export function ChatPanel({ roomId, hostId, canModerate, isHost, onUserPress, ac
   const levels = useLevelsOf(messages.map((m) => m.sender_id));
 
   const refresh = useCallback(async () => {
-    const { data } = await supabase.from('messages').select(SELECT).eq('room_id', roomId).eq('status', 'visible')
+    const query = (cols: string) => supabase.from('messages').select(cols).eq('room_id', roomId).eq('status', 'visible')
       .order('created_at', { ascending: false }).limit(60);
+    let { data, error } = await query(SELECT);
+    // A server without messages.kind yet (system lines, 20261113070000): read the chat without it.
+    if (error && /kind/.test(error.message ?? '')) ({ data } = await query(SELECT.replace(',kind', '')));
     const rows = ((data ?? []) as unknown as ChatMessage[]).reverse();
     rows.forEach((m) => senderCache.current.set(m.sender_id, m.sender));
     setMessages(rows);
