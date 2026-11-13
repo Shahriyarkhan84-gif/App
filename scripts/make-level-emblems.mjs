@@ -15,13 +15,13 @@ export const GROUPS = {
   crystal: ['#E0FBFF', '#22C3E0', '#22C55E', '#0B5E70'],
   sapphire: ['#DCEBFF', '#2F7FE4', '#14B8A6', '#14306B'],
 };
-// The diamond's 2–3 colours per group.
+// The diamond's 2–3 colours per group: clearly different hues flowing across one stone (owner, 13 Nov).
 export const GEM = {
-  bronze: ['#F6B98A', '#D9823F', '#F2B33D'],
-  silver: ['#F1F5F9', '#9FB2C6', '#7DD3FC'],
-  gold: ['#FFE07A', '#F5B82E', '#F97316'],
-  crystal: ['#7FE7F7', '#14B8D6', '#22C55E'],
-  sapphire: ['#8EC1FF', '#2F7FE4', '#14B8A6'],
+  bronze: ['#D9823F', '#F2C94C', '#14B8A6'],
+  silver: ['#CBD5E1', '#38BDF8', '#22C55E'],
+  gold: ['#F97316', '#F5B82E', '#22C55E'],
+  crystal: ['#22D3EE', '#22C55E', '#F2C94C'],
+  sapphire: ['#2F7FE4', '#14B8A6', '#F2C94C'],
 };
 
 const lin = (id, a, b, x1 = 0, y1 = 0, x2 = 0, y2 = 1) => `<linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
@@ -36,11 +36,11 @@ const mixA = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const flowCol = (cols, t, light) => {
   const c = cols.map(hx); const n = c.length - 1; const s = Math.max(0, Math.min(0.9999, t)) * n; const k = Math.floor(s);
   const base = mixA(c[k], c[k + 1], s - k);
-  return toHex(light >= 0 ? mixA(base, [255, 255, 255], light) : mixA(base, [8, 12, 24], -light));
+  return toHex(light >= 0 ? mixA(base, [255, 255, 255], light * 0.5) : mixA(base, [8, 12, 24], -light * 0.8));
 };
 const pt = (cx, cy, r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
 const P = (pts, f, o = 1) => `<polygon points="${pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}" fill="${f}" fill-opacity="${o}" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.5" stroke-linejoin="round"/>`;
-const flowT = ([x, y]) => (x * 0.6 + y * 0.4) / 512;
+const flowT = ([x, y]) => Math.max(0, Math.min(1, ((x - 40) / 432) * 0.8 + ((y - 120) / 330) * 0.2));
 const cen = (pts) => [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
 // pseudo-random but fixed light pattern so facets sparkle like a real stone
 const L = (i, j) => [0.55, -0.35, 0.15, 0.7, -0.15, 0.35, -0.45, 0.05][(i * 3 + j * 5) % 8];

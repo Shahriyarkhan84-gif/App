@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.3 — One diamond, 2–3 colours
+
+- Each Wealth diamond now shows 2–3 clearly different colours flowing across the one stone (owner, 13 Nov): Bronze copper → gold → teal, Silver silver → sky → green, Gold orange → gold → green, Crystal cyan → green → gold, Sapphire blue → teal → gold. Less white wash so the colours show; no pink or purple in the blends. Figma kit and app match.
+
 ## 0.16.2 — Front-view diamond, bigger
 
 - Wealth emblem follows the owner's reference photo (13 Nov), drawn by us (not the photo): a front-view brilliant diamond — wide flat top, crown and bezel facets, deep pavilion to a point — in 2–3 colours flowing across the stone per level group, with light and dark facets, white edges and sparkles. Larger on the level pages (200 px). Figma kit `Level/Emblem` (Wealth) and `scripts/make-level-emblems.mjs` share the same drawing.
