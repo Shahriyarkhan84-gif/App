@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAuth } from '@clerk/clerk-expo';
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
@@ -15,15 +15,13 @@ import { useFocusedAsync, useOffline } from '@/lib/hooks';
 import { useProfile } from '@/lib/profile';
 import { useSupabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
-import { formatMoney } from '@/lib/types';
+import type { Withdrawal } from '@/lib/withdrawals';
 
 const METHODS = [
   { id: 'easypaisa', label: 'Easypaisa' },
   { id: 'jazzcash', label: 'JazzCash' },
   { id: 'bank', label: 'Bank (IBAN)' },
 ] as const;
-
-type Withdrawal = { id: string; coins: number; amount_minor: number; currency: string; status: string; auto: boolean; review_note: string | null; created_at: string; payout_method?: { type?: string; account?: string } | null };
 
 const GREEN = '#22C55E';
 const WARN = '#F59E0B';
@@ -39,13 +37,6 @@ function pkr(n: number) {
   return (Math.floor(n * 100 + 1e-6) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 });
 }
 
-/** What the host sees for each withdrawal; automatic payouts read "Sending" until they're paid. */
-function statusLabel(w: Withdrawal) {
-  if (w.status === 'sending' || (w.status === 'approved' && w.auto)) return 'Sending';
-  if (w.status === 'requested') return 'In review';
-  return w.status === 'approved' ? 'Approved' : w.status === 'paid' ? 'Paid' : 'Rejected';
-}
-
 export default function EarningsScreen() {
   const supabase = useSupabase();
   const { userId } = useAuth();
@@ -56,7 +47,6 @@ export default function EarningsScreen() {
   const [method, setMethod] = useState<(typeof METHODS)[number]['id']>('easypaisa');
   const [account, setAccount] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [tab, setTab] = useState<'withdraw' | 'records'>('withdraw');
   const [editMethod, setEditMethod] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(true);
   const { host } = useProfile();
@@ -153,30 +143,16 @@ export default function EarningsScreen() {
 
   return (
     <Screen edges={[]}>
+      <Stack.Screen options={{ headerRight: () => (
+        <Pressable onPress={() => router.push('/withdrawal-records')} accessibilityRole="button" hitSlop={8}
+          style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
+          <Text style={{ fontWeight: '800' }}>Record</Text>
+        </Pressable>
+      ) }} />
       <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
         {data && (
           <ScrollView contentContainerStyle={{ padding: 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center', paddingBottom: 40 }}>
-            {/* Withdraw page, owner's pick C (Figma "Earnings · Withdraw · 3 options", 13 Nov): Withdraw / Records tabs. */}
-            <Row style={{ padding: 4, borderRadius: 10, backgroundColor: c.surface }} >
-              {(['withdraw', 'records'] as const).map((t) => (
-                <Pressable key={t} onPress={() => setTab(t)} accessibilityRole="tab" accessibilityState={{ selected: tab === t }}
-                  style={{ flex: 1, paddingVertical: 9, borderRadius: 8, alignItems: 'center', backgroundColor: tab === t ? c.primary : 'transparent' }}>
-                  <Text style={{ fontWeight: '800' }} color={tab === t ? c.primaryText : c.textMuted}>{t === 'withdraw' ? 'Withdraw' : 'Records'}</Text>
-                </Pressable>
-              ))}
-            </Row>
-
-            {tab === 'records' ? (
-              data.withdrawals.length === 0 ? <Text muted style={{ textAlign: 'center', paddingVertical: 24 }}>No withdrawals yet.</Text> : data.withdrawals.map((w) => (
-                <Row key={w.id} style={{ justifyContent: 'space-between', padding: 14, borderRadius: 12, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
-                  <View style={{ flexShrink: 1 }}>
-                    <Text style={{ fontWeight: '800' }}>{formatMoney(w.amount_minor, w.currency)}</Text>
-                    <Text variant="caption" muted>{w.coins.toLocaleString()} {U.earn} · {new Date(w.created_at).toLocaleDateString()}{w.review_note ? ` · ${w.review_note}` : ''}</Text>
-                  </View>
-                  <Text variant="label" color={w.status === 'rejected' ? c.danger : w.status === 'paid' ? c.success : c.warning}>{statusLabel(w)}</Text>
-                </Row>
-              ))
-            ) : (
+            {/* Withdraw page, owner's pick C (Figma "Earnings · Withdraw · 3 options", 13 Nov); Record sits top right. */}
               <>
                 {/* Balance: rupees you can take out now, beans ready and on hold, progress to the minimum. */}
                 <View style={{ padding: 16, borderRadius: 14, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, gap: 12 }}>
@@ -279,7 +255,6 @@ export default function EarningsScreen() {
                   </Pressable>
                 )}
               </>
-            )}
           </ScrollView>
         )}
       </StateView>

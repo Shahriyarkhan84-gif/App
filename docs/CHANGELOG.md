@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.6 — Record button top right
+
+- Earnings: the Withdraw / Records tabs are gone (owner, 13 Nov). A **Record** button sits at the top right of the header and opens a new **Withdrawal records** page (`/withdrawal-records`): every withdrawal with amount, beans, date and status. `Withdrawal` and `statusLabel` moved to `src/lib/withdrawals.ts` (with a test).
+
 ## 0.17.5 — Earnings: Withdraw page (design C)
 
 - Earnings is now the owner's pick **C** (Figma "Earnings · Withdraw · 3 options", 13 Nov): **Withdraw / Records** tabs. Withdraw shows the rupees you can take out now (beans ready × your rate), beans ready / on hold / in review, a green bar to the minimum, the beans box with **All** and "You get Rs …", your **saved payment method** (the account of your last withdrawal, masked like 0300 •••• 567; tap to change), the **Withdrawal rules** from `platform_settings.withdrawal` (exchange rate per 10,000 beans, minimum, fee, hold days), a scam-prevention notice and a green **Transfer** button. Records lists past withdrawals with their status. Same server checks as before (verification, minimum, hold, `request_withdrawal`).

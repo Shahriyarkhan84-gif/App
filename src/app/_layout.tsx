@@ -210,6 +210,7 @@ function RootNavigator() {
         <Stack.Screen name="my-data" options={{ title: 'Download my data' }} />
         <Stack.Screen name="verify-form" options={{ title: 'Verify with Didit' }} />
         <Stack.Screen name="earnings" options={{ title: U.Earn }} />
+        <Stack.Screen name="withdrawal-records" options={{ title: 'Withdrawal records' }} />
         <Stack.Screen name="support" options={{ title: 'Help & feedback' }} />
         <Stack.Screen name="svip" options={{ title: 'VIP' }} />
         <Stack.Screen name="tasks" options={{ title: 'Task center' }} />
