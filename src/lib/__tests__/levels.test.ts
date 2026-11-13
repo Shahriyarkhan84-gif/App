@@ -1,4 +1,4 @@
-import { levelProgress, levelRanges, rangeOf } from '../levels';
+import { levelProgress, tierOf } from '../levels';
 
 describe('levelProgress', () => {
   it('measures progress inside a level and what is left', () => {
@@ -12,14 +12,12 @@ describe('levelProgress', () => {
   });
 });
 
-describe('levelRanges', () => {
-  it('splits levels into groups of ten', () => {
-    expect(levelRanges(50).map((r) => `${r.from}-${r.to}`)).toEqual(['1-10', '11-20', '21-30', '31-40', '41-50']);
-    expect(levelRanges(25).at(-1)).toEqual({ from: 21, to: 25 });
-  });
-  it('finds the group of a level', () => {
-    expect(rangeOf(1)).toBe(0);
-    expect(rangeOf(10)).toBe(0);
-    expect(rangeOf(11)).toBe(1);
+describe('tierOf', () => {
+  it('puts each level in its group', () => {
+    expect(tierOf(1)).toBe(0);
+    expect(tierOf(9)).toBe(0);
+    expect(tierOf(10)).toBe(1);
+    expect(tierOf(50)).toBe(4);
+    expect(tierOf(80)).toBe(4);
   });
 });

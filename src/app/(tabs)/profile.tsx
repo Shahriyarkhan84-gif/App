@@ -15,7 +15,7 @@ import { hasFeature, U } from '@/lib/brand';
 import { Alert } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
 import { CONNECTION_TABS, splitConnections } from '@/lib/connections';
-import { levelProgress, type MyLevels } from '@/lib/levels';
+import { LEVEL_TINT, levelProgress, type MyLevels } from '@/lib/levels';
 import { env } from '@/lib/env';
 import { useFocusedAsync, useOffline, useRealtime } from '@/lib/hooks';
 import { useI18n } from '@/lib/i18n';
@@ -90,13 +90,11 @@ export default function ProfileScreen() {
   // Me (owner's reference, 13 Nov): settings and edit at the top right, a big centred photo and name,
   // Friends · Following · Followers, four shortcut cards, then plain rows with round colour icons,
   // groups split by a darker band. Zynalive's own colours and icons; no purple or pink.
-  // Cards (owner, 13 Nov): ID, Wealth level, Host level, VIP. Each level card shows its progress to the next target.
+  // Level cards (owner, 13 Nov; Figma "Level cards · Me + level pages"): Wealth level and Host level.
   const lv = levels.data;
-  const cards: { key: string; icon: IconName; label: string; value?: string; tint: string; pct?: number; onPress: () => void }[] = [
-    { key: 'level', icon: 'ribbon', label: 'Level', tint: '#2F7FE4', onPress: () => router.push('/level/wealth') },
-    { key: 'wealth', icon: 'diamond', label: 'Wealth', value: lv ? `Lv.${lv.wealth.level}` : undefined, tint: '#06B6D4', pct: lv ? levelProgress(lv.wealth).pct : undefined, onPress: () => router.push('/level/wealth') },
-    { key: 'host', icon: 'mic', label: 'Host', value: lv ? `Lv.${lv.host.level}` : undefined, tint: '#22C55E', pct: lv ? levelProgress(lv.host).pct : undefined, onPress: () => router.push('/level/host') },
-    { key: 'vip', icon: 'star', label: t('menu.svip'), tint: '#F2B33D', onPress: () => router.push('/svip') },
+  const levelCards = [
+    { kind: 'wealth' as const, icon: 'diamond' as IconName, label: 'Wealth level', level: lv?.wealth, tint: LEVEL_TINT.wealth, href: '/level/wealth' as const },
+    { kind: 'host' as const, icon: 'mic' as IconName, label: 'Host level', level: lv?.host, tint: LEVEL_TINT.host, href: '/level/host' as const },
   ];
   const counts = [CONNECTION_TABS[0], CONNECTION_TABS[2], CONNECTION_TABS[1]];
 
@@ -144,22 +142,30 @@ export default function ProfileScreen() {
             ))}
           </Row>
 
-          <Row gap={8} style={{ paddingHorizontal: 16, paddingTop: 18 }}>
-            {cards.map((cd) => (
-              <PressScale key={cd.key} onPress={cd.onPress} scaleTo={0.96} accessibilityRole="button" accessibilityLabel={cd.value ? `${cd.label}, ${cd.value}` : cd.label}
-                style={{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 12, paddingHorizontal: 4, borderRadius: 10, backgroundColor: `${cd.tint}26`, borderWidth: 1, borderColor: `${cd.tint}55` }}>
-                <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: cd.tint }}>
-                  <Ionicons name={cd.icon} size={21} color="#FFFFFF" />
-                </View>
-                <Text color={cd.tint} numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 13, fontWeight: '800' }}>{cd.value ?? cd.label}</Text>
-                {cd.value && cd.key !== 'vip' && <Text variant="caption" color={d.textMuted} style={{ fontSize: 11 }}>{cd.label}</Text>}
-                {cd.pct != null && (
-                  <View style={{ alignSelf: 'stretch', marginHorizontal: 8, height: 4, borderRadius: 2, backgroundColor: `${cd.tint}33`, overflow: 'hidden' }}>
-                    <View style={{ width: `${Math.round(cd.pct * 100)}%`, height: 4, backgroundColor: cd.tint }} />
+          <Row gap={16} style={{ paddingHorizontal: 16, paddingTop: 18, alignItems: 'stretch' }}>
+            {levelCards.map((cd) => {
+              const prog = cd.level ? levelProgress(cd.level) : null;
+              return (
+                <PressScale key={cd.kind} onPress={() => router.push(cd.href)} scaleTo={0.97} accessibilityRole="button"
+                  accessibilityLabel={cd.level ? `${cd.label}, level ${cd.level.level}` : cd.label}
+                  style={{ flex: 1, gap: 8, padding: 14, borderRadius: 12, backgroundColor: `${cd.tint}26`, borderWidth: 1, borderColor: `${cd.tint}66` }}>
+                  <Row gap={8}>
+                    <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: cd.tint }}>
+                      <Ionicons name={cd.icon} size={16} color="#FFFFFF" />
+                    </View>
+                    <Text numberOfLines={1} style={{ flex: 1, fontSize: 13, fontWeight: '800' }}>{cd.label}</Text>
+                    <Ionicons name="chevron-forward" size={14} color={d.textMuted} />
+                  </Row>
+                  <Text color={cd.tint} style={{ fontSize: 26, fontWeight: '800' }}>{cd.level ? `Lv.${cd.level.level}` : 'Lv.–'}</Text>
+                  <View style={{ height: 6, borderRadius: 3, backgroundColor: `${cd.tint}40`, overflow: 'hidden' }}>
+                    <View style={{ width: `${Math.round((prog?.pct ?? 0) * 100)}%`, height: 6, backgroundColor: cd.tint }} />
                   </View>
-                )}
-              </PressScale>
-            ))}
+                  <Text variant="caption" color={d.textMuted} style={{ fontSize: 11 }}>
+                    {!cd.level || !prog ? ' ' : prog.toGo == null ? 'Top level' : `${prog.toGo.toLocaleString()} to Lv.${cd.level.level + 1}`}
+                  </Text>
+                </PressScale>
+              );
+            })}
           </Row>
 
           {profile.status !== 'active' && (
@@ -180,6 +186,7 @@ export default function ProfileScreen() {
           </Group>
 
           <Group>
+            <MenuRow icon="star" tint="#F2B33D" label={t('menu.svip')} onPress={() => router.push('/svip')} />
             <MenuRow icon="wallet" tint="#2F7FE4" label="Wallet" detail={stats.data ? `${compactNumber(stats.data.coins)} ${U.spend}` : undefined} onPress={() => router.push('/wallet')} />
             {(host || stats.data?.hasEarnings) && <MenuRow icon="cash" tint="#22C55E" label="Earnings" detail={stats.data ? `${compactNumber(stats.data.earnings)} ${U.earn}` : undefined} onPress={() => router.push('/earnings')} />}
             {stats.data?.resellerStock != null && <MenuRow icon="storefront" tint="#0EA5E9" label="Reseller center" detail={`${compactNumber(stats.data.resellerStock)} in stock`} onPress={() => (portalsInApp ? router.push('/reseller-center') : void openPortal('reseller'))} />}

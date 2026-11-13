@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.4 — Level cards on Me; Wealth Level and Host Level pages like the owner's reference
+
+- **Me:** the four small cards are now two **level cards**, Wealth level and Host level (Lv.N, progress bar, diamonds to the next level); each opens its page. VIP moved to the first row of the Wallet group.
+- **Wealth Level / Host Level pages** follow the owner's reference screen (13 Nov) in Zynalive's own art (Figma "Level pages · owner reference layout"): title with a **?** (how points work and every level's target), you (photo, level badge, points X / next, progress, **Get VIP** or **Go live**), a flat **level emblem** per group with arrows (Bronze 1–9, Silver 10–19, Gold 20–29, Crystal 30–39, Sapphire 40–50), the group track, **Unlocked / Locked**, and the group's **privileges** (VIP and Creator Center work today; the Wealth and Host badges in live rooms are marked "Coming soon").
+- Level kit in Figma gained **Level card** and **Me level card**.
+
 ## 0.15.3 — Wealth level page and Host level page
 
 - Level is now **two pages of their own**, `/level/wealth` and `/level/host` (owner, 13 Nov; Figma "Wealth level page + Host level page", built from the new **Level kit** on the Components page: Header tabs, Banner, Group header, Ladder row). The header tabs switch between the two pages. Each page: banner, progress (diamonds spent / received), level groups with the top-to-bottom ladder, and a "How to grow" card. Me's Level and Wealth cards open the Wealth level page; the Host card opens the Host level page.
