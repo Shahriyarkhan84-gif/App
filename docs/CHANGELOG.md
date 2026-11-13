@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.7 — Level emblem without the box
+
+- Level pages: the emblem is now just the level icon (diamond for Wealth, mic for Host), larger, in the level group's colour; the diamond-shaped boxes around it are gone (owner, 13 Nov).
+
 ## 0.15.6 — Level pages: the owner's liked design with a curved track
 
 - Back to the design the owner liked (Figma "Level pages · owner reference layout"): flat diamond emblem per group with the level icon, gold **Get VIP** / **Go live**, "Wealth points 520 / 779", "Bronze · Lv.1–Lv.9 / Unlocked", privilege cards with VIP / Lv tags. The level-group track is now a **gentle curve** with all five groups on it (owner: no straight line). The faceted PNG emblems from 0.15.5 are removed. Privileges still come from `platform_settings.level_privileges`.

@@ -117,7 +117,7 @@ function LevelBody({ kind, level }: { kind: Kind; level: Level }) {
         <Pressable onPress={() => go(shown - 1)} disabled={shown === 0} accessibilityRole="button" accessibilityLabel="Previous level group" hitSlop={12} style={{ opacity: shown === 0 ? 0.25 : 1 }}>
           <Ionicons name="chevron-back" size={30} color={c.textMuted} />
         </Pressable>
-        <Emblem color={tier.color} deep={tier.deep} icon={copy.icon} dim={!unlocked} />
+        <Emblem color={tier.color} icon={copy.icon} dim={!unlocked} />
         <Pressable onPress={() => go(shown + 1)} disabled={shown === last} accessibilityRole="button" accessibilityLabel="Next level group" hitSlop={12} style={{ opacity: shown === last ? 0.25 : 1 }}>
           <Ionicons name="chevron-forward" size={30} color={c.textMuted} />
         </Pressable>
@@ -156,13 +156,12 @@ function LevelBody({ kind, level }: { kind: Kind; level: Level }) {
   );
 }
 
-/** Zynalive's flat level emblem: a rounded diamond in the group's colour with the level icon. */
-function Emblem({ color, deep, icon, dim }: { color: string; deep: string; icon: IconName; dim: boolean }) {
+/** The level emblem: the level icon on its own, large, in the group's colour (owner, 13 Nov: no box). */
+function Emblem({ color, icon, dim }: { color: string; icon: IconName; dim: boolean }) {
   return (
     <View style={{ width: 160, height: 160, alignItems: 'center', justifyContent: 'center', opacity: dim ? 0.45 : 1 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <View style={{ position: 'absolute', width: 108, height: 108, borderRadius: 20, backgroundColor: color, transform: [{ rotate: '45deg' }] }} />
-      <View style={{ position: 'absolute', width: 74, height: 74, borderRadius: 14, backgroundColor: deep, borderWidth: 2, borderColor: 'rgba(255,255,255,0.7)', transform: [{ rotate: '45deg' }] }} />
-      <Ionicons name={dim ? 'lock-closed' : icon} size={40} color="#fff" />
+      <Ionicons name={icon} size={130} color={color} />
+      {dim && <Ionicons name="lock-closed" size={34} color="#fff" style={{ position: 'absolute' }} />}
     </View>
   );
 }
