@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.0 — Liquid Glass look
+
+- The Zynalive look (the `aurora` preset) is now **Liquid Glass** (owner, 13 Nov, Figma "Liquid Glass · Components"): near-black #07090C with soft blue and teal glows, frosted see-through cards (7% white, bright hairline rim, top sheen, soft shadow), glowing blue gradient buttons (white text), gold coins, red LIVE. No purple or pink.
+- `GlassSheen` and `GlassBlur` are back on (real backdrop blur on iOS and web; Android keeps the frosted tint). Sheets are frosted glass; sheets over live video stay solid.
+- The tab bar is a floating frosted pill above the bottom edge (`useTabBarStyle`, `TabBarGlass`); `useTabBarSpace` grows to match.
+
 ## 0.19.3 — Profile: Visitors next to the level badges
 
 - Profile: the Edit profile and Share buttons under the stats are removed (edit and share stay as the icons at the top); Visitors now sits on the right of the Wealth/Host level badge line over the photo.

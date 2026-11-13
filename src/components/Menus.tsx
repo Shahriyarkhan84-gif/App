@@ -6,7 +6,7 @@ import { Animated, Modal, Platform, Pressable, ScrollView, View, useWindowDimens
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pop, PressScale } from '@/components/Motion';
-import { Button, Sheet, Text, Wordmark, type IconName } from '@/components/ui';
+import { Button, GlassBlur, GlassSheen, Sheet, Text, Wordmark, type IconName } from '@/components/ui';
 import { brand, U } from '@/lib/brand';
 import { SIDEBAR_WIDTH, useIsDesktop } from '@/lib/layout';
 import { useI18n } from '@/lib/i18n';
@@ -175,25 +175,29 @@ export function TabBarCenterButton({ icon = 'add', label, onPress }: { icon?: Ic
 
 const DOCK_HEIGHT = 66;
 
-/** Classic tab bar (Classic dark, 8 Nov): full width along the bottom edge, solid, with a thin top line. */
+/** Liquid Glass tab bar (owner, 13 Nov): a floating frosted pill above the bottom edge. */
 export function useTabBarStyle(): ViewStyle {
   const insets = useSafeAreaInsets();
   return {
-    position: 'absolute', left: 0, right: 0, bottom: 0,
-    height: DOCK_HEIGHT + insets.bottom, paddingBottom: insets.bottom, paddingTop: 0, paddingHorizontal: 6,
-    backgroundColor: 'transparent', borderTopWidth: 0, borderRadius: 0, elevation: 0,
+    position: 'absolute', left: 14, right: 14, bottom: Math.max(insets.bottom, 10),
+    height: DOCK_HEIGHT, paddingBottom: 0, paddingTop: 0, paddingHorizontal: 6,
+    backgroundColor: 'transparent', borderTopWidth: 0, borderRadius: DOCK_HEIGHT / 2, elevation: 0,
+    shadowColor: '#000000', shadowOpacity: 0.35, shadowRadius: 20, shadowOffset: { width: 0, height: 8 },
   };
 }
 
-/** `tabBarBackground` for the tab bar: solid, with a thin line on top. */
+/** `tabBarBackground` for the tab bar: frosted glass with a bright rim, a top sheen and a soft shadow. */
 export function TabBarGlass() {
   const { c, scheme } = useTheme();
   const dark = scheme === 'dark';
   return (
     <View style={{
-      position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-      borderTopWidth: 1, borderColor: dark ? c.glassEdge : c.border, backgroundColor: dark ? c.tabBar : '#FFFFFF',
-    }} />
+      position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: DOCK_HEIGHT / 2, overflow: 'hidden',
+      borderWidth: 1, borderColor: dark ? c.glassEdge : c.border, backgroundColor: dark ? 'rgba(14,19,26,0.72)' : 'rgba(255,255,255,0.85)',
+    }}>
+      <GlassBlur intensity={50} tint={dark ? 'dark' : 'light'} />
+      <GlassSheen radius={DOCK_HEIGHT / 2} />
+    </View>
   );
 }
 
@@ -201,7 +205,7 @@ export function TabBarGlass() {
 export function useTabBarSpace(): number {
   const bottom = useSafeAreaInsets().bottom;
   // Computers have the sidebar on the left instead, so nothing covers the bottom.
-  return useIsDesktop() ? 24 : DOCK_HEIGHT + 8 + bottom;
+  return useIsDesktop() ? 24 : DOCK_HEIGHT + 12 + Math.max(bottom, 10);
 }
 
 // Desktop sidebar ------------------------------------------------------------------------

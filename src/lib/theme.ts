@@ -204,50 +204,52 @@ const midnight: Palette = {
   aurora: null,
 };
 
-// Zynalive's look (the "aurora" preset id is kept so brand.json doesn't change): **Classic dark**
-// (Figma "Classic look · 3 options", picked B, 8 Nov 2026). Solid charcoal background and cards,
-// white text, one blue accent; flat, no gradients, no glow, no purple or pink (owner's rule).
-// Buttons: white text on blue (4:1, bold). Live video screens use the same palette.
+// Zynalive's look (the "aurora" preset id is kept so brand.json doesn't change): **Liquid Glass**
+// (owner, 13 Nov 2026, Figma "Liquid Glass · Components"): a near-black screen with soft blue and
+// teal glows, frosted see-through cards with a bright hairline rim and a top sheen, glowing blue
+// buttons. Blue, sky, teal and gold only: no purple or pink (owner's rule). Buttons: white on blue.
 const BLUE = '#2F7FE4';
 const aurora: Palette = {
-  background: '#121417',
-  surface: '#1C1F24',
-  surfaceRaised: '#24282F',
-  border: '#2A2E35',
-  divider: '#2A2E35',
-  tabBar: '#1C1F24',
+  background: '#07090C',
+  surface: 'rgba(255,255,255,0.07)',
+  surfaceRaised: 'rgba(255,255,255,0.11)',
+  border: 'rgba(255,255,255,0.14)',
+  divider: 'rgba(255,255,255,0.08)',
+  // Solid, for sheets and anything drawn over live video.
+  tabBar: '#0E131A',
   text: '#F3F4F6',
-  textMuted: '#9CA3AF',
+  textMuted: '#A7B0BD',
   textFaint: '#8B93A1',
   primary: BLUE,
   primaryText: '#FFFFFF',
-  accent: BLUE,
+  accent: '#7CC4FF',
   live: '#E11D48',
-  gold: '#F2B33D',
+  gold: '#F2C94C',
   onGold: '#2A1A00',
-  goldSurface: 'rgba(242,179,61,0.12)',
-  goldBorder: 'rgba(242,179,61,0.35)',
+  goldSurface: 'rgba(242,201,76,0.12)',
+  goldBorder: 'rgba(242,201,76,0.4)',
   goldText: '#FBD38D',
   // The "violet" slots hold a second blue: Zynalive has no purple.
-  violet: '#5AA2F0',
-  violetSurface: 'rgba(47,127,228,0.14)',
-  violetBorder: 'rgba(47,127,228,0.45)',
+  violet: '#7CC4FF',
+  violetSurface: 'rgba(47,127,228,0.16)',
+  violetBorder: 'rgba(124,196,255,0.45)',
   violetText: '#BFDBFE',
   success: '#34C789',
-  warning: '#F2B33D',
+  warning: '#F2C94C',
   danger: '#FF5A61',
-  overlay: 'rgba(0,0,0,0.7)',
-  gradient: [BLUE, BLUE, BLUE] as Gradient,
-  glow: 'rgba(47,127,228,0.25)',
-  sky: ['#121417', '#121417', '#121417'] as Gradient,
-  glassBorder: '#2A2E35',
-  glassFill: '#1C1F24',
-  glassSheen: ['rgba(255,255,255,0)', 'rgba(255,255,255,0)', 'rgba(255,255,255,0)'] as Gradient,
-  glassEdge: '#2A2E35',
-  accentGradient: [BLUE, BLUE, BLUE] as Gradient,
-  goldGradient: ['#F2B33D', '#F2B33D', '#E3A02A'] as Gradient,
-  dangerGradient: ['#FF5A61', '#FF5A61', '#E11D48'] as Gradient,
-  aurora: null,
+  overlay: 'rgba(0,0,0,0.6)',
+  gradient: ['#3B8EF0', BLUE, '#1E5BB8'] as Gradient,
+  glow: 'rgba(47,127,228,0.6)',
+  sky: ['#0B1626', '#08101A', '#07090C'] as Gradient,
+  glassBorder: 'rgba(255,255,255,0.16)',
+  glassFill: 'rgba(255,255,255,0.07)',
+  glassSheen: ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.04)', 'rgba(255,255,255,0)'] as Gradient,
+  glassEdge: 'rgba(255,255,255,0.18)',
+  accentGradient: ['#3B8EF0', BLUE, '#1E5BB8'] as Gradient,
+  goldGradient: ['#FFE08A', '#F2C94C', '#E3A02A'] as Gradient,
+  dangerGradient: ['#FF6B72', '#FF5A61', '#E11D48'] as Gradient,
+  // Glows: blue from the top left, teal from the right, deep blue rising from the bottom.
+  aurora: ['rgba(47,127,228,0.32)', 'rgba(20,184,166,0.16)', 'rgba(30,91,184,0.22)'] as Gradient,
 };
 
 /** `light` is the palette for everyday screens, `dark` for live video; `appearance` says which one everyday screens look like. */
