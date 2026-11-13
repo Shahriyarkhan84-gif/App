@@ -104,7 +104,8 @@ export default function ProfileScreen() {
             <Pressable onPress={() => router.push('/settings')} accessibilityRole="button" accessibilityLabel="Settings" hitSlop={10}>
               <Ionicons name="settings-outline" size={26} color={d.text} />
             </Pressable>
-            <Pressable onPress={() => router.push('/profile-edit')} accessibilityRole="button" accessibilityLabel="Edit profile" hitSlop={10}>
+            {/* Opens your social profile (owner, 13 Nov); Edit is on that page's top-right pencil. */}
+            <Pressable onPress={() => profile && router.push({ pathname: '/user/[id]', params: { id: profile.id } })} accessibilityRole="button" accessibilityLabel="View your profile" hitSlop={10}>
               <Ionicons name="person-circle-outline" size={28} color={d.text} />
             </Pressable>
           </Row>

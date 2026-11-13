@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.2 — Me: profile icon opens your social profile
+
+- Me: the person icon at the top right now opens your social profile (user/[id]) instead of Edit profile; editing stays on that page's pencil.
+
 ## 0.20.1 — Visitors button A
 
 - Profile: Visitors is a frosted glass pill (eye, number, "Visitors"; an arrow on your own profile, where it opens the list), design A of "Visitors button · 3 options".
