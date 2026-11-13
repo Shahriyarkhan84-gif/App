@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.3 — Camera Go live button
+
+- Tab bar: the round middle button shows a camera (videocam) instead of +; it still opens Go live.
+
 ## 0.20.2 — Me: profile icon opens your social profile
 
 - Me: the person icon at the top right now opens your social profile (user/[id]) instead of Edit profile; editing stays on that page's pencil.

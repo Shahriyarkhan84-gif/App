@@ -166,7 +166,7 @@ export function TabBarCenterButton({ icon = 'add', label, onPress }: { icon?: Ic
           shadowColor: c.glow, shadowOpacity: 1, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6,
         }}>
         <LinearGradient colors={c.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name={icon} size={28} color={c.primaryText} />
+          <Ionicons name={icon} size={icon === 'add' ? 28 : 25} color={c.primaryText} />
         </LinearGradient>
       </PressScale>
     </View>

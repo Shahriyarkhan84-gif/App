@@ -34,7 +34,7 @@ export default function TabsLayout() {
         options={{
           title: t('tab.golive'),
           tabBarAccessibilityLabel: t('tab.golive'),
-          tabBarButton: ({ onPress }) => <TabBarCenterButton icon="add" label={t('tab.golive')} onPress={onPress} />,
+          tabBarButton: ({ onPress }) => <TabBarCenterButton icon="videocam" label={t('tab.golive')} onPress={onPress} />,
         }}
       />
       <Tabs.Screen name="messages" options={{ title: t('tab.messages'), tabBarButton: tabButton('chatbox-outline', 'chatbox', t('tab.messages'), useHasUnread) }} />
