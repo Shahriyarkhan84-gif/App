@@ -10,7 +10,7 @@ import { useTabBarSpace } from '@/components/Menus';
 import { StateView } from '@/components/StateView';
 import { FadeIn, PressScale } from '@/components/Motion';
 import { FramedAvatar } from '@/components/FramedAvatar';
-import { AgencyOwnerBadge, compactNumber, HostBadge, Row, Screen, SkyBackground, Text, type IconName } from '@/components/ui';
+import { AgencyOwnerBadge, compactNumber, Row, Screen, SkyBackground, Text, type IconName } from '@/components/ui';
 import { hasFeature, U } from '@/lib/brand';
 import { Alert } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
@@ -115,16 +115,9 @@ export default function ProfileScreen() {
               <Pressable onPress={() => router.push({ pathname: '/user/[id]', params: { id: profile.id } })} accessibilityRole="button" accessibilityLabel="View your profile">
                 <FramedAvatar uri={profile.avatar_url} name={displayName(profile)} size={88} ring={d.gold} frameId={profile.active_frame_id} />
               </Pressable>
-              {hasFeature('frames') && (
-                <Pressable onPress={() => router.push('/frames')} accessibilityRole="button" accessibilityLabel="Profile frame" hitSlop={8}
-                  style={{ position: 'absolute', right: 0, bottom: 0, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: d.primary, borderWidth: 2, borderColor: d.background }}>
-                  <Ionicons name="sparkles" size={13} color={d.primaryText} />
-                </Pressable>
-              )}
             </View>
             <Row gap={6} style={{ justifyContent: 'center', maxWidth: '100%' }}>
               <Text variant="h2" color={d.text} numberOfLines={1} style={{ flexShrink: 1 }}>{displayName(profile)}</Text>
-              {verified && <HostBadge />}
               {isAgencyOwner && <AgencyOwnerBadge small />}
             </Row>
             <Text variant="caption" color={d.textMuted} selectable accessibilityLabel={`Your ID ${String(profile.user_number).split('').join(' ')}`}>ID {profile.user_number}</Text>

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.4 — Me: no frame button or tick
+
+- Me: the sparkle (profile frame) button on the photo and the blue tick after the name are removed. Frames stay in Item bag; the tick still shows on social profiles.
+
 ## 0.20.3 — Camera Go live button
 
 - Tab bar: the round middle button shows a camera (videocam) instead of +; it still opens Go live.
