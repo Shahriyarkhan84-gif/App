@@ -15,7 +15,6 @@ import { hasFeature, U } from '@/lib/brand';
 import { Alert } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
 import { CONNECTION_TABS, splitConnections } from '@/lib/connections';
-import type { MyLevels } from '@/lib/levels';
 import { env } from '@/lib/env';
 import { useFocusedAsync, useOffline, useRealtime } from '@/lib/hooks';
 import { useI18n } from '@/lib/i18n';
@@ -68,12 +67,6 @@ export default function ProfileScreen() {
     return { friends: lists.friends.length, followers: lists.followers.length, following: lists.following.length };
   }, [profile?.id], profile ? `me-social:${profile.id}` : undefined);
 
-  // Wealth (diamonds spent on gifts) and host (beans received) levels for the cards.
-  const levels = useFocusedAsync(async () => {
-    if (!profile) return null;
-    const r = await supabase.rpc('my_levels');
-    return r.error ? null : (r.data as MyLevels);
-  }, [profile?.id], profile ? `me-levels:${profile.id}` : undefined);
 
   const openFeedback = async () => {
     if (!env.productBridgeUrl) return Alert.alert('Feedback', 'Set EXPO_PUBLIC_PRODUCTBRIDGE_URL to your ProductBridge board.');
@@ -91,10 +84,9 @@ export default function ProfileScreen() {
   // Friends · Following · Followers, four shortcut cards, then plain rows with round colour icons,
   // groups split by a darker band. Zynalive's own colours and icons; no purple or pink.
   // Four buttons under the counts (owner, 13 Nov): Level, VIP, Agency, Referral.
-  const lv = levels.data;
   const openAgency = () => (isAgencyStaff ? (portalsInApp ? router.push('/agency') : void openPortal('agency')) : router.push('/agency-hub'));
   const shortcuts: { key: string; icon: IconName; label: string; tint: string; detail?: string; onPress: () => void }[] = [
-    { key: 'level', icon: 'ribbon', label: 'Level', tint: '#2F7FE4', detail: lv ? `Lv.${lv.wealth.level} · Lv.${lv.host.level}` : undefined, onPress: () => router.push('/level') },
+    { key: 'level', icon: 'ribbon', label: 'Level', tint: '#2F7FE4', onPress: () => router.push('/level') },
     { key: 'vip', icon: 'star', label: t('menu.svip'), tint: '#F2B33D', onPress: () => router.push('/svip') },
     ...(hasFeature('agencies') ? [{ key: 'agency', icon: 'business' as IconName, label: 'Agency', tint: '#14B8A6', onPress: openAgency }] : []),
     { key: 'referral', icon: 'gift', label: 'Referral', tint: '#22C55E', onPress: () => router.push('/referral') },

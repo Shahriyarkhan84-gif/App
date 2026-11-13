@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.1 — Level button without numbers
+
+- Me: the **Level** button no longer shows "Lv.1 · Lv.1" under it (owner, 13 Nov); Me no longer loads levels for it.
+
 ## 0.17.0 — Referral (invite friends)
 
 - **Referral page** (owner's pick **A**, Figma "Referral page · 3 options", 13 Nov), from the Me **Referral** button: blue "Invite friends to Zynalive" banner, your invite link (`zynalive.com/i/<your ID>`) with **Copy**, **Share to WhatsApp**, more ways to share, "How it works", a box to type a friend's ID in your first 7 days, and **Friends who joined** (joined / went live).
