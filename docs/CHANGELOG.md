@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.2 — Front-view diamond, bigger
+
+- Wealth emblem follows the owner's reference photo (13 Nov), drawn by us (not the photo): a front-view brilliant diamond — wide flat top, crown and bezel facets, deep pavilion to a point — in 2–3 colours flowing across the stone per level group, with light and dark facets, white edges and sparkles. Larger on the level pages (200 px). Figma kit `Level/Emblem` (Wealth) and `scripts/make-level-emblems.mjs` share the same drawing.
+
 ## 0.16.1 — Glass diamond
 
 - Wealth emblem is now a **glassy brilliant-cut diamond** in 2–3 colours per level group (owner, 13 Nov): crown and two-ring pavilion facets, see-through with white edges, bright table, reflections, sparkles, glow and shadow. Same art in the Figma kit (`Level/Emblem`, Wealth variants) and the app (`scripts/make-level-emblems.mjs`, `GEM` colours). Host mic unchanged.

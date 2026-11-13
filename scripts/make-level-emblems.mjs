@@ -18,66 +18,66 @@ export const GROUPS = {
 // The diamond's 2–3 colours per group.
 export const GEM = {
   bronze: ['#F6B98A', '#D9823F', '#F2B33D'],
-  silver: ['#E6EEF6', '#9FB2C6', '#7DD3FC'],
+  silver: ['#F1F5F9', '#9FB2C6', '#7DD3FC'],
   gold: ['#FFE07A', '#F5B82E', '#F97316'],
   crystal: ['#7FE7F7', '#14B8D6', '#22C55E'],
   sapphire: ['#8EC1FF', '#2F7FE4', '#14B8A6'],
 };
 
 const lin = (id, a, b, x1 = 0, y1 = 0, x2 = 0, y2 = 1) => `<linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
-const poly = (pts, f) => `<polygon points="${pts.map((p) => p.join(',')).join(' ')}" fill="${f}"/>`;
 const sparkle = (x, y, r) => `<path d="M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r} Z" fill="#FFFFFF"/>`;
 
-// Glass brilliant-cut diamond in 2–3 colours (owner, 13 Nov: "real diamond, glassy, 2-3 colours"):
-// a ring of crown facets, a two-ring pavilion to the culet, see-through facets with white edges,
-// a bright table, reflections and sparkles.
-const mix = (h, k, t) => {
-  const p = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16));
-  const [a, b] = [p(h), p(k)];
-  return `#${a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join('')}`;
+// Diamond: front view like the owner's reference photo (13 Nov), drawn by us, in the group's
+// 2–3 colours flowing across the stone; facets have fixed light and dark shades so it sparkles.
+const hx = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16));
+const toHex = (a) => '#' + a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const mixA = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+// colour of a facet: position along the 2–3 colour flow (t 0..1) and a light value (-1 dark .. +1 white)
+const flowCol = (cols, t, light) => {
+  const c = cols.map(hx); const n = c.length - 1; const s = Math.max(0, Math.min(0.9999, t)) * n; const k = Math.floor(s);
+  const base = mixA(c[k], c[k + 1], s - k);
+  return toHex(light >= 0 ? mixA(base, [255, 255, 255], light) : mixA(base, [8, 12, 24], -light));
 };
-export const gem = ([c1, c2, c3]) => {
-  const cols = [c1, c2, c3];
-  const T = [150, 203, 256, 309, 362].map((x) => [x, 100]);
-  const G = [40, 112, 184, 256, 328, 400, 472].map((x) => [x, 200]);
-  const M = G.map(([x]) => [256 + (x - 256) * 0.42, 330]);
-  const C = [256, 468];
-  const tris = [];
-  // crown: zig-zag between the table edge (5 points) and the girdle (7 points)
-  let i = 0; let j = 0;
-  while (i < T.length - 1 || j < G.length - 1) {
-    const useG = j < G.length - 1 && (i === T.length - 1 || (j + 1) / (G.length - 1) <= (i + 1) / (T.length - 1));
-    if (useG) { tris.push([T[i], G[j], G[j + 1]]); j++; } else { tris.push([G[j], T[i], T[i + 1]]); i++; }
+const pt = (cx, cy, r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+const P = (pts, f, o = 1) => `<polygon points="${pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}" fill="${f}" fill-opacity="${o}" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.5" stroke-linejoin="round"/>`;
+const flowT = ([x, y]) => (x * 0.6 + y * 0.4) / 512;
+const cen = (pts) => [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
+// pseudo-random but fixed light pattern so facets sparkle like a real stone
+const L = (i, j) => [0.55, -0.35, 0.15, 0.7, -0.15, 0.35, -0.45, 0.05][(i * 3 + j * 5) % 8];
+
+export function gem(cols) {
+  const out = [];
+  const W = [40, 76, 112, 148, 184, 220, 256, 292, 328, 364, 400, 436, 472];         // girdle points
+  const gy = (x) => 214 + 6 * Math.cos(((x - 256) / 216) * Math.PI / 2);              // girdle slight curve
+  const G = W.map((x) => [x, gy(x)]);
+  const T = [150, 185, 221, 256, 291, 327, 362].map((x) => [x, 132]);                 // table edge
+  const B = [92, 150, 203, 256, 309, 362, 420].map((x, i) => [x, i === 0 || i === 6 ? 196 : 170]); // bezel row
+  const M = W.map((x) => [256 + (x - 256) * 0.5, 330]);                               // pavilion mid ring
+  const C = [256, 452];
+  const lt = (i, j) => [0.8, 0.15, -0.38, 0.65, 0.35, -0.2, 0.9, 0.0, 0.55, -0.45][(i * 7 + j * 3) % 10];
+  const add = (pts, i, j, o = 0.94) => out.push(P(pts, flowCol(cols, flowT(cen(pts)), lt(i, j)), o));
+  // crown: table edge → bezel row → girdle
+  for (let k = 0; k < T.length - 1; k++) { add([T[k], T[k + 1], B[k + 1]], k, 0); add([T[k], B[k + 1], B[k]], k, 1); }
+  add([T[0], B[0], [40, gy(40)]], 9, 2); add([T[6], B[6], [472, gy(472)]], 8, 3);
+  for (let k = 0; k < B.length - 1; k++) {
+    const g0 = G[2 * k], g1 = G[2 * k + 1], g2 = G[2 * k + 2];
+    add([B[k], g0, g1], k, 4); add([B[k], g1, B[k + 1]], k, 5); add([B[k + 1], g1, g2], k, 6);
   }
-  const crown = tris.length;
+  // pavilion: girdle → mid ring → culet
   for (let k = 0; k < G.length - 1; k++) {
-    tris.push([G[k], G[k + 1], M[k]]); tris.push([G[k + 1], M[k + 1], M[k]]); tris.push([M[k], M[k + 1], C]);
+    add([G[k], G[k + 1], M[k]], k, 7, 0.9); add([G[k + 1], M[k + 1], M[k]], k, 8, 0.88); add([M[k], M[k + 1], C], k, 9, 0.9);
   }
-  const defs = cols.map((c, n) => [
-    `<linearGradient id="u${n}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${mix(c, '#FFFFFF', 0.55)}"/><stop offset="1" stop-color="${c}"/></linearGradient>`,
-    `<linearGradient id="d${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${mix(c, '#0B1020', 0.45)}"/></linearGradient>`,
-  ].join('')).join('');
-  const facets = tris.map((t, n) => {
-    const top = n < crown;
-    const col = (n * 2 + (top ? 0 : 1)) % cols.length;
-    const op = top ? 0.88 : 0.82 - (n % 3) * 0.08;
-    return `<polygon points="${t.map((q) => q.join(',')).join(' ')}" fill="url(#${top ? 'u' : 'd'}${col})" fill-opacity="${op.toFixed(2)}" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="2" stroke-linejoin="round"/>`;
-  }).join('');
-  return `
-<defs>${defs}
-  <linearGradient id="tab" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/><stop offset="1" stop-color="${c1}" stop-opacity="0.35"/></linearGradient>
-  <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="${c2}" stop-opacity="0.5"/><stop offset="1" stop-color="${c2}" stop-opacity="0"/></radialGradient>
-  <radialGradient id="sh" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#000" stop-opacity="0.5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
-</defs>
-<circle cx="256" cy="260" r="236" fill="url(#glow)"/>
-<ellipse cx="256" cy="482" rx="140" ry="18" fill="url(#sh)"/>
-${facets}
-<polygon points="150,100 362,100 330,118 182,118" fill="url(#tab)"/>
-<polyline points="40,200 472,200" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="4" fill="none"/>
-<polygon points="64,196 150,104 172,104 96,196" fill="#FFFFFF" opacity="0.4"/>
-<polygon points="200,220 236,220 252,420" fill="#FFFFFF" opacity="0.28"/>
-${sparkle(352, 104, 30)}${sparkle(132, 236, 16)}${sparkle(300, 300, 12)}`;
-};
+  return `<defs><radialGradient id="g" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="${cols[1]}" stop-opacity="0.45"/><stop offset="1" stop-color="${cols[1]}" stop-opacity="0"/></radialGradient>
+  <linearGradient id="tb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/><stop offset="0.5" stop-color="${cols[0]}" stop-opacity="0.6"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0.9"/></linearGradient>
+  <radialGradient id="sh" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#000" stop-opacity="0.45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
+  <circle cx="256" cy="270" r="240" fill="url(#g)"/><ellipse cx="256" cy="478" rx="120" ry="14" fill="url(#sh)"/>
+  ${out.join('')}
+  <polygon points="150,132 362,132 356,140 156,140" fill="url(#tb)"/>
+  <polyline points="${G.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}" stroke="#FFFFFF" stroke-opacity="0.95" stroke-width="3.5" fill="none"/>
+  <polygon points="96,200 150,174 176,176 120,206" fill="#FFFFFF" opacity="0.55"/>
+  <polygon points="236,230 262,230 256,420" fill="#FFFFFF" opacity="0.35"/>
+  ${sparkle(352, 128, 30)}${sparkle(120, 190, 16)}${sparkle(330, 260, 12)}`;
+}
 
 export const mic = ([l, m, a, d]) => `
 <defs>

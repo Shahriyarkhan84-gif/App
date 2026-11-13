@@ -160,11 +160,11 @@ const EMBLEMS = {
   host: [require('../../assets/levels/host-bronze.png'), require('../../assets/levels/host-silver.png'), require('../../assets/levels/host-gold.png'), require('../../assets/levels/host-crystal.png'), require('../../assets/levels/host-sapphire.png')],
 } as const;
 
-/** The level emblem: a multi-colour faceted diamond (Wealth) or mic (Host) for the group, no box (owner, 13 Nov). */
+/** The level emblem: a front-view brilliant diamond in 2–3 colours (Wealth) or mic (Host) for the group, no box (owner, 13 Nov). */
 function Emblem({ kind, tierIndex, dim }: { kind: Kind; tierIndex: number; dim: boolean }) {
   return (
-    <View style={{ width: 160, height: 160, alignItems: 'center', justifyContent: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Image source={EMBLEMS[kind][tierIndex]} style={{ width: 150, height: 150, opacity: dim ? 0.4 : 1 }} contentFit="contain" />
+    <View style={{ width: 200, height: 200, alignItems: 'center', justifyContent: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Image source={EMBLEMS[kind][tierIndex]} style={{ width: 200, height: 200, opacity: dim ? 0.4 : 1 }} contentFit="contain" />
       {dim && <Ionicons name="lock-closed" size={34} color="#fff" style={{ position: 'absolute' }} />}
     </View>
   );
