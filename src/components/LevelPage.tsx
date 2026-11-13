@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
+import { Image } from 'expo-image';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { resolveState, StateView } from '@/components/StateView';
@@ -117,7 +118,7 @@ function LevelBody({ kind, level }: { kind: Kind; level: Level }) {
         <Pressable onPress={() => go(shown - 1)} disabled={shown === 0} accessibilityRole="button" accessibilityLabel="Previous level group" hitSlop={12} style={{ opacity: shown === 0 ? 0.25 : 1 }}>
           <Ionicons name="chevron-back" size={30} color={c.textMuted} />
         </Pressable>
-        <Emblem color={tier.color} icon={copy.icon} dim={!unlocked} />
+        <Emblem kind={kind} tierIndex={shown} dim={!unlocked} />
         <Pressable onPress={() => go(shown + 1)} disabled={shown === last} accessibilityRole="button" accessibilityLabel="Next level group" hitSlop={12} style={{ opacity: shown === last ? 0.25 : 1 }}>
           <Ionicons name="chevron-forward" size={30} color={c.textMuted} />
         </Pressable>
@@ -156,11 +157,17 @@ function LevelBody({ kind, level }: { kind: Kind; level: Level }) {
   );
 }
 
-/** The level emblem: the level icon on its own, large, in the group's colour (owner, 13 Nov: no box). */
-function Emblem({ color, icon, dim }: { color: string; icon: IconName; dim: boolean }) {
+// Multi-colour emblem art per level group (Figma kit "Level/Emblem", rendered by scripts/make-level-emblems.mjs).
+const EMBLEMS = {
+  wealth: [require('../../assets/levels/wealth-bronze.png'), require('../../assets/levels/wealth-silver.png'), require('../../assets/levels/wealth-gold.png'), require('../../assets/levels/wealth-crystal.png'), require('../../assets/levels/wealth-sapphire.png')],
+  host: [require('../../assets/levels/host-bronze.png'), require('../../assets/levels/host-silver.png'), require('../../assets/levels/host-gold.png'), require('../../assets/levels/host-crystal.png'), require('../../assets/levels/host-sapphire.png')],
+} as const;
+
+/** The level emblem: a multi-colour faceted diamond (Wealth) or mic (Host) for the group, no box (owner, 13 Nov). */
+function Emblem({ kind, tierIndex, dim }: { kind: Kind; tierIndex: number; dim: boolean }) {
   return (
-    <View style={{ width: 160, height: 160, alignItems: 'center', justifyContent: 'center', opacity: dim ? 0.45 : 1 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Ionicons name={icon} size={130} color={color} />
+    <View style={{ width: 160, height: 160, alignItems: 'center', justifyContent: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Image source={EMBLEMS[kind][tierIndex]} style={{ width: 150, height: 150, opacity: dim ? 0.4 : 1 }} contentFit="contain" />
       {dim && <Ionicons name="lock-closed" size={34} color="#fff" style={{ position: 'absolute' }} />}
     </View>
   );

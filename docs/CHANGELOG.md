@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.8 — Multi-colour level emblems
+
+- Level pages: the emblem is a **multi-colour** faceted gem (Wealth) or mic (Host), one colour set per level group, no box (owner, 13 Nov). Designed as the Figma kit component **Level/Emblem** (Kind × Group); the app images are rendered from the same colours by `scripts/make-level-emblems.mjs` into `assets/levels/`. Locked groups show the emblem faded with a lock.
+
 ## 0.15.7 — Level emblem without the box
 
 - Level pages: the emblem is now just the level icon (diamond for Wealth, mic for Host), larger, in the level group's colour; the diamond-shaped boxes around it are gone (owner, 13 Nov).
