@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { brand, hasFeature, U } from '@/lib/brand';
 import { ContributionsCard } from '@/components/Contributions';
 import { FanClubButton } from '@/components/FanClub';
+import { LevelBadge, useLevelsOf } from '@/components/LevelBadge';
 import { PressScale } from '@/components/Motion';
 import { OfficialBadge, TestBadge } from '@/components/PinnedProfiles';
 import { resolveState, StateView } from '@/components/StateView';
@@ -41,6 +42,7 @@ export default function UserProfileScreen() {
   const [visitorsOpen, setVisitorsOpen] = useState(false);
   const { height: screenH } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const levels = useLevelsOf(id ? [id] : []);
 
   const { data, error, loading, reload } = useAsync(async () => {
     const [profile, host, room, followers, follow, followingList, pin, hideLocation, card, official] = await Promise.all([
@@ -147,95 +149,97 @@ export default function UserProfileScreen() {
       <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: (d) => d === null, empty: { title: "This account doesn't exist", body: "It may have been deleted." } })}>
         {data && (
           <ScrollView contentContainerStyle={{ paddingBottom: isMe ? 40 : insets.bottom + 110 }}>
-            {/* Spotlight (Figma: Components → Option 3 · Spotlight): blurred photo backdrop, big centred photo
-                with a glowing ring, then everything straight on the sky, no boxes. */}
+            {/* Social profile design B (13 Nov): the photo fills the top, name and badges over it,
+                a stats card under it, then the bio. */}
             {(() => {
               const pics = data.profile.avatar_url ? [data.profile.avatar_url] : [];
               const shown = pics[Math.min(photoIndex, pics.length - 1)] ?? null;
               const live = data.room?.status === 'live';
+              const heroH = Math.min(Math.round(screenH * 0.52), 460) + insets.top;
+              const lv = levels.get(id!);
+              const joined = data.profile.created_at ? new Date(data.profile.created_at).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : null;
+              const stats = [
+                // Moves with the Follow button at once, before the refetch.
+                { label: 'Fans', value: data.followers + (isFollowing === data.follows ? 0 : isFollowing ? 1 : -1) },
+                { label: 'Following', value: data.following },
+                ...(data.card ? [
+                  ...(data.card.is_host ? [{ label: U.Earn, value: data.card.beans }] : []),
+                  { label: 'Sent', value: data.card.diamonds_sent },
+                ] : [{ label: 'Friends', value: data.friends }]),
+              ];
               return (
-                <View style={{ alignItems: 'center', paddingTop: insets.top + 64 }}>
-                  <View style={[StyleSheet.absoluteFill, { height: insets.top + 300 }]} pointerEvents="none">
-                    {shown && <Image source={shown} blurRadius={40} contentFit="cover" style={StyleSheet.absoluteFill} />}
-                    <LinearGradient colors={['rgba(186,230,253,0.15)', c.sky[0]]} style={[StyleSheet.absoluteFill, { bottom: -1 }]} />
-                  </View>
-                  <PressScale scaleTo={0.96} disabled={!live && pics.length < 2}
+                <View>
+                  <PressScale scaleTo={0.99} disabled={!live && pics.length < 2}
                     onPress={() => (live ? router.push({ pathname: '/live/[roomId]', params: { roomId: data.room!.id } }) : setPhotoIndex((i) => (i + 1) % pics.length))}
-                    accessibilityRole="button" accessibilityLabel={live ? `${displayName(data.profile)} is live, ${data.room!.viewer_count} watching. Watch` : 'Next photo'}>
-                    <LinearGradient colors={live ? ['#F43F5E', '#E11D48', '#F43F5E'] : ['#0EA5E9', '#5AA2F0', '#0EA5E9']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-                      style={{ width: 176, height: 176, borderRadius: 88, alignItems: 'center', justifyContent: 'center', shadowColor: live ? '#E11D48' : c.primary, shadowOpacity: 0.4, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } }}>
-                      <View style={{ width: 166, height: 166, borderRadius: 83, borderWidth: 4, borderColor: '#FFFFFF', overflow: 'hidden', backgroundColor: c.surfaceRaised, alignItems: 'center', justifyContent: 'center' }}>
-                        {shown ? <Image source={shown} contentFit="cover" transition={150} style={{ width: '100%', height: '100%' }} /> : <Text variant="display">{displayName(data.profile).slice(0, 1).toUpperCase()}</Text>}
-                      </View>
-                    </LinearGradient>
+                    accessibilityRole="button" accessibilityLabel={live ? `${displayName(data.profile)} is live, ${data.room!.viewer_count} watching. Watch` : 'Profile photo'}
+                    style={{ height: heroH, backgroundColor: c.surfaceRaised, overflow: 'hidden' }}>
+                    {shown
+                      ? <Image source={shown} contentFit="cover" transition={150} style={StyleSheet.absoluteFill} />
+                      : <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', backgroundColor: c.primary }]}>
+                          <Text style={{ fontSize: 120, lineHeight: 140, fontWeight: '800' }} color="rgba(255,255,255,0.35)">{displayName(data.profile).slice(0, 1).toUpperCase()}</Text>
+                        </View>}
+                    <LinearGradient colors={['rgba(0,0,0,0.35)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', c.background]} locations={[0, 0.25, 0.55, 1]} style={StyleSheet.absoluteFill} />
                     {live && (
-                      <LinearGradient colors={['#F43F5E', '#E11D48']} style={{ position: 'absolute', bottom: -10, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 6, borderWidth: 2, borderColor: '#FFFFFF' }}>
-                        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFFFFF' }} />
-                        <Text variant="caption" color="#FFFFFF" style={{ fontWeight: '700' }}>LIVE · {compactNumber(data.room!.viewer_count)}</Text>
-                      </LinearGradient>
+                      <View style={{ position: 'absolute', top: insets.top + 60, left: 20, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 4, backgroundColor: c.live }}>
+                        <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: '#FFFFFF' }} />
+                        <Text variant="caption" color="#FFFFFF" style={{ fontWeight: '700' }}>LIVE · {compactNumber(data.room!.viewer_count)} watching</Text>
+                      </View>
                     )}
+                    <View style={{ position: 'absolute', left: 20, right: 20, bottom: 52, gap: 6 }}>
+                      <Row gap={8}>
+                        <Text color="#FFFFFF" numberOfLines={1} style={{ flexShrink: 1, fontSize: 30, lineHeight: 36, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 8 }}>{displayName(data.profile)}</Text>
+                        {data.test && <TestBadge />}
+                        {data.official && <OfficialBadge />}
+                      </Row>
+                      <Text variant="bodySmall" color="#E2E8F0" selectable style={{ textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 6 }}>
+                        ID {data.profile.user_number}{data.profile.username ? ` · @${data.profile.username}` : ''}{data.profile.signup_country && !data.hideLocation ? ` · ${flag(data.profile.signup_country)} ${countryName(data.profile.signup_country)}` : ''}{joined ? ` · Joined ${joined}` : ''}
+                      </Text>
+                      <Row gap={6} style={{ flexWrap: 'wrap' }}>
+                        {lv && lv.wealth > 0 && <LevelBadge kind="wealth" level={lv.wealth} size="md" />}
+                        {lv && lv.host > 0 && data.host && <LevelBadge kind="host" level={lv.host} size="md" />}
+                        <RoleBadges profile={data.profile} small />
+                      </Row>
+                    </View>
                   </PressScale>
-                  {/* More than one photo: dots show which one; tapping the photo shows the next. */}
                   {!live && pics.length > 1 && (
-                    <Row gap={5} style={{ marginTop: 10 }}>
-                      {pics.map((u, i) => <View key={u} style={{ width: i === photoIndex ? 16 : 6, height: 6, borderRadius: 3, backgroundColor: i === photoIndex ? c.primary : c.violetBorder }} />)}
+                    <Row gap={5} style={{ position: 'absolute', top: heroH - 40, alignSelf: 'center' }}>
+                      {pics.map((u, i) => <View key={u} style={{ width: i === photoIndex ? 16 : 6, height: 6, borderRadius: 3, backgroundColor: i === photoIndex ? c.primary : 'rgba(255,255,255,0.5)' }} />)}
                     </Row>
                   )}
 
-                  <View style={{ alignItems: 'center', gap: 6, paddingHorizontal: 20, marginTop: live ? 26 : 16, maxWidth: 640, width: '100%' }}>
-                    <Row gap={8}>
-                      <Text variant="display" numberOfLines={1} style={{ flexShrink: 1 }}>{displayName(data.profile)}</Text>
-                      {data.test && <TestBadge />}
-                      {data.official && <OfficialBadge />}
-                      <RoleBadges profile={data.profile} />
+                  <View style={{ paddingHorizontal: 16, gap: 12, marginTop: -30, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
+                    <Row gap={0} style={{ paddingVertical: 14, borderRadius: 14, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
+                      {stats.map((st, i) => (
+                        <View key={st.label} style={{ flex: 1, paddingHorizontal: 14, gap: 2, borderLeftWidth: i ? 1 : 0, borderLeftColor: c.border }}>
+                          <Text variant="h2" numberOfLines={1}>{compactNumber(st.value)}</Text>
+                          <Text variant="caption" muted numberOfLines={1}>{st.label}</Text>
+                        </View>
+                      ))}
                     </Row>
-                    <Text variant="bodySmall" muted selectable style={{ textAlign: 'center' }}>
-                      ID {data.profile.user_number}{data.profile.username ? ` · @${data.profile.username}` : ''}{data.profile.signup_country && !data.hideLocation ? ` · ${flag(data.profile.signup_country)} ${countryName(data.profile.signup_country)}` : ''}
-                    </Text>
-                    {data.profile.bio && <Text muted style={{ textAlign: 'center' }}>{data.profile.bio}</Text>}
+                    {data.profile.bio && <Text style={{ paddingHorizontal: 4 }}>{data.profile.bio}</Text>}
                     {/* Agency · visitors in one row (the Host chip is hidden, owner 7 Nov). */}
                     {data.card && (
-                      <Row gap={8} style={{ flexWrap: 'wrap', justifyContent: 'center', marginTop: 6 }}>
+                      <Row gap={8} style={{ flexWrap: 'wrap', paddingHorizontal: 4 }}>
                         {data.card.agency && <LevelChip label={`${data.card.agency} agency`} colors={c.goldGradient} icon="business" dark />}
                         {/* Your own profile: a Visitors button that opens the list right here in a sheet (only you can see it). */}
                         {isMe ? (
                           <Pressable onPress={() => setVisitorsOpen(true)} accessibilityRole="button" accessibilityLabel={`${data.card.visitors} visitors. See who visited`}>
-                            <LinearGradient colors={c.accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-                              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 6, paddingRight: 10, paddingVertical: 4, borderRadius: 6 }}>
-                              <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center' }}>
-                                <Ionicons name="footsteps" size={13} color="#fff" />
-                              </View>
+                            <Row gap={6} style={{ paddingLeft: 6, paddingRight: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: c.primary }}>
+                              <Ionicons name="footsteps" size={13} color="#fff" />
                               <Text variant="caption" color="#fff" style={{ fontWeight: '800' }}>{compactNumber(data.card.visitors)} Visitors</Text>
                               <Ionicons name="chevron-forward" size={13} color="#fff" />
-                            </LinearGradient>
+                            </Row>
                           </Pressable>
                         ) : (
-                          <Row gap={5} style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: c.glassFill, borderWidth: 1, borderColor: c.glassEdge }}>
+                          <Row gap={5} style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
                             <Ionicons name="footsteps-outline" size={13} color={c.textMuted} />
                             <Text variant="caption" style={{ fontWeight: '700' }}>{compactNumber(data.card.visitors)} visitors</Text>
                           </Row>
                         )}
                       </Row>
                     )}
-                    {/* Numbers straight on the sky, thin dividers. */}
-                    <Row gap={0} style={{ alignSelf: 'stretch', marginTop: 14 }}>
-                      {[
-                        // Moves with the Follow button at once, before the refetch.
-                        { label: 'Fans', value: data.followers + (isFollowing === data.follows ? 0 : isFollowing ? 1 : -1) },
-                        { label: 'Following', value: data.following },
-                        ...(data.card ? [
-                          ...(data.card.is_host ? [{ label: U.Earn, value: data.card.beans }] : []),
-                          { label: U.Spend, value: data.card.diamonds_sent },
-                        ] : [{ label: 'Friends', value: data.friends }]),
-                      ].map((st, i) => (
-                        <View key={st.label} style={{ flex: 1, alignItems: 'center', borderLeftWidth: i ? 1 : 0, borderLeftColor: c.divider }}>
-                          <Text variant="h1">{compactNumber(st.value)}</Text>
-                          <Text variant="caption" muted numberOfLines={1}>{st.label}</Text>
-                        </View>
-                      ))}
-                    </Row>
                     {isMe && (
-                      <Row style={{ alignSelf: 'stretch', marginTop: 14 }}>
+                      <Row style={{ alignSelf: 'stretch' }}>
                         <Button title="Edit profile" variant="secondary" onPress={() => router.push('/profile-edit')} style={{ flex: 1 }} />
                         <Button title="Share" variant="secondary" onPress={shareProfile} style={{ flex: 1 }} />
                       </Row>
@@ -277,18 +281,19 @@ export default function UserProfileScreen() {
           </View>
         </Sheet>
       )}
-      {/* Follow · Chat · Gift float at the bottom, no bar behind them. */}
+      {/* Follow · Chat · Gift on a bar at the bottom (design B). */}
       {data && !isMe && (
-        <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 16, flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: 608, alignSelf: 'center' }}>
-          <Button title={isFollowing ? 'Following' : 'Follow'} variant={isFollowing ? 'secondary' : 'primary'} onPress={toggleFollow} style={{ flex: 1.4 }} />
-          <Button title="Chat" variant="secondary" onPress={() => router.push({ pathname: '/chat/[userId]', params: { userId: id } })} style={{ flex: 1 }} />
-          {data.room?.status === 'live' && (
-            <PressScale onPress={() => router.push({ pathname: '/live/[roomId]', params: { roomId: data.room!.id } })} scaleTo={0.92} accessibilityRole="button" accessibilityLabel="Send a gift in their live">
-              <LinearGradient colors={c.goldGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', shadowColor: '#B45309', shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } }}>
-                <Ionicons name="gift" size={22} color={c.onGold} />
-              </LinearGradient>
-            </PressScale>
-          )}
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 12, paddingBottom: insets.bottom + 12, paddingHorizontal: 16, backgroundColor: c.background, borderTopWidth: 1, borderTopColor: c.border }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 608, width: '100%', alignSelf: 'center' }}>
+            <Button title={isFollowing ? 'Following' : 'Follow'} variant={isFollowing ? 'secondary' : 'primary'} onPress={toggleFollow} style={{ flex: 1.5 }} />
+            <Button title="Chat" variant="secondary" onPress={() => router.push({ pathname: '/chat/[userId]', params: { userId: id } })} style={{ flex: 1 }} />
+            {data.room?.status === 'live' && (
+              <PressScale onPress={() => router.push({ pathname: '/live/[roomId]', params: { roomId: data.room!.id } })} scaleTo={0.92} accessibilityRole="button" accessibilityLabel="Send a gift in their live"
+                style={{ width: 60, height: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
+                <Ionicons name="gift" size={22} color={c.gold} />
+              </PressScale>
+            )}
+          </View>
         </View>
       )}
       {/* Floating glass buttons over the backdrop. */}

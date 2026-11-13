@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.1 — Social profile B
+
+- Profile (user/[id]), design B (13 Nov): the photo fills the top half; name, ID, country and joined date over it with Wealth and Host level badges (`levels_of`) and the ID-check tick; "LIVE · N watching" tag opens the live.
+- Stats card (Fans, Following, beans, Sent) under the photo, then bio, agency and visitors. Fan Club, top gifters (Contributions), Videos / Lives / About stay below.
+- Follow, Chat and Gift (when live) on a bar at the bottom.
+
 ## 0.19.0 — All pages batch 1: Home A, Party B, Go live B, Messages C, Wallet A
 
 - Home (A): "zynalive" title with search and bell; Popular · Following · Nearby · New · Party tabs with a blue underline (Party opens the Party tab); the category chips are gone; event banner and 2-column grid stay.
