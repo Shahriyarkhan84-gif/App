@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.19.0 — All pages batch 1: Home A, Party B, Go live B, Messages C, Wallet A
+
+- Home (A): "zynalive" title with search and bell; Popular · Following · Nearby · New · Party tabs with a blue underline (Party opens the Party tab); the category chips are gone; event banner and 2-column grid stay.
+- Party (B): one wide card per room — Audio / Multi / Live tag, "N in room", title, the host and seated guests' faces (from `room_seats`), empty seats as grey dots.
+- Go live (B): cover, title and close in one bar on top; round Live · Audio · Multi buttons; a solid Go live button.
+- Messages (C): All · Unread · Fans · Following chips; Notifications (latest line and unread count), Zynalive Team (opens Help) and Gifts received pinned on top; chats as a plain list. My fans stays at /fans.
+- Wallet (A): blue balance card, 3-column pack grid, Card / JazzCash / Easypaisa chips (JazzCash and Easypaisa open the official resellers), "Pay Rs …" button. Prices unchanged.
+
 ## 0.18.2 — System notice and room lines in live chat
 
 - Every live chat (solo, audio and multi-live) starts with a **System notice**: minors are prohibited, the review team watches live content 24/7, report violations (owner, 13 Nov; Zynalive's own wording).

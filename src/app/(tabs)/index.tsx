@@ -19,19 +19,18 @@ import { useContentWidth } from '@/lib/layout';
 import { useProfile } from '@/lib/profile';
 import { useSupabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/lib/theme';
-import { CATEGORIES, categoryLabel, normalizeRooms, ROOM_SELECT, type Room, roomHref } from '@/lib/types';
+import { categoryLabel, normalizeRooms, ROOM_SELECT, type Room, roomHref } from '@/lib/types';
 
 /** Live rooms fetched for Home; Popular, Following, Nearby and New are all cut from this list. */
 const LIVE_LIMIT = 200;
 
 type Feed = 'following' | 'popular' | 'nearby' | 'new';
 const FEEDS: { id: Feed; label: string }[] = [
-  { id: 'following', label: 'Following' },
   { id: 'popular', label: 'Popular' },
+  { id: 'following', label: 'Following' },
   { id: 'nearby', label: 'Nearby' },
   { id: 'new', label: 'New' },
 ];
-const CHIPS = ['all', ...CATEGORIES] as const;
 /** Cards drawn at first; more are added as you scroll, so cheap phones never lay out every live at once. */
 const PAGE = 24;
 /** Bigo-style dense grid: thin outer padding and gaps. */
@@ -51,7 +50,8 @@ export default function HomeScreen() {
   const offline = useOffline();
   const width = useContentWidth();
   const [feed, setFeed] = useState<Feed>('popular');
-  const [category, setCategory] = useState<(typeof CHIPS)[number]>('all');
+  // Home design A (13 Nov) has no category chips: every category shows.
+  const category: string = 'all';
   // 2 columns on every phone width (compact through xlarge); 4 on tablets, 5 on wide computer screens.
   const columns = width > 1200 ? 5 : width > 700 ? 4 : 2;
   const cardWidth = (Math.min(width, 1100) - GRID_PAD * 2 - GRID_GAP * (columns - 1)) / columns;
@@ -160,17 +160,13 @@ export default function HomeScreen() {
     <Screen>
       <View style={{ paddingHorizontal: GRID_PAD + 4, paddingTop: 4, maxWidth: 1100, width: '100%', alignSelf: 'center' }}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <FeedTabs value={feed} onChange={setFeed} />
+          <Text style={{ fontFamily: fonts.bold, fontSize: 22, lineHeight: 28 }}>zynalive</Text>
           <Row gap={0}>
             {hasFeature('partyRooms') && <IconButton icon="search" label="Search" bg="transparent" onPress={() => router.push('/party')} />}
             <LiveBell rooms={data ? data.followingLive : []} />
           </Row>
         </Row>
-      </View>
-      <View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: GRID_PAD + 4, paddingTop: 6, paddingBottom: 8 }}>
-          {CHIPS.map((k) => <SmallChip key={k} label={k === 'all' ? 'All' : categoryLabel(k)} selected={category === k} onPress={() => setCategory(k)} />)}
-        </ScrollView>
+        <FeedTabs value={feed} onChange={setFeed} />
       </View>
       <StateView state={state}>
         <ScrollView
@@ -261,30 +257,19 @@ function pickFeed(data: HomeData, feed: Feed, country: string | null): Room[] {
   }
 }
 
-/** Big left-aligned feed switcher (Bigo/Tango): the active feed is large and white, the rest smaller and grey. */
+/** Feed tabs (Home design A): the active tab is white with a short blue underline. Party opens the Party tab. */
 function FeedTabs({ value, onChange }: { value: Feed; onChange: (f: Feed) => void }) {
   const { c } = useTheme();
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" style={{ flexShrink: 1 }} contentContainerStyle={{ alignItems: 'flex-end', gap: 14, paddingRight: 8 }}>
-      {FEEDS.map((f) => {
-        const on = f.id === value;
-        return (
-          <PressScale key={f.id} onPress={() => onChange(f.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} scaleTo={0.95} style={{ minHeight: 44, justifyContent: 'center' }}>
-            <Text style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: on ? 21 : 15, lineHeight: on ? 27 : 21 }} color={on ? c.text : c.textFaint}>{f.label}</Text>
-          </PressScale>
-        );
-      })}
-    </ScrollView>
-  );
-}
-
-/** Compact category chip for the strip under the feed tabs. */
-function SmallChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  const { c } = useTheme();
-  return (
-    <PressScale onPress={onPress} accessibilityRole="button" accessibilityState={{ selected }} scaleTo={0.94} hitSlop={{ top: 7, bottom: 7 }}
-      style={{ height: 30, paddingHorizontal: 14, borderRadius: 15, justifyContent: 'center', backgroundColor: selected ? c.primary : c.glassFill, borderWidth: 1, borderColor: selected ? c.primary : c.glassEdge }}>
-      <Text variant="caption" color={selected ? c.primaryText : c.textMuted} style={{ fontSize: 13, fontWeight: selected ? '700' : '500' }}>{label}</Text>
+  const tab = (key: string, label: string, on: boolean, onPress: () => void) => (
+    <PressScale key={key} onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: on }} scaleTo={0.95} style={{ minHeight: 40, justifyContent: 'center', gap: 4 }}>
+      <Text style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 15, lineHeight: 20 }} color={on ? c.text : c.textFaint}>{label}</Text>
+      <View style={{ height: 3, width: 18, borderRadius: 2, backgroundColor: on ? c.primary : 'transparent' }} />
     </PressScale>
+  );
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ gap: 18, paddingRight: 8, paddingBottom: 6 }}>
+      {FEEDS.map((f) => tab(f.id, f.label, f.id === value, () => onChange(f.id)))}
+      {hasFeature('partyRooms') && tab('party', 'Party', false, () => router.push('/party'))}
+    </ScrollView>
   );
 }

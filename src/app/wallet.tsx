@@ -1,5 +1,4 @@
 import { useAuth } from '@clerk/clerk-expo';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as Linking from 'expo-linking';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -35,11 +34,13 @@ export default function WalletScreen() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const supabase = useSupabase();
   const { userId } = useAuth();
-  const { c, radius } = useTheme();
+  const { c } = useTheme();
   const track = useAnalytics();
   const offline = useOffline();
   const [buying, setBuying] = useState<number | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
+  // Wallet design A (13 Nov): pay chips under the packs. JazzCash and Easypaisa go through an official reseller.
+  const [payWith, setPayWith] = useState<'card' | 'jazzcash' | 'easypaisa'>('card');
   // After checkout the coins arrive from the payment webhook; show that we're waiting rather than an unchanged balance.
   const [awaiting, setAwaiting] = useState<number | null>(null);
   // Set when Stripe sends the web app back here (?status=success|cancelled).
@@ -142,9 +143,8 @@ export default function WalletScreen() {
     <Screen edges={[]}>
       <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
         {data && (() => {
-          // Tags (Redesign v2): the middle pack is "Popular" (and selected first), the biggest is "Best value".
+          // The middle pack is selected first.
           const popularId = data.packages.length >= 3 ? data.packages[2].id : null;
-          const bestId = data.packages.length >= 4 ? data.packages[data.packages.length - 1].id : null;
           const pick = data.packages.find((p) => p.id === selected) ?? data.packages.find((p) => p.id === popularId) ?? data.packages[1] ?? data.packages[0];
           return (
             <>
@@ -155,16 +155,11 @@ export default function WalletScreen() {
               </Pressable>
             ) }} />
             <ScrollView contentContainerStyle={{ padding: 16, gap: 18, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-              <LinearGradient colors={c.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-                style={{ padding: 22, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <View style={{ gap: 4 }}>
-                  <Text variant="bodySmall" color={c.primaryText} style={{ opacity: 0.9 }}>Your {U.spend}</Text>
-                  <Row gap={8}><Coin size={28} /><Text variant="display" color={c.primaryText} accessibilityLiveRegion="polite">{data.wallet.coin_balance.toLocaleString()}</Text></Row>
-                </View>
-                <Text variant="caption" color={c.primaryText} style={{ maxWidth: 130, textAlign: 'right', opacity: 0.9 }}>
-                  {data.wallet.frozen ? 'On hold while a payment dispute is reviewed' : 'Used to send gifts in live rooms'}
-                </Text>
-              </LinearGradient>
+              <View style={{ padding: 18, borderRadius: 12, backgroundColor: c.primary, gap: 4 }}>
+                <Text variant="bodySmall" color="#FFFFFF" style={{ opacity: 0.85 }}>My {U.spend}</Text>
+                <Row gap={8}><Coin size={26} /><Text variant="display" color="#FFFFFF" accessibilityLiveRegion="polite">{data.wallet.coin_balance.toLocaleString()}</Text></Row>
+                {data.wallet.frozen && <Text variant="caption" color="#FFFFFF" style={{ opacity: 0.85 }}>On hold while a payment dispute is reviewed</Text>}
+              </View>
 
               <View style={{ gap: 10 }}>
                 <Text variant="h3">Buy {U.spend}</Text>
@@ -182,25 +177,20 @@ export default function WalletScreen() {
                   {data.packages.map((p, i) => {
                     const on = pick?.id === p.id;
                     return (
-                      <Pop key={p.id} delay={stagger(i, 50)} from={0.85} style={{ width: '48.5%' }}>
+                      <Pop key={p.id} delay={stagger(i, 50)} from={0.85} style={{ width: '31.8%' }}>
                       <PressScale
                         scaleTo={0.96}
                         disabled={buying !== null || store.busy !== null}
                         onPress={() => setSelected(p.id)}
                         accessibilityRole="radio"
                         accessibilityState={{ checked: on }}
-                        // The web needs aria-checked on a radio. No custom label: screen readers read the card's
-                        // own text ("140", "$1.99 · Starter"), which is what the audit requires.
+                        // The web needs aria-checked on a radio. No custom label: screen readers read the card's own text.
                         aria-checked={on}
-                        style={{ width: '100%', minHeight: 76, paddingHorizontal: 14, justifyContent: 'center', borderRadius: radius[16], backgroundColor: on ? c.violetSurface : c.surface, borderWidth: 2, borderColor: on ? c.primary : c.divider, gap: 4 }}
+                        style={{ width: '100%', paddingVertical: 14, alignItems: 'center', borderRadius: 10, backgroundColor: on ? c.violetSurface : c.surface, borderWidth: on ? 2 : 1, borderColor: on ? c.primary : c.border, gap: 4 }}
                       >
-                        {(p.id === popularId || p.id === bestId) && (
-                          <View style={{ position: 'absolute', top: -9, right: 10, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, backgroundColor: c.live }}>
-                            <Text variant="caption" color="#fff" style={{ fontSize: 10, fontWeight: '700' }}>{p.id === popularId ? 'Popular' : 'Best value'}</Text>
-                          </View>
-                        )}
-                        <Row gap={6}><Coin size={14} /><Text variant="h3" style={{ fontSize: 18 }}>{p.coins.toLocaleString()}</Text></Row>
-                        <Text variant="bodySmall" muted>{priceLabel(p)} · {p.name}</Text>
+                        <Coin size={18} />
+                        <Text variant="h3" style={{ fontSize: 17 }}>{p.coins.toLocaleString()}</Text>
+                        <Text variant="caption" muted>{priceLabel(p)}</Text>
                       </PressScale>
                       </Pop>
                     );
@@ -227,32 +217,36 @@ export default function WalletScreen() {
               {awaiting !== null && data.wallet.coin_balance > awaiting && (
                 <Text variant="label" color={c.success} accessibilityRole="alert">Payment confirmed — {U.spend} added.</Text>
               )}
-              {pick && (
+              <View accessibilityRole="radiogroup" accessibilityLabel="Pay with" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {([
+                  ['card', store.available ? (Platform.OS === 'ios' ? 'App Store' : 'Google Play') : 'Card'],
+                  ...(showResellers ? [['jazzcash', 'JazzCash'], ['easypaisa', 'Easypaisa']] : []),
+                ] as [typeof payWith, string][]).map(([key, label]) => {
+                  const on = payWith === key;
+                  return (
+                    <PressScale key={key} scaleTo={0.95} onPress={() => setPayWith(key)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on}
+                      style={{ height: 32, paddingHorizontal: 14, borderRadius: 6, justifyContent: 'center', backgroundColor: on ? c.primary : c.surface, borderWidth: 1, borderColor: on ? c.primary : c.border }}>
+                      <Text variant="caption" color={on ? '#FFFFFF' : c.textMuted} style={{ fontSize: 13, fontWeight: on ? '700' : '500' }}>{label}</Text>
+                    </PressScale>
+                  );
+                })}
+              </View>
+              <Text variant="caption" faint>
+                {payWith === 'card'
+                  ? `${store.available ? 'Paid through your store account, receipt by email' : 'Secure card checkout by Stripe'}. ${U.Spend} are added only after the payment is confirmed.`
+                  : `${payWith === 'jazzcash' ? 'JazzCash' : 'Easypaisa'} payments go through an official reseller on WhatsApp, 30% off.`}
+              </Text>
+              {payWith !== 'card' ? (
+                <Button title={`Pay with ${payWith === 'jazzcash' ? 'JazzCash' : 'Easypaisa'}`} onPress={() => router.push('/resellers')} />
+              ) : pick ? (
                 <Button
-                  title={buying ? 'Opening checkout…' : store.busy ? 'Confirming…' : `Buy ${units(pick.coins)} · ${priceLabel(pick)}`}
+                  title={buying ? 'Opening checkout…' : store.busy ? 'Confirming…' : `Pay ${priceLabel(pick)}`}
+                  accessibilityLabel={`Buy ${units(pick.coins)} for ${priceLabel(pick)}`}
                   loading={buying !== null || store.busy !== null}
                   disabled={offline}
                   onPress={() => buy(pick)}
                 />
-              )}
-              <Row gap={8} style={{ padding: 14, borderRadius: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, ...glassShadow }}>
-                <Text style={{ flex: 1, fontSize: 15 }}>{store.available ? (Platform.OS === 'ios' ? 'Pay with the App Store' : 'Pay with Google Play') : 'Pay with card'}</Text>
-                <Text variant="caption" faint>{store.available ? 'Your store account · receipt by email' : 'Secure checkout · Stripe'}</Text>
-              </Row>
-              <Text variant="caption" faint>{U.Spend} are added only after the payment is confirmed.</Text>
-              {showResellers && (
-                <PressScale scaleTo={0.98} onPress={() => router.push('/resellers')} accessibilityRole="button" accessibilityLabel="Pay with JazzCash or Easypaisa through an official reseller, 30% off">
-                  <Row gap={12} style={{ padding: 14, borderRadius: 16, backgroundColor: c.violetSurface, borderWidth: 1, borderColor: c.violetBorder }}>
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Text variant="label">Pay with JazzCash or Easypaisa</Text>
-                      <Text variant="caption" muted>Through an official reseller on WhatsApp · 30% off</Text>
-                    </View>
-                    <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: c.live }}>
-                      <Text variant="caption" color="#fff" style={{ fontWeight: '700' }}>30% off</Text>
-                    </View>
-                  </Row>
-                </PressScale>
-              )}
+              ) : null}
 
             </ScrollView>
             <Sheet visible={historyOpen} onClose={() => setHistoryOpen(false)} title={`${U.SpendOne} history`}>

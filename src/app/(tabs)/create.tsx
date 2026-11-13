@@ -30,14 +30,12 @@ import { CATEGORIES, categoryLabel } from '@/lib/types';
 
 type LiveMode = 'live' | 'voice' | 'video';
 // Multi-guest and Audio LIVE are party rooms; brands without party rooms only get solo LIVE.
-const LIVE_MODES: { key: LiveMode; label: string }[] = [
-  { key: 'video' as const, label: 'Multi-guest LIVE' },
-  { key: 'live' as const, label: 'LIVE' },
-  { key: 'voice' as const, label: 'Audio LIVE' },
+// Go live design B (13 Nov): round mode buttons with a label under each, Live · Audio · Multi.
+const LIVE_MODES: { key: LiveMode; label: string; a11y: string; icon: IconName }[] = [
+  { key: 'live' as const, label: 'Live', a11y: 'Solo live', icon: 'camera-outline' as const },
+  { key: 'voice' as const, label: 'Audio', a11y: 'Audio live', icon: 'mic-outline' as const },
+  { key: 'video' as const, label: 'Multi', a11y: 'Multi-guest live', icon: 'people-outline' as const },
 ].filter((m) => m.key === 'live' || hasFeature('partyRooms'));
-
-const GO_GRADIENT = ['#22D3EE', '#2563EB', '#0EA5E9'] as const;
-const GO_GRADIENT_2 = ['#22D3EE', '#5AA2F0'] as const;
 
 /** Round glass button with a label under it, down the right side of the camera (Flip, Cover, Creator Center). */
 function SideTool({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
@@ -259,17 +257,11 @@ export default function CreateScreen() {
         <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0.45)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.6)']} locations={[0, 0.3, 0.6, 1]} style={StyleSheet.absoluteFill} />
         <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, justifyContent: 'space-between' }}>
           <View style={{ paddingHorizontal: 16, paddingTop: 4, gap: 12 }}>
-            <Row style={{ justifyContent: 'flex-end' }}>
-              <Pressable onPress={() => router.navigate('/')} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12}
-                style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)' }}>
-                <Ionicons name="close" size={20} color="#fff" />
-              </Pressable>
-            </Row>
-            <View style={{ borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', backgroundColor: 'rgba(11,16,32,0.55)' }}>
+            <View style={{ borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', backgroundColor: 'rgba(18,20,23,0.6)' }}>
               <GlassBlur intensity={30} tint="dark" />
               <Row gap={12} style={{ padding: 8 }}>
                 <Pressable onPress={pickCover} disabled={uploading || offline} accessibilityRole="button" accessibilityLabel={cover ? 'Edit cover picture' : 'Add cover picture, required'}
-                  style={{ width: 56, height: 56, borderRadius: 14, overflow: 'hidden', backgroundColor: lc.surfaceRaised, alignItems: 'center', justifyContent: 'center', borderWidth: cover ? 0 : 2, borderStyle: 'dashed', borderColor: lc.accent }}>
+                  style={{ width: 56, height: 56, borderRadius: 8, overflow: 'hidden', backgroundColor: lc.surfaceRaised, alignItems: 'center', justifyContent: 'center', borderWidth: cover ? 0 : 2, borderStyle: 'dashed', borderColor: lc.accent }}>
                   {cover ? (
                     <Pop key={cover} from={0.7}><Image source={cover} style={{ width: 56, height: 56 }} contentFit="cover" /></Pop>
                   ) : (
@@ -283,16 +275,20 @@ export default function CreateScreen() {
                   <TextInput
                     value={title}
                     onChangeText={setTitle}
-                    placeholder="Add a title"
+                    placeholder="Add a title…"
                     placeholderTextColor="rgba(255,255,255,0.5)"
                     maxLength={80}
                     accessibilityLabel="Stream title"
                     style={{ color: '#fff', fontFamily: fonts.bold, fontSize: 18, minHeight: 30, paddingVertical: 2 }}
                   />
                   <Text variant="caption" color={cover ? 'rgba(255,255,255,0.55)' : lc.accent}>
-                    {cover ? 'Tap to change the title' : 'Add a cover to go live: it shows on Home'}
+                    {cover ? 'Tap to change cover' : 'Add a cover to go live: it shows on Home'}
                   </Text>
                 </View>
+                <Pressable onPress={() => router.navigate('/')} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12}
+                  style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="close" size={22} color="#fff" />
+                </Pressable>
               </Row>
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -300,9 +296,8 @@ export default function CreateScreen() {
                 const on = category === cat;
                 return (
                   <Pressable key={cat} onPress={() => setCategory(cat)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`Category ${categoryLabel(cat)}`}
-                    style={{ borderRadius: 17, overflow: 'hidden', borderWidth: on ? 0 : 1, borderColor: 'rgba(255,255,255,0.2)', backgroundColor: on ? 'transparent' : 'rgba(255,255,255,0.14)' }}>
-                    {on && <LinearGradient colors={GO_GRADIENT_2} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />}
-                    <Text color={on ? '#0B1020' : '#fff'} style={{ fontWeight: '700', fontSize: 13, paddingHorizontal: 12, lineHeight: 34 }}># {categoryLabel(cat)}</Text>
+                    style={{ borderRadius: 8, overflow: 'hidden', borderWidth: on ? 0 : 1, borderColor: 'rgba(255,255,255,0.2)', backgroundColor: on ? c.primary : 'rgba(18,20,23,0.55)' }}>
+                    <Text color="#fff" style={{ fontWeight: '700', fontSize: 13, paddingHorizontal: 12, lineHeight: 34 }}># {categoryLabel(cat)}</Text>
                   </Pressable>
                 );
               })}
@@ -331,24 +326,24 @@ export default function CreateScreen() {
                 })}
               </View>
             )}
-            <View accessibilityRole="tablist" style={{ flexDirection: 'row', justifyContent: 'center', gap: 22 }}>
+            <View accessibilityRole="tablist" style={{ flexDirection: 'row', justifyContent: 'center', gap: 28 }}>
               {LIVE_MODES.map((m) => {
                 const on = mode === m.key;
                 return (
-                  <Pressable key={m.key} onPress={() => void changeMode(m.key)} disabled={busy || on} accessibilityRole="tab" accessibilityState={{ selected: on }} hitSlop={8} style={{ alignItems: 'center', gap: 4, minHeight: 40, justifyContent: 'center' }}>
-                    <Text color={on ? '#fff' : 'rgba(255,255,255,0.6)'} style={{ fontWeight: '700', fontSize: on ? 17 : 15, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 }}>{m.label}</Text>
-                    <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: on ? '#22D3EE' : 'transparent' }} />
+                  <Pressable key={m.key} onPress={() => void changeMode(m.key)} disabled={busy || on} accessibilityRole="tab" accessibilityLabel={m.a11y} accessibilityState={{ selected: on }} hitSlop={8} style={{ alignItems: 'center', gap: 6 }}>
+                    <View style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.primary : 'rgba(18,20,23,0.6)', borderWidth: 1, borderColor: on ? c.primary : 'rgba(255,255,255,0.2)' }}>
+                      <Ionicons name={m.icon} size={22} color="#fff" />
+                    </View>
+                    <Text color={on ? '#fff' : 'rgba(255,255,255,0.7)'} style={{ fontWeight: on ? '700' : '500', fontSize: 14, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4 }}>{m.label}</Text>
                   </Pressable>
                 );
               })}
             </View>
             <Pressable onPress={goLive} disabled={busy || offline || !cover || uploading} accessibilityRole="button"
               accessibilityLabel={cover ? 'Go live' : 'Add a cover to go live'} accessibilityState={{ disabled: busy || offline || !cover || uploading, busy }}
-              style={{ height: 60, borderRadius: 30, overflow: 'hidden', opacity: offline || !cover || uploading ? 0.55 : 1, shadowColor: '#5AA2F0', shadowOpacity: 0.7, shadowRadius: 18, shadowOffset: { width: 0, height: 0 }, elevation: 8 }}>
-              <LinearGradient colors={GO_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-                {busy ? <ActivityIndicator color="#fff" /> : <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: '#fff' }} />}
-                <Text variant="label" color="#fff" style={{ fontSize: 20 }}>{cover ? 'Go LIVE' : 'Add a cover to go live'}</Text>
-              </LinearGradient>
+              style={{ height: 52, borderRadius: 12, backgroundColor: c.live, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, opacity: offline || !cover || uploading ? 0.55 : 1 }}>
+              {busy && <ActivityIndicator color="#fff" />}
+              <Text variant="label" color="#fff" style={{ fontSize: 17 }}>{cover ? 'Go live' : 'Add a cover to go live'}</Text>
             </Pressable>
             {offline && <Text variant="bodySmall" color={lc.textMuted} style={{ textAlign: 'center', marginTop: -6 }}>You need a connection to go live.</Text>}
           </View>

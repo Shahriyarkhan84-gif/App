@@ -2,15 +2,14 @@ import { useAuth } from '@clerk/clerk-expo';
 import { router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, View } from 'react-native';
 
-import { FansList } from '@/components/FansList';
 import { useTabBarSpace } from '@/components/Menus';
 import { FadeIn, PressScale, stagger } from '@/components/Motion';
 import { resolveState, StateView } from '@/components/StateView';
 import { Avatar, Button, Coin, glassShadow, Row, Screen, Sheet, Text } from '@/components/ui';
 import { confirmAction } from '@/lib/alert';
-import { hasFeature, U } from '@/lib/brand';
+import { brand, hasFeature, U } from '@/lib/brand';
 import { useFocusedAsync, useOffline, useRealtime } from '@/lib/hooks';
 import { useProfile } from '@/lib/profile';
 import { useSupabase } from '@/lib/supabase';
@@ -18,24 +17,26 @@ import { useTheme } from '@/lib/theme';
 import { shortTime } from '@/lib/time';
 import { displayName, type Profile } from '@/lib/types';
 
-type Thread = { otherId: string; other: Pick<Profile, 'display_name' | 'username' | 'avatar_url'> | null; last: string; at: string; unread: number; iSent: boolean; followed: boolean; pinned: boolean; muted: boolean };
+type Thread = { otherId: string; other: Pick<Profile, 'display_name' | 'username' | 'avatar_url'> | null; last: string; at: string; unread: number; iSent: boolean; followed: boolean; fan: boolean; pinned: boolean; muted: boolean };
 type ThreadPrefs = { other_id: string; pinned: boolean; muted: boolean; cleared_at: string | null };
 type Notification = { id: number; type: string; title: string; body: string | null; data: Record<string, string>; read_at: string | null; created_at: string };
 
-type Tab = 'chats' | 'fans' | 'gifts' | 'notifications';
+type Tab = 'chats' | 'gifts' | 'notifications';
 type IconName = keyof typeof Ionicons.glyphMap;
-// Shortcut tiles from the design canvas; tapping the open one goes back to Chats.
-const TILES: { id: Exclude<Tab, 'chats'>; label: string; icon: IconName }[] = [
-  { id: 'fans', label: 'New fans', icon: 'person-add-outline' },
-  { id: 'gifts', label: 'Gifts', icon: 'gift-outline' },
-  { id: 'notifications', label: 'System', icon: 'notifications-outline' },
+type Filter = 'all' | 'unread' | 'fans' | 'following';
+const FILTERS: { id: Filter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'unread', label: 'Unread' },
+  { id: 'fans', label: 'Fans' },
+  { id: 'following', label: 'Following' },
 ];
 
+/** Messages design C (13 Nov): filter chips, Notifications and the team pinned on top, then chats. */
 export default function MessagesScreen() {
   const params = useLocalSearchParams<{ tab?: string }>();
   const { c } = useTheme();
-  const tabSpace = useTabBarSpace();
   const [tab, setTab] = useState<Tab>(params.tab === 'notifications' ? 'notifications' : 'chats');
+  const [filter, setFilter] = useState<Filter>('all');
   // Tabs stay mounted, so a later link to ?tab=notifications must switch an already-open screen.
   const [seenParam, setSeenParam] = useState(params.tab);
   if (params.tab !== seenParam) {
@@ -44,42 +45,79 @@ export default function MessagesScreen() {
   }
   return (
     <Screen>
-      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, gap: 12 }}>
-        <Text variant="display">Messages</Text>
-        <Row gap={8}>
-          {TILES.map((t) => {
-            const on = tab === t.id;
-            return (
-              <PressScale
-                key={t.id}
-                scaleTo={0.95}
-                haptic
-                onPress={() => setTab(on ? 'chats' : t.id)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={t.label}
-                style={{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 14, borderRadius: 20, backgroundColor: on ? c.primary : c.surface, borderWidth: 1, borderColor: on ? c.primary : c.glassBorder, ...glassShadow }}
-              >
-                <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? 'rgba(255,255,255,0.2)' : c.surfaceRaised }}>
-                  <Ionicons name={t.icon} size={20} color={on ? c.primaryText : c.primary} />
-                </View>
-                <Text variant="caption" color={on ? c.primaryText : c.text} style={{ fontWeight: '700' }}>{t.label}</Text>
-              </PressScale>
-            );
-          })}
-        </Row>
-        {tab !== 'chats' && (
+      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, gap: 10 }}>
+        <Text variant="display">{tab === 'notifications' ? 'Notifications' : tab === 'gifts' ? 'Gifts received' : 'Messages'}</Text>
+        {tab === 'chats' ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+            {FILTERS.map((f) => {
+              const on = filter === f.id;
+              return (
+                <PressScale key={f.id} scaleTo={0.95} onPress={() => setFilter(f.id)} accessibilityRole="button" accessibilityState={{ selected: on }}
+                  style={{ height: 30, paddingHorizontal: 12, borderRadius: 6, justifyContent: 'center', backgroundColor: on ? c.primary : c.surface, borderWidth: 1, borderColor: on ? c.primary : c.border }}>
+                  <Text variant="caption" color={on ? c.primaryText : c.textMuted} style={{ fontSize: 13, fontWeight: on ? '700' : '500' }}>{f.label}</Text>
+                </PressScale>
+              );
+            })}
+          </ScrollView>
+        ) : (
           <Pressable onPress={() => setTab('chats')} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'flex-start' }}>
             <Text variant="label" color={c.accent} style={{ fontSize: 13 }}>‹ Back to chats</Text>
           </Pressable>
         )}
       </View>
-      {tab === 'chats' ? <Chats /> : tab === 'fans' ? <FansList bottomInset={tabSpace + 16} /> : tab === 'gifts' ? <GiftsReceived /> : <Notifications />}
+      {tab === 'chats' ? <Chats filter={filter} onOpen={setTab} /> : tab === 'gifts' ? <GiftsReceived /> : <Notifications />}
     </Screen>
   );
 }
 
-function Chats() {
+/** One pinned row above the chats: round icon, title, a line under it, chevron. */
+function PinnedRow({ icon, color, title, line, badge, onPress }: { icon: IconName; color: string; title: string; line: string; badge?: number; onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <PressScale scaleTo={0.98} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${line}${badge ? `, ${badge} unread` : ''}`}>
+      <Row style={{ paddingVertical: 10 }}>
+        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name={icon} size={21} color="#FFFFFF" />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text variant="label" style={{ fontSize: 15 }}>{title}</Text>
+          <Text variant="bodySmall" muted numberOfLines={1}>{line}</Text>
+        </View>
+        {!!badge && (
+          <View style={{ backgroundColor: c.danger, borderRadius: 10, minWidth: 20, height: 20, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' }}>
+            <Text variant="caption" color="#FFFFFF" style={{ fontSize: 11, fontWeight: '700' }}>{badge > 99 ? '99+' : badge}</Text>
+          </View>
+        )}
+        <Ionicons name="chevron-forward" size={18} color={c.textFaint} />
+      </Row>
+    </PressScale>
+  );
+}
+
+/** Notifications, the team (help and safety) and gifts, pinned above every chat. */
+function Pinned({ onOpen }: { onOpen: (t: Tab) => void }) {
+  const { c } = useTheme();
+  const supabase = useSupabase();
+  const { userId } = useAuth();
+  const latest = useFocusedAsync(async () => {
+    const [last, unread] = await Promise.all([
+      supabase.from('notifications').select('title,created_at').eq('user_id', userId!).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+      supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', userId!).is('read_at', null),
+    ]);
+    return { last: last.data as { title: string; created_at: string } | null, unread: unread.count ?? 0 };
+  }, [userId], 'msg-pinned');
+  useRealtime('notifications', `user_id=eq.${userId}`, () => latest.reload());
+  const last = latest.data?.last;
+  return (
+    <View style={{ marginBottom: 8, borderBottomWidth: 6, borderBottomColor: c.surface, marginHorizontal: -16, paddingHorizontal: 16 }}>
+      <PinnedRow icon="notifications" color={c.primary} title="Notifications" line={last ? `${unitWords(last.title)} · ${shortTime(last.created_at)}` : 'Nothing new'} badge={latest.data?.unread} onPress={() => onOpen('notifications')} />
+      <PinnedRow icon="shield-checkmark" color={c.success} title={`${brand.name} Team`} line="Help, safety tips and feedback" onPress={() => router.push('/support')} />
+      <PinnedRow icon="gift" color={c.gold} title="Gifts received" line="Gifts viewers sent in your lives" onPress={() => onOpen('gifts')} />
+    </View>
+  );
+}
+
+function Chats({ filter, onOpen }: { filter: Filter; onOpen: (t: Tab) => void }) {
   const tabSpace = useTabBarSpace();
   const supabase = useSupabase();
   const { userId } = useAuth();
@@ -92,7 +130,7 @@ function Chats() {
   const [prefsReady, setPrefsReady] = useState(false);
 
   const { data, error, loading, reload } = useFocusedAsync<Thread[]>(async () => {
-    const [msgs, follows, prefRows] = await Promise.all([
+    const [msgs, follows, prefRows, fanRows] = await Promise.all([
       supabase
         .from('direct_messages')
         .select('sender_id,recipient_id,body,created_at,read_at')
@@ -101,7 +139,10 @@ function Chats() {
         .limit(300),
       supabase.from('follows').select('followee_id').eq('follower_id', userId!),
       supabase.from('dm_thread_prefs').select('other_id,pinned,muted,cleared_at').eq('user_id', userId!),
+      // People who follow you, for the Fans filter.
+      supabase.from('follows').select('follower_id').eq('followee_id', userId!),
     ]);
+    const fans = new Set((fanRows.data ?? []).map((f) => f.follower_id));
     if (msgs.error) throw msgs.error;
     setPrefsReady(!prefRows.error);
     const prefs = new Map(((prefRows.error ? [] : prefRows.data) as ThreadPrefs[]).map((p) => [p.other_id, p]));
@@ -112,7 +153,7 @@ function Chats() {
       const pref = prefs.get(otherId);
       // "Delete chat" hides everything up to that moment, for you only.
       if (pref?.cleared_at && m.created_at <= pref.cleared_at) continue;
-      const t = threads.get(otherId) ?? { otherId, other: null, last: m.body, at: m.created_at, unread: 0, iSent: false, followed: followed.has(otherId), pinned: !!pref?.pinned, muted: !!pref?.muted };
+      const t = threads.get(otherId) ?? { otherId, other: null, last: m.body, at: m.created_at, unread: 0, iSent: false, followed: followed.has(otherId), fan: fans.has(otherId), pinned: !!pref?.pinned, muted: !!pref?.muted };
       if (m.recipient_id === userId && !m.read_at) t.unread += 1;
       if (m.sender_id === userId) t.iSent = true;
       threads.set(otherId, t);
@@ -149,14 +190,20 @@ function Chats() {
   const isRequest = (t: Thread) => collapse && !t.followed && !t.iSent;
   const requests = (data ?? []).filter(isRequest);
   const viewing = showRequests && requests.length > 0;
-  const list = viewing ? requests : (data ?? []).filter((t) => !isRequest(t));
+  const keep = (t: Thread) => filter === 'all' || (filter === 'unread' ? t.unread > 0 : filter === 'fans' ? t.fan : t.followed);
+  const list = (viewing ? requests : (data ?? []).filter((t) => !isRequest(t))).filter(keep);
   const requestUnread = requests.reduce((n, t) => n + t.unread, 0);
 
   return (
-    <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: (d) => d.length === 0, empty: { title: 'No conversations yet', body: 'Message someone from their profile.' } })}>
+    <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: () => false })}>
       <FlatList
         data={list}
-        ListHeaderComponent={requests.length > 0 ? (
+        ListEmptyComponent={
+          <Text muted style={{ textAlign: 'center', paddingVertical: 32 }}>
+            {filter === 'all' ? 'No conversations yet. Message someone from their profile.' : 'No chats here.'}
+          </Text>
+        }
+        ListHeaderComponent={<>{!viewing && <Pinned onOpen={onOpen} />}{requests.length > 0 ? (
           <PressScale scaleTo={0.98} onPress={() => setShowRequests((v) => !v)} accessibilityRole="button" accessibilityLabel={viewing ? 'Back to chats' : `Message requests, ${requests.length}`}>
             <Row style={{ padding: 14, marginBottom: 8, borderRadius: 18, backgroundColor: c.violetSurface, borderWidth: 1, borderColor: c.violetBorder }}>
               <Ionicons name={viewing ? 'arrow-back' : 'mail-unread-outline'} size={20} color={c.primary} />
@@ -165,16 +212,16 @@ function Chats() {
               {!viewing && <Ionicons name="chevron-forward" size={18} color={c.textFaint} />}
             </Row>
           </PressScale>
-        ) : null}
+        ) : null}</>}
         keyExtractor={(t) => t.otherId}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: tabSpace + 16, gap: 8 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: tabSpace + 16 }}
         renderItem={({ item, index }) => (
           <FadeIn delay={stagger(index, 50)}>
           <PressScale scaleTo={0.98} onPress={() => router.push({ pathname: '/chat/[userId]', params: { userId: item.otherId } })}
             onLongPress={prefsReady ? () => setOptions(item) : undefined} accessibilityRole="button"
             accessibilityHint={prefsReady ? 'Long press for options' : undefined}>
-            <Row style={{ padding: 12, borderRadius: 20, backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, ...glassShadow }}>
-              <Avatar uri={item.other?.avatar_url} name={displayName(item.other)} size={52} ring={item.unread > 0 ? c.primary : undefined} />
+            <Row style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.border }}>
+              <Avatar uri={item.other?.avatar_url} name={displayName(item.other)} size={48} />
               <View style={{ flex: 1, gap: 3 }}>
                 <Row style={{ justifyContent: 'space-between' }}>
                   <Row gap={4} style={{ flex: 1 }}>
@@ -187,8 +234,8 @@ function Chats() {
                 <Text variant="bodySmall" muted={item.unread === 0} numberOfLines={1} style={{ fontSize: 14 }}>{item.last}</Text>
               </View>
               {item.unread > 0 && (
-                <View style={{ backgroundColor: item.muted ? c.textFaint : c.primary, borderRadius: 10, minWidth: 20, height: 20, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text variant="caption" color={c.primaryText} style={{ fontSize: 11, fontWeight: '700' }}>{item.unread}</Text>
+                <View style={{ backgroundColor: item.muted ? c.textFaint : c.danger, borderRadius: 10, minWidth: 20, height: 20, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text variant="caption" color="#FFFFFF" style={{ fontSize: 11, fontWeight: '700' }}>{item.unread}</Text>
                 </View>
               )}
             </Row>

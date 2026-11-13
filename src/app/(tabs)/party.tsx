@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, TextInput, View } from 'react-native';
@@ -7,7 +6,7 @@ import { FlatList, Pressable, RefreshControl, TextInput, View } from 'react-nati
 import { useTabBarSpace } from '@/components/Menus';
 import { FadeIn, PressScale, stagger } from '@/components/Motion';
 import { resolveState, StateView } from '@/components/StateView';
-import { Avatar, Button, compactNumber, glassShadow, RoleBadges, Row, Screen, Sheet, Text } from '@/components/ui';
+import { Avatar, Button, compactNumber, glassShadow, Row, Screen, Sheet, Text } from '@/components/ui';
 import { Alert } from '@/lib/alert';
 import { rpc, smartSearch } from '@/lib/api';
 import { errorCode, friendlyError } from '@/lib/errors';
@@ -33,6 +32,8 @@ export default function PartyScreen() {
   const [smart, setSmart] = useState<{ q: string; rooms: Room[] } | null>(null);
   const [starting, setStarting] = useState(false);
   const [modes, setModes] = useState<Map<string, Mode>>(new Map());
+  // Who sits on each party room's seats (faces shown on the room card); empty if it fails.
+  const [seated, setSeated] = useState<Map<string, SeatFace[]>>(new Map());
 
   const rooms = useFocusedAsync<Room[]>(async () => {
     const { data, error } = await supabase.from('rooms').select(ROOM_SELECT).eq('status', 'live').order('viewer_count', { ascending: false }).limit(60);
@@ -42,6 +43,17 @@ export default function PartyScreen() {
     const modeRows = ids.length ? await supabase.from('rooms').select('id,mode').in('id', ids) : { data: [] };
     const byId = new Map(((modeRows.data ?? []) as { id: string; mode: Mode }[]).map((r) => [r.id, r.mode]));
     setModes(byId);
+    const partyIds = ids.filter((id) => (byId.get(id) ?? 'live') !== 'live');
+    const seatRows = partyIds.length
+      ? await supabase.from('room_seats').select('room_id,seat,user_id,profile:profiles(display_name,username,avatar_url)').in('room_id', partyIds).not('user_id', 'is', null).order('seat')
+      : { data: [] };
+    const faces = new Map<string, SeatFace[]>();
+    for (const r of (seatRows.data ?? []) as unknown as { room_id: string; user_id: string; profile: SeatFace['profile'] | SeatFace['profile'][] }[]) {
+      const list = faces.get(r.room_id) ?? [];
+      list.push({ user_id: r.user_id, profile: Array.isArray(r.profile) ? r.profile[0] ?? null : r.profile });
+      faces.set(r.room_id, list);
+    }
+    setSeated(faces);
     const list = normalizeRooms(data);
     // Parties first, then the rest by viewers.
     return [...list].sort((a, b) => Number((byId.get(b.id) ?? 'live') !== 'live') - Number((byId.get(a.id) ?? 'live') !== 'live'));
@@ -170,7 +182,7 @@ export default function PartyScreen() {
           }
           renderItem={({ item, index }) => (
             <FadeIn delay={stagger(index, 50)}>
-              <PartyRow room={item} mode={modes.get(item.id) ?? 'live'} rank={!searching && index < 3 ? index + 1 : undefined} />
+              <PartyRow room={item} mode={modes.get(item.id) ?? 'live'} faces={seated.get(item.id) ?? []} />
             </FadeIn>
           )}
         />
@@ -200,10 +212,23 @@ export default function PartyScreen() {
   );
 }
 
-function PartyRow({ room, mode, rank }: { room: Room; mode: Mode; rank?: number }) {
+type SeatFace = { user_id: string; profile: { display_name: string | null; username: string | null; avatar_url: string | null } | null };
+
+const MODE_TAG: Record<Mode, { label: string; icon: 'mic' | 'people' | 'radio' }> = {
+  voice: { label: 'Audio', icon: 'mic' },
+  video: { label: 'Multi', icon: 'people' },
+  live: { label: 'Live', icon: 'radio' },
+};
+
+/** Party design B (13 Nov): one wide card per room — type tag and head count, title, then who is on the seats. */
+function PartyRow({ room, mode, faces }: { room: Room; mode: Mode; faces: SeatFace[] }) {
   const { c, radius } = useTheme();
-  const cover = room.cover_url ?? room.host?.avatar_url;
   const host = displayName(room.host);
+  const tag = MODE_TAG[mode];
+  const tagColor = mode === 'voice' ? c.success : mode === 'video' ? c.primary : c.live;
+  // The host first, then up to four seated guests; empty seats are grey dots on party rooms.
+  const people = [{ key: 'host', uri: room.host?.avatar_url, name: host }, ...faces.slice(0, 4).map((f) => ({ key: f.user_id, uri: f.profile?.avatar_url, name: displayName(f.profile) }))];
+  const empty = mode === 'live' ? 0 : Math.max(0, 5 - people.length);
   return (
     <PressScale
       scaleTo={0.98}
@@ -211,27 +236,30 @@ function PartyRow({ room, mode, rank }: { room: Room; mode: Mode; rank?: number 
         ? router.push({ pathname: '/live/[roomId]', params: { roomId: room.id } })
         : router.push({ pathname: '/party/[roomId]', params: { roomId: room.id } }))}
       accessibilityRole="button"
-      accessibilityLabel={`Join ${room.title}, hosted by ${host}, ${room.viewer_count} watching`}
-      style={{ flexDirection: 'row', gap: 12, padding: 12, borderRadius: radius[20] + 2, backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, ...glassShadow }}
+      accessibilityLabel={`Join ${room.title}, ${tag.label.toLowerCase()} room hosted by ${host}, ${room.viewer_count} in room`}
+      style={{ padding: 14, gap: 8, borderRadius: radius[12], backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}
     >
-      <View style={{ width: 80, height: 80, borderRadius: radius[16], backgroundColor: c.violetSurface, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-        {cover ? <Image source={cover} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : <Text variant="display" color={c.textFaint} style={{ fontSize: 44, lineHeight: 50 }}>{host.slice(0, 1).toUpperCase()}</Text>}
-        <View style={{ position: 'absolute', left: 6, top: 6, backgroundColor: c.live, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 }}>
-          <Text variant="caption" color="#FFFFFF" style={{ fontSize: 10, fontWeight: '700', letterSpacing: 0.5 }}>{mode === 'voice' ? 'VOICE' : mode === 'video' ? 'VIDEO' : 'LIVE'}</Text>
+      <Row gap={8}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: tagColor, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 }}>
+          <Ionicons name={tag.icon} size={10} color="#FFFFFF" />
+          <Text variant="caption" color="#FFFFFF" style={{ fontSize: 11, fontWeight: '700' }}>{tag.label}</Text>
         </View>
-        {rank !== undefined && (
-          <View style={{ position: 'absolute', left: 6, bottom: 6, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: c.gold, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
-            <Ionicons name="trophy" size={9} color={c.onGold} />
-            <Text variant="caption" color={c.onGold} style={{ fontSize: 9, fontWeight: '800' }}>TOP {rank}</Text>
+        <Text variant="caption" faint>{compactNumber(room.viewer_count)} in room</Text>
+        <View style={{ flex: 1 }} />
+        <Text variant="caption" faint numberOfLines={1} style={{ flexShrink: 1 }}>{categoryLabel(room.category)}</Text>
+      </Row>
+      <Text variant="h3" numberOfLines={1} style={{ fontSize: 16 }}>{room.title}</Text>
+      <Row gap={0}>
+        {people.map((p, i) => (
+          <View key={p.key} style={{ marginLeft: i ? -6 : 0, borderRadius: 14, borderWidth: 2, borderColor: c.surface }}>
+            <Avatar uri={p.uri} name={p.name} size={26} />
           </View>
-        )}
-      </View>
-      <View style={{ flex: 1, justifyContent: 'center', gap: 5 }}>
-        <Text variant="h3" numberOfLines={1} style={{ fontSize: 16 }}>{room.title}</Text>
-        <Text variant="bodySmall" muted numberOfLines={1}>Host <Text variant="bodySmall" style={{ fontWeight: '500' }}>{host}</Text> · {categoryLabel(room.category)}</Text>
-        <View style={{ flexDirection: 'row' }}><RoleBadges profile={room.host} small /></View>
-        <Text variant="caption" faint>{compactNumber(room.viewer_count)} watching</Text>
-      </View>
+        ))}
+        {Array.from({ length: empty }, (_, i) => (
+          <View key={`e${i}`} style={{ marginLeft: -6, width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: c.surface, backgroundColor: c.surfaceRaised }} />
+        ))}
+        <Text variant="caption" muted numberOfLines={1} style={{ marginLeft: 8, flexShrink: 1 }}>Host {host}</Text>
+      </Row>
     </PressScale>
   );
 }
