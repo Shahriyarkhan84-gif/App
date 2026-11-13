@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.7 — Me: four buttons
+
+- Under Friends · Following · Followers, Me now has four buttons (owner, 13 Nov): **Level** (shows Lv.wealth · Lv.host, opens Level with the Wealth Level / Host Level tabs), **VIP**, **Agency** (same routing as the old Agency row: portal for agency staff, Agency hub for others) and **Referral**. The Wealth/Host level cards, the separate Level button and the VIP and Agency rows are removed (no duplicates). The Referral page waits for the owner's pick of three Figma designs; until then the button says it is coming soon.
+
 ## 0.16.6 — Level button
 
 - Me has a **Level** button (owner, 13 Nov) above the Wealth level and Host level cards, showing both level badges. It opens **Level**: the owner's level page design with **Wealth Level / Host Level** tabs in the header (diamond page and mic page, same layout, curved track, privileges). The two cards open Level on their own tab. `/level/wealth` and `/level/host` still open a single page.

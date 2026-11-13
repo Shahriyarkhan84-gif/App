@@ -15,8 +15,7 @@ import { hasFeature, U } from '@/lib/brand';
 import { Alert } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
 import { CONNECTION_TABS, splitConnections } from '@/lib/connections';
-import { LEVEL_TINT, levelProgress, type MyLevels } from '@/lib/levels';
-import { LevelBadge } from '@/components/LevelBadge';
+import type { MyLevels } from '@/lib/levels';
 import { env } from '@/lib/env';
 import { useFocusedAsync, useOffline, useRealtime } from '@/lib/hooks';
 import { useI18n } from '@/lib/i18n';
@@ -91,11 +90,15 @@ export default function ProfileScreen() {
   // Me (owner's reference, 13 Nov): settings and edit at the top right, a big centred photo and name,
   // Friends · Following · Followers, four shortcut cards, then plain rows with round colour icons,
   // groups split by a darker band. Zynalive's own colours and icons; no purple or pink.
-  // Level cards (owner, 13 Nov; Figma "Level cards · Me + level pages"): Wealth level and Host level.
+  // Four buttons under the counts (owner, 13 Nov): Level, VIP, Agency, Referral.
   const lv = levels.data;
-  const levelCards = [
-    { kind: 'wealth' as const, icon: 'diamond' as IconName, label: 'Wealth level', level: lv?.wealth, tint: LEVEL_TINT.wealth, href: { pathname: '/level', params: { tab: 'wealth' } } as const },
-    { kind: 'host' as const, icon: 'mic' as IconName, label: 'Host level', level: lv?.host, tint: LEVEL_TINT.host, href: { pathname: '/level', params: { tab: 'host' } } as const },
+  const openAgency = () => (isAgencyStaff ? (portalsInApp ? router.push('/agency') : void openPortal('agency')) : router.push('/agency-hub'));
+  const shortcuts: { key: string; icon: IconName; label: string; tint: string; detail?: string; onPress: () => void }[] = [
+    { key: 'level', icon: 'ribbon', label: 'Level', tint: '#2F7FE4', detail: lv ? `Lv.${lv.wealth.level} · Lv.${lv.host.level}` : undefined, onPress: () => router.push('/level') },
+    { key: 'vip', icon: 'star', label: t('menu.svip'), tint: '#F2B33D', onPress: () => router.push('/svip') },
+    ...(hasFeature('agencies') ? [{ key: 'agency', icon: 'business' as IconName, label: 'Agency', tint: '#14B8A6', onPress: openAgency }] : []),
+    // The Referral page waits for the owner's pick of the three Figma designs (13 Nov).
+    { key: 'referral', icon: 'gift', label: 'Referral', tint: '#22C55E', onPress: () => Alert.alert('Referral', 'Invite friends to Zynalive — coming soon.') },
   ];
   const counts = [CONNECTION_TABS[0], CONNECTION_TABS[2], CONNECTION_TABS[1]];
 
@@ -143,43 +146,17 @@ export default function ProfileScreen() {
             ))}
           </Row>
 
-          {/* Level button (owner, 13 Nov): opens Level with Wealth Level and Host Level as tabs. */}
-          <PressScale onPress={() => router.push('/level')} scaleTo={0.98} accessibilityRole="button"
-            accessibilityLabel={lv ? `Level: wealth ${lv.wealth.level}, host ${lv.host.level}` : 'Level'}
-            style={{ marginHorizontal: 16, marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 12, backgroundColor: d.surface, borderWidth: 1, borderColor: d.border }}>
-            <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2F7FE4' }}>
-              <Ionicons name="ribbon" size={18} color="#FFFFFF" />
-            </View>
-            <Text style={{ flex: 1, fontSize: 16, fontWeight: '800' }}>Level</Text>
-            {lv && <LevelBadge kind="wealth" level={lv.wealth.level} size="md" />}
-            {lv && <LevelBadge kind="host" level={lv.host.level} size="md" />}
-            <Ionicons name="chevron-forward" size={18} color={d.textMuted} />
-          </PressScale>
-
-          <Row gap={16} style={{ paddingHorizontal: 16, paddingTop: 12, alignItems: 'stretch' }}>
-            {levelCards.map((cd) => {
-              const prog = cd.level ? levelProgress(cd.level) : null;
-              return (
-                <PressScale key={cd.kind} onPress={() => router.push(cd.href)} scaleTo={0.97} accessibilityRole="button"
-                  accessibilityLabel={cd.level ? `${cd.label}, level ${cd.level.level}` : cd.label}
-                  style={{ flex: 1, gap: 8, padding: 14, borderRadius: 12, backgroundColor: `${cd.tint}26`, borderWidth: 1, borderColor: `${cd.tint}66` }}>
-                  <Row gap={8}>
-                    <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: cd.tint }}>
-                      <Ionicons name={cd.icon} size={16} color="#FFFFFF" />
-                    </View>
-                    <Text numberOfLines={1} style={{ flex: 1, fontSize: 13, fontWeight: '800' }}>{cd.label}</Text>
-                    <Ionicons name="chevron-forward" size={14} color={d.textMuted} />
-                  </Row>
-                  <Text color={cd.tint} style={{ fontSize: 26, fontWeight: '800' }}>{cd.level ? `Lv.${cd.level.level}` : 'Lv.–'}</Text>
-                  <View style={{ height: 6, borderRadius: 3, backgroundColor: `${cd.tint}40`, overflow: 'hidden' }}>
-                    <View style={{ width: `${Math.round((prog?.pct ?? 0) * 100)}%`, height: 6, backgroundColor: cd.tint }} />
-                  </View>
-                  <Text variant="caption" color={d.textMuted} style={{ fontSize: 11 }}>
-                    {!cd.level || !prog ? ' ' : prog.toGo == null ? 'Top level' : `${prog.toGo.toLocaleString()} to Lv.${cd.level.level + 1}`}
-                  </Text>
-                </PressScale>
-              );
-            })}
+          <Row gap={10} style={{ paddingHorizontal: 16, paddingTop: 18, alignItems: 'stretch' }}>
+            {shortcuts.map((sc) => (
+              <PressScale key={sc.key} onPress={sc.onPress} scaleTo={0.96} accessibilityRole="button" accessibilityLabel={sc.detail ? `${sc.label}, ${sc.detail}` : sc.label}
+                style={{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 12, paddingHorizontal: 4, borderRadius: 12, backgroundColor: `${sc.tint}26`, borderWidth: 1, borderColor: `${sc.tint}55` }}>
+                <View style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: sc.tint }}>
+                  <Ionicons name={sc.icon} size={22} color="#FFFFFF" />
+                </View>
+                <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '800' }}>{sc.label}</Text>
+                {sc.detail && <Text numberOfLines={1} adjustsFontSizeToFit color={sc.tint} style={{ fontSize: 11, fontWeight: '700' }}>{sc.detail}</Text>}
+              </PressScale>
+            ))}
           </Row>
 
           {profile.status !== 'active' && (
@@ -195,12 +172,10 @@ export default function ProfileScreen() {
             {isHost && verified
               ? <MenuRow icon="trending-up" tint="#14B8A6" label="Creator Center" onPress={() => router.push('/host/dashboard')} />
               : <MenuRow icon="trending-up" tint="#14B8A6" label="Creator Center" detail={host ? 'Verify first' : 'Become a host'} onPress={() => router.push('/hosting')} />}
-            {hasFeature('agencies') && <MenuRow icon="business" tint="#14B8A6" label={isAgencyStaff ? t('menu.agency') : 'Agency'} onPress={() => (isAgencyStaff ? (portalsInApp ? router.push('/agency') : void openPortal('agency')) : router.push('/agency-hub'))} />}
             {hasFeature('events') && <MenuRow icon="megaphone" tint="#06B6D4" label="Event Center" onPress={() => router.push('/events')} />}
           </Group>
 
           <Group>
-            <MenuRow icon="star" tint="#F2B33D" label={t('menu.svip')} onPress={() => router.push('/svip')} />
             <MenuRow icon="wallet" tint="#2F7FE4" label="Wallet" detail={stats.data ? `${compactNumber(stats.data.coins)} ${U.spend}` : undefined} onPress={() => router.push('/wallet')} />
             {(host || stats.data?.hasEarnings) && <MenuRow icon="cash" tint="#22C55E" label="Earnings" detail={stats.data ? `${compactNumber(stats.data.earnings)} ${U.earn}` : undefined} onPress={() => router.push('/earnings')} />}
             {stats.data?.resellerStock != null && <MenuRow icon="storefront" tint="#0EA5E9" label="Reseller center" detail={`${compactNumber(stats.data.resellerStock)} in stock`} onPress={() => (portalsInApp ? router.push('/reseller-center') : void openPortal('reseller'))} />}
