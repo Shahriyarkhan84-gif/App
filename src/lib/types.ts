@@ -80,6 +80,8 @@ export type ChatMessage = {
   sender_id: string;
   body: string;
   status: 'visible' | 'hidden';
+  /** 'system': a server line (joined / muted by / kicked by). Missing on old rows = chat. */
+  kind?: 'chat' | 'system';
   created_at: string;
   sender?: Pick<Profile, 'display_name' | 'username' | 'avatar_url'> | null;
 };

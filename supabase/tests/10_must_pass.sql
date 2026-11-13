@@ -2025,4 +2025,24 @@ select tests.fails($$select public.set_room_notice('hi')$$, '%not_a_host%', 'roo
 select tests.fails($$update public.rooms set notice = 'x'$$, '%permission denied%', 'room notice: no direct writes');
 reset role;
 
+---------------------------------------------------------------------------------------
+-- Room system lines: joined / muted by / kicked by, written by the server only
+---------------------------------------------------------------------------------------
+reset role;
+insert into public.streams (id, room_id, host_id, title)
+  select '00000000-0000-0000-0000-00000000a001', r.id, r.host_id, 'system lines' from public.rooms r limit 1;
+update public.rooms set current_stream_id = '00000000-0000-0000-0000-00000000a001'
+  where id = (select room_id from public.streams where id = '00000000-0000-0000-0000-00000000a001');
+insert into public.viewers (stream_id, user_id) values ('00000000-0000-0000-0000-00000000a001', 'ref_new');
+select tests.ok(exists (select 1 from public.messages where kind = 'system' and sender_id = 'ref_new' and body = 'Newcomer joined'), 'system lines: a viewer joining is announced');
+update public.viewers set left_at = now() where stream_id = '00000000-0000-0000-0000-00000000a001' and user_id = 'ref_new';
+update public.viewers set left_at = null where stream_id = '00000000-0000-0000-0000-00000000a001' and user_id = 'ref_new';
+select tests.ok((select count(*) from public.messages where kind = 'system' and sender_id = 'ref_new' and body like '% joined') = 1, 'system lines: rejoining within 5 minutes is not announced again');
+insert into public.room_bans (room_id, user_id, kind, created_by)
+  select room_id, 'ref_old', 'mute', host_id from public.streams where id = '00000000-0000-0000-0000-00000000a001';
+select tests.ok(exists (select 1 from public.messages where kind = 'system' and sender_id = 'ref_old' and body like 'Old timer has been muted by %'), 'system lines: mutes are announced with who did it');
+insert into public.room_bans (room_id, user_id, kind, created_by)
+  select room_id, 'ref_old', 'kick', host_id from public.streams where id = '00000000-0000-0000-0000-00000000a001';
+select tests.ok(exists (select 1 from public.messages where kind = 'system' and sender_id = 'ref_old' and body like 'Old timer has been kicked by %'), 'system lines: kicks are announced with who did it');
+
 drop schema tests cascade;

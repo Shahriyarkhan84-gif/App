@@ -16,7 +16,10 @@ import { useFanClubMembers } from './FanClub';
 import { LevelBadge, useLevelsOf } from './LevelBadge';
 import { Avatar, Button, Sheet, Text } from './ui';
 
-const SELECT = 'id,room_id,sender_id,body,status,created_at,sender:profiles!messages_sender_id_fkey(display_name,username,avatar_url)';
+/** The rules line at the top of every live chat. */
+export const SYSTEM_NOTICE = 'Minors are strictly prohibited from using Zynalive. Our review team monitors live content 24/7 to stop content that may be harmful or that breaks our community guidelines. If you see a violation, please report it right away.';
+
+const SELECT = 'id,room_id,sender_id,body,status,kind,created_at,sender:profiles!messages_sender_id_fkey(display_name,username,avatar_url)';
 
 type Props = {
   roomId: string;
@@ -165,7 +168,26 @@ export function ChatPanel({ roomId, hostId, canModerate, isHost, onUserPress, ac
         onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
         contentContainerStyle={{ paddingRight: listInsetRight }}
         // Small avatar, the name above, the message as a plain line (no bubble).
+        // Shown to everyone as they enter (owner, 13 Nov).
+        ListHeaderComponent={
+          <View style={{ marginVertical: 4, padding: 8, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.35)' }}>
+            <Text style={{ fontSize: 12, lineHeight: 17 }} color="#7DD3FC">
+              <Text style={{ fontSize: 12, fontWeight: '800' }} color="#7DD3FC">System notice: </Text>
+              {SYSTEM_NOTICE}
+            </Text>
+          </View>
+        }
         renderItem={({ item }) => {
+          // Server lines: "<name> joined", "<name> has been muted / kicked by <name>".
+          if (item.kind === 'system') {
+            const moderation = / has been (muted|kicked) by /.test(item.body);
+            return (
+              <Text style={{ marginVertical: 3, fontSize: 12, fontStyle: moderation ? 'normal' : 'italic', textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } }}
+                color={moderation ? '#F59E0B' : c.textMuted}>
+                {item.body}
+              </Text>
+            );
+          }
           const host = item.sender_id === hostId;
           return (
             <Pressable onLongPress={() => setSelected(item)} onPress={() => onUserPress?.(item.sender_id)} accessibilityHint="Long press for options"

@@ -139,3 +139,4 @@ Architecture table names map 1:1 except: `users` → Clerk + `profiles`;
 - `public.levels_of(text[])` (`20261113040000`): `{user_id: {wealth, host}}` levels for up to 100 people (live-room badges); authenticated only; no amounts.
 - `referrals` (`20261113050000`): `user_id` (pk) → `referrer_id`; RLS select own rows only, no client writes. `claim_referral(code)` (once, ≤ 7 days after sign-up, not own code), `my_referrals()` (count + people, went_live). No rewards.
 - `rooms.notice` (`20261113060000`): host's room notice (≤ 80 chars, filtered), set only via `set_room_notice(text)`.
+- `messages.kind` (`20261113070000`): `chat` | `system`. System lines come only from triggers: `viewers` (joined, at most once per 5 min) and `room_bans` (muted / kicked by).

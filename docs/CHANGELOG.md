@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.2 — System notice and room lines in live chat
+
+- Every live chat (solo, audio and multi-live) starts with a **System notice**: minors are prohibited, the review team watches live content 24/7, report violations (owner, 13 Nov; Zynalive's own wording).
+- The server now writes room lines into chat: **"<name> joined"** (once per person per room every 5 minutes), **"<name> has been muted by <name>"** and **"<name> has been kicked by <name>"** (amber). Triggers on `viewers` and `room_bans` → `messages.kind = 'system'`; clients still cannot write chat rows. Migration `20261113070000_room_system_messages.sql`; must-pass tests added.
+
 ## 0.18.1 — Hosts write their own room notice
 
 - Audio live: the host taps the room notice line to write their own (up to 80 characters, word filter applied); everyone in the room sees it, and the default line shows when it is empty. `rooms.notice` + `set_room_notice()` (`20261113060000_room_notice.sql`): only the room's host, no direct writes. Must-pass tests added.
