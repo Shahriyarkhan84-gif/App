@@ -1984,5 +1984,6 @@ set role authenticated;
 select tests.ok((public.my_levels() -> 'wealth' ->> 'level')::int >= 1, 'levels: a signed-in user reads their own levels');
 reset role;
 select tests.ok(not has_function_privilege('anon', 'public.my_levels()', 'execute'), 'levels: signed-out visitors cannot call it');
+select tests.ok(jsonb_array_length((select value -> 'wealth' from public.platform_settings where key = 'level_privileges')) >= 1, 'levels: privileges are set up for the level pages');
 
 drop schema tests cascade;

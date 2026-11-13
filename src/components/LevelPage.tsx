@@ -1,39 +1,49 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
+import { Image } from 'expo-image';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { resolveState, StateView } from '@/components/StateView';
 import { Avatar, Row, Screen, Sheet, Text, type IconName } from '@/components/ui';
 import { U } from '@/lib/brand';
-import { useOffline } from '@/lib/hooks';
+import { useAsync, useOffline } from '@/lib/hooks';
 import { LEVEL_TIERS, LEVEL_TINT, levelProgress, tierOf, type Level } from '@/lib/levels';
 import { useProfile } from '@/lib/profile';
+import { useSupabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
 import { displayName } from '@/lib/types';
 import { useMyLevels } from '@/lib/useMyLevels';
 
 type Kind = 'wealth' | 'host';
-type Privilege = { title: string; body: string; tag: string; href?: '/svip' | '/host/dashboard'; soon?: boolean };
+type Privilege = { from: number; title: string; body: string; badge: 'vip' | 'level'; href?: string; soon?: boolean };
 
-const COPY: Record<Kind, { title: string; points: string; icon: IconName; action: { label: string; href: '/svip' | '/host/live' }; how: string; privileges: Privilege[] }> = {
+const COPY: Record<Kind, { title: string; points: string; icon: IconName; action: { label: string; href: '/svip' | '/host/live' }; how: string }> = {
   wealth: {
-    title: 'Wealth Level', points: 'Wealth points', icon: 'diamond', action: { label: 'Get VIP', href: '/svip' },
+    title: 'Wealth Level', points: 'Wealth Points', icon: 'diamond', action: { label: 'Purchase VIP', href: '/svip' },
     how: `Every ${U.spendOne} you spend on gifts in live rooms and parties adds one wealth point. Levels never go down.`,
-    privileges: [
-      { title: 'VIP', body: 'Get VIP for more perks in live rooms.', tag: 'VIP', href: '/svip' },
-      { title: 'Wealth badge', body: 'Your Lv badge next to your name in live rooms.', tag: 'Lv', soon: true },
-    ],
   },
   host: {
-    title: 'Host Level', points: 'Host points', icon: 'mic', action: { label: 'Go live', href: '/host/live' },
+    title: 'Host Level', points: 'Host Points', icon: 'mic', action: { label: 'Go live', href: '/host/live' },
     how: `Every ${U.spendOne} your viewers send you in gifts adds one host point. Levels never go down.`,
-    privileges: [
-      { title: 'Host badge', body: 'Your Lv badge next to your name when you go live.', tag: 'Lv', soon: true },
-      { title: 'Creator Center', body: 'Your earnings, live history and tools.', tag: 'Host', href: '/host/dashboard' },
-    ],
   },
 };
+
+// Emblem art per level group (scripts/make-level-emblems.mjs).
+const EMBLEMS = {
+  wealth: [require('../../assets/levels/wealth-bronze.png'), require('../../assets/levels/wealth-silver.png'), require('../../assets/levels/wealth-gold.png'), require('../../assets/levels/wealth-crystal.png'), require('../../assets/levels/wealth-sapphire.png')],
+  host: [require('../../assets/levels/host-bronze.png'), require('../../assets/levels/host-silver.png'), require('../../assets/levels/host-gold.png'), require('../../assets/levels/host-crystal.png'), require('../../assets/levels/host-sapphire.png')],
+} as const;
+
+/** Privileges the owner set in platform_settings.level_privileges (empty if not set or unreadable). */
+function usePrivileges(kind: Kind) {
+  const supabase = useSupabase();
+  return useAsync(async () => {
+    const r = await supabase.from('platform_settings').select('value').eq('key', 'level_privileges').maybeSingle();
+    const list = (r.data?.value as Record<string, unknown> | undefined)?.[kind];
+    return Array.isArray(list) ? (list as Privilege[]).filter((p) => p && typeof p.title === 'string') : [];
+  }, [kind], `level-privileges:${kind}`);
+}
 
 /**
  * Wealth Level / Host Level page, laid out like the owner's reference (13 Nov) in Zynalive's own art:
@@ -71,106 +81,135 @@ function LevelBody({ kind, level }: { kind: Kind; level: Level }) {
   const { c } = useTheme();
   const { profile } = useProfile();
   const copy = COPY[kind];
+  const privileges = usePrivileges(kind).data ?? [];
   const mine = tierOf(level.level);
   const [shown, setShown] = useState(mine);
-  const tier = LEVEL_TIERS[shown];
+  const [more, setMore] = useState(false);
   const myTier = LEVEL_TIERS[mine];
+  const tier = LEVEL_TIERS[shown];
   const unlocked = level.level >= tier.from;
   const { pct } = levelProgress(level);
-  const go = (i: number) => setShown(Math.max(0, Math.min(LEVEL_TIERS.length - 1, i)));
+  const last = LEVEL_TIERS.length - 1;
+  const go = (i: number) => setShown(Math.max(0, Math.min(last, i)));
+  const forTier = privileges.filter((p) => (p.from ?? 1) <= tier.to);
 
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+      {/* You: photo, level badge and name, points and progress, action */}
       <Row gap={12} style={{ paddingHorizontal: 16, paddingTop: 12 }}>
-        <Avatar uri={profile?.avatar_url} name={displayName(profile)} size={52} />
+        <Avatar uri={profile?.avatar_url} name={displayName(profile)} size={56} />
         <View style={{ flex: 1, gap: 6 }}>
           <Row gap={6}>
-            <Row gap={3} style={{ paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: myTier.color }}>
-              <Ionicons name={copy.icon} size={12} color="#fff" />
+            <Row gap={3} style={{ paddingLeft: 4, paddingRight: 7, paddingVertical: 2, borderRadius: 10, backgroundColor: `${myTier.color}40`, borderWidth: 1, borderColor: myTier.color }}>
+              <Image source={EMBLEMS[kind][mine]} style={{ width: 16, height: 16 }} contentFit="contain" />
               <Text color="#fff" style={{ fontSize: 12, fontWeight: '800' }}>{level.level}</Text>
             </Row>
-            <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 15, fontWeight: '800' }}>{displayName(profile)}</Text>
+            <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 16, fontWeight: '800' }}>{displayName(profile)}</Text>
           </Row>
           <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct * 100) }} style={{ height: 5, borderRadius: 3, backgroundColor: c.border, overflow: 'hidden' }}>
-            <View style={{ width: `${Math.round(pct * 100)}%`, height: 5, backgroundColor: '#F2B33D' }} />
+            <View style={{ width: `${Math.round(pct * 100)}%`, height: 5, backgroundColor: '#F2C94C' }} />
           </View>
           <Text variant="caption" color={c.textMuted}>
-            {copy.points} {level.amount.toLocaleString()}{level.next != null ? ` / ${level.next.toLocaleString()}` : ' · top level'}
+            {copy.points} {level.amount.toLocaleString()}{level.next != null ? `/${level.next.toLocaleString()}` : ''}
           </Text>
         </View>
         <Pressable onPress={() => router.push(copy.action.href)} accessibilityRole="button"
-          style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: '#F2B33D' }}>
-          <Text color="#121417" style={{ fontSize: 13, fontWeight: '800' }}>{copy.action.label}</Text>
+          style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: 22, backgroundColor: '#F3D9B8', alignItems: 'center', maxWidth: 112 }}>
+          <Text color="#3B2414" style={{ fontSize: 14, fontWeight: '800', textAlign: 'center' }}>{copy.action.label}</Text>
         </Pressable>
       </Row>
 
-      <Row style={{ justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 36, paddingBottom: 28 }}>
-        <Pressable onPress={() => go(shown - 1)} disabled={shown === 0} accessibilityRole="button" accessibilityLabel="Previous level group" hitSlop={12} style={{ opacity: shown === 0 ? 0.25 : 1 }}>
-          <Ionicons name="chevron-back" size={30} color={c.textMuted} />
+      {/* Emblem of the level group, arrows to move between groups */}
+      <Row style={{ justifyContent: 'space-between', paddingHorizontal: 8, paddingTop: 40 }}>
+        <Pressable onPress={() => go(shown - 1)} disabled={shown === 0} accessibilityRole="button" accessibilityLabel="Previous level group" hitSlop={12} style={{ opacity: shown === 0 ? 0 : 0.6 }}>
+          <Ionicons name="chevron-back" size={34} color={c.textMuted} />
         </Pressable>
-        <Emblem color={tier.color} deep={tier.deep} icon={copy.icon} dim={!unlocked} />
-        <Pressable onPress={() => go(shown + 1)} disabled={shown === LEVEL_TIERS.length - 1} accessibilityRole="button" accessibilityLabel="Next level group" hitSlop={12} style={{ opacity: shown === LEVEL_TIERS.length - 1 ? 0.25 : 1 }}>
-          <Ionicons name="chevron-forward" size={30} color={c.textMuted} />
-        </Pressable>
-      </Row>
-
-      <View style={{ paddingHorizontal: 24 }}>
-        <View style={{ height: 18, justifyContent: 'center' }}>
-          <View style={{ position: 'absolute', left: 8, right: 8, height: 2, backgroundColor: c.border }} />
-          <Row style={{ justifyContent: 'space-between' }}>
-            {LEVEL_TIERS.map((t, i) => {
-              const on = i === shown;
-              return (
-                <Pressable key={t.name} onPress={() => setShown(i)} accessibilityRole="button" accessibilityLabel={`${t.name}, levels ${t.from} to ${t.to}`} hitSlop={10}
-                  style={{ width: 18, height: 18, alignItems: 'center', justifyContent: 'center' }}>
-                  <View style={on
-                    ? { width: 16, height: 16, borderRadius: 8, backgroundColor: '#fff', borderWidth: 3, borderColor: t.color }
-                    : { width: 8, height: 8, borderRadius: 4, backgroundColor: level.level >= t.from ? t.color : c.textMuted }} />
-                </Pressable>
-              );
-            })}
-          </Row>
+        <View style={{ width: 190, height: 190, alignItems: 'center', justifyContent: 'center' }}>
+          <Image source={EMBLEMS[kind][shown]} style={{ width: 190, height: 190, opacity: unlocked ? 1 : 0.4 }} contentFit="contain" accessibilityLabel={`${tier.name} emblem`} />
+          {!unlocked && <Ionicons name="lock-closed" size={36} color="#fff" style={{ position: 'absolute' }} />}
         </View>
-        <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
-          {LEVEL_TIERS.map((t, i) => (
-            <Text key={t.name} style={{ fontSize: 10, fontWeight: i === shown ? '800' : '500' }} color={i === shown ? c.text : c.textMuted}>Lv.{t.from}–{t.to}</Text>
-          ))}
+        <Pressable onPress={() => go(shown + 1)} disabled={shown === last} accessibilityRole="button" accessibilityLabel="Next level group" hitSlop={12} style={{ opacity: shown === last ? 0 : 0.6 }}>
+          <Ionicons name="chevron-forward" size={34} color={c.textMuted} />
+        </Pressable>
+      </Row>
+
+      <ArcTrack shown={shown} onPick={setShown} unlocked={unlocked} />
+
+      {/* Privileges of the group (owner adds them in platform_settings.level_privileges) */}
+      <View style={{ paddingHorizontal: 16, paddingTop: 30, gap: 12 }}>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Text style={{ fontSize: 19, fontWeight: '800' }}>{unlocked ? 'My Privileges' : 'Privileges'}({forTier.length})</Text>
+          {privileges.length > 0 && (
+            <Pressable onPress={() => setMore(true)} accessibilityRole="button" hitSlop={8}>
+              <Row gap={2}><Text color={c.textMuted} style={{ fontSize: 15 }}>More</Text><Ionicons name="chevron-forward" size={16} color={c.textMuted} /></Row>
+            </Pressable>
+          )}
         </Row>
-        <View style={{ alignItems: 'center', gap: 2, paddingTop: 12 }}>
-          <Text style={{ fontSize: 15, fontWeight: '800' }}>{tier.name} · Lv.{tier.from}–Lv.{tier.to}</Text>
-          <Text style={{ fontSize: 14, fontWeight: '800' }} color={unlocked ? '#22C55E' : c.textMuted}>{unlocked ? 'Unlocked' : `Locked · reach Lv.${tier.from}`}</Text>
-        </View>
+        {forTier.map((p) => <PrivilegeCard key={p.title} p={p} kind={kind} tierIndex={shown} />)}
       </View>
 
-      <View style={{ paddingHorizontal: 16, paddingTop: 28, gap: 12 }}>
-        <Text style={{ fontSize: 18, fontWeight: '800' }}>{unlocked ? 'My privileges' : 'Privileges'} ({copy.privileges.length})</Text>
-        {copy.privileges.map((p) => (
-          <Pressable key={p.title} disabled={!p.href} onPress={() => p.href && router.push(p.href)} accessibilityRole={p.href ? 'button' : undefined}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 12, backgroundColor: c.surface }}>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={{ fontSize: 16, fontWeight: '800' }}>{p.title}</Text>
+      <Sheet visible={more} onClose={() => setMore(false)} title="All privileges">
+        <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ gap: 10 }}>
+          {privileges.map((p) => (
+            <View key={p.title} style={{ gap: 2 }}>
+              <Text style={{ fontWeight: '800' }}>{p.title} · from Lv.{p.from ?? 1}</Text>
               <Text color={c.textMuted}>{p.body}</Text>
-              {p.soon && <Text variant="caption" color={c.textMuted} style={{ fontStyle: 'italic' }}>Coming soon</Text>}
             </View>
-            <Row gap={3} style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: p.tag === 'VIP' ? '#F2B33D' : tier.color }}>
-              <Ionicons name={p.tag === 'VIP' ? 'star' : copy.icon} size={12} color="#fff" />
-              <Text color="#fff" style={{ fontSize: 11, fontWeight: '800' }}>{p.tag === 'Lv' ? `Lv ${tier.from}` : p.tag}</Text>
-            </Row>
-          </Pressable>
-        ))}
-      </View>
+          ))}
+        </ScrollView>
+      </Sheet>
     </ScrollView>
   );
 }
 
-/** Zynalive's flat level emblem: a rounded diamond in the group's colour with the level icon. */
-function Emblem({ color, deep, icon, dim }: { color: string; deep: string; icon: IconName; dim: boolean }) {
+/** A curved track: the shown group in the middle, its neighbours lower on each side. */
+function ArcTrack({ shown, onPick, unlocked }: { shown: number; onPick: (i: number) => void; unlocked: boolean }) {
+  const { c } = useTheme();
+  const R = 520;
+  const W = 358;
+  const side = 140;
+  const drop = R - Math.sqrt(R * R - side * side);
+  const points = [-1, 0, 1].map((o) => ({ i: shown + o, o })).filter((p) => p.i >= 0 && p.i < LEVEL_TIERS.length);
   return (
-    <View style={{ width: 160, height: 160, alignItems: 'center', justifyContent: 'center', opacity: dim ? 0.45 : 1 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <View style={{ position: 'absolute', width: 108, height: 108, borderRadius: 20, backgroundColor: color, transform: [{ rotate: '45deg' }] }} />
-      <View style={{ position: 'absolute', width: 74, height: 74, borderRadius: 14, backgroundColor: deep, borderWidth: 2, borderColor: 'rgba(255,255,255,0.7)', transform: [{ rotate: '45deg' }] }} />
-      <Ionicons name={dim ? 'lock-closed' : icon} size={40} color="#fff" />
+    <View style={{ alignSelf: 'center', width: W, height: 104, marginTop: 28, overflow: 'hidden' }}>
+      <View style={{ position: 'absolute', top: 8, left: W / 2 - R, width: R * 2, height: R * 2, borderRadius: R, borderWidth: 2, borderColor: c.border }} />
+      {points.map(({ i, o }) => {
+        const t = LEVEL_TIERS[i];
+        const mid = o === 0;
+        const x = W / 2 + o * side;
+        const y = 8 + (mid ? 0 : drop);
+        return (
+          <Pressable key={t.name} onPress={() => onPick(i)} accessibilityRole="button" accessibilityLabel={`${t.name}, levels ${t.from} to ${t.to}`} hitSlop={10}
+            style={{ position: 'absolute', left: x - 50, top: y - (mid ? 9 : 4), width: 100, alignItems: 'center' }}>
+            <View style={mid
+              ? { width: 18, height: 18, borderRadius: 9, backgroundColor: '#fff', borderWidth: 3, borderColor: '#5B6470' }
+              : { width: 8, height: 8, borderRadius: 4, backgroundColor: c.textMuted }} />
+            <Text style={{ marginTop: mid ? 8 : 10, fontSize: mid ? 15 : 12 }} color={mid ? c.text : c.textMuted}>Lv.{t.from}-Lv.{t.to}</Text>
+            {mid && <Text style={{ fontSize: 16, marginTop: 2 }} color={unlocked ? '#4FD1C5' : c.textMuted}>{unlocked ? 'Unlocked' : 'Locked'}</Text>}
+          </Pressable>
+        );
+      })}
     </View>
+  );
+}
+
+function PrivilegeCard({ p, kind, tierIndex }: { p: Privilege; kind: Kind; tierIndex: number }) {
+  const { c } = useTheme();
+  const tier = LEVEL_TIERS[tierIndex];
+  const vip = p.badge === 'vip';
+  return (
+    <Pressable disabled={!p.href} onPress={() => p.href && router.push(p.href as never)} accessibilityRole={p.href ? 'button' : undefined}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 18, borderRadius: 16, backgroundColor: c.surface }}>
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text style={{ fontSize: 17, fontWeight: '800' }}>{p.title}</Text>
+        <Text color={c.textMuted} style={{ fontSize: 15 }}>{p.body}</Text>
+        {p.soon && <Text variant="caption" color={c.textMuted} style={{ fontStyle: 'italic' }}>Coming soon</Text>}
+      </View>
+      <Row gap={2} style={{ paddingLeft: 2, paddingRight: 8, paddingVertical: 2, borderRadius: 12, backgroundColor: vip ? '#F3D9B8' : `${tier.color}55` }}>
+        <Image source={EMBLEMS[kind][tierIndex]} style={{ width: 22, height: 22 }} contentFit="contain" />
+        <Text color={vip ? '#3B2414' : '#fff'} style={{ fontSize: 12, fontWeight: '800', fontStyle: vip ? 'italic' : 'normal' }}>{vip ? 'V' : tier.from}</Text>
+      </Row>
+    </Pressable>
   );
 }
 

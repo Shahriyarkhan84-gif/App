@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.15.5 — Level pages same as the owner's reference
+
+- Wealth Level / Host Level now match the owner's reference screen (13 Nov) in Zynalive's own art: "Purchase VIP" cream pill (Host: "Go live"), points as "Wealth Points 520/779", a big **faceted gem** (Wealth) or **crystal crest** (Host) per level group (new PNGs from `scripts/make-level-emblems.mjs`), arrows, a **curved track** with the shown group in the middle and its neighbours lower at the sides, **Unlocked/Locked**, then **My Privileges(n)** with **More ›** and privilege cards with an emblem pill.
+- **Privileges are the owner's to add**: they come from `platform_settings.level_privileges` (`20261113030000_level_privileges.sql`, applied live) — each item has `from` (level), `title`, `body`, `badge` (`vip`/`level`), optional `href` and `soon`. Change them with `set_platform_setting`; no app update needed.
+
 ## 0.15.4 — Level cards on Me; Wealth Level and Host Level pages like the owner's reference
 
 - **Me:** the four small cards are now two **level cards**, Wealth level and Host level (Lv.N, progress bar, diamonds to the next level); each opens its page. VIP moved to the first row of the Wallet group.

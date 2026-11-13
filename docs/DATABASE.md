@@ -135,3 +135,4 @@ Architecture table names map 1:1 except: `users` → Clerk + `profiles`;
 - `platform_settings.levels`: `{wealth:{base,exp,max}, host:{base,exp,max}}`. Level L starts at round(base × (L−1)^exp).
 - `private.level_on_curve(amount, curve)` → `{level, amount, current, next, max}` (`next` null at the top).
 - `public.my_levels()` (authenticated only): wealth from diamonds you spent on gifts (minus claw-backs), host from diamonds you received in gifts (since `20261113020000`); result includes `targets` (every level's start). Index `gifts_sender_idx`.
+- `platform_settings.level_privileges` (`20261113030000`): `{wealth:[...], host:[...]}`, items `{from, title, body, badge: vip|level, href?, soon?}`; shown on the level pages; owner edits with `set_platform_setting`.
