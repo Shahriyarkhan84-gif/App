@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.4 — Rich glossy diamond
+
+- Wealth diamond now looks like the owner's jewel reference (13 Nov), without the star on top: solid, saturated facets shaded darker within their own colour, softer facet edges, glossy white reflections on the crown and pavilion, still 2–3 colours per stone (no purple). Figma kit and app match.
+
 ## 0.16.3 — One diamond, 2–3 colours
 
 - Each Wealth diamond now shows 2–3 clearly different colours flowing across the one stone (owner, 13 Nov): Bronze copper → gold → teal, Silver silver → sky → green, Gold orange → gold → green, Crystal cyan → green → gold, Sapphire blue → teal → gold. Less white wash so the colours show; no pink or purple in the blends. Figma kit and app match.

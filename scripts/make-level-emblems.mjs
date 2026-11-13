@@ -36,10 +36,10 @@ const mixA = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const flowCol = (cols, t, light) => {
   const c = cols.map(hx); const n = c.length - 1; const s = Math.max(0, Math.min(0.9999, t)) * n; const k = Math.floor(s);
   const base = mixA(c[k], c[k + 1], s - k);
-  return toHex(light >= 0 ? mixA(base, [255, 255, 255], light * 0.5) : mixA(base, [8, 12, 24], -light * 0.8));
+  return toHex(light >= 0 ? mixA(base, [255, 255, 255], light * 0.5) : base.map((v) => v * (1 + light * 0.8)));
 };
 const pt = (cx, cy, r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-const P = (pts, f, o = 1) => `<polygon points="${pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}" fill="${f}" fill-opacity="${o}" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.5" stroke-linejoin="round"/>`;
+const P = (pts, f, o = 1) => `<polygon points="${pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}" fill="${f}" fill-opacity="${o}" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.2" stroke-linejoin="round"/>`;
 const flowT = ([x, y]) => Math.max(0, Math.min(1, ((x - 40) / 432) * 0.8 + ((y - 120) / 330) * 0.2));
 const cen = (pts) => [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
 // pseudo-random but fixed light pattern so facets sparkle like a real stone
@@ -54,8 +54,8 @@ export function gem(cols) {
   const B = [92, 150, 203, 256, 309, 362, 420].map((x, i) => [x, i === 0 || i === 6 ? 196 : 170]); // bezel row
   const M = W.map((x) => [256 + (x - 256) * 0.5, 330]);                               // pavilion mid ring
   const C = [256, 452];
-  const lt = (i, j) => [0.8, 0.15, -0.38, 0.65, 0.35, -0.2, 0.9, 0.0, 0.55, -0.45][(i * 7 + j * 3) % 10];
-  const add = (pts, i, j, o = 0.94) => out.push(P(pts, flowCol(cols, flowT(cen(pts)), lt(i, j)), o));
+  const lt = (i, j) => [0.7, -0.25, -0.6, 0.45, 0.05, -0.45, 0.85, -0.3, 0.3, -0.7][(i * 7 + j * 3) % 10];
+  const add = (pts, i, j, o = 1) => out.push(P(pts, flowCol(cols, flowT(cen(pts)), lt(i, j)), o));
   // crown: table edge → bezel row → girdle
   for (let k = 0; k < T.length - 1; k++) { add([T[k], T[k + 1], B[k + 1]], k, 0); add([T[k], B[k + 1], B[k]], k, 1); }
   add([T[0], B[0], [40, gy(40)]], 9, 2); add([T[6], B[6], [472, gy(472)]], 8, 3);
@@ -65,7 +65,7 @@ export function gem(cols) {
   }
   // pavilion: girdle → mid ring → culet
   for (let k = 0; k < G.length - 1; k++) {
-    add([G[k], G[k + 1], M[k]], k, 7, 0.9); add([G[k + 1], M[k + 1], M[k]], k, 8, 0.88); add([M[k], M[k + 1], C], k, 9, 0.9);
+    add([G[k], G[k + 1], M[k]], k, 7); add([G[k + 1], M[k + 1], M[k]], k, 8); add([M[k], M[k + 1], C], k, 9);
   }
   return `<defs><radialGradient id="g" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="${cols[1]}" stop-opacity="0.45"/><stop offset="1" stop-color="${cols[1]}" stop-opacity="0"/></radialGradient>
   <linearGradient id="tb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/><stop offset="0.5" stop-color="${cols[0]}" stop-opacity="0.6"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0.9"/></linearGradient>
@@ -74,8 +74,11 @@ export function gem(cols) {
   ${out.join('')}
   <polygon points="150,132 362,132 356,140 156,140" fill="url(#tb)"/>
   <polyline points="${G.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}" stroke="#FFFFFF" stroke-opacity="0.95" stroke-width="3.5" fill="none"/>
-  <polygon points="96,200 150,174 176,176 120,206" fill="#FFFFFF" opacity="0.55"/>
-  <polygon points="236,230 262,230 256,420" fill="#FFFFFF" opacity="0.35"/>
+  <polygon points="70,206 150,140 190,142 108,214" fill="#FFFFFF" opacity="0.45"/>
+  <polygon points="300,140 356,138 440,206 404,210" fill="#FFFFFF" opacity="0.18"/>
+  <polygon points="150,226 196,226 246,410" fill="#FFFFFF" opacity="0.22"/>
+  
+  <ellipse cx="256" cy="150" rx="70" ry="8" fill="#FFFFFF" opacity="0.5"/>
   ${sparkle(352, 128, 30)}${sparkle(120, 190, 16)}${sparkle(330, 260, 12)}`;
 }
 
