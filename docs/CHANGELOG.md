@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.1 — Level page: owner's D + F design
+
+- Owner picked **D + F merged** (Figma "Level page · D+F merged", 13 Nov). Each section (Wealth level, Host level) is a card: a solid colour banner with the icon, title, **Lv.N** and how many diamonds to the next level; a progress bar with your diamonds and the next target; then groups **Level 1–10 … 41–50**. The group with your level opens by default (tap any group to open or close it) and shows a ladder **from the first level at the top down to the last**: reached levels filled in, yours highlighted "You are here", the rest with the diamonds they need.
+
 ## 0.15.0 — Level page: Wealth level and Host level sections
 
 - Level (from the owner's level-explanation reference, in Zynalive's own look) is one page with two sections, **Wealth level** and **Host level**. Each shows your level, a progress bar, how much you have and how much more to the next level, then every level's target in groups (**Level 1–10, 11–20 … 41–50**) as tiles; your level is outlined and levels you reached are filled. Replaces the separate Wealth/Host pages; the Me cards open Level.

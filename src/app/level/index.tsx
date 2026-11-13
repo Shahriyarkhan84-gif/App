@@ -14,7 +14,7 @@ export default function LevelScreen() {
     <Screen edges={['bottom']}>
       <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
         {data && (
-          <ScrollView contentContainerStyle={{ padding: 16, gap: 28, paddingBottom: 40 }}>
+          <ScrollView contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 40 }}>
             <LevelSection kind="wealth" level={data.wealth} />
             <LevelSection kind="host" level={data.host} />
           </ScrollView>
