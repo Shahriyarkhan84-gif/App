@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.2 — Level: Wealth level / Host level tabs in the header
+
+- The Level header now holds two tabs, **Wealth level** and **Host level** (owner, 13 Nov), with a coloured underline on the open one; the page shows that one section. The Wealth and Host cards on Me open their own tab.
+
 ## 0.15.1 — Level page: owner's D + F design
 
 - Owner picked **D + F merged** (Figma "Level page · D+F merged", 13 Nov). Each section (Wealth level, Host level) is a card: a solid colour banner with the icon, title, **Lv.N** and how many diamonds to the next level; a progress bar with your diamonds and the next target; then groups **Level 1–10 … 41–50**. The group with your level opens by default (tap any group to open or close it) and shows a ladder **from the first level at the top down to the last**: reached levels filled in, yours highlighted "You are here", the rest with the diamonds they need.
