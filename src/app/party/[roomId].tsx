@@ -3,7 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatPanel } from '@/components/ChatPanel';
@@ -31,6 +31,8 @@ type Party = {
   requests: string[];
   people: Map<string, Person>;
   isAdmin: boolean;
+  /** The host's room notice (null: the default line). */
+  notice: string | null;
 };
 
 /** Voice / video party room (design canvas): host + guest seats, seat requests, chat and gifts. */
@@ -46,15 +48,19 @@ export default function PartyRoomScreen() {
   const [busy, setBusy] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
   const [giftOpen, setGiftOpen] = useState(false);
+  const [noticeOpen, setNoticeOpen] = useState(false);
+  const [noticeDraft, setNoticeDraft] = useState('');
 
   const party = useAsync<Party>(async () => {
     // One round trip: names and avatars come embedded with the seats and requests.
-    const [room, seats, requests, admin] = await Promise.all([
+    const [room, seats, requests, admin, notice] = await Promise.all([
       supabase.from('rooms').select(ROOM_SELECT).eq('id', roomId).single(),
       supabase.from('room_seats').select(`seat,user_id,muted,profile:profiles(${PERSON})`).eq('room_id', roomId).order('seat'),
       // RLS returns the whole queue to the host/admins and only your own request to everyone else.
       supabase.from('seat_requests').select(`user_id,created_at,profile:profiles(${PERSON})`).eq('room_id', roomId).order('created_at'),
       supabase.from('room_admins').select('user_id').eq('room_id', roomId).eq('user_id', userId!).maybeSingle(),
+      // The host's notice; read on its own so an older server without the column still opens the room.
+      supabase.from('rooms').select('notice').eq('id', roomId).maybeSingle(),
     ]);
     if (room.error) throw room.error;
     if (seats.error) throw seats.error;
@@ -68,6 +74,7 @@ export default function PartyRoomScreen() {
       requests: (requests.data ?? []).map((r) => r.user_id),
       people: new Map(people.map((p) => [p.id, p])),
       isAdmin: !!admin.data,
+      notice: notice.error ? null : ((notice.data as { notice: string | null } | null)?.notice ?? null),
     };
   }, [roomId, userId]);
 
@@ -261,12 +268,15 @@ export default function PartyRoomScreen() {
               </Pressable>
             </Row>
 
-            {/* Room notice (owner's pick A for audio live, 13 Nov). */}
+            {/* Room notice (owner's pick A for audio live, 13 Nov); the host taps it to write their own. */}
             {p.mode === 'voice' && (
-              <View style={{ marginHorizontal: 12, marginTop: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.06)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Pressable disabled={!isHost} onPress={() => { setNoticeDraft(p.notice ?? ''); setNoticeOpen(true); }} accessibilityRole={isHost ? 'button' : undefined}
+                accessibilityLabel={isHost ? 'Edit room notice' : undefined}
+                style={{ marginHorizontal: 12, marginTop: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.06)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Ionicons name="megaphone-outline" size={14} color={c.textMuted} />
-                <Text variant="caption" color={c.textMuted} numberOfLines={1} style={{ flex: 1 }}>Room notice: be kind, no spam, no hate</Text>
-              </View>
+                <Text variant="caption" color={c.textMuted} numberOfLines={2} style={{ flex: 1 }}>{p.notice || 'Room notice: be kind, no spam, no hate'}</Text>
+                {isHost && <Ionicons name="create-outline" size={14} color={c.textMuted} />}
+              </Pressable>
             )}
             <ScrollView style={{ flexGrow: 0, maxHeight: p.mode === 'video' || layout === 'round' ? '58%' : '50%' }} contentContainerStyle={{ paddingVertical: 8 }}>
               <PartyStage
@@ -334,6 +344,14 @@ export default function PartyRoomScreen() {
         </View>
       )}
 
+      <Sheet visible={noticeOpen} onClose={() => setNoticeOpen(false)} title="Room notice">
+        <View style={{ gap: 12 }}>
+          <TextInput value={noticeDraft} onChangeText={(t) => setNoticeDraft(t.slice(0, 80))} placeholder="Welcome! Be kind, no spam." placeholderTextColor={c.textMuted} multiline
+            accessibilityLabel="Room notice" style={{ minHeight: 64, color: c.text, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', textAlignVertical: 'top' }} />
+          <Text variant="caption" color={c.textMuted}>{noticeDraft.length}/80 · everyone in your room sees it</Text>
+          <Button title="Save notice" loading={busy} onPress={() => act(async () => { await rpc(supabase, 'set_room_notice', { p_notice: noticeDraft }); setNoticeOpen(false); party.reload(); }, 'Could not save the notice')} />
+        </View>
+      </Sheet>
       <Sheet visible={queueOpen} onClose={() => setQueueOpen(false)} title="Seat requests">
         {queue.length === 0 ? (
           <Text muted>No one is waiting for a seat.</Text>

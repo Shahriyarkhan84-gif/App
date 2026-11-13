@@ -138,3 +138,4 @@ Architecture table names map 1:1 except: `users` → Clerk + `profiles`;
 - `platform_settings.level_privileges` (`20261113030000`): `{wealth:[...], host:[...]}`, items `{from, title, body, badge: vip|level, href?, soon?}`; shown on the level pages; owner edits with `set_platform_setting`.
 - `public.levels_of(text[])` (`20261113040000`): `{user_id: {wealth, host}}` levels for up to 100 people (live-room badges); authenticated only; no amounts.
 - `referrals` (`20261113050000`): `user_id` (pk) → `referrer_id`; RLS select own rows only, no client writes. `claim_referral(code)` (once, ≤ 7 days after sign-up, not own code), `my_referrals()` (count + people, went_live). No rewards.
+- `rooms.notice` (`20261113060000`): host's room notice (≤ 80 chars, filtered), set only via `set_room_notice(text)`.

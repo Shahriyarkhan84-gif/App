@@ -2011,4 +2011,18 @@ select tests.ok((public.my_referrals() ->> 'count')::int = 1 and public.my_refer
 reset role;
 select tests.ok(not has_function_privilege('anon', 'public.my_referrals()', 'execute'), 'referrals: signed-out visitors cannot read referrals');
 
+---------------------------------------------------------------------------------------
+-- Room notice: only the room's host writes it, filtered, max 80 characters
+---------------------------------------------------------------------------------------
+reset role;
+select set_config('request.jwt.claims', json_build_object('sub', (select host_id from public.rooms limit 1))::text, false);
+set role authenticated;
+select tests.ok(public.set_room_notice('  Welcome, be kind  ') = 'Welcome, be kind', 'room notice: the host sets it (trimmed)');
+select tests.fails($$select public.set_room_notice(repeat('x', 81))$$, '%invalid_text%', 'room notice: at most 80 characters');
+select tests.ok(public.set_room_notice('') is null, 'room notice: empty clears it');
+select set_config('request.jwt.claims', '{"sub":"ref_new"}', false);
+select tests.fails($$select public.set_room_notice('hi')$$, '%not_a_host%', 'room notice: only hosts');
+select tests.fails($$update public.rooms set notice = 'x'$$, '%permission denied%', 'room notice: no direct writes');
+reset role;
+
 drop schema tests cascade;

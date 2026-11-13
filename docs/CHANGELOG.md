@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.1 — Hosts write their own room notice
+
+- Audio live: the host taps the room notice line to write their own (up to 80 characters, word filter applied); everyone in the room sees it, and the default line shows when it is empty. `rooms.notice` + `set_room_notice()` (`20261113060000_room_notice.sql`): only the room's host, no direct writes. Must-pass tests added.
+
 ## 0.18.0 — Audio live A, Multi-live B
 
 - Owner's picks (Figma "Audio live + Multi-live · 3 options each", 13 Nov):
