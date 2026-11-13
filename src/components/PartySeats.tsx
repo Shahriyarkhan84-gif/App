@@ -28,8 +28,8 @@ type Props = {
   onSeatPress?: (seat: Seat) => void;
 };
 
-// Figma "Multi live & Audio live · 3 options": video parties use Option A (Spotlight), voice
-// parties Option A (Spotlight) or Option B (Round table), whichever the host chose.
+// Figma "Audio live + Multi-live · 3 options each" (13 Nov): video parties use B (3 × 3 grid, host 2 × 2),
+// voice parties A (Spotlight) — or Round table when the host switches to it.
 const TILE_BG: [string, string][] = [['#1E3A5F', '#0B1220'], ['#3B0764', '#0B1220'], ['#064E3B', '#0B1220'], ['#7C2D12', '#0B1220'], ['#312E81', '#0B1220'], ['#134E4A', '#0B1220']];
 const HOST_BG: [string, string] = ['#1E3A8A', '#0E7490'];
 const PILL = 'rgba(5,11,20,0.55)';
@@ -44,24 +44,32 @@ export function PartySeats({ mode, layout = 'spotlight', seats, speaking, render
 
 type StageProps = { seats: Seat[]; talking: (s: Seat) => boolean; onSeatPress?: (s: Seat) => void };
 
-/** Video party: the host's tile wide on top, guests in a 3-wide grid below. */
+/**
+ * Video party (owner's pick B, Figma "Audio live + Multi-live · 3 options", 13 Nov): a 3-wide grid where
+ * the host takes the big 2 × 2 corner; guests fill the right column and the row below, then further rows.
+ */
 function VideoStage({ seats, talking, renderVideo, onSeatPress }: StageProps & { renderVideo?: Props['renderVideo'] }) {
   const [width, setWidth] = useState(0);
   const [host, ...guests] = seats;
-  const gap = 8;
-  const tileW = (width - gap * 2) / 3;
+  const gap = 4;
+  const cell = (width - gap * 2) / 3;
+  const slot = (i: number): [number, number] => (i === 0 ? [2, 0] : i === 1 ? [2, 1] : [(i - 2) % 3, 2 + Math.floor((i - 2) / 3)]);
+  const rows = guests.length <= 2 ? 2 : 2 + Math.ceil((guests.length - 2) / 3);
   return (
-    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ gap }}>
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ width: '100%', height: width > 0 ? rows * cell + (rows - 1) * gap : undefined }}>
       {width > 0 && host && (
-        <VideoTile seat={host} host talking={talking(host)} width={width} height={Math.round(width * 0.57)} video={host.user && renderVideo ? renderVideo(host.user.id) : null} onPress={onSeatPress} />
-      )}
-      {width > 0 && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
-          {guests.map((s, i) => (
-            <VideoTile key={s.seat} seat={s} index={i} talking={talking(s)} width={tileW} height={Math.round(tileW * 1.09)} video={s.user && renderVideo ? renderVideo(s.user.id) : null} onPress={onSeatPress} />
-          ))}
+        <View style={{ position: 'absolute', left: 0, top: 0 }}>
+          <VideoTile seat={host} host talking={talking(host)} width={cell * 2 + gap} height={cell * 2 + gap} video={host.user && renderVideo ? renderVideo(host.user.id) : null} onPress={onSeatPress} />
         </View>
       )}
+      {width > 0 && guests.map((s, i) => {
+        const [cx, cy] = slot(i);
+        return (
+          <View key={s.seat} style={{ position: 'absolute', left: cx * (cell + gap), top: cy * (cell + gap) }}>
+            <VideoTile seat={s} index={i} talking={talking(s)} width={cell} height={cell} video={s.user && renderVideo ? renderVideo(s.user.id) : null} onPress={onSeatPress} />
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -76,7 +84,7 @@ function VideoTile({ seat, host, index = 0, talking, width, height, video, onPre
       accessibilityRole="button"
       accessibilityLabel={u ? `${u.name}${host ? ', host' : ''}${talking ? ', speaking' : ''}` : `Empty seat ${seat.seat}, tap to join`}
       style={{
-        width, height, borderRadius: 20, overflow: 'hidden', alignItems: 'center', justifyContent: 'center',
+        width, height, borderRadius: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center',
         borderWidth: talking || host ? 2 : 1, borderColor: talking ? c.primary : host ? 'rgba(103,232,249,0.45)' : c.glassBorder,
         backgroundColor: u ? undefined : c.glassFill,
       }}
@@ -124,12 +132,12 @@ function HostBadge({ label = 'Host' }: { label?: string }) {
   );
 }
 
-/** Voice party, Spotlight: the host big on top, guests in rows of four. */
+/** Voice party, Spotlight (owner's pick A, 13 Nov): the host big on top with a gold ring, guests in rows of four. */
 function Spotlight({ seats, talking, onSeatPress }: StageProps) {
   const [host, ...guests] = seats;
   return (
     <View style={{ gap: 18, alignItems: 'center' }}>
-      {host && <VoiceSeat seat={host} host size={92} talking={talking(host)} onPress={onSeatPress} />}
+      {host && <VoiceSeat seat={host} host size={84} talking={talking(host)} onPress={onSeatPress} />}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14, width: '100%' }}>
         {guests.map((s) => (
           <View key={s.seat} style={{ width: '25%', alignItems: 'center' }}>
@@ -188,15 +196,16 @@ function VoiceSeat({ seat, host, size, talking, onPress, badgeOnly }: {
     >
       <View style={{ width: ring, height: ring, alignItems: 'center', justifyContent: 'center' }}>
         {/* While someone talks: a blue ring (no decorative circles, owner 8 Nov). */}
-        {u && (host || talking) && (
+        {u && host && !talking && <View style={{ position: 'absolute', width: ring, height: ring, borderRadius: ring / 2, backgroundColor: '#F2B33D' }} />}
+        {u && talking && (
           <LinearGradient colors={c.accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
             style={{ position: 'absolute', width: ring, height: ring, borderRadius: ring / 2, shadowColor: c.primary, shadowOpacity: talking ? 0.8 : 0.3, shadowRadius: talking ? 14 : 8, shadowOffset: { width: 0, height: 0 } }} />
         )}
         {u ? (
           <Avatar uri={u.avatar_url} name={u.name} size={size} ring={host || talking ? c.background : undefined} />
         ) : (
-          <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.glassFill, borderWidth: 1, borderColor: c.glassBorder, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="add" size={22} color="#fff" />
+          <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="add" size={20} color={c.textMuted} />
           </View>
         )}
         {u && seat.muted && (
@@ -213,7 +222,7 @@ function VoiceSeat({ seat, host, size, talking, onPress, badgeOnly }: {
       {!badgeOnly && (
         <Text variant="caption" color={u ? (host ? '#fff' : c.text) : c.textMuted} numberOfLines={1}
           style={{ fontSize: host ? 15 : 12, fontWeight: host ? '700' : '500', marginTop: host ? 6 : 0, maxWidth: Math.max(size + 18, 72) }}>
-          {u ? u.name : host ? 'Host' : 'Open'}
+          {u ? u.name : host ? 'Host' : String(seat.seat)}
         </Text>
       )}
     </Pressable>

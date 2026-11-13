@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.0 — Audio live A, Multi-live B
+
+- Owner's picks (Figma "Audio live + Multi-live · 3 options each", 13 Nov):
+  - **Audio live · A (Spotlight grid):** a room notice line ("be kind, no spam, no hate"), the host in a big seat (84) with a gold ring, 8 seats in two rows of four; empty seats are dashed with a "+" and their seat number. The host can still switch to Round table.
+  - **Multi-live · B (3 × 3 grid):** the host's video takes the big 2 × 2 corner; guests fill the right column, then the row below, then further rows (the stage scrolls). Tiles have small square corners.
+
 ## 0.17.6 — Record button top right
 
 - Earnings: the Withdraw / Records tabs are gone (owner, 13 Nov). A **Record** button sits at the top right of the header and opens a new **Withdrawal records** page (`/withdrawal-records`): every withdrawal with amount, beans, date and status. `Withdrawal` and `statusLabel` moved to `src/lib/withdrawals.ts` (with a test).

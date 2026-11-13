@@ -261,6 +261,13 @@ export default function PartyRoomScreen() {
               </Pressable>
             </Row>
 
+            {/* Room notice (owner's pick A for audio live, 13 Nov). */}
+            {p.mode === 'voice' && (
+              <View style={{ marginHorizontal: 12, marginTop: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.06)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Ionicons name="megaphone-outline" size={14} color={c.textMuted} />
+                <Text variant="caption" color={c.textMuted} numberOfLines={1} style={{ flex: 1 }}>Room notice: be kind, no spam, no hate</Text>
+              </View>
+            )}
             <ScrollView style={{ flexGrow: 0, maxHeight: p.mode === 'video' || layout === 'round' ? '58%' : '50%' }} contentContainerStyle={{ paddingVertical: 8 }}>
               <PartyStage
                 key={token.data.token}
