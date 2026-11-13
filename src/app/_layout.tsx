@@ -16,6 +16,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 
 import { useAutoUpdate } from '@/lib/updates';
+import { UpdateReminder } from '@/components/UpdateReminder';
 import { CookieBanner } from '@/components/CookieBanner';
 import { LaunchScreen } from '@/components/LaunchScreen';
 import { Text } from '@/components/ui';
@@ -311,6 +312,7 @@ function RootLayout() {
                 <PushNotifications />
                 <StatusBar style={appIsDark ? 'light' : 'dark'} />
                 <RootNavigator />
+                <UpdateReminder />
                 <CookieBanner />
               </Analytics>
             </AppI18n>

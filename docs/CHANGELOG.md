@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.19.2 — Update reminder
+
+- Old app versions keep working; when a newer build exists they show a blue bar at the top, "A new version of Zynalive is ready · Update" (opens the download), with ✕ to hide it until the next launch.
+- The APK workflow writes its build number into the app (`EXPO_PUBLIC_APP_BUILD`); the newest build is `platform_settings.app_release.latest_build` (migration `20261113080000_app_release.sql`, applied live, starts at 16). APKs built before build 16 have no number and never show it.
+
 ## 0.19.1 — Social profile B
 
 - Profile (user/[id]), design B (13 Nov): the photo fills the top half; name, ID, country and joined date over it with Wealth and Host level badges (`levels_of`) and the ID-check tick; "LIVE · N watching" tag opens the live.

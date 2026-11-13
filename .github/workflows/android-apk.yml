@@ -32,6 +32,9 @@ jobs:
       - run: npm ci
       # Public app settings only (EXPO_PUBLIC_*): the same values the website ships.
       - run: cp .github/apk-public.env .env
+      # The build number (same as the apk-build-N release) goes into the app, so an older APK can show
+      # "A new version is ready" when platform_settings.app_release.latest_build is higher (owner, 13 Nov).
+      - run: printf '\nEXPO_PUBLIC_APP_BUILD=%s\n' "$GITHUB_RUN_NUMBER" >> .env
       - run: npx expo prebuild --platform android --no-install --clean
         env:
           SENTRY_DISABLE_AUTO_UPLOAD: 'true'
