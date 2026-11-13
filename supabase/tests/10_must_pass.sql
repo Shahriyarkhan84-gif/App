@@ -1985,5 +1985,9 @@ select tests.ok((public.my_levels() -> 'wealth' ->> 'level')::int >= 1, 'levels:
 reset role;
 select tests.ok(not has_function_privilege('anon', 'public.my_levels()', 'execute'), 'levels: signed-out visitors cannot call it');
 select tests.ok(jsonb_array_length((select value -> 'wealth' from public.platform_settings where key = 'level_privileges')) >= 1, 'levels: privileges are set up for the level pages');
+select tests.ok(private.level_number(283, '{"base":50,"exp":2.5,"max":50}') = 3, 'levels: level_number matches level_on_curve');
+select tests.ok((public.levels_of(array[public.requesting_user_id()]) -> public.requesting_user_id() ->> 'wealth')::int >= 1, 'levels: badge levels for chat senders');
+select tests.ok(not has_function_privilege('anon', 'public.levels_of(text[])', 'execute'), 'levels: signed-out visitors cannot read badge levels');
+select tests.fails($$select public.levels_of(array(select g::text from generate_series(1, 101) g))$$, '%too_many_users%', 'levels: at most 100 people per call');
 
 drop schema tests cascade;

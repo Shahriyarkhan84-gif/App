@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Image } from 'expo-image';
 import { Pressable, ScrollView, View } from 'react-native';
 
+import { LevelBadge } from '@/components/LevelBadge';
 import { resolveState, StateView } from '@/components/StateView';
 import { Avatar, Row, Screen, Sheet, Text, type IconName } from '@/components/ui';
 import { U } from '@/lib/brand';
@@ -79,7 +80,6 @@ function LevelBody({ kind, level }: { kind: Kind; level: Level }) {
   const mine = tierOf(level.level);
   const [shown, setShown] = useState(mine);
   const [more, setMore] = useState(false);
-  const myTier = LEVEL_TIERS[mine];
   const tier = LEVEL_TIERS[shown];
   const unlocked = level.level >= tier.from;
   const { pct } = levelProgress(level);
@@ -94,10 +94,7 @@ function LevelBody({ kind, level }: { kind: Kind; level: Level }) {
         <Avatar uri={profile?.avatar_url} name={displayName(profile)} size={52} />
         <View style={{ flex: 1, gap: 6 }}>
           <Row gap={6}>
-            <Row gap={3} style={{ paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: myTier.color }}>
-              <Ionicons name={copy.icon} size={12} color="#fff" />
-              <Text color="#fff" style={{ fontSize: 12, fontWeight: '800' }}>{level.level}</Text>
-            </Row>
+<LevelBadge kind={kind} level={level.level} size="md" />
             <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 15, fontWeight: '800' }}>{displayName(profile)}</Text>
           </Row>
           <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct * 100) }} style={{ height: 5, borderRadius: 3, backgroundColor: c.border, overflow: 'hidden' }}>

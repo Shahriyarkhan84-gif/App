@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.0 — Real level badges, realistic emblems
+
+- **Level badges are real** (owner, 13 Nov): in live-room chat every viewer's name has their **Wealth level** badge and the host's has their **Host level** badge (coloured by level group). New `public.levels_of(users)` (signed-in only, at most 100 people, levels only — amounts stay private) and `private.level_number`; migration `20261113040000_level_badges.sql` (applied live) also drops "Coming soon" from the two badge privileges. `LevelBadge` + `useLevelsOf` (batched, cached 5 min). Tests added.
+- **Realistic 3D emblems**: the gem and mic now have light, shine, sparkles, a glow and a soft shadow, multi-colour per level group. Same art in the Figma kit (`Level/Emblem`, imported from the SVG) and in the app (`scripts/make-level-emblems.mjs`).
+- Figma level pages show the owner's real account (Shahriyar Khan, ID 98317171, Wealth Lv.1 0/50, Host Lv.1 0/100).
+
 ## 0.15.8 — Multi-colour level emblems
 
 - Level pages: the emblem is a **multi-colour** faceted gem (Wealth) or mic (Host), one colour set per level group, no box (owner, 13 Nov). Designed as the Figma kit component **Level/Emblem** (Kind × Group); the app images are rendered from the same colours by `scripts/make-level-emblems.mjs` into `assets/levels/`. Locked groups show the emblem faded with a lock.

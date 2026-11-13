@@ -13,6 +13,7 @@ import { fonts, liveColors as c } from '@/lib/theme';
 import { displayName, type ChatMessage } from '@/lib/types';
 
 import { useFanClubMembers } from './FanClub';
+import { LevelBadge, useLevelsOf } from './LevelBadge';
 import { Avatar, Button, Sheet, Text } from './ui';
 
 const SELECT = 'id,room_id,sender_id,body,status,created_at,sender:profiles!messages_sender_id_fkey(display_name,username,avatar_url)';
@@ -47,6 +48,8 @@ export function ChatPanel({ roomId, hostId, canModerate, isHost, onUserPress, ac
   const senderCache = useRef(new Map<string, ChatMessage['sender']>());
   const listRef = useRef<FlatList<ChatMessage>>(null);
   const fans = useFanClubMembers(hostId);
+  // Wealth badge for viewers, Host badge for the host (level privileges, owner 13 Nov).
+  const levels = useLevelsOf(messages.map((m) => m.sender_id));
 
   const refresh = useCallback(async () => {
     const { data } = await supabase.from('messages').select(SELECT).eq('room_id', roomId).eq('status', 'visible')
@@ -169,10 +172,13 @@ export function ChatPanel({ roomId, hostId, canModerate, isHost, onUserPress, ac
               style={{ flexDirection: 'row', gap: 8, marginVertical: 4, alignItems: 'flex-start' }}>
               <Avatar uri={item.sender?.avatar_url} name={displayName(item.sender)} size={28} />
               <View style={{ flexShrink: 1, gap: 2, maxWidth: '86%' }}>
-                <Text variant="caption" numberOfLines={1} style={{ fontSize: 12, fontWeight: '700' }} color={host ? c.gold : c.accent}>
-                  {fans.has(item.sender_id) && <Text variant="caption" color={c.gold} style={{ fontSize: 11, fontWeight: '700' }}>♥ Fan </Text>}
-                  {host ? `${displayName(item.sender)} · Host` : displayName(item.sender)}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  {levels.has(item.sender_id) && <LevelBadge kind={host ? 'host' : 'wealth'} level={host ? levels.get(item.sender_id)!.host : levels.get(item.sender_id)!.wealth} />}
+                  <Text variant="caption" numberOfLines={1} style={{ flexShrink: 1, fontSize: 12, fontWeight: '700' }} color={host ? c.gold : c.accent}>
+                    {fans.has(item.sender_id) && <Text variant="caption" color={c.gold} style={{ fontSize: 11, fontWeight: '700' }}>♥ Fan </Text>}
+                    {host ? `${displayName(item.sender)} · Host` : displayName(item.sender)}
+                  </Text>
+                </View>
                 {/* No chat bubbles (owner, 8 Nov): plain lines, with a shadow so they stay readable over video. */}
                 <View style={{ alignSelf: 'flex-start' }}>
                   <Text color={c.text} style={{ fontSize: 14, lineHeight: 19, textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } }}>{translations[item.id] ?? item.body}</Text>
