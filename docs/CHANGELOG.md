@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.8 — Level page
+
+- Me: the ID card is now **Level**. It opens a Level page with two tabs, **Lv.N Wealth** and **Lv.N Host**, each showing the level, a progress bar and how much more is needed for the next one. The Wealth and Host cards open the same page on their tab (the pop-up sheet is gone). Your ID still shows under your name.
+
 ## 0.14.7 — ID, Wealth and Host levels on Me
 
 - Me cards are now **ID · Wealth · Host · VIP**. Wealth level grows with diamonds you spend on gifts; Host level grows with beans you receive. Each card shows Lv.N and a progress bar; tapping opens how many more you need to reach the next level.

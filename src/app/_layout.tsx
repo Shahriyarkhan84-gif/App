@@ -207,6 +207,7 @@ function RootNavigator() {
         <Stack.Screen name="svip" options={{ title: 'VIP' }} />
         <Stack.Screen name="tasks" options={{ title: 'Task center' }} />
         <Stack.Screen name="fans" options={{ title: 'My fans' }} />
+        <Stack.Screen name="level" options={{ title: 'Level' }} />
         <Stack.Screen name="connections" options={{ title: 'Friends & followers' }} />
         <Stack.Screen name="visitors" options={{ title: 'Visitors' }} />
         <Stack.Screen name="account/index" options={{ title: 'Account management' }} />

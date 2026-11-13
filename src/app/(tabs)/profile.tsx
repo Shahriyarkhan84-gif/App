@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Children, isValidElement, useState, type ReactNode } from 'react';
+import { Children, isValidElement, type ReactNode } from 'react';
 import * as WebBrowser from 'expo-web-browser';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,12 +10,12 @@ import { useTabBarSpace } from '@/components/Menus';
 import { StateView } from '@/components/StateView';
 import { FadeIn, PressScale } from '@/components/Motion';
 import { FramedAvatar } from '@/components/FramedAvatar';
-import { AgencyOwnerBadge, compactNumber, HostBadge, Row, Screen, Sheet, SkyBackground, Text, type IconName } from '@/components/ui';
+import { AgencyOwnerBadge, compactNumber, HostBadge, Row, Screen, SkyBackground, Text, type IconName } from '@/components/ui';
 import { hasFeature, U } from '@/lib/brand';
 import { Alert } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
 import { CONNECTION_TABS, splitConnections } from '@/lib/connections';
-import { levelProgress, type Level, type MyLevels } from '@/lib/levels';
+import { levelProgress, type MyLevels } from '@/lib/levels';
 import { env } from '@/lib/env';
 import { useFocusedAsync, useOffline, useRealtime } from '@/lib/hooks';
 import { useI18n } from '@/lib/i18n';
@@ -74,7 +74,6 @@ export default function ProfileScreen() {
     const r = await supabase.rpc('my_levels');
     return r.error ? null : (r.data as MyLevels);
   }, [profile?.id], profile ? `me-levels:${profile.id}` : undefined);
-  const [levelOpen, setLevelOpen] = useState<'wealth' | 'host' | null>(null);
 
   const openFeedback = async () => {
     if (!env.productBridgeUrl) return Alert.alert('Feedback', 'Set EXPO_PUBLIC_PRODUCTBRIDGE_URL to your ProductBridge board.');
@@ -94,9 +93,9 @@ export default function ProfileScreen() {
   // Cards (owner, 13 Nov): ID, Wealth level, Host level, VIP. Each level card shows its progress to the next target.
   const lv = levels.data;
   const cards: { key: string; icon: IconName; label: string; value?: string; tint: string; pct?: number; onPress: () => void }[] = [
-    { key: 'id', icon: 'finger-print', label: 'ID', value: String(profile.user_number), tint: '#2F7FE4', onPress: () => router.push({ pathname: '/user/[id]', params: { id: profile.id } }) },
-    { key: 'wealth', icon: 'diamond', label: 'Wealth', value: lv ? `Lv.${lv.wealth.level}` : undefined, tint: '#06B6D4', pct: lv ? levelProgress(lv.wealth).pct : undefined, onPress: () => setLevelOpen('wealth') },
-    { key: 'host', icon: 'mic', label: 'Host', value: lv ? `Lv.${lv.host.level}` : undefined, tint: '#22C55E', pct: lv ? levelProgress(lv.host).pct : undefined, onPress: () => setLevelOpen('host') },
+    { key: 'level', icon: 'ribbon', label: 'Level', tint: '#2F7FE4', onPress: () => router.push('/level') },
+    { key: 'wealth', icon: 'diamond', label: 'Wealth', value: lv ? `Lv.${lv.wealth.level}` : undefined, tint: '#06B6D4', pct: lv ? levelProgress(lv.wealth).pct : undefined, onPress: () => router.push({ pathname: '/level', params: { tab: 'wealth' } }) },
+    { key: 'host', icon: 'mic', label: 'Host', value: lv ? `Lv.${lv.host.level}` : undefined, tint: '#22C55E', pct: lv ? levelProgress(lv.host).pct : undefined, onPress: () => router.push({ pathname: '/level', params: { tab: 'host' } }) },
     { key: 'vip', icon: 'star', label: t('menu.svip'), tint: '#F2B33D', onPress: () => router.push('/svip') },
   ];
   const counts = [CONNECTION_TABS[0], CONNECTION_TABS[2], CONNECTION_TABS[1]];
@@ -203,37 +202,7 @@ export default function ProfileScreen() {
           </Group>
         </ScrollView>
       </SafeAreaView>
-      <Sheet visible={!!levelOpen && !!lv} onClose={() => setLevelOpen(null)} title={levelOpen === 'host' ? 'Host level' : 'Wealth level'}>
-        {levelOpen && lv && <LevelDetail kind={levelOpen} level={lv[levelOpen]} />}
-      </Sheet>
     </SkyBackground>
-  );
-}
-
-/** What a level means and how far it is to the next target. */
-function LevelDetail({ kind, level }: { kind: 'wealth' | 'host'; level: Level }) {
-  const { c } = useTheme();
-  const tint = kind === 'host' ? '#22C55E' : '#06B6D4';
-  const unit = kind === 'host' ? U.earn : U.spend;
-  const { pct, toGo } = levelProgress(level);
-  return (
-    <View style={{ gap: 12 }}>
-      <Row gap={10}>
-        <Text style={{ fontSize: 34, fontWeight: '800' }} color={tint}>Lv.{level.level}</Text>
-        <Text color={c.textMuted}>of {level.max}</Text>
-      </Row>
-      <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct * 100) }} style={{ height: 8, borderRadius: 4, backgroundColor: `${tint}33`, overflow: 'hidden' }}>
-        <View style={{ width: `${Math.round(pct * 100)}%`, height: 8, backgroundColor: tint }} />
-      </View>
-      <Text color={c.text}>
-        {toGo == null ? 'Top level reached.' : `${toGo.toLocaleString()} more ${unit} to Lv.${level.level + 1} (target ${level.next!.toLocaleString()}).`}
-      </Text>
-      <Text variant="caption" color={c.textMuted}>
-        {kind === 'host'
-          ? `Grows with the ${U.earn} you receive from gifts while live. So far: ${level.amount.toLocaleString()}.`
-          : `Grows with the ${U.spend} you spend on gifts. So far: ${level.amount.toLocaleString()}.`}
-      </Text>
-    </View>
   );
 }
 
