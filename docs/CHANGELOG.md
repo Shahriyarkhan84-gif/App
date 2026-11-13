@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.4 — Live history hidden
+
+- Creator Center: the **Live history** row is hidden (owner, 13 Nov). The page `/host/history` still exists.
+
 ## 0.17.3 — Your agency from the Agency button, whatever your account role
 
 - Me → **Agency** and the Agency hub now open **your agency** when you belong to one (owner, admin, manager or agent), not only for AGENCY_* account roles. The platform owner (OWNER_ADMIN) who runs "Zynalive Official" (code 1162) now lands on that agency instead of "Create an agency". New `useAgencyMember()` (reads your own `agency_members` row, allowed by RLS).

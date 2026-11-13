@@ -188,8 +188,8 @@ export default function HostDashboardScreen() {
 
             {/* Creator Center menu (Figma "Creator Center pages", picked A · Simple lists, 7 Nov). */}
             <Card style={{ gap: 0, paddingVertical: 4 }}>
-              <ListRow icon="cash-outline" label="Earnings" value={U.Earn} onPress={() => router.push('/earnings')} />
-              <ListRow icon="time-outline" label="Live history" value={data.recent[0] ? `Last: ${duration(data.recent[0].secs)}` : undefined} onPress={() => router.push('/host/history')} last />
+              <ListRow icon="cash-outline" label="Earnings" value={U.Earn} onPress={() => router.push('/earnings')} last />
+              {/* "Live history" row hidden (owner, 13 Nov); /host/history still exists. */}
             </Card>
           </ScrollView>
         )}
