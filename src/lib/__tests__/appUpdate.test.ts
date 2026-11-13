@@ -1,5 +1,5 @@
-jest.mock('@/lib/env', () => ({ env: { siteUrl: 'https://zynalive.com/' } }));
 import { currentBuild, updateAvailable, updateUrl } from '@/lib/appUpdate';
+jest.mock('@/lib/env', () => ({ env: { siteUrl: 'https://zynalive.com/' } }));
 
 describe('app update reminder', () => {
   it('reads the build number', () => {
