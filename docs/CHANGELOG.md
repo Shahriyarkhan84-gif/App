@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.5 — Live chat size
+
+- Live and party chat: the message list takes the left 72% of the screen and about 30% of its height (200–320 pt), so the video and the right-side buttons stay clear. Host live keeps its own 240 pt.
+
 ## 0.20.4 — Me: no frame button or tick
 
 - Me: the sparkle (profile frame) button on the photo and the blue tick after the name are removed. Frames stay in Item bag; the tick still shows on social profiles.

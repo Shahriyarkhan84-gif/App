@@ -1,7 +1,7 @@
 import { getLocales } from 'expo-localization';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { Alert, confirmAction } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
@@ -39,7 +39,7 @@ type Props = {
   listInsetRight?: number;
 };
 
-export function ChatPanel({ roomId, hostId, canModerate, isHost, onUserPress, actions, placeholder = 'Say something…', listMaxHeight = 260, fill = false, hideInput = false, listInsetRight = 0 }: Props & { actions?: ReactNode }) {
+export function ChatPanel({ roomId, hostId, canModerate, isHost, onUserPress, actions, placeholder = 'Say something…', listMaxHeight, fill = false, hideInput = false, listInsetRight = 0 }: Props & { actions?: ReactNode }) {
   const supabase = useSupabase();
   const track = useAnalytics();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -160,6 +160,10 @@ export function ChatPanel({ roomId, hostId, canModerate, isHost, onUserPress, ac
   };
 
   const canActOn = (m: ChatMessage) => canModerate && m.sender_id !== hostId;
+  // Chat size (owner, 13 Nov, like the reference): the left ~72% of the screen, about a third of its
+  // height, so the video and the buttons on the right stay clear.
+  const { height: screenH } = useWindowDimensions();
+  const maxH = listMaxHeight ?? Math.round(Math.min(Math.max(screenH * 0.3, 200), 320));
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ gap: 8, flex: fill ? 1 : undefined }}>
@@ -167,7 +171,7 @@ export function ChatPanel({ roomId, hostId, canModerate, isHost, onUserPress, ac
         ref={listRef}
         data={messages}
         keyExtractor={(m) => String(m.id)}
-        style={fill ? { flex: 1 } : { maxHeight: listMaxHeight }}
+        style={fill ? { flex: 1, width: '72%' } : { maxHeight: maxH, width: '72%' }}
         onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
         contentContainerStyle={{ paddingRight: listInsetRight }}
         // Small avatar, the name above, the message as a plain line (no bubble).
