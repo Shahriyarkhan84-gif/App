@@ -1977,6 +1977,8 @@ select tests.ok((private.level_on_curve(50, '{"base":50,"exp":2.5,"max":50}') ->
 select tests.ok((private.level_on_curve(282, '{"base":50,"exp":2.5,"max":50}') ->> 'level')::int = 2, 'levels: just below the Lv 3 target stays Lv 2');
 select tests.ok((private.level_on_curve(283, '{"base":50,"exp":2.5,"max":50}') ->> 'next')::bigint = 779, 'levels: at Lv 3 the next target is 50 × 3^2.5 = 779');
 select tests.ok((private.level_on_curve(999999999, '{"base":50,"exp":2.5,"max":50}') ->> 'next') is null, 'levels: top level has no next target');
+select tests.ok(jsonb_array_length(private.level_on_curve(0, '{"base":50,"exp":2.5,"max":50}') -> 'targets') = 50, 'levels: every level has a target');
+select tests.ok((private.level_on_curve(0, '{"base":50,"exp":2.5,"max":50}') -> 'targets' ->> 2)::bigint = 283, 'levels: Lv 3 target is 283');
 select set_config('request.jwt.claims', '{"sub":"pw_user"}', false);
 set role authenticated;
 select tests.ok((public.my_levels() -> 'wealth' ->> 'level')::int >= 1, 'levels: a signed-in user reads their own levels');

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0 — Level page: Wealth level and Host level sections
+
+- Level (from the owner's level-explanation reference, in Zynalive's own look) is one page with two sections, **Wealth level** and **Host level**. Each shows your level, a progress bar, how much you have and how much more to the next level, then every level's target in groups (**Level 1–10, 11–20 … 41–50**) as tiles; your level is outlined and levels you reached are filled. Replaces the separate Wealth/Host pages; the Me cards open Level.
+- **Host level now counts diamonds received** in gifts (owner, 13 Nov), not beans. Targets are still the proposed curve (waiting for the owner).
+- Database: `20261113020000_level_targets.sql` (applied live): `level_on_curve` also returns every level's target; `my_levels()` host = diamonds received. Tests added.
+
 ## 0.14.9 — Wealth level and Host level pages
 
 - The Level page now holds two pages: **Wealth level** and **Host level**. Level shows both as cards (Lv.N, progress bar); tapping one opens its own full page (`/level/wealth`, `/level/host`). The Wealth and Host cards on Me open those pages directly. Replaces the two tabs from 0.14.8.

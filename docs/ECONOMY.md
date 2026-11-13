@@ -113,7 +113,7 @@ Guarantees (all covered by `supabase/tests/10_must_pass.sql`):
 
 ## Wealth and Host levels
 
-- Wealth level: diamonds a user spent on gifts. Host level: beans a user received. Read with `my_levels()`; nothing is credited or spent by levels.
+- Wealth level: diamonds a user spent on gifts. Host level: diamonds a user received in gifts. Read with `my_levels()`; nothing is credited or spent by levels.
 - Curve in `platform_settings.levels`: level L starts at base × (L−1)^2.5, 50 levels; wealth base 50, host base 100 (proposed 13 Nov, owner to approve).
 
 ## Profile frames (coin shop)
