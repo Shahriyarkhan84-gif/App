@@ -206,7 +206,8 @@ export default function UserProfileScreen() {
                           <RoleBadges profile={data.profile} small />
                         </Row>
                         {/* Visitors, design A (13 Nov): a frosted glass pill — eye, number, "Visitors", and an arrow on your own profile. */}
-                        {data.card && (() => {
+                        {/* Only you see your Visitors (owner, 14 Nov: nobody sees it on other people's profiles). */}
+                        {isMe && data.card && (() => {
                           const pill = (
                             <Row gap={6} style={{ paddingLeft: 10, paddingRight: isMe ? 8 : 12, paddingVertical: 6, borderRadius: 999, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.32)' }}>
                               <GlassSheen radius={999} />

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.11 — Visitors only on your own profile
+
+- Profile: the Visitors pill shows only on your own profile; nobody sees it on other people's profiles (owner, 14 Nov).
+
 ## 0.20.10 — Fix: Visitors button on your profile
 
 - The name, level badges and Visitors pill were inside the photo's own button, so on phones the photo could take the tap and Visitors did nothing. They now sit in a layer over the photo, outside its button (`pointerEvents="box-none"` lets other taps through to the photo).
