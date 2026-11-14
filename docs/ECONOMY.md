@@ -291,3 +291,7 @@ through the normal admin path, not by the event system.
 ## Self-sends (5 Nov 2026)
 
 Resellers (the owner included) may send diamonds from their reseller stock to their own wallet, and an agency's owner (admin) from the agency balance to their own wallet; agency managers may not. Each is recorded like any send (`reseller_stock_entries` / `agency_balance_entries` with recipient = sender, plus a `coin_transactions` credit). Stock or balance the owner adds for free therefore becomes spendable diamonds.
+
+## Pakistan diamond packs (14 Nov 2026)
+
+Rs 2.5 per diamond: 100 = Rs 250, 400 = Rs 1,000, 1,000 = Rs 2,500, 2,000 = Rs 5,000, 10,000 = Rs 25,000 (`20261114020000_pk_prices_2_5.sql`). The earlier Rs 3 packs (140 / 350 / 700 / 7,000) are inactive and marked "(retired)".

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.20.13 — Pakistan diamonds at Rs 2.5 each
+
+- Owner, 14 Nov: 1,000 diamonds = Rs 2,500. Pakistan packs are now 100 = Rs 250, 400 = Rs 1,000, 1,000 = Rs 2,500, 2,000 = Rs 5,000, 10,000 = Rs 25,000 (migration `20261114020000_pk_prices_2_5.sql`, applied live). The old 140 / 350 / 700 / 7,000 packs are switched off and named "(retired)", not deleted (past payments point at them). Other countries are unchanged; withdrawal rates are unchanged.
+- Google Play / App Store: products `zynalive_diamonds_100`, `_400`, `_1000`, `_10000` must be created in the store consoles before store billing can sell them.
+
 ## 0.20.12 — Live button on profiles (design A)
 
 - Other people's profiles: while they are live, a red LIVE pill (`src/components/LivePill.tsx`) sits where Visitors is on your own profile — three sound bars rise and fall in turn and a soft light sweeps across every 2 s (still when the phone's Reduce Motion is on). Tapping it opens their live.

@@ -68,6 +68,10 @@ select public.assign_host_to_agency('carol', (select id from public.agencies whe
 reset role;
 update public.creator_earnings set balance = 5000, lifetime = 5000 where host_id in ('bob', 'carol');
 
+-- These checks were written against the original Pakistan packs (ids 1–5); prices moved to new packs on
+-- 14 Nov (20261114020000_pk_prices_2_5.sql) and the old ones were switched off, so switch them back on here.
+update public.coin_packages set active = true where region = 'PK' and name like '% (retired)';
+
 ---------------------------------------------------------------------------------------
 -- 1. A user cannot self-promote to admin
 ---------------------------------------------------------------------------------------
