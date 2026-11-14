@@ -49,7 +49,7 @@ export function Float({ distance = 6, period = 2600, offset = 0, children, style
 /** Delay for the i-th item of a staggered list (capped so long lists don't lag). */
 export const stagger = (i: number, step = 60, max = 480) => Math.min(i * step, max);
 
-function useReduceMotion() {
+export function useReduceMotion() {
   const [reduce, setReduce] = useState(false);
   useEffect(() => {
     let live = true;

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.12 — Live button on profiles (design A)
+
+- Other people's profiles: while they are live, a red LIVE pill (`src/components/LivePill.tsx`) sits where Visitors is on your own profile — three sound bars rise and fall in turn and a soft light sweeps across every 2 s (still when the phone's Reduce Motion is on). Tapping it opens their live.
+
 ## 0.20.11 — Visitors only on your own profile
 
 - Profile: the Visitors pill shows only on your own profile; nobody sees it on other people's profiles (owner, 14 Nov).

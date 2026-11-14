@@ -11,6 +11,7 @@ import { brand, hasFeature, U } from '@/lib/brand';
 import { ContributionsCard } from '@/components/Contributions';
 import { FanClubButton } from '@/components/FanClub';
 import { LevelBadge, useLevelsOf } from '@/components/LevelBadge';
+import { LivePill } from '@/components/LivePill';
 import { PressScale } from '@/components/Motion';
 import { OfficialBadge, TestBadge } from '@/components/PinnedProfiles';
 import { resolveState, StateView } from '@/components/StateView';
@@ -206,6 +207,8 @@ export default function UserProfileScreen() {
                           <RoleBadges profile={data.profile} small />
                         </Row>
                         {/* Visitors, design A (13 Nov): a frosted glass pill — eye, number, "Visitors", and an arrow on your own profile. */}
+                        {/* Other people's profiles: a flowing LIVE button in the same place while they are live (design A, 14 Nov). */}
+                        {!isMe && live && <LivePill viewers={data.room!.viewer_count} onPress={() => router.push({ pathname: '/live/[roomId]', params: { roomId: data.room!.id } })} />}
                         {/* Only you see your Visitors (owner, 14 Nov: nobody sees it on other people's profiles). */}
                         {isMe && data.card && (() => {
                           const pill = (
