@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.0 — Phone number check before every withdrawal (design A)
+
+- Earnings → Transfer: if the host has no verified phone number, they are sent to Account → Phone number first. Otherwise a sheet ("Confirm with your phone", `src/components/WithdrawPhoneSheet.tsx`) sends a 6-digit SMS code to that number (a Clerk first-factor check of the session), with resend after 45 s; the right code runs the withdrawal ("Confirm & withdraw Rs …").
+- Server: trigger `withdrawals_require_recent_code` (migration `20261114030000_withdrawal_phone_check.sql`) refuses a user-requested withdrawal unless Clerk's `fva` claim shows a code check in the last 10 minutes (`phone_check_required`). Tokens without `fva` and server-side payouts pass. Must-pass tests added.
+- Needs SMS (phone numbers) switched on in the Clerk dashboard.
+
 ## 0.20.13 — Pakistan diamonds at Rs 2.5 each
 
 - Owner, 14 Nov: 1,000 diamonds = Rs 2,500. Pakistan packs are now 100 = Rs 250, 400 = Rs 1,000, 1,000 = Rs 2,500, 2,000 = Rs 5,000, 10,000 = Rs 25,000 (migration `20261114020000_pk_prices_2_5.sql`, applied live). The old 140 / 350 / 700 / 7,000 packs are switched off and named "(retired)", not deleted (past payments point at them). Other countries are unchanged; withdrawal rates are unchanged.

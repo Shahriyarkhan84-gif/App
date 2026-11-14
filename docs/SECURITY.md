@@ -154,3 +154,7 @@ secrets or stack traces to clients; `{ error: { code, message } }` shape).
 ## Staff passwords (5 Nov 2026)
 
 - The staff portals (admin./agency./reseller.zynalive.com) have no sign-up and no self-service password reset. A platform admin resets a staff account's password from the admin console via the `admin-reset-password` Edge Function (Clerk secret stays server-side). The database decides who may reset whom (`internal_staff_password_reset`: admins only, staff targets only, never the owner or yourself, super admins only by the owner) and writes an audit line without the password. The temporary password is shown once to the admin and stored nowhere; the person is signed out of every other session.
+
+## Withdrawals need a phone code (14 Nov 2026)
+
+Every withdrawal a host asks for needs an SMS code to their verified phone number in the app, and the database trigger `withdrawals_require_recent_code` refuses one unless the Clerk session token's `fva[0]` (minutes since the last first-factor check) is 0–10. Tokens without `fva` are let through (logged nowhere) so an older token format can't block payouts; tighten once `fva` is confirmed on live tokens.

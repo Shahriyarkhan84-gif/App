@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useAuth } from '@clerk/clerk-expo';
+import { useAuth, useUser } from '@clerk/clerk-expo';
 import { router, Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { U, units } from '@/lib/brand';
 import { resolveState, StateView } from '@/components/StateView';
+import { WithdrawPhoneSheet } from '@/components/WithdrawPhoneSheet';
 import { Button, Chip, Input, Row, Screen, Text } from '@/components/ui';
 import { Alert } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
@@ -39,7 +40,7 @@ function pkr(n: number) {
 
 export default function EarningsScreen() {
   const supabase = useSupabase();
-  const { userId } = useAuth();
+  const { userId, getToken } = useAuth();
   const { c } = useTheme();
   const track = useAnalytics();
   const offline = useOffline();
@@ -121,9 +122,26 @@ export default function EarningsScreen() {
   const accountError = effAccount && effAccount.trim().length < 6 ? 'Enter the full account number' : null;
   const valid = Number.isFinite(amount) && amount > 0 && !amountError && effAccount.trim().length >= 6;
 
+  // Phone number check before every withdrawal (design A, 14 Nov).
+  const { user } = useUser();
+  const [phoneCheck, setPhoneCheck] = useState(false);
+  const startWithdraw = () => {
+    if (!user?.phoneNumbers.some((p) => p.verification?.status === 'verified')) {
+      Alert.alert('Add your phone number', 'For your safety, every withdrawal is confirmed with a code sent to your phone. Add and verify your number first.', [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Add number', onPress: () => router.push('/account/phone') },
+      ]);
+      return;
+    }
+    setPhoneCheck(true);
+  };
+
   const withdraw = async () => {
+    setPhoneCheck(false);
     setSubmitting(true);
     try {
+      // A fresh session token, so the server sees the code check that just happened (fva claim).
+      await getToken({ skipCache: true });
       const w = await rpc<Withdrawal>(supabase, 'request_withdrawal', { p_coins: amount, p_payout_method: { type: effMethod, account: effAccount.trim() } });
       track('withdrawal_requested', { coins: amount, auto: !!w?.auto });
       setCoins('');
@@ -249,7 +267,7 @@ export default function EarningsScreen() {
                 ) : data.rate === null ? (
                   <Text muted style={{ textAlign: 'center' }}>Withdrawals open soon — the payout rate is being finalised.</Text>
                 ) : (
-                  <Pressable onPress={withdraw} disabled={!valid || offline || submitting} accessibilityRole="button" accessibilityState={{ disabled: !valid || offline || submitting }}
+                  <Pressable onPress={startWithdraw} disabled={!valid || offline || submitting} accessibilityRole="button" accessibilityState={{ disabled: !valid || offline || submitting }}
                     style={{ paddingVertical: 15, borderRadius: 12, alignItems: 'center', backgroundColor: GREEN, opacity: !valid || offline || submitting ? 0.5 : 1 }}>
                     <Text color="#fff" style={{ fontSize: 16, fontWeight: '800' }}>{submitting ? 'Sending…' : 'Transfer'}</Text>
                   </Pressable>
@@ -258,6 +276,8 @@ export default function EarningsScreen() {
           </ScrollView>
         )}
       </StateView>
+      <WithdrawPhoneSheet visible={phoneCheck} onClose={() => setPhoneCheck(false)} onVerified={() => void withdraw()}
+        amountLabel={data?.rate && Number.isFinite(amount) && amount > 0 ? `Rs ${pkr(amount * data.rate)}` : ''} />
     </Screen>
   );
 }

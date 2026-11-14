@@ -55,6 +55,7 @@ const MESSAGES: Record<string, string> = {
   recipient_restricted: 'This account can\'t receive diamonds right now.',
   withdrawals_not_configured: 'Withdrawals open soon — the payout rate is being finalised.',
   below_minimum: 'Amount is below the minimum withdrawal.',
+  phone_check_required: 'Please confirm the withdrawal with the code sent to your phone, then try again.',
   insufficient_earnings: `You don't have that many withdrawable ${U.earn}. New gift earnings unlock after a short safety hold.`,
   withdrawals_unavailable: 'Withdrawals are not available in your region yet.',
   invalid_payout_method: 'Check the payout account number and try again.',

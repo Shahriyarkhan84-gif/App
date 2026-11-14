@@ -2085,4 +2085,21 @@ delete from public.pk_battles where room_a_id = (select id from public.rooms whe
 update public.rooms set status = 'offline', current_battle_id = null, current_stream_id = null where host_id in ('tl_host', 'tl_rival');
 delete from public.pk_settings where user_id in ('tl_host', 'tl_rival');
 
+---------------------------------------------------------------------------------------
+-- Withdrawals need a code checked in the last 10 minutes (Clerk `fva` claim)
+---------------------------------------------------------------------------------------
+reset role;
+select set_config('request.jwt.claims', '{"sub":"tl_host","fva":[25,-1]}', false);
+set role authenticated;
+select tests.fails($$select public.request_withdrawal(1000, '{"type":"easypaisa","account":"03001234567"}')$$, '%', 'withdrawal: request refused without a fresh check');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"tl_host","fva":[25,-1]}', false);
+select tests.fails($$insert into public.withdrawals (host_id, coins, amount_minor, currency, payout_method) values ('tl_host', 1000, 100, 'pkr', '{}')$$,
+  '%phone_check_required%', 'withdrawal: the trigger refuses a stale check even for direct inserts');
+select set_config('request.jwt.claims', '{"sub":"tl_host","fva":[2,-1]}', false);
+insert into public.withdrawals (host_id, coins, amount_minor, currency, payout_method) values ('tl_host', 1000, 100, 'pkr', '{}');
+select tests.ok(exists (select 1 from public.withdrawals where host_id = 'tl_host' and coins = 1000 and amount_minor = 100), 'withdrawal: a code checked 2 minutes ago passes');
+delete from public.withdrawals where host_id = 'tl_host' and coins = 1000 and amount_minor = 100;
+select set_config('request.jwt.claims', '', false);
+
 drop schema tests cascade;
