@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.8 — PK records and PK Setting
+
+- PK sheet (look B): the clock opens **PK records** (1v1 PK / Team PK tabs; each battle shows the date, WIN / LOSE / DRAW, and both hosts side by side with photo, host level and the diamonds they got); the gear opens **PK Setting** (1v1 PK): Time 3 / 5 / 10 min, Random PK region Any / my country, Allow to be recommended to other hosts.
+- New table `pk_settings` (migration `20261114010000_pk_settings.sql`, RLS: readable by signed-in users, written only by `set_pk_settings()`); `respond_pk_battle` uses the challenger's chosen time. Hosts who turn off recommendations stay out of other hosts' suggestions and Random PK. Must-pass tests added.
+- Not built (no server support): Best of three, prediction mode, open PK directly after connecting, gender preference (the app stores no gender), Auto Match.
+
 ## 0.20.7 — PK sheet laid out like the owner's reference
 
 - Host live → PK (`PkInviteSheet`), owner 14 Nov ("same to same", in Zynalive's own glass look, no copied art): header with PK history (your ended battles: opponent, Won / Lost / Draw, score), How PK works, and close; mode cards 1v1 PK (works), Team PK and Multi PK (marked Soon: no server support yet); Random PK → Start (invites a random live host); Friends (you follow each other) and Agency (hosts in your agency) tabs with search; then Suggestions. Each row: photo with a live mark, host and wealth level, viewers, Invite.

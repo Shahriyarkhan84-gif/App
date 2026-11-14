@@ -1,14 +1,18 @@
 import { useAuth } from '@clerk/clerk-expo';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
-import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Modal, Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LevelBadge, useLevelsOf } from '@/components/LevelBadge';
 import { Avatar, Button, compactNumber, Row, Text, type IconName } from '@/components/ui';
 import { Alert } from '@/lib/alert';
+import { rpc } from '@/lib/api';
+import { countryName } from '@/lib/country';
+import { friendlyError } from '@/lib/errors';
 import { useAsync } from '@/lib/hooks';
+import { useProfile } from '@/lib/profile';
 import { useSupabase } from '@/lib/supabase';
 import { fonts, liveColors as c } from '@/lib/theme';
 import { displayName, type Room } from '@/lib/types';
@@ -29,16 +33,27 @@ export function PkInviteSheet({ visible, onClose, rooms, loading, inviting, onIn
   const [tab, setTab] = useState<Tab>('friends');
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
-  const [history, setHistory] = useState(false);
+  // Main list, PK records (clock) or PK Setting (gear) — owner, 14 Nov.
+  const [view, setView] = useState<'main' | 'records' | 'settings'>('main');
+  const history = view === 'records';
+  const { profile } = useProfile();
+  const [saving, setSaving] = useState(false);
+  const [settingsEdit, setSettingsEdit] = useState<PkSettings | null>(null);
+  const [recordsTab, setRecordsTab] = useState<'1v1' | 'team'>('1v1');
 
   const extra = useAsync(async () => {
     if (!visible) return null;
-    const [mine, theirs, myHost, setting] = await Promise.all([
+    const [mine, theirs, myHost, setting, prefs] = await Promise.all([
       supabase.from('follows').select('followee_id').eq('follower_id', userId!),
       supabase.from('follows').select('follower_id').eq('followee_id', userId!),
       supabase.from('hosts').select('agency_id').eq('user_id', userId!).maybeSingle(),
       supabase.from('platform_settings').select('value').eq('key', 'pk_battle').maybeSingle(),
+      // PK Setting rows: mine, and hosts who asked not to be recommended (empty if the table isn't there yet).
+      supabase.from('pk_settings').select('user_id,duration_seconds,random_region,recommend').or(`user_id.eq.${userId},recommend.eq.false`),
     ]);
+    const prefRows = (prefs.error ? [] : prefs.data ?? []) as (PkSettings & { user_id: string })[];
+    const own = prefRows.find((r) => r.user_id === userId) ?? null;
+    const hidden = new Set(prefRows.filter((r) => !r.recommend && r.user_id !== userId).map((r) => r.user_id));
     const followsMe = new Set((theirs.data ?? []).map((f) => f.follower_id));
     // Friends: you follow each other.
     const friends = new Set((mine.data ?? []).map((f) => f.followee_id).filter((id) => followsMe.has(id)));
@@ -47,7 +62,8 @@ export function PkInviteSheet({ visible, onClose, rooms, loading, inviting, onIn
       ? new Set(((await supabase.from('hosts').select('user_id').eq('agency_id', agencyId)).data ?? []).map((h) => h.user_id))
       : null;
     const seconds = Number((setting.data?.value as { duration_seconds?: number } | null)?.duration_seconds) || 180;
-    return { friends, agencyHosts, minutes: Math.max(1, Math.round(seconds / 60)) };
+    const settings: PkSettings = own ?? { duration_seconds: seconds, random_region: 'any', recommend: true };
+    return { friends, agencyHosts, hidden, settings, settingsReady: !prefs.error, minutes: Math.max(1, Math.round(settings.duration_seconds / 60)) };
   }, [visible, userId]);
 
   const past = useAsync(async () => {
@@ -67,16 +83,34 @@ export function PkInviteSheet({ visible, onClose, rooms, loading, inviting, onIn
     return rows.map((b) => ({ ...b, opponent: byRoom.get(b.room_a_id === myRoomId ? b.room_b_id : b.room_a_id) ?? null }));
   }, [history, myRoomId]);
 
-  const levels = useLevelsOf(rooms.map((r) => r.host_id));
+  const levels = useLevelsOf([...rooms.map((r) => r.host_id), ...(profile ? [profile.id] : []), ...(past.data ?? []).map((b) => b.opponent?.id ?? '').filter(Boolean)]);
   const q = query.trim().toLowerCase();
   const matches = (r: Room) => !q || [displayName(r.host), r.title, r.host?.username ?? ''].some((s) => s.toLowerCase().includes(q));
   const group = tab === 'friends' ? extra.data?.friends : extra.data?.agencyHosts;
+  const hidden = extra.data?.hidden ?? new Set<string>();
+  const settings = settingsEdit ?? extra.data?.settings ?? { duration_seconds: 180, random_region: 'any', recommend: true };
   const top = rooms.filter((r) => group?.has(r.host_id) && matches(r));
-  const suggestions = rooms.filter((r) => !group?.has(r.host_id) && matches(r));
+  // Hosts who turned off "Allow to be recommended" stay out of suggestions and Random PK (friends still see them).
+  const suggestions = rooms.filter((r) => !group?.has(r.host_id) && !hidden.has(r.host_id) && matches(r));
 
   const random = () => {
-    if (!rooms.length) return Alert.alert('No one to match', 'No other hosts are live right now. Try again in a minute.');
-    onInvite(rooms[Math.floor(Math.random() * rooms.length)].id);
+    const sameCountry = settings.random_region === 'country' && profile?.country;
+    const pool = rooms.filter((r) => !hidden.has(r.host_id) && (!sameCountry || r.host?.country === profile?.country));
+    if (!pool.length) return Alert.alert('No one to match', sameCountry ? `No other host from ${countryName(profile!.country!)} is live right now. Try again soon, or set Random PK region to Any.` : 'No other hosts are live right now. Try again in a minute.');
+    onInvite(pool[Math.floor(Math.random() * pool.length)].id);
+  };
+
+  const saveSettings = async (next: PkSettings) => {
+    setSettingsEdit(next);
+    setSaving(true);
+    try {
+      await rpc(supabase, 'set_pk_settings', { p_duration_seconds: next.duration_seconds, p_random_region: next.random_region, p_recommend: next.recommend });
+    } catch (e) {
+      setSettingsEdit(null);
+      Alert.alert('Could not save', friendlyError(e));
+    } finally {
+      setSaving(false);
+    }
   };
   const rules = () => Alert.alert('How PK works', `Two hosts battle for ${extra.data?.minutes ?? 3} minutes. Gifts sent to each side add to its score; the higher score wins. Invite a host who is live, or press Random PK.`);
   const soon = (label: string) => Alert.alert(label, `${label} is coming soon. 1v1 PK works today.`);
@@ -117,50 +151,110 @@ export function PkInviteSheet({ visible, onClose, rooms, loading, inviting, onIn
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' }} onPress={onClose} accessibilityLabel="Close" />
       <SafeAreaView edges={['bottom']} style={{ height: '78%', borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden', backgroundColor: '#0E131A', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' }}>
         <LinearGradient colors={['rgba(47,127,228,0.32)', 'rgba(20,184,166,0.10)', 'rgba(14,19,26,0)']} start={{ x: 0, y: 0 }} end={{ x: 0.8, y: 0.6 }} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 320 }} pointerEvents="none" />
-        {/* Header: history · rules · title · close */}
+        {/* Header: records (clock) · settings (gear) · PK ? · close; sub-pages get a back arrow. */}
         <Row style={{ paddingHorizontal: 18, paddingTop: 16, paddingBottom: 8 }}>
-          <Pressable onPress={() => setHistory((h) => !h)} accessibilityRole="button" accessibilityLabel={history ? 'Back' : 'PK history'} hitSlop={8}>
-            <Ionicons name={history ? 'arrow-back' : 'time-outline'} size={26} color={c.text} />
-          </Pressable>
+          {view === 'main' ? (
+            <Row gap={16} style={{ width: 76 }}>
+              <Pressable onPress={() => setView('records')} accessibilityRole="button" accessibilityLabel="PK records" hitSlop={8}>
+                <Ionicons name="time-outline" size={26} color={c.text} />
+              </Pressable>
+              <Pressable onPress={() => setView('settings')} accessibilityRole="button" accessibilityLabel="PK setting" hitSlop={8}>
+                <Ionicons name="settings-outline" size={25} color={c.text} />
+              </Pressable>
+            </Row>
+          ) : (
+            <Pressable onPress={() => setView('main')} accessibilityRole="button" accessibilityLabel="Back" hitSlop={8} style={{ width: 76 }}>
+              <Ionicons name="chevron-back" size={28} color={c.text} />
+            </Pressable>
+          )}
           <Row gap={6} style={{ flex: 1, justifyContent: 'center' }}>
-            <Text color={c.text} style={{ fontSize: 24, lineHeight: 30, fontWeight: '900', fontStyle: 'italic' }}>{history ? 'PK history' : 'PK'}</Text>
-            {!history && (
+            <Text color={c.text} style={view === 'main' ? { fontSize: 24, lineHeight: 30, fontWeight: '900', fontStyle: 'italic' } : { fontSize: 19, lineHeight: 26, fontWeight: '800' }}>
+              {view === 'main' ? 'PK' : view === 'records' ? 'PK records' : 'PK Setting'}
+            </Text>
+            {view === 'main' && (
               <Pressable onPress={rules} accessibilityRole="button" accessibilityLabel="How PK works" hitSlop={8}>
                 <Ionicons name="help-circle-outline" size={20} color={c.textMuted} />
               </Pressable>
             )}
           </Row>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={8}>
-            <Ionicons name="close" size={28} color={c.text} />
-          </Pressable>
+          <View style={{ width: 76, alignItems: 'flex-end' }}>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={8}>
+              <Ionicons name="close" size={28} color={c.text} />
+            </Pressable>
+          </View>
         </Row>
 
-        {history ? (
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 24 }}>
-            {(past.data ?? []).length === 0 && (
-              <Text color={c.textMuted} style={{ textAlign: 'center', paddingVertical: 32 }}>{past.loading ? 'Loading…' : 'No PK battles yet.'}</Text>
-            )}
-            {(past.data ?? []).map((b) => {
-              const mineA = b.room_a_id === myRoomId;
-              const my = mineA ? b.score_a : b.score_b;
-              const their = mineA ? b.score_b : b.score_a;
-              const result = !b.winner_room_id ? 'Draw' : b.winner_room_id === myRoomId ? 'Won' : 'Lost';
-              const col = result === 'Won' ? c.success : result === 'Lost' ? c.danger : c.textMuted;
-              return (
-                <Row key={b.id} style={{ paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' }}>
-                  <Avatar uri={b.opponent?.avatar_url} name={displayName(b.opponent)} size={42} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text variant="label" color={c.text} numberOfLines={1}>vs {displayName(b.opponent)}</Text>
-                    <Text variant="caption" color={c.textMuted}>{b.ended_at ? new Date(b.ended_at).toLocaleString() : ''}</Text>
-                  </View>
-                  <View style={{ alignItems: 'flex-end', gap: 2 }}>
-                    <Text variant="label" color={col}>{result}</Text>
-                    <Text variant="caption" color={c.textMuted}>{compactNumber(my)} : {compactNumber(their)}</Text>
-                  </View>
-                </Row>
-              );
-            })}
+        {view === 'settings' ? (
+          <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 28, gap: 6 }}>
+            <View style={{ flexDirection: 'row', gap: 26, marginBottom: 10 }}>
+              <View style={{ alignItems: 'center', gap: 5 }}>
+                <Text color={c.text} style={{ fontSize: 18, fontWeight: '800' }}>1v1 PK</Text>
+                <View style={{ width: 16, height: 4, borderRadius: 2, backgroundColor: c.text }} />
+              </View>
+            </View>
+            <SettingRow label="Time" hint="How long battles you start last">
+              <Row gap={6}>
+                {[180, 300, 600].map((sec) => (
+                  <Choice key={sec} label={`${sec / 60} min`} on={settings.duration_seconds === sec} disabled={saving || !extra.data?.settingsReady}
+                    onPress={() => void saveSettings({ ...settings, duration_seconds: sec })} />
+                ))}
+              </Row>
+            </SettingRow>
+            <SettingRow label="Random PK region" hint="Who Random PK can match you with">
+              <Row gap={6}>
+                <Choice label="Any" on={settings.random_region === 'any'} disabled={saving || !extra.data?.settingsReady} onPress={() => void saveSettings({ ...settings, random_region: 'any' })} />
+                <Choice label={profile?.country ? countryName(profile.country) : 'My country'} on={settings.random_region === 'country'} disabled={saving || !extra.data?.settingsReady || !profile?.country}
+                  onPress={() => void saveSettings({ ...settings, random_region: 'country' })} />
+              </Row>
+            </SettingRow>
+            <SettingRow label="Allow to be recommended to other hosts" hint="Off: you are left out of other hosts' suggestions and Random PK">
+              <Switch value={settings.recommend} disabled={saving || !extra.data?.settingsReady} onValueChange={(v) => void saveSettings({ ...settings, recommend: v })}
+                trackColor={{ false: 'rgba(255,255,255,0.2)', true: '#2DD4BF' }} thumbColor="#FFFFFF" accessibilityLabel="Allow to be recommended to other hosts" />
+            </SettingRow>
+            <View style={{ marginTop: 14, padding: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.05)', gap: 4 }}>
+              <Text variant="caption" color={c.textMuted}>1. A battle lasts the time set by the host who sends the invite.</Text>
+              <Text variant="caption" color={c.textMuted}>2. Gifts sent to each side add to its score; the higher score wins.</Text>
+              <Text variant="caption" color={c.textMuted}>3. Friends can still invite you when you are not recommended.</Text>
+              {extra.data && !extra.data.settingsReady && <Text variant="caption" color="#F2C94C">PK settings are being set up; you can change them shortly.</Text>}
+            </View>
           </ScrollView>
+        ) : history ? (
+          <View style={{ flex: 1 }}>
+            <View style={{ flexDirection: 'row', gap: 26, paddingHorizontal: 18, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' }}>
+              {([['1v1', '1v1 PK'], ['team', 'Team PK']] as const).map(([id, label]) => {
+                const on = recordsTab === id;
+                return (
+                  <Pressable key={id} onPress={() => setRecordsTab(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} hitSlop={6} style={{ alignItems: 'center', gap: 5 }}>
+                    <Text color={on ? c.text : c.textFaint} style={{ fontSize: 18, fontWeight: on ? '800' : '500' }}>{label}</Text>
+                    <View style={{ width: 16, height: 4, borderRadius: 2, backgroundColor: on ? c.text : 'transparent' }} />
+                  </Pressable>
+                );
+              })}
+            </View>
+            <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}>
+              {recordsTab === 'team' ? (
+                <Text color={c.textMuted} style={{ textAlign: 'center', paddingVertical: 32 }}>No Team PK battles yet.</Text>
+              ) : (past.data ?? []).length === 0 ? (
+                <Text color={c.textMuted} style={{ textAlign: 'center', paddingVertical: 32 }}>{past.loading ? 'Loading…' : 'No PK battles yet.'}</Text>
+              ) : (past.data ?? []).map((b) => {
+                const mineA = b.room_a_id === myRoomId;
+                const my = mineA ? b.score_a : b.score_b;
+                const their = mineA ? b.score_b : b.score_a;
+                const result = !b.winner_room_id ? 'DRAW' : b.winner_room_id === myRoomId ? 'WIN' : 'LOSE';
+                const col = result === 'WIN' ? '#2DD4BF' : result === 'LOSE' ? '#FF5A61' : c.textMuted;
+                return (
+                  <View key={b.id} style={{ paddingVertical: 16, gap: 10, borderBottomWidth: 6, borderBottomColor: 'rgba(255,255,255,0.04)' }}>
+                    <Text variant="caption" color={c.textFaint} style={{ textAlign: 'center' }}>{b.ended_at ? new Date(b.ended_at).toLocaleString() : ''}</Text>
+                    <Text style={{ textAlign: 'center', fontSize: 22, lineHeight: 28, fontWeight: '900' }} color={col}>{result}</Text>
+                    <Row gap={10}>
+                      <RecordSide person={profile ? { id: profile.id, display_name: profile.display_name, username: profile.username, avatar_url: profile.avatar_url } : null} level={levels.get(profile?.id ?? '')?.host} score={my} />
+                      <RecordSide person={b.opponent ?? null} level={levels.get(b.opponent?.id ?? '')?.host} score={their} />
+                    </Row>
+                  </View>
+                );
+              })}
+            </ScrollView>
+          </View>
         ) : (
           <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 24, gap: 14 }} keyboardShouldPersistTaps="handled">
             {/* Modes */}
@@ -237,5 +331,49 @@ export function PkInviteSheet({ visible, onClose, rooms, loading, inviting, onIn
         )}
       </SafeAreaView>
     </Modal>
+  );
+}
+
+type PkSettings = { duration_seconds: number; random_region: 'any' | 'country'; recommend: boolean };
+
+/** One PK Setting line: label (and a short hint) on the left, the control on the right. */
+function SettingRow({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <Row style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text color={c.text} style={{ fontSize: 16, fontWeight: '600' }}>{label}</Text>
+        {hint && <Text variant="caption" color={c.textFaint}>{hint}</Text>}
+      </View>
+      {children}
+    </Row>
+  );
+}
+
+/** Small selectable glass pill (Time, Region). */
+function Choice({ label, on, disabled, onPress }: { label: string; on: boolean; disabled?: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} disabled={disabled || on} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !!disabled }}
+      style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, justifyContent: 'center', backgroundColor: on ? '#2DD4BF' : 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: on ? '#2DD4BF' : 'rgba(255,255,255,0.18)', opacity: disabled && !on ? 0.5 : 1 }}>
+      <Text color={on ? '#06221E' : c.text} style={{ fontSize: 13, fontWeight: on ? '800' : '500' }} numberOfLines={1}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** One side of a PK record: photo, name, host level and the score (diamonds received in the battle). */
+function RecordSide({ person, level, score }: { person: { id?: string; display_name?: string | null; username?: string | null; avatar_url?: string | null } | null; level?: number; score: number }) {
+  return (
+    <View style={{ flex: 1, padding: 12, gap: 10, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }}>
+      <Row gap={8}>
+        <Avatar uri={person?.avatar_url} name={displayName(person)} size={40} />
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text variant="label" color={c.text} numberOfLines={1}>{displayName(person)}</Text>
+          {!!level && level > 0 && <LevelBadge kind="host" level={level} />}
+        </View>
+      </Row>
+      <Row gap={6}>
+        <Ionicons name="diamond" size={15} color="#7CC4FF" />
+        <Text variant="label" color={c.text}>{compactNumber(score)}</Text>
+      </Row>
+    </View>
   );
 }

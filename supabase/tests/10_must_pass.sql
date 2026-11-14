@@ -2045,4 +2045,30 @@ insert into public.room_bans (room_id, user_id, kind, created_by)
   select room_id, 'ref_old', 'kick', host_id from public.streams where id = '00000000-0000-0000-0000-00000000a001';
 select tests.ok(exists (select 1 from public.messages where kind = 'system' and sender_id = 'ref_old' and body like 'Old timer has been kicked by %'), 'system lines: kicks are announced with who did it');
 
+---------------------------------------------------------------------------------------
+-- PK Setting: own row only, through set_pk_settings; the challenger's length is used
+---------------------------------------------------------------------------------------
+reset role;
+select set_config('request.jwt.claims', '{"sub":"tl_host"}', false);
+set role authenticated;
+select tests.ok((public.set_pk_settings(300, 'country', false)).duration_seconds = 300, 'pk settings: a host saves their own');
+select tests.fails($$select public.set_pk_settings(999, 'any', true)$$, '%invalid_duration%', 'pk settings: only 3, 5 or 10 minutes');
+select tests.fails($$insert into public.pk_settings (user_id) values ('tl_rival')$$, '%permission denied%', 'pk settings: no direct writes');
+select tests.fails($$update public.pk_settings set recommend = true$$, '%permission denied%', 'pk settings: no direct updates');
+select set_config('request.jwt.claims', '{"sub":"ref_new"}', false);
+select tests.fails($$select public.set_pk_settings(300, 'any', true)$$, '%not_a_host%', 'pk settings: only hosts');
+reset role;
+update public.rooms set status = 'live', mode = 'live', current_battle_id = null where host_id in ('tl_host', 'tl_rival');
+insert into public.pk_battles (room_a_id, room_b_id, status)
+  select a.id, b.id, 'invited' from public.rooms a, public.rooms b where a.host_id = 'tl_host' and b.host_id = 'tl_rival';
+select set_config('request.jwt.claims', '{"sub":"tl_rival"}', false);
+set role authenticated;
+select public.respond_pk_battle((select id from public.pk_battles where status = 'invited' and room_a_id = (select id from public.rooms where host_id = 'tl_host')), true);
+reset role;
+select tests.ok((select ends_at - started_at = interval '300 seconds' from public.pk_battles
+  where status = 'live' and room_a_id = (select id from public.rooms where host_id = 'tl_host')), 'pk settings: the battle lasts the challenger''s chosen time');
+delete from public.pk_battles where room_a_id = (select id from public.rooms where host_id = 'tl_host');
+update public.rooms set status = 'offline', current_battle_id = null, current_stream_id = null where host_id in ('tl_host', 'tl_rival');
+delete from public.pk_settings where user_id = 'tl_host';
+
 drop schema tests cascade;

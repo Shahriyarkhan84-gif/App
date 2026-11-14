@@ -141,3 +141,4 @@ Architecture table names map 1:1 except: `users` → Clerk + `profiles`;
 - `referrals` (`20261113050000`): `user_id` (pk) → `referrer_id`; RLS select own rows only, no client writes. `claim_referral(code)` (once, ≤ 7 days after sign-up, not own code), `my_referrals()` (count + people, went_live). No rewards.
 - `rooms.notice` (`20261113060000`): host's room notice (≤ 80 chars, filtered), set only via `set_room_notice(text)`.
 - `messages.kind` (`20261113070000`): `chat` | `system`. System lines come only from triggers: `viewers` (joined, at most once per 5 min) and `room_bans` (muted / kicked by).
+- `pk_settings` (`20261114010000`): per-host PK Setting — `duration_seconds` 180/300/600 (used by `respond_pk_battle` for battles the host starts), `random_region` any/country, `recommend`. Select for authenticated; writes only via `set_pk_settings(int, text, boolean)` (hosts only).
