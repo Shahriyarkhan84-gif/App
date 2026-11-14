@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.7 — PK sheet laid out like the owner's reference
+
+- Host live → PK (`PkInviteSheet`), owner 14 Nov ("same to same", in Zynalive's own glass look, no copied art): header with PK history (your ended battles: opponent, Won / Lost / Draw, score), How PK works, and close; mode cards 1v1 PK (works), Team PK and Multi PK (marked Soon: no server support yet); Random PK → Start (invites a random live host); Friends (you follow each other) and Agency (hosts in your agency) tabs with search; then Suggestions. Each row: photo with a live mark, host and wealth level, viewers, Invite.
+
 ## 0.20.6 — PK page A
 
 - Host live → PK opens the new PK sheet (design A, `src/components/PkInviteSheet.tsx`): "Invite a host who is live now. N minutes, gifts decide" (N from `platform_settings.pk_battle`), a search box, Following / All live tabs (Following first when someone you follow is live), and each live host with photo, host level, title, viewers and Invite. Up to 60 live hosts are listed.

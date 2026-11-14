@@ -415,7 +415,7 @@ export default function HostLiveScreen() {
           guest={liveGuest.guest} requests={liveGuest.requests} onChange={liveGuest.reload} />
       )}
       <PkInviteSheet visible={inviteOpen} onClose={() => setInviteOpen(false)} rooms={opponents.data ?? []} loading={opponents.loading}
-        inviting={inviting} onInvite={(id) => void invite(id)} />
+        inviting={inviting} onInvite={(id) => void invite(id)} myRoomId={roomId} />
     </View>
   );
 }
