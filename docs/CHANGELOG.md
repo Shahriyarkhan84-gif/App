@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.20.9 — Full PK Setting page
+
+- PK Setting now lists every row of the owner's reference: 1v1 PK / Multi PK / Team PK tabs; PK mode (Single Round PK; Best of three PK — Soon); Time (3 / 5 / 10 mins ›); Enable prediction mode (Soon); Will PK be opened directly after the connection (works: `pk_settings.auto_open` — an invite to you starts the battle at once, in `invite_pk_battle`); Random PK gender preference (Soon: the app stores no gender); Random PK region preference (Any / your country ›); Auto Match (Soon); Allow to be recommended to other hosts.
+- `pk_settings` gains `auto_open`, `pk_mode`, `prediction`, `gender_pref`, `auto_match`; `set_pk_settings` takes `p_auto_open`. Must-pass tests for open-directly. (Same unapplied migration `20261114010000_pk_settings.sql`.)
+
 ## 0.20.8 — PK records and PK Setting
 
 - PK sheet (look B): the clock opens **PK records** (1v1 PK / Team PK tabs; each battle shows the date, WIN / LOSE / DRAW, and both hosts side by side with photo, host level and the diamonds they got); the gear opens **PK Setting** (1v1 PK): Time 3 / 5 / 10 min, Random PK region Any / my country, Allow to be recommended to other hosts.

@@ -2068,7 +2068,17 @@ reset role;
 select tests.ok((select ends_at - started_at = interval '300 seconds' from public.pk_battles
   where status = 'live' and room_a_id = (select id from public.rooms where host_id = 'tl_host')), 'pk settings: the battle lasts the challenger''s chosen time');
 delete from public.pk_battles where room_a_id = (select id from public.rooms where host_id = 'tl_host');
+update public.rooms set current_battle_id = null where host_id in ('tl_host', 'tl_rival');
+-- "Open directly": an invite to that host starts the battle at once.
+select set_config('request.jwt.claims', '{"sub":"tl_rival"}', false);
+set role authenticated;
+select public.set_pk_settings(180, 'any', true, true);
+select set_config('request.jwt.claims', '{"sub":"tl_host"}', false);
+select tests.ok((public.invite_pk_battle((select id from public.rooms where host_id = 'tl_rival'))).status = 'live', 'pk settings: open directly starts the battle without an accept');
+reset role;
+select tests.ok((select ends_at - started_at = interval '300 seconds' from public.pk_battles where status = 'live' and room_a_id = (select id from public.rooms where host_id = 'tl_host')), 'pk settings: an opened-directly battle uses the challenger''s time');
+delete from public.pk_battles where room_a_id = (select id from public.rooms where host_id = 'tl_host');
 update public.rooms set status = 'offline', current_battle_id = null, current_stream_id = null where host_id in ('tl_host', 'tl_rival');
-delete from public.pk_settings where user_id = 'tl_host';
+delete from public.pk_settings where user_id in ('tl_host', 'tl_rival');
 
 drop schema tests cascade;

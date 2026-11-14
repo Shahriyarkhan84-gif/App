@@ -40,6 +40,7 @@ export function PkInviteSheet({ visible, onClose, rooms, loading, inviting, onIn
   const [saving, setSaving] = useState(false);
   const [settingsEdit, setSettingsEdit] = useState<PkSettings | null>(null);
   const [recordsTab, setRecordsTab] = useState<'1v1' | 'team'>('1v1');
+  const [settingsTab, setSettingsTab] = useState<'1v1' | 'multi' | 'team'>('1v1');
 
   const extra = useAsync(async () => {
     if (!visible) return null;
@@ -49,7 +50,7 @@ export function PkInviteSheet({ visible, onClose, rooms, loading, inviting, onIn
       supabase.from('hosts').select('agency_id').eq('user_id', userId!).maybeSingle(),
       supabase.from('platform_settings').select('value').eq('key', 'pk_battle').maybeSingle(),
       // PK Setting rows: mine, and hosts who asked not to be recommended (empty if the table isn't there yet).
-      supabase.from('pk_settings').select('user_id,duration_seconds,random_region,recommend').or(`user_id.eq.${userId},recommend.eq.false`),
+      supabase.from('pk_settings').select('user_id,duration_seconds,random_region,recommend,auto_open').or(`user_id.eq.${userId},recommend.eq.false`),
     ]);
     const prefRows = (prefs.error ? [] : prefs.data ?? []) as (PkSettings & { user_id: string })[];
     const own = prefRows.find((r) => r.user_id === userId) ?? null;
@@ -62,7 +63,7 @@ export function PkInviteSheet({ visible, onClose, rooms, loading, inviting, onIn
       ? new Set(((await supabase.from('hosts').select('user_id').eq('agency_id', agencyId)).data ?? []).map((h) => h.user_id))
       : null;
     const seconds = Number((setting.data?.value as { duration_seconds?: number } | null)?.duration_seconds) || 180;
-    const settings: PkSettings = own ?? { duration_seconds: seconds, random_region: 'any', recommend: true };
+    const settings: PkSettings = own ?? { duration_seconds: seconds, random_region: 'any', recommend: true, auto_open: false };
     return { friends, agencyHosts, hidden, settings, settingsReady: !prefs.error, minutes: Math.max(1, Math.round(settings.duration_seconds / 60)) };
   }, [visible, userId]);
 
@@ -88,7 +89,7 @@ export function PkInviteSheet({ visible, onClose, rooms, loading, inviting, onIn
   const matches = (r: Room) => !q || [displayName(r.host), r.title, r.host?.username ?? ''].some((s) => s.toLowerCase().includes(q));
   const group = tab === 'friends' ? extra.data?.friends : extra.data?.agencyHosts;
   const hidden = extra.data?.hidden ?? new Set<string>();
-  const settings = settingsEdit ?? extra.data?.settings ?? { duration_seconds: 180, random_region: 'any', recommend: true };
+  const settings = settingsEdit ?? extra.data?.settings ?? { duration_seconds: 180, random_region: 'any', recommend: true, auto_open: false };
   const top = rooms.filter((r) => group?.has(r.host_id) && matches(r));
   // Hosts who turned off "Allow to be recommended" stay out of suggestions and Random PK (friends still see them).
   const suggestions = rooms.filter((r) => !group?.has(r.host_id) && !hidden.has(r.host_id) && matches(r));
@@ -104,7 +105,7 @@ export function PkInviteSheet({ visible, onClose, rooms, loading, inviting, onIn
     setSettingsEdit(next);
     setSaving(true);
     try {
-      await rpc(supabase, 'set_pk_settings', { p_duration_seconds: next.duration_seconds, p_random_region: next.random_region, p_recommend: next.recommend });
+      await rpc(supabase, 'set_pk_settings', { p_duration_seconds: next.duration_seconds, p_random_region: next.random_region, p_recommend: next.recommend, p_auto_open: next.auto_open });
     } catch (e) {
       setSettingsEdit(null);
       Alert.alert('Could not save', friendlyError(e));
@@ -185,38 +186,66 @@ export function PkInviteSheet({ visible, onClose, rooms, loading, inviting, onIn
         </Row>
 
         {view === 'settings' ? (
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 28, gap: 6 }}>
-            <View style={{ flexDirection: 'row', gap: 26, marginBottom: 10 }}>
-              <View style={{ alignItems: 'center', gap: 5 }}>
-                <Text color={c.text} style={{ fontSize: 18, fontWeight: '800' }}>1v1 PK</Text>
-                <View style={{ width: 16, height: 4, borderRadius: 2, backgroundColor: c.text }} />
-              </View>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 28 }}>
+            {/* 1v1 PK · Multi PK · Team PK (owner, 14 Nov). Only 1v1 battles exist today. */}
+            <View style={{ flexDirection: 'row', gap: 26, marginBottom: 6 }}>
+              {([['1v1', '1v1 PK'], ['multi', 'Multi PK'], ['team', 'Team PK']] as const).map(([id, label]) => {
+                const on = settingsTab === id;
+                return (
+                  <Pressable key={id} onPress={() => setSettingsTab(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} hitSlop={6} style={{ alignItems: 'center', gap: 5 }}>
+                    <Text color={on ? c.text : c.textFaint} style={{ fontSize: 18, fontWeight: on ? '800' : '500' }}>{label}</Text>
+                    <View style={{ width: 16, height: 4, borderRadius: 2, backgroundColor: on ? c.text : 'transparent' }} />
+                  </Pressable>
+                );
+              })}
             </View>
-            <SettingRow label="Time" hint="How long battles you start last">
-              <Row gap={6}>
-                {[180, 300, 600].map((sec) => (
-                  <Choice key={sec} label={`${sec / 60} min`} on={settings.duration_seconds === sec} disabled={saving || !extra.data?.settingsReady}
-                    onPress={() => void saveSettings({ ...settings, duration_seconds: sec })} />
-                ))}
-              </Row>
-            </SettingRow>
-            <SettingRow label="Random PK region" hint="Who Random PK can match you with">
-              <Row gap={6}>
-                <Choice label="Any" on={settings.random_region === 'any'} disabled={saving || !extra.data?.settingsReady} onPress={() => void saveSettings({ ...settings, random_region: 'any' })} />
-                <Choice label={profile?.country ? countryName(profile.country) : 'My country'} on={settings.random_region === 'country'} disabled={saving || !extra.data?.settingsReady || !profile?.country}
-                  onPress={() => void saveSettings({ ...settings, random_region: 'country' })} />
-              </Row>
-            </SettingRow>
-            <SettingRow label="Allow to be recommended to other hosts" hint="Off: you are left out of other hosts' suggestions and Random PK">
-              <Switch value={settings.recommend} disabled={saving || !extra.data?.settingsReady} onValueChange={(v) => void saveSettings({ ...settings, recommend: v })}
-                trackColor={{ false: 'rgba(255,255,255,0.2)', true: '#2DD4BF' }} thumbColor="#FFFFFF" accessibilityLabel="Allow to be recommended to other hosts" />
-            </SettingRow>
-            <View style={{ marginTop: 14, padding: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.05)', gap: 4 }}>
-              <Text variant="caption" color={c.textMuted}>1. A battle lasts the time set by the host who sends the invite.</Text>
-              <Text variant="caption" color={c.textMuted}>2. Gifts sent to each side add to its score; the higher score wins.</Text>
-              <Text variant="caption" color={c.textMuted}>3. Friends can still invite you when you are not recommended.</Text>
-              {extra.data && !extra.data.settingsReady && <Text variant="caption" color="#F2C94C">PK settings are being set up; you can change them shortly.</Text>}
-            </View>
+            {settingsTab !== '1v1' ? (
+              <Text color={c.textMuted} style={{ textAlign: 'center', paddingVertical: 40 }}>
+                {settingsTab === 'multi' ? 'Multi PK' : 'Team PK'} is coming soon. Its settings will appear here.
+              </Text>
+            ) : (
+              <>
+                <SettingRow label="PK mode" help={() => Alert.alert('PK mode', 'Single Round PK: one round, the higher score wins. Best of three PK: up to three rounds, the first to win two rounds wins (coming soon).')}>
+                  <Row gap={6}>
+                    <Choice label="Single Round PK" on onPress={() => undefined} />
+                    <Choice label="Best of three PK" on={false} soon onPress={() => soon('Best of three PK')} />
+                  </Row>
+                </SettingRow>
+                <SettingRow label="Time" value={`${settings.duration_seconds / 60} mins`} disabled={saving || !extra.data?.settingsReady}
+                  onPress={() => Alert.alert('Time', 'How long battles you start last.', [
+                    ...[180, 300, 600].map((sec) => ({ text: `${sec / 60} mins`, onPress: () => void saveSettings({ ...settings, duration_seconds: sec }) })),
+                    { text: 'Cancel', style: 'cancel' as const },
+                  ])} />
+                <SettingRow label="Enable prediction mode: win or lose" soon>
+                  <Switch value={false} disabled trackColor={{ false: 'rgba(255,255,255,0.2)', true: '#2DD4BF' }} thumbColor="#FFFFFF" accessibilityLabel="Prediction mode, coming soon" />
+                </SettingRow>
+                <SettingRow label="Will PK be opened directly after the connection" hint="On: when a host invites you, the battle starts at once">
+                  <Switch value={settings.auto_open} disabled={saving || !extra.data?.settingsReady} onValueChange={(v) => void saveSettings({ ...settings, auto_open: v })}
+                    trackColor={{ false: 'rgba(255,255,255,0.2)', true: '#2DD4BF' }} thumbColor="#FFFFFF" accessibilityLabel="Open PK directly after the connection" />
+                </SettingRow>
+                <SettingRow label="Random PK gender preference" value="Both" soon onPress={() => soon('Gender preference')} />
+                <SettingRow label="Random PK region preference" value={settings.random_region === 'country' && profile?.country ? countryName(profile.country) : 'Any'}
+                  disabled={saving || !extra.data?.settingsReady}
+                  onPress={() => Alert.alert('Random PK region preference', 'Who Random PK can match you with.', [
+                    { text: 'Any', onPress: () => void saveSettings({ ...settings, random_region: 'any' }) },
+                    ...(profile?.country ? [{ text: countryName(profile.country), onPress: () => void saveSettings({ ...settings, random_region: 'country' as const }) }] : []),
+                    { text: 'Cancel', style: 'cancel' as const },
+                  ])} />
+                <SettingRow label="Auto Match" soon help={() => Alert.alert('Auto Match', 'When on, you are matched with another live host automatically while you are live (coming soon).')}>
+                  <Switch value={false} disabled trackColor={{ false: 'rgba(255,255,255,0.2)', true: '#2DD4BF' }} thumbColor="#FFFFFF" accessibilityLabel="Auto Match, coming soon" />
+                </SettingRow>
+                <SettingRow label="Allow to be recommended to other hosts">
+                  <Switch value={settings.recommend} disabled={saving || !extra.data?.settingsReady} onValueChange={(v) => void saveSettings({ ...settings, recommend: v })}
+                    trackColor={{ false: 'rgba(255,255,255,0.2)', true: '#2DD4BF' }} thumbColor="#FFFFFF" accessibilityLabel="Allow to be recommended to other hosts" />
+                </SettingRow>
+                <View style={{ marginTop: 14, padding: 14, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.05)', gap: 4 }}>
+                  <Text variant="caption" color={c.textMuted}>1. A battle lasts the time set by the host who sends the invite.</Text>
+                  <Text variant="caption" color={c.textMuted}>2. Gifts sent to each side add to its score; the higher score wins.</Text>
+                  <Text variant="caption" color={c.textMuted}>3. When you are not recommended, friends can still invite you.</Text>
+                  {extra.data && !extra.data.settingsReady && <Text variant="caption" color="#F2C94C">PK settings are being set up; you can change them shortly.</Text>}
+                </View>
+              </>
+            )}
           </ScrollView>
         ) : history ? (
           <View style={{ flex: 1 }}>
@@ -334,26 +363,49 @@ export function PkInviteSheet({ visible, onClose, rooms, loading, inviting, onIn
   );
 }
 
-type PkSettings = { duration_seconds: number; random_region: 'any' | 'country'; recommend: boolean };
+type PkSettings = { duration_seconds: number; random_region: 'any' | 'country'; recommend: boolean; auto_open: boolean };
 
-/** One PK Setting line: label (and a short hint) on the left, the control on the right. */
-function SettingRow({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return (
-    <Row style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' }}>
+/** One PK Setting line: label (with ?, hint or Soon) on the left; a control, or a value with › that opens a choice, on the right. */
+function SettingRow({ label, hint, help, soon, value, onPress, disabled, children }: {
+  label: string; hint?: string; help?: () => void; soon?: boolean; value?: string; onPress?: () => void; disabled?: boolean; children?: ReactNode;
+}) {
+  const body = (
+    <Row style={{ paddingVertical: 15, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)', opacity: soon ? 0.6 : 1 }}>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text color={c.text} style={{ fontSize: 16, fontWeight: '600' }}>{label}</Text>
+        <Row gap={6}>
+          <Text color={c.text} style={{ fontSize: 16, fontWeight: '600', flexShrink: 1 }}>{label}</Text>
+          {help && (
+            <Pressable onPress={help} accessibilityRole="button" accessibilityLabel={`About ${label}`} hitSlop={8}>
+              <Ionicons name="help-circle-outline" size={18} color={c.textMuted} />
+            </Pressable>
+          )}
+          {soon && (
+            <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, backgroundColor: 'rgba(242,201,76,0.2)' }}>
+              <Text color="#F2C94C" style={{ fontSize: 10, fontWeight: '800' }}>Soon</Text>
+            </View>
+          )}
+        </Row>
         {hint && <Text variant="caption" color={c.textFaint}>{hint}</Text>}
       </View>
+      {value !== undefined && (
+        <Row gap={4}>
+          <Text color={c.textMuted} style={{ fontSize: 15 }}>{value}</Text>
+          <Ionicons name="chevron-forward" size={18} color={c.textMuted} />
+        </Row>
+      )}
       {children}
     </Row>
   );
+  return onPress
+    ? <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={value ? `${label}: ${value}` : label}>{body}</Pressable>
+    : body;
 }
 
-/** Small selectable glass pill (Time, Region). */
-function Choice({ label, on, disabled, onPress }: { label: string; on: boolean; disabled?: boolean; onPress: () => void }) {
+/** Small selectable pill (PK mode). */
+function Choice({ label, on, soon, disabled, onPress }: { label: string; on: boolean; soon?: boolean; disabled?: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled || on} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !!disabled }}
-      style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, justifyContent: 'center', backgroundColor: on ? '#2DD4BF' : 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: on ? '#2DD4BF' : 'rgba(255,255,255,0.18)', opacity: disabled && !on ? 0.5 : 1 }}>
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !!disabled }}
+      style={{ paddingHorizontal: 12, height: 34, borderRadius: 17, justifyContent: 'center', backgroundColor: on ? '#2DD4BF' : 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: on ? '#2DD4BF' : 'rgba(255,255,255,0.18)', opacity: soon ? 0.6 : 1 }}>
       <Text color={on ? '#06221E' : c.text} style={{ fontSize: 13, fontWeight: on ? '800' : '500' }} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
