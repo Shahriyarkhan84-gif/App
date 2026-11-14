@@ -213,9 +213,9 @@ export function PkInviteSheet({ visible, onClose, rooms, loading, inviting, onIn
                 </SettingRow>
                 <SettingRow label="Time" value={`${settings.duration_seconds / 60} mins`} disabled={saving || !extra.data?.settingsReady}
                   onPress={() => Alert.alert('Time', 'How long battles you start last.', [
+                    // Android shows at most three buttons, so no Cancel here: tapping outside closes it.
                     ...[180, 300, 600].map((sec) => ({ text: `${sec / 60} mins`, onPress: () => void saveSettings({ ...settings, duration_seconds: sec }) })),
-                    { text: 'Cancel', style: 'cancel' as const },
-                  ])} />
+                  ], { cancelable: true })} />
                 <SettingRow label="Enable prediction mode: win or lose" soon>
                   <Switch value={false} disabled trackColor={{ false: 'rgba(255,255,255,0.2)', true: '#2DD4BF' }} thumbColor="#FFFFFF" accessibilityLabel="Prediction mode, coming soon" />
                 </SettingRow>
@@ -230,7 +230,7 @@ export function PkInviteSheet({ visible, onClose, rooms, loading, inviting, onIn
                     { text: 'Any', onPress: () => void saveSettings({ ...settings, random_region: 'any' }) },
                     ...(profile?.country ? [{ text: countryName(profile.country), onPress: () => void saveSettings({ ...settings, random_region: 'country' as const }) }] : []),
                     { text: 'Cancel', style: 'cancel' as const },
-                  ])} />
+                  ], { cancelable: true })} />
                 <SettingRow label="Auto Match" soon help={() => Alert.alert('Auto Match', 'When on, you are matched with another live host automatically while you are live (coming soon).')}>
                   <Switch value={false} disabled trackColor={{ false: 'rgba(255,255,255,0.2)', true: '#2DD4BF' }} thumbColor="#FFFFFF" accessibilityLabel="Auto Match, coming soon" />
                 </SettingRow>
