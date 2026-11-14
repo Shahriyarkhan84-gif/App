@@ -185,7 +185,11 @@ export default function UserProfileScreen() {
                         <Text variant="caption" color="#FFFFFF" style={{ fontWeight: '700' }}>LIVE · {compactNumber(data.room!.viewer_count)} watching</Text>
                       </View>
                     )}
-                    <View style={{ position: 'absolute', left: 20, right: 20, bottom: 52, gap: 6 }}>
+                  </PressScale>
+                  {/* Name, levels and Visitors sit over the photo but outside its button, so the Visitors tap isn't
+                      taken by the photo (owner, 14 Nov: Visitors not working). */}
+                  <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: heroH }}>
+                    <View pointerEvents="box-none" style={{ position: 'absolute', left: 20, right: 20, bottom: 52, gap: 6 }}>
                       <Row gap={8}>
                         <Text color="#FFFFFF" numberOfLines={1} style={{ flexShrink: 1, fontSize: 30, lineHeight: 36, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 8 }}>{displayName(data.profile)}</Text>
                         {data.test && <TestBadge />}
@@ -219,7 +223,7 @@ export default function UserProfileScreen() {
                         })()}
                       </Row>
                     </View>
-                  </PressScale>
+                  </View>
                   {!live && pics.length > 1 && (
                     <Row gap={5} style={{ position: 'absolute', top: heroH - 40, alignSelf: 'center' }}>
                       {pics.map((u, i) => <View key={u} style={{ width: i === photoIndex ? 16 : 6, height: 6, borderRadius: 3, backgroundColor: i === photoIndex ? c.primary : 'rgba(255,255,255,0.5)' }} />)}

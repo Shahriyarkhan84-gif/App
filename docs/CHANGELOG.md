@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.10 — Fix: Visitors button on your profile
+
+- The name, level badges and Visitors pill were inside the photo's own button, so on phones the photo could take the tap and Visitors did nothing. They now sit in a layer over the photo, outside its button (`pointerEvents="box-none"` lets other taps through to the photo).
+
 ## 0.20.9 — Full PK Setting page
 
 - PK Setting now lists every row of the owner's reference: 1v1 PK / Multi PK / Team PK tabs; PK mode (Single Round PK; Best of three PK — Soon); Time (3 / 5 / 10 mins ›); Enable prediction mode (Soon); Will PK be opened directly after the connection (works: `pk_settings.auto_open` — an invite to you starts the battle at once, in `invite_pk_battle`); Random PK gender preference (Soon: the app stores no gender); Random PK region preference (Any / your country ›); Auto Match (Soon); Allow to be recommended to other hosts.
