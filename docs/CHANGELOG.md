@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.23.3 — The live ends when the host leaves the app
+
+- Owner, 19 Nov: when the host closes or swipes away the app (or their connection is gone for good), the live ends at once on the server instead of viewers seeing "The live is paused". A quick reconnect (new connection within 5 seconds) doesn't end it. Coming back to the app, the host goes straight to the live summary. Migration `20261119050000_end_live_when_host_leaves.sql`, tests added.
+
 ## 0.23.2 — 70-gift list (database)
 
 - `gift_catalog` now holds the 70 gifts from the Gift price list (prices as in the PDF), each with a `category` (Love, Luxury, Rides, Party, Animals, Space, Magic, Royal, Music, Neon, Legend) and an `image` key g01–g70 for the 3D pictures. Rose, Heart, Crown → Gold Crown, Rocket, Palace → Magic Castle and Galaxy keep their ids (past gifts stay linked); Chai and Star are switched off, not deleted. Migration `20261119040000_gift_catalog_70.sql`.

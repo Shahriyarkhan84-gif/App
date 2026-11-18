@@ -989,6 +989,14 @@ select tests.ok((select left_at is not null from public.viewers v join public.st
 update public.rooms set status = 'offline' where host_id = 've_host';
 select public.internal_viewer_event((select livekit_room from public.rooms where host_id = 've_host'), 've_fan', true, 40);
 select tests.ok((select viewer_count from public.rooms where host_id = 've_host') = 0, 'events for a room that is not live are ignored');
+-- The host's own connection leaving ends the live at once (owner, 19 Nov), unless it is a reconnect.
+update public.rooms set status = 'live' where host_id = 've_host';
+select public.internal_viewer_event((select livekit_room from public.rooms where host_id = 've_host'), 've_host', true, 1);
+select public.internal_viewer_event((select livekit_room from public.rooms where host_id = 've_host'), 've_host', false, 0);
+select tests.ok((select status from public.rooms where host_id = 've_host') = 'live', 'host leave right after a host join (reconnect) keeps the live');
+update public.streams set host_last_joined_at = now() - interval '1 minute' where host_id = 've_host';
+select public.internal_viewer_event((select livekit_room from public.rooms where host_id = 've_host'), 've_host', false, 0);
+select tests.ok((select status from public.rooms where host_id = 've_host') <> 'live', 'host leaving the app ends the live at once');
 
 ---------------------------------------------------------------------------------------
 -- Website APK: only the service role chooses which build zynalive.com/download offers

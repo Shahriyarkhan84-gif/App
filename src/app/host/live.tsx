@@ -2,7 +2,7 @@ import { useAuth } from '@clerk/clerk-expo';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { AppState, Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -130,6 +130,22 @@ export default function HostLiveScreen() {
     setViewers(next.viewer_count);
     setBattleId(next.current_battle_id);
   }, !!roomId);
+  // Leaving the app ends the live on the server (owner, 19 Nov: the host's connection leaving ends it at
+  // once). Coming back, the "ended" message may have been missed while away: check and show the summary.
+  useEffect(() => {
+    if (!roomId) return;
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active' || leaving.current) return;
+      void Promise.resolve(supabase.from('rooms').select('status').eq('id', roomId).maybeSingle()).then(({ data }) => {
+        if (!data || data.status === 'live' || leaving.current) return;
+        leaving.current = true;
+        const streamId = session.data?.room.current_stream_id;
+        if (streamId) router.replace({ pathname: '/host/summary', params: { streamId } });
+        else router.dismissTo('/create');
+      }).catch(() => {});
+    });
+    return () => sub.remove();
+  }, [roomId, supabase, session.data?.room.current_stream_id]);
   useRealtime('gifts', `room_id=eq.${roomId}`, (p) => {
     if (p.eventType !== 'INSERT') return;
     const key = session.data?.token?.token ?? null;
