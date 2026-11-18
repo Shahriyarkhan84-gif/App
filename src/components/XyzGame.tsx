@@ -28,7 +28,7 @@ export const XYZ_PANEL_HEIGHT = 300;
 /**
  * X · Y · Z mini game for the live room, played with real Zynalive diamonds (owner, 19 Nov 2026): the
  * server deals, hides the cards until the 30 s are up, takes the stake from the wallet and pays 2.9x
- * back to it. History (vertical, newest first) shows each round with your own bet.
+ * back to it. Record: X · Y · Z columns, Win / Fail per round, newest on top.
  */
 export function XyzGame({ onClose, bottomInset }: { onClose: () => void; bottomInset: number }) {
   const supabase = useSupabase();
@@ -236,8 +236,8 @@ export function XyzGame({ onClose, bottomInset }: { onClose: () => void; bottomI
         </Row>
       </View>
 
-      <Sheet visible={historyOpen} onClose={() => setHistoryOpen(false)} title="History" tone="live">
-        <Text variant="caption" color="rgba(255,255,255,0.55)" style={{ marginBottom: 10 }}>Last {state ? state.history.length : 0} rounds, newest first, with your bets</Text>
+      <Sheet visible={historyOpen} onClose={() => setHistoryOpen(false)} title="Record" tone="live">
+        <Text variant="caption" color="rgba(255,255,255,0.55)" style={{ marginBottom: 10 }}>Last {state ? state.history.length : 0} rounds, newest on top. White ring = your bet.</Text>
         <History history={state ? (allShown || picking ? state.history : state.history.filter((h) => h.round_no !== state.round_no)) : []} />
       </Sheet>
     </View>
@@ -299,42 +299,51 @@ function PlayingCard({ card, shown, glow }: { card: number | null; shown: boolea
   );
 }
 
-/** Vertical history (owner, 19 Nov): one row per round, newest on top: winner, hand, and your bet with
- *  what you won or lost (or "No bet"). */
+/** Vertical record (owner, 19 Nov, from his reference): X · Y · Z columns, one row per round with Win
+ *  or Fail on every seat, newest on top with a NEW tag. The seat you bet on that round has a white
+ *  ring. */
 function History({ history }: { history: XyzState['history'] }) {
   const rows = [...history].reverse();
   if (rows.length === 0) return <Text variant="caption" color="rgba(255,255,255,0.6)">No rounds yet.</Text>;
   return (
-    <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ gap: 6 }}>
-      {rows.map((h, i) => {
-        const played = !!h.my_seat && !!h.my_amount;
-        const won = played && (h.my_payout ?? 0) > 0;
-        const time = h.ends_at ? new Date(h.ends_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
-        return (
-          <View key={h.round_no} accessibilityLabel={`${h.winner} won with ${h.hand}. ${played ? `You bet ${h.my_amount} on ${h.my_seat}, ${won ? `won ${h.my_payout}` : `lost ${h.my_amount}`}` : 'No bet'}`}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 14, backgroundColor: i === 0 ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.05)' }}>
-            <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: HIST_COLOR[h.winner] }}>
-              <Text variant="label" color="#0B1020" style={{ fontSize: 15 }}>{h.winner}</Text>
+    <View>
+      <Row gap={0} style={{ paddingLeft: 28, paddingBottom: 8 }}>
+        {SEATS.map((s) => (
+          <View key={s} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
+            <View style={{ width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: HIST_COLOR[s] }}>
+              <Text variant="label" color="#0B1020" style={{ fontSize: 20, lineHeight: 24 }}>{s}</Text>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text variant="label" color="#fff" style={{ fontSize: 13 }}>{h.winner} won · {h.hand}</Text>
-              <Text variant="caption" color="rgba(255,255,255,0.5)" style={{ fontSize: 11 }}>{time}</Text>
-            </View>
-            {played ? (
-              <View style={{ alignItems: 'flex-end' }}>
-                <Row gap={3}>
-                  <Text variant="caption" color="rgba(255,255,255,0.7)" style={{ fontSize: 11 }}>You: {h.my_seat} ·</Text>
-                  <Ionicons name="diamond" size={10} color={DIAMOND} />
-                  <Text variant="caption" color="rgba(255,255,255,0.7)" style={{ fontSize: 11 }}>{h.my_amount!.toLocaleString()}</Text>
-                </Row>
-                <Text variant="label" color={won ? '#34D399' : '#F87171'} style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>
-                  {won ? `+${h.my_payout!.toLocaleString()}` : `−${h.my_amount!.toLocaleString()}`}
-                </Text>
-              </View>
-            ) : <Text variant="caption" color="rgba(255,255,255,0.4)">No bet</Text>}
           </View>
-        );
-      })}
-    </ScrollView>
+        ))}
+      </Row>
+      <ScrollView style={{ maxHeight: 440 }}>
+        {rows.map((h, i) => (
+          <View key={h.round_no} accessibilityLabel={`${i === 0 ? 'Newest. ' : ''}${h.winner} won${h.my_seat ? `, you bet on ${h.my_seat}` : ''}`}
+            style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' }}>
+            <View style={{ width: 28, alignItems: 'flex-start' }}>
+              {i === 0 && (
+                <View style={{ backgroundColor: WIN, borderRadius: 4, paddingHorizontal: 3, paddingVertical: 2 }}>
+                  <Text variant="caption" color="#1F1300" style={{ fontSize: 8, lineHeight: 9, fontWeight: '800' }}>NEW</Text>
+                </View>
+              )}
+            </View>
+            {SEATS.map((s) => {
+              const won = h.winner === s;
+              const mine = h.my_seat === s;
+              return (
+                <View key={s} style={{ flex: 1, alignItems: 'center' }}>
+                  <View style={{
+                    width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
+                    backgroundColor: won ? '#E5484D' : 'rgba(255,255,255,0.18)', borderWidth: mine ? 2 : 0, borderColor: '#fff',
+                  }}>
+                    <Text variant="caption" color={won ? '#fff' : 'rgba(255,255,255,0.75)'} style={{ fontSize: 13, fontWeight: '800' }}>{won ? 'Win' : 'Fail'}</Text>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        ))}
+      </ScrollView>
+    </View>
   );
 }

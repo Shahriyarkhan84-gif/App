@@ -5,7 +5,7 @@
 - **Owner decision (19 Nov), after a warning about Google Play / App Store gambling rules and Pakistani law:** the game is played with real Zynalive diamonds. Bets leave the wallet and wins (2.9x) come back to it; both show in the wallet history. Under-18s, restricted accounts and frozen wallets can't play. Bets made with the old free points are never paid in diamonds.
 - "⭐ Points" is now **Diamonds** (tap to recharge); chips, seat totals and your bet show a diamond.
 - The Zyna AI robot badge is removed from the game.
-- History is now **vertical**: the last 20 rounds, newest first, each with the winner, the hand, and your bet with +won / −lost (or "No bet").
+- History is now a vertical **Record** (owner's reference, 19 Nov): X · Y · Z columns, one row per round with **Win** or **Fail** on every seat, newest on top with a NEW tag, last 20 rounds; the seat you bet on has a white ring.
 - Migration `20261119030000_xyz_diamonds.sql`; database tests updated.
 
 ## 0.22.2 — Fix: live updates could stop until the app was restarted
