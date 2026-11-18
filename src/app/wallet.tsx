@@ -169,9 +169,11 @@ export default function WalletScreen() {
                     <Button title="Try again" variant="secondary" onPress={reload} style={{ minHeight: 40, paddingHorizontal: 16 }} />
                   </Row>
                 ) : data.packages.length === 0 ? (
-                  <Text variant="bodySmall" muted style={{ padding: 14, borderRadius: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, ...glassShadow }}>
-                    {U.Spend} aren&apos;t on sale in your country yet. We&apos;ll add your country soon.
-                  </Text>
+                  <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, ...glassShadow }}>
+                    <Text variant="bodySmall" muted>
+                      {U.Spend} aren&apos;t on sale in your country yet. We&apos;ll add your country soon.
+                    </Text>
+                  </View>
                 ) : null}
                 <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                   {data.packages.map((p, i) => {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.21.2 — New reseller slip (design B · Blue glass ticket)
+
+- The reseller's confirmation slip is now a blue glass ticket (picked 18 Nov, without the diamond picture): buyer on top, big amount with a green Delivered tag, ticket notches, date · reference · reseller, and a barcode of the reference. Still built only from the server's record of the transfer.
+- Fix: Wallet's "not on sale in your country" note no longer fails type checks when the dev server's stricter types are on.
+
 ## 0.21.1 — Reseller slip shows the right transfer
 
 - Fix: right after a reseller sent diamonds, the slip could open with an older transfer (the list was still reloading). It now waits for the new transfer and shows that one.
