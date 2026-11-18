@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.22.0 — Mini profile card, design D, with voice/video invite
+
+- The card you get by tapping someone in a live is now design D · Photo cover sheet (picked 19 Nov): their photo fills the top with name, badges, level, ID and country over it; followers · following · friends; Follow; Message.
+- Hosts and room admins get **Invite** (in place of Profile): invite that viewer to join the live as a guest by **voice** (mic only) or **video** (camera + mic). The viewer gets "Join the live?" and only joins if they tap Join; invites last 2 minutes. Everyone else still sees Profile, and tapping the photo opens the full profile.
+- ⋯ opens Mute (10 min) · Kick (1 hour) · Block · Report for hosts and room admins; viewers see Report only.
+- Database: `seat_invites`, `room_seats.video`, RPCs `invite_to_seat` and `respond_seat_invite` (migration `20261119010000_seat_invites.sql`), with must-pass tests.
+
 ## 0.21.2 — New reseller slip (design B · Blue glass ticket)
 
 - The reseller's confirmation slip is now a blue glass ticket (picked 18 Nov, without the diamond picture): buyer on top, big amount with a green Delivered tag, ticket notches, date · reference · reseller, and a barcode of the reference. Still built only from the server's record of the transfer.
