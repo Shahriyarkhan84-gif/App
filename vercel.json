@@ -5,6 +5,11 @@
   "framework": null,
   "redirects": [
     {
+      "source": "/downloadapk",
+      "destination": "https://github.com/Shahriyarkhan84-gif/zynalive-download/releases/latest/download/zynalive.apk",
+      "permanent": false
+    },
+    {
       "source": "/",
       "has": [
         {

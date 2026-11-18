@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.23.1 — zynalive.com/downloadapk
+
+- New short link **zynalive.com/downloadapk**: always the newest Android APK (the latest release of the public repo `Shahriyarkhan84-gif/zynalive-download`, file `zynalive.apk`, published by the APK workflow). Works once that repo exists and the repo secret `DOWNLOAD_REPO_TOKEN` is set.
+
 ## 0.23.0 — X · Y · Z game with real diamonds, vertical history
 
 - **Owner decision (19 Nov), after a warning about Google Play / App Store gambling rules and Pakistani law:** the game is played with real Zynalive diamonds. Bets leave the wallet and wins (2.9x) come back to it; both show in the wallet history. Under-18s, restricted accounts and frozen wallets can't play. Bets made with the old free points are never paid in diamonds.
