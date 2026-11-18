@@ -16,7 +16,7 @@ import { Text } from './ui';
  * the simulcast layer that fits the viewer's bandwidth/screen); hosts publish
  * 1080p with simulcast so lower layers are available as fallbacks.
  */
-export function LiveStage({ token, url, role, hostId, facing: initialFacing = 'user', onDisconnected, onError, children }: LiveStageProps) {
+export function LiveStage({ token, url, role, guestVideo, hostId, facing: initialFacing = 'user', onDisconnected, onError, children }: LiveStageProps) {
   // The camera chosen before going live; the Flip control changes it while live.
   const [facing, setFacing] = useState<Facing>(initialFacing);
   const [mirror, setMirror] = useState(true);
@@ -33,7 +33,7 @@ export function LiveStage({ token, url, role, hostId, facing: initialFacing = 'u
       token={token}
       connect
       audio={role !== 'viewer'}
-      video={role === 'host' ? { resolution: VideoPresets.h1080.resolution, facingMode: initialFacing } : role === 'guest' ? { resolution: VideoPresets.h720.resolution, facingMode: 'user' } : false}
+      video={role === 'host' ? { resolution: VideoPresets.h1080.resolution, facingMode: initialFacing } : role === 'guest' && guestVideo !== false ? { resolution: VideoPresets.h720.resolution, facingMode: 'user' } : false}
       options={{
         adaptiveStream: { pixelDensity: 'screen' },
         dynacast: true,

@@ -92,9 +92,41 @@ export default function LiveRoomScreen() {
   // Tell the guest they're on; leaving the screen gives the spot (or the request) back.
   const wasGuest = useRef(false);
   useEffect(() => {
-    if (liveGuest.isGuest && !wasGuest.current) Alert.alert("You're on!", 'Your camera and mic are live with the host. Leave any time from the menu.');
+    if (liveGuest.isGuest && !wasGuest.current) {
+      Alert.alert("You're on!", liveGuest.guestVideo
+        ? 'Your camera and mic are live with the host. Leave any time from the menu.'
+        : 'Your mic is live with the host. Leave any time from the menu.');
+    }
     wasGuest.current = liveGuest.isGuest;
-  }, [liveGuest.isGuest]);
+  }, [liveGuest.isGuest, liveGuest.guestVideo]);
+  // The host (or a room admin) invited me to join by voice or video: ask, and only join on yes.
+  const invite = useAsync(async () => {
+    if (!userId || !room.data || ownRoom) return null;
+    const { data } = await supabase.from('seat_invites').select('video,created_at').eq('room_id', roomId).eq('user_id', userId).maybeSingle();
+    return (data ?? null) as { video: boolean; created_at: string } | null;
+  }, [roomId, userId, !!room.data, ownRoom]);
+  const reloadInvite = invite.reload;
+  useRealtime('seat_invites', userId ? `user_id=eq.${userId}` : undefined, () => reloadInvite(), !!userId && !ownRoom);
+  const askedInvite = useRef<string | null>(null);
+  useEffect(() => {
+    const inv = invite.data;
+    if (!inv || liveGuest.isGuest || askedInvite.current === inv.created_at) return;
+    if (Date.now() - new Date(inv.created_at).getTime() > 2 * 60_000) return;
+    askedInvite.current = inv.created_at;
+    const respond = async (accept: boolean) => {
+      try {
+        await rpc(supabase, 'respond_seat_invite', { p_room: roomId, p_accept: accept });
+      } catch (e) {
+        if (accept) Alert.alert("Couldn't join", friendlyError(e));
+      }
+      liveGuest.reload();
+    };
+    const host = room.data ? displayName(room.data.room.host) : 'The host';
+    Alert.alert('Join the live?', `${host} invited you to join by ${inv.video ? 'video (camera and mic)' : 'voice (mic only)'}.`, [
+      { text: 'Not now', style: 'cancel', onPress: () => void respond(false) },
+      { text: 'Join', onPress: () => void respond(true) },
+    ]);
+  }, [invite.data, liveGuest, room.data, roomId, supabase]);
   const holdsSpot = useRef(false);
   useEffect(() => {
     holdsSpot.current = liveGuest.isGuest || liveGuest.requested;
@@ -369,7 +401,7 @@ export default function LiveRoomScreen() {
               <PkBattleStage
                 height={Math.round(windowHeight * 0.42)}
                 mySide={mySide}
-                myStage={<LiveStage token={token.data.token} url={token.data.url} role={stageRole} hostId={r.host_id} onError={onStageError} onDisconnected={onStageDisconnected} />}
+                myStage={<LiveStage token={token.data.token} url={token.data.url} role={stageRole} guestVideo={liveGuest.guestVideo} hostId={r.host_id} onError={onStageError} onDisconnected={onStageDisconnected} />}
                 opponentRoom={opponentRoom!}
                 mySideLabel={displayName(r.host)}
                 opponentSideLabel={displayName(opponentRoom!.host)}
@@ -382,7 +414,7 @@ export default function LiveRoomScreen() {
             </View>
           ) : (
             <>
-              <LiveStage token={token.data.token} url={token.data.url} role={stageRole} hostId={r.host_id} onError={onStageError} onDisconnected={onStageDisconnected} />
+              <LiveStage token={token.data.token} url={token.data.url} role={stageRole} guestVideo={liveGuest.guestVideo} hostId={r.host_id} onError={onStageError} onDisconnected={onStageDisconnected} />
               {/* Gesture layer over the video: tap = hide/show controls, swipe up = next live. */}
               <Pressable onPress={toggleControls} accessibilityRole="button" accessibilityLabel="Live video. Tap to hide or show the controls, swipe up for the next live"
                 onTouchStart={(e) => { touchStart.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, t: Date.now() }; }}

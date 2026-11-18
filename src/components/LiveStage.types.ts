@@ -5,6 +5,8 @@ export type LiveStageProps = {
   url: string;
   /** 'guest': a viewer the host brought on (publishes camera + mic, shown in the corner tile). */
   role: 'viewer' | 'host' | 'guest';
+  /** A guest invited by voice publishes the mic only (default: camera + mic). */
+  guestVideo?: boolean;
   /** The host's identity, so a guest's video never takes the main screen. */
   hostId?: string;
   /** Host camera: front (default) or back, chosen with Flip before going live. */

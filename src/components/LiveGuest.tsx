@@ -22,12 +22,12 @@ export function useLiveGuest(roomId: string | undefined, userId: string | null |
   const state = useAsync(async () => {
     if (!roomId) return null;
     const [seat, requests] = await Promise.all([
-      supabase.from('room_seats').select(`user_id,profile:profiles(${PERSON})`).eq('room_id', roomId).maybeSingle(),
+      supabase.from('room_seats').select(`user_id,video,profile:profiles(${PERSON})`).eq('room_id', roomId).maybeSingle(),
       supabase.from('seat_requests').select(`user_id,profile:profiles(${PERSON})`).eq('room_id', roomId).order('created_at'),
     ]);
     const one = (p: unknown) => (Array.isArray(p) ? p[0] : p) as Person | null;
     return {
-      guest: seat.data ? { id: seat.data.user_id as string, profile: one(seat.data.profile) } : null,
+      guest: seat.data ? { id: seat.data.user_id as string, video: (seat.data as { video?: boolean }).video !== false, profile: one(seat.data.profile) } : null,
       requests: (requests.data ?? []).map((r) => ({ id: r.user_id as string, profile: one(r.profile) })),
     };
   }, [roomId]);
@@ -43,6 +43,8 @@ export function useLiveGuest(roomId: string | undefined, userId: string | null |
     guest,
     requests,
     isGuest: !!userId && guest?.id === userId,
+    /** False when the guest was invited by voice (mic only). */
+    guestVideo: guest?.video ?? true,
     requested: !!userId && requests.some((r) => r.id === userId),
     reload,
   };

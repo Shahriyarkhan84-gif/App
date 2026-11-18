@@ -11,7 +11,7 @@ import type { LiveStageProps } from './LiveStage.types';
 import { Text } from './ui';
 
 /** Web LiveKit stage (browser WebRTC); same behaviour as the native stage. */
-export function LiveStage({ token, url, role, hostId, facing: initialFacing = 'user', onDisconnected, onError, children }: LiveStageProps) {
+export function LiveStage({ token, url, role, guestVideo, hostId, facing: initialFacing = 'user', onDisconnected, onError, children }: LiveStageProps) {
   const [facing, setFacing] = useState<Facing>(initialFacing);
   const [mirror, setMirror] = useState(true);
   return (
@@ -20,7 +20,7 @@ export function LiveStage({ token, url, role, hostId, facing: initialFacing = 'u
       token={token}
       connect
       audio={role !== 'viewer'}
-      video={role === 'host' ? { resolution: VideoPresets.h1080.resolution } : role === 'guest' ? { resolution: VideoPresets.h720.resolution } : false}
+      video={role === 'host' ? { resolution: VideoPresets.h1080.resolution } : role === 'guest' && guestVideo !== false ? { resolution: VideoPresets.h720.resolution } : false}
       options={{
         adaptiveStream: true,
         dynacast: true,

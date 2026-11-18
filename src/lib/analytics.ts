@@ -30,7 +30,8 @@ type AnalyticsEvent =
   | { name: 'video_uploaded'; props: { ext: string; visibility: string } }
   | { name: 'frame_bought'; props: { frame: string; coins: number } }
   | { name: 'referral_copy'; props: Record<string, never> }
-  | { name: 'referral_share'; props: { to: string } };
+  | { name: 'referral_share'; props: { to: string } }
+  | { name: 'seat_invite_sent'; props: { video: boolean } };
 
 /** Typed PostHog capture; no-op when PostHog isn't configured. */
 export function useAnalytics() {

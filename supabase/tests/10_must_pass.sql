@@ -2102,4 +2102,47 @@ select tests.ok(exists (select 1 from public.withdrawals where host_id = 'tl_hos
 delete from public.withdrawals where host_id = 'tl_host' and coins = 1000 and amount_minor = 100;
 select set_config('request.jwt.claims', '', false);
 
+
+---------------------------------------------------------------------------------------
+-- Invite a viewer to join the live as a guest, by voice or video (mini profile card D)
+---------------------------------------------------------------------------------------
+reset role;
+update public.rooms set status = 'live', mode = 'live', current_battle_id = null where host_id = 'tl_host';
+delete from public.room_seats where room_id = (select id from public.rooms where host_id = 'tl_host');
+select set_config('request.jwt.claims', '{"sub":"alice"}', false);
+set role authenticated;
+select tests.fails(format($$select public.invite_to_seat(%L, 'bob', false)$$, (select id from public.rooms where host_id = 'tl_host')),
+  '%forbidden%', 'seat invite: a viewer cannot invite someone onto the host''s live');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"tl_host"}', false);
+set role authenticated;
+select public.invite_to_seat((select id from public.rooms where host_id = 'tl_host'), 'bob', false);
+reset role;
+select set_config('request.jwt.claims', '{"sub":"alice"}', false);
+set role authenticated;
+select tests.ok(not exists (select 1 from public.seat_invites where user_id = 'bob'), 'seat invite: other people cannot see someone''s invite');
+select tests.fails(format($$select public.respond_seat_invite(%L, true)$$, (select id from public.rooms where host_id = 'tl_host')),
+  '%no_invite%', 'seat invite: only the invited person can accept');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"bob"}', false);
+set role authenticated;
+select tests.ok(exists (select 1 from public.seat_invites where user_id = 'bob'), 'seat invite: the invited person sees it');
+select public.respond_seat_invite((select id from public.rooms where host_id = 'tl_host'), true);
+reset role;
+select tests.ok(exists (select 1 from public.room_seats where user_id = 'bob' and video = false
+  and room_id = (select id from public.rooms where host_id = 'tl_host')), 'seat invite: accepting a voice invite seats them with the mic only');
+delete from public.room_seats where room_id = (select id from public.rooms where host_id = 'tl_host');
+-- An invite older than 2 minutes can't be accepted.
+insert into public.seat_invites (room_id, user_id, video, invited_by, created_at)
+  values ((select id from public.rooms where host_id = 'tl_host'), 'bob', true, 'tl_host', now() - interval '5 minutes');
+select set_config('request.jwt.claims', '{"sub":"bob"}', false);
+set role authenticated;
+select tests.fails(format($$select public.respond_seat_invite(%L, true)$$, (select id from public.rooms where host_id = 'tl_host')),
+  '%no_invite%', 'seat invite: an expired invite cannot be accepted');
+reset role;
+select tests.ok(not exists (select 1 from public.room_seats where user_id = 'bob' and room_id = (select id from public.rooms where host_id = 'tl_host')), 'seat invite: expired invite seats nobody');
+delete from public.seat_invites where room_id = (select id from public.rooms where host_id = 'tl_host');
+update public.rooms set status = 'offline' where host_id = 'tl_host';
+select set_config('request.jwt.claims', '', false);
+
 drop schema tests cascade;
