@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.23.2 — 70-gift list (database)
+
+- `gift_catalog` now holds the 70 gifts from the Gift price list (prices as in the PDF), each with a `category` (Love, Luxury, Rides, Party, Animals, Space, Magic, Royal, Music, Neon, Legend) and an `image` key g01–g70 for the 3D pictures. Rose, Heart, Crown → Gold Crown, Rocket, Palace → Magic Castle and Galaxy keep their ids (past gifts stay linked); Chai and Star are switched off, not deleted. Migration `20261119040000_gift_catalog_70.sql`.
+
 ## 0.23.1 — zynalive.com/downloadapk
 
 - New short link **zynalive.com/downloadapk**: always the newest Android APK (the latest release of the public repo `Shahriyarkhan84-gif/zynalive-download`, file `zynalive.apk`, published by the APK workflow). Works once that repo exists and the repo secret `DOWNLOAD_REPO_TOKEN` is set.

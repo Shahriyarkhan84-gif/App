@@ -59,17 +59,17 @@ reset role;
 update public.regions set active = false where code = 'ID';
 
 -- Regional gift catalog (presentation only).
-update public.gift_catalog set regions = '{IN}' where name = 'Palace';
+update public.gift_catalog set regions = '{IN}' where id = 7;
 select set_config('request.jwt.claims', '{"sub":"ev_fan"}', false);
 set role authenticated;
-select tests.ok(not exists (select 1 from public.gift_catalog where name = 'Palace'), 'IN-only gift hidden in PK');
+select tests.ok(not exists (select 1 from public.gift_catalog where id = 7), 'IN-only gift hidden in PK');
 select tests.fails($$update public.regions set active = true$$, '%permission denied%', 'regions not client-writable');
 reset role;
 select set_config('request.jwt.claims', '{"sub":"ev_in_host"}', false);
 set role authenticated;
-select tests.ok(exists (select 1 from public.gift_catalog where name = 'Palace'), 'IN-only gift shown in IN');
+select tests.ok(exists (select 1 from public.gift_catalog where id = 7), 'IN-only gift shown in IN');
 reset role;
-update public.gift_catalog set regions = null where name = 'Palace';
+update public.gift_catalog set regions = null where id = 7;
 
 ---------------------------------------------------------------------------------------
 -- Event lifecycle (admin only)
