@@ -26,7 +26,7 @@ export default function LiveHistoryScreen() {
 
   const { data, error, loading, reload } = useFocusedAsync(async () => {
     const { from, to } = periodRange(period);
-    const r = await supabase.from('streams').select('id,title,started_at,ended_at,peak_viewers,gift_coins')
+    const r = await supabase.from('streams').select('id,title,started_at,ended_at,paused_seconds,peak_viewers,gift_coins')
       .eq('host_id', profile!.id).gte('started_at', from.toISOString()).lt('started_at', to.toISOString())
       .order('started_at', { ascending: false }).limit(200);
     if (r.error) throw r.error;

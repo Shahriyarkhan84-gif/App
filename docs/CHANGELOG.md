@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.23.4 — Live timer pauses with the live
+
+- Owner, 19 Nov: while a live is paused (no-face pause), the LIVE timer stops, and paused time is left out of the live summary, Creator Center hours (today, week, history), the daily "Go live" task and the host's total live time. Migration `20261119060000_live_pause_time.sql`, tests added.
+
 ## 0.23.3 — The live ends when the host leaves the app
 
 - Owner, 19 Nov: when the host closes or swipes away the app (or their connection is gone for good), the live ends at once on the server instead of viewers seeing "The live is paused". A quick reconnect (new connection within 5 seconds) doesn't end it. Coming back to the app, the host goes straight to the live summary. Migration `20261119050000_end_live_when_host_leaves.sql`, tests added.

@@ -53,8 +53,8 @@ export default function HostDashboardScreen() {
     const [room, modeRow, week, recent, giftsToday, followersToday, followersTotal, warnings, fans] = await Promise.all([
       supabase.from('rooms').select('id,status').eq('host_id', me).maybeSingle(),
       supabase.from('rooms').select('mode').eq('host_id', me).maybeSingle(),
-      supabase.from('streams').select('id,title,started_at,ended_at,peak_viewers,gift_coins').eq('host_id', me).gte('started_at', weekStart.toISOString()),
-      supabase.from('streams').select('id,title,started_at,ended_at,peak_viewers,gift_coins').eq('host_id', me).order('started_at', { ascending: false }).limit(5),
+      supabase.from('streams').select('id,title,started_at,ended_at,paused_seconds,peak_viewers,gift_coins').eq('host_id', me).gte('started_at', weekStart.toISOString()),
+      supabase.from('streams').select('id,title,started_at,ended_at,paused_seconds,peak_viewers,gift_coins').eq('host_id', me).order('started_at', { ascending: false }).limit(5),
       supabase.from('gifts').select('host_share').eq('host_id', me).gte('created_at', dayStart.toISOString()),
       supabase.from('follows').select('*', { count: 'exact', head: true }).eq('followee_id', me).gte('created_at', dayStart.toISOString()),
       supabase.from('follows').select('*', { count: 'exact', head: true }).eq('followee_id', me),

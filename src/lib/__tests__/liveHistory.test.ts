@@ -23,3 +23,12 @@ describe('liveHistory', () => {
     expect(periodRange('week', sun).from).toEqual(new Date(2026, 10, 2));
   });
 });
+
+describe('paused time is not live time', () => {
+  it('leaves paused seconds out of a live', () => {
+    expect(streamSeconds({ started_at: '2026-11-19T10:00:00Z', ended_at: '2026-11-19T10:10:00Z', paused_seconds: 180 })).toBe(420);
+  });
+  it('never goes below zero', () => {
+    expect(streamSeconds({ started_at: '2026-11-19T10:00:00Z', ended_at: '2026-11-19T10:01:00Z', paused_seconds: 600 })).toBe(0);
+  });
+});

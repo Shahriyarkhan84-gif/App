@@ -19,13 +19,14 @@ export function startOfToday(now = new Date()) {
 }
 
 /** Minutes streamed today from stream rows (an unfinished stream counts up to now). */
-export function liveMinutes(streams: { started_at: string; ended_at: string | null }[], since: string, now = new Date()) {
+export function liveMinutes(streams: { started_at: string; ended_at: string | null; paused_seconds?: number | null }[], since: string, now = new Date()) {
   const from = new Date(since).getTime();
   let ms = 0;
   for (const s of streams) {
     const start = Math.max(new Date(s.started_at).getTime(), from);
     const end = s.ended_at ? new Date(s.ended_at).getTime() : now.getTime();
-    if (end > start) ms += end - start;
+    // Paused time isn't live time (owner, 19 Nov).
+    if (end > start) ms += Math.max(0, end - start - (s.paused_seconds ?? 0) * 1000);
   }
   return Math.floor(ms / 60_000);
 }

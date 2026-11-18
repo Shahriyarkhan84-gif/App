@@ -82,6 +82,7 @@ Tests: `supabase/tests/run.sh` (throwaway Postgres; needs `initdb`/`pg_ctl`/`psq
 | `20261119030000_xyz_diamonds.sql` | X · Y · Z game with real diamonds (owner, 19 Nov): `xyz_bet` debits the wallet (`coin_transactions.kind = 'game_bet'`), `xyz_settle` pays 2.9x to the wallet (`game_win`, once) and records `platform_ledger` `xyz_net`; `xyz_bets.currency` keeps old free-point bets unpaid; `xyz_state` returns `diamonds` (and `points` for old apps) and a 20-round history with your bet. Tests: `98_xyz_game.sql` |
 | `20261119040000_gift_catalog_70.sql` | The 70-gift list: `gift_catalog.category` and `image` (g01–g70); 6 old gifts updated in place, Chai and Star switched off. |
 | `20261119050000_end_live_when_host_leaves.sql` | `internal_viewer_event`: the host's own LiveKit leave ends the live at once (`private.end_stream`, audited `live_ended_host_left`), unless the host joined in the last 5 s (reconnect); `streams.host_last_joined_at`. Tests: `10_must_pass.sql` |
+| `20261119060000_live_pause_time.sql` | Paused time isn't live time: `rooms.host_paused_at`, `streams.paused_seconds` (added on resume and when a live ends paused); `private.end_stream` adds only unpaused time to `hosts.total_live_seconds`. Tests: `10_must_pass.sql` |
 
 (Files `20260925…` sort after `20260924…`; the short names above drop the date prefix.)
 

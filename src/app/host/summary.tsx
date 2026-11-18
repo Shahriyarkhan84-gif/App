@@ -24,12 +24,12 @@ export default function StreamSummaryScreen() {
   const stream = useAsync(async () => {
     if (!streamId) return null;
     const [{ data, error }, coaching] = await Promise.all([
-      supabase.from('streams').select('title,started_at,ended_at,peak_viewers,gift_coins').eq('id', streamId).single(),
+      supabase.from('streams').select('title,started_at,ended_at,paused_seconds,peak_viewers,gift_coins').eq('id', streamId).single(),
       // Private to the host: the Creator Assist agent's coaching lives in stream_coaching.
       supabase.from('stream_coaching').select('summary').eq('stream_id', streamId).maybeSingle(),
     ]);
     if (error) throw error;
-    return { ...(data as { title: string | null; started_at: string; ended_at: string; peak_viewers: number; gift_coins: number }), ai_summary: (coaching.data?.summary ?? null) as Summary | null };
+    return { ...(data as { title: string | null; started_at: string; ended_at: string; paused_seconds?: number; peak_viewers: number; gift_coins: number }), ai_summary: (coaching.data?.summary ?? null) as Summary | null };
   }, [streamId]);
 
   // The Creator Assist agent writes the coaching shortly after the stream ends.
@@ -46,7 +46,8 @@ export default function StreamSummaryScreen() {
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   const s = stream.data;
-  const minutes = s ? Math.max(1, Math.round((new Date(s.ended_at).getTime() - new Date(s.started_at).getTime()) / 60000)) : 0;
+  // Paused time isn't live time (owner, 19 Nov).
+  const minutes = s ? Math.max(1, Math.round((new Date(s.ended_at).getTime() - new Date(s.started_at).getTime() - (s.paused_seconds ?? 0) * 1000) / 60000)) : 0;
 
   return (
     <Screen edges={[]}>

@@ -1365,6 +1365,27 @@ select tests.ok((select host_paused from public.rooms where host_id = 'lp_host')
 update public.rooms set status = 'offline' where host_id = 'lp_host';
 select tests.ok((select not host_paused from public.rooms where host_id = 'lp_host'), 'ending the live clears the pause');
 select set_config('request.jwt.claims', '', false);
+-- Paused time is not live time (owner, 19 Nov): resuming adds the pause to streams.paused_seconds, and
+-- ending the live leaves paused time out of the host's total.
+update public.rooms set status = 'live' where host_id = 'lp_host';
+insert into public.streams (room_id, host_id, title, started_at) select id, host_id, 'lp', now() - interval '10 minutes' from public.rooms where host_id = 'lp_host';
+update public.rooms r set current_stream_id = s.id from public.streams s where s.room_id = r.id and r.host_id = 'lp_host';
+select set_config('request.jwt.claims', '{"sub":"lp_host"}', false);
+set role authenticated;
+select public.set_live_paused(true, 'no_face');
+reset role;
+update public.rooms set host_paused_at = now() - interval '3 minutes' where host_id = 'lp_host';
+select set_config('request.jwt.claims', '{"sub":"lp_host"}', false);
+set role authenticated;
+select public.set_live_paused(false);
+select public.set_live_paused(true, 'host');
+reset role;
+update public.rooms set host_paused_at = now() - interval '2 minutes' where host_id = 'lp_host';
+select tests.ok((select paused_seconds between 179 and 181 from public.streams where host_id = 'lp_host'), 'resuming adds the paused time');
+select private.end_stream((select id from public.rooms where host_id = 'lp_host'));
+select tests.ok((select paused_seconds between 299 and 301 from public.streams where host_id = 'lp_host'), 'a pause still running when the live ends counts as paused');
+select tests.ok((select total_live_seconds between 299 and 302 from public.hosts where user_id = 'lp_host'), 'the host gets only the unpaused time (10 min - 5 min paused)');
+select set_config('request.jwt.claims', '', false);
 
 -- Host tools: sticker, comment settings, newcomers, paid promotion.
 insert into public.profiles (id, username) values ('ht_host', 'ht_host'), ('ht_fan', 'ht_fan'), ('ht_new', 'ht_new'), ('ht_old', 'ht_old');

@@ -63,7 +63,7 @@ export default function HostLiveScreen() {
     const { data: room, error } = await supabase.from('rooms')
       .select('id,title,status,viewer_count,current_stream_id,current_battle_id').eq('host_id', userId!).single();
     if (error) throw error;
-    if (room.status !== 'live') return { room, token: null, earned: 0, startedAt: null };
+    if (room.status !== 'live') return { room, token: null, earned: 0, startedAt: null, pausedSeconds: 0 };
     // Diamonds already earned in this live (the screen may reopen after an app restart); new gifts
     // are added live below.
     const [token, gifts] = await Promise.all([
@@ -73,10 +73,11 @@ export default function HostLiveScreen() {
         : Promise.resolve({ data: [] as { host_share: number }[] }),
     ]);
     const stream = room.current_stream_id
-      ? (await supabase.from('streams').select('started_at').eq('id', room.current_stream_id).maybeSingle()).data
+      ? (await supabase.from('streams').select('started_at,paused_seconds').eq('id', room.current_stream_id).maybeSingle()).data
       : null;
     const earned = (gifts.data ?? []).reduce((sum, g) => sum + Number(g.host_share), 0);
-    return { room, token, earned, startedAt: (stream as { started_at?: string } | null)?.started_at ?? null };
+    const st = stream as { started_at?: string; paused_seconds?: number } | null;
+    return { room, token, earned, startedAt: st?.started_at ?? null, pausedSeconds: st?.paused_seconds ?? 0 };
   }, [userId]);
 
 
@@ -86,6 +87,9 @@ export default function HostLiveScreen() {
   // No-face rule: the face check pauses the live; the host resumes it. Opening this screen means
   // the host is here, so a pause left over from a crash is cleared.
   const [paused, setPaused] = useState(false);
+  // The LIVE timer stops while paused (owner, 19 Nov): time paused in this screen, and since when.
+  const [pausedMs, setPausedMs] = useState(0);
+  const [pausedSince, setPausedSince] = useState<number | null>(null);
   // Only while the room is live: the server refuses it otherwise ("not_live", seen in the logs 7 Nov).
   const roomLive = session.data?.room.status === 'live';
   useEffect(() => {
@@ -93,10 +97,13 @@ export default function HostLiveScreen() {
   }, [roomId, roomLive, supabase]);
   const pauseLive = useCallback(() => {
     setPaused(true);
+    setPausedSince((p) => p ?? Date.now());
     void rpc(supabase, 'set_live_paused', { p_paused: true, p_reason: 'no_face' }).catch(() => {});
   }, [supabase]);
   const resumeLive = () => {
     setPaused(false);
+    if (pausedSince) setPausedMs((ms) => ms + (Date.now() - pausedSince));
+    setPausedSince(null);
     void rpc(supabase, 'set_live_paused', { p_paused: false }).catch(() => {});
   };
   // Set once the live is ending, so the summary opens once and Back no longer asks.
@@ -165,7 +172,7 @@ export default function HostLiveScreen() {
     const t = setInterval(load, 30_000);
     return () => clearInterval(t);
   }, [startedAt, userId, supabase]);
-  const elapsed = useElapsed(startedAt);
+  const elapsed = useElapsed(startedAt, (session.data?.pausedSeconds ?? 0) * 1000 + pausedMs, pausedSince);
 
   const coins = (session.data?.earned ?? 0) + (newCoins.key === (session.data?.token?.token ?? null) ? newCoins.n : 0);
   const reactions = useLiveReactions(roomId, null, false);

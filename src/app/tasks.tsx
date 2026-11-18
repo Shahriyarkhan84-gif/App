@@ -29,7 +29,7 @@ export default function TasksScreen() {
       supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', userId!).gte('created_at', since),
       supabase.from('messages').select('*', { count: 'exact', head: true }).eq('sender_id', userId!).gte('created_at', since),
       supabase.from('gifts').select('id', { count: 'exact', head: true }).eq('sender_id', userId!).gte('created_at', since),
-      supabase.from('streams').select('started_at,ended_at').eq('host_id', userId!).or(`ended_at.is.null,ended_at.gte."${since}"`),
+      supabase.from('streams').select('started_at,ended_at,paused_seconds').eq('host_id', userId!).or(`ended_at.is.null,ended_at.gte."${since}"`),
     ]);
     for (const r of [follows, chats, gifts, streams]) if (r.error) throw r.error;
     return { follow: follows.count ?? 0, chat: chats.count ?? 0, gift: gifts.count ?? 0, live: liveMinutes(streams.data ?? [], since) } as Record<TaskId, number>;

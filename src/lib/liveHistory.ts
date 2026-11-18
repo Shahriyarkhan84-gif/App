@@ -1,9 +1,9 @@
 /** Helpers for Creator Center's live numbers (dashboard and Live history). */
-export type StreamTimes = { started_at: string; ended_at: string | null };
+export type StreamTimes = { started_at: string; ended_at: string | null; paused_seconds?: number | null };
 
-/** How long a live ran, in seconds (a live still running counts up to `now`). */
+/** How long a live ran, in seconds, without its paused time (a live still running counts up to `now`). */
 export function streamSeconds(s: StreamTimes, now: number = Date.now()): number {
-  return Math.max(0, ((s.ended_at ? new Date(s.ended_at).getTime() : now) - new Date(s.started_at).getTime()) / 1000);
+  return Math.max(0, ((s.ended_at ? new Date(s.ended_at).getTime() : now) - new Date(s.started_at).getTime()) / 1000 - (s.paused_seconds ?? 0));
 }
 
 /** "1h 42m" / "58m". */
