@@ -1,5 +1,5 @@
 /**
- * X · Y · Z mini game (free, points only). The server deals and decides; these helpers only turn
+ * X · Y · Z mini game, played with real Zynalive diamonds from the wallet (owner, 19 Nov 2026). The server deals and decides; these helpers only turn
  * what `xyz_state()` returns into what the panel shows. Docs: docs/ECONOMY.md "X · Y · Z game".
  */
 export type Seat = 'X' | 'Y' | 'Z';
@@ -12,18 +12,21 @@ export type XyzState = {
   picks_close_at: string;
   ends_at: string;
   phase: 'pick' | 'result';
-  totals: Record<Seat, number>; // points people put on each seat (the AI's pick isn't counted)
+  totals: Record<Seat, number>; // diamonds people put on each seat (the AI's pick isn't counted)
   my_bet: { seat: Seat; amount: number } | null;
   ai_seat: Seat; // Zyna AI's pick this round
-  points: number; // your game points (free; not coins)
+  /** Your wallet diamonds (older servers send only `points`). */
+  diamonds?: number;
+  points: number;
   last: { round_no: number; seat: Seat; amount: number; payout: number } | null;
   cards: number[] | null; // 9 cards once bets close: X = 0..2, Y = 3..5, Z = 6..8
   hands: string[] | null;
   winner: Seat | null;
-  history: { round_no: number; winner: Seat; hand: string }[];
+  /** Last 20 finished rounds, oldest first, each with your own bet (null if you didn't play it). */
+  history: { round_no: number; winner: Seat; hand: string; ends_at?: string; my_seat?: Seat | null; my_amount?: number | null; my_payout?: number | null }[];
 };
 
-/** Chip values (points). */
+/** Chip values (diamonds). */
 export const CHIPS = [100, 1000, 10000, 100000] as const;
 export const MAX_BET = 100000;
 export const PAYOUT = 2.9;
@@ -67,5 +70,5 @@ export function handLetter(hand: string) {
 export const XYZ_RULES =
   'Pick a chip, then tap X, Y or Z within 30 seconds (one seat a round, up to 100,000). Each seat gets 3 cards, which turn over one by one.\n\n' +
   'Best hand wins:\n1. Trail: three of the same rank\n2. Sequence: three in a row (A-K-Q highest, A-2-3 lowest)\n3. Pair\n4. High card\n\n' +
-  'A right pick pays 2.9x. Zyna AI (the robot badge) plays too; it can\'t see the cards either.\n\n' +
-  'Game points are free: you get 50,000 to start and a top-up to 50,000 each day. They can\'t be bought, sent or cashed out, and they aren\'t coins.';
+  'A right pick pays 2.9x in diamonds.\n\n' +
+  'You play with your real Zynalive diamonds: a bet leaves your wallet and a win comes back to it. Every bet and win shows in your wallet history. 18+ only.';

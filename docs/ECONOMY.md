@@ -269,16 +269,17 @@ to Global pricing. The purchase split above applies per payment in its own
 currency; the withdrawal rate (`pkr_per_coin`) is still PKR-only, and
 withdrawals are enabled per region (`regions.features.withdrawals`: PK only).
 
-## X · Y · Z game (game points, never coins)
+## X · Y · Z game (real diamonds, owner decision 19 Nov 2026)
 
-The live-room mini game uses its own **game points** (`xyz_players.points`). They never touch coins, diamonds, beans or money: they can't be bought, gifted, transferred, withdrawn or exchanged. Everyone starts with 50,000 and is topped back up to 50,000 once a day (Pakistan time) when below that.
+Since 19 Nov 2026 the live-room mini game is played with **real Zynalive diamonds** (`wallets.coin_balance`). The owner chose this after being told that real-money betting needs a gambling licence on Google Play / App Store and is illegal in Pakistan, and that it can get the app removed from the stores (see Risks below). Free game points (`xyz_players.points`) are no longer used for betting; bets placed with them before the change are never paid in diamonds (`xyz_bets.currency = 'points'`).
 
-- Stakes: chips of 100, 1K, 10K or 100K; one seat a round; up to 100,000 a round. The stake leaves your points when placed.
-- Payout: a right pick pays 2.9x the stake (rounded down). Three seats, so players lose about 3% of what they stake over time; the daily top-up keeps everyone playing.
+- Stakes: chips of 100, 1K, 10K or 100K diamonds; one seat a round; up to 100,000 a round. The stake leaves the wallet when placed (`coin_transactions.kind = 'game_bet'`).
+- Payout: a right pick pays 2.9x the stake (rounded down) back to the wallet (`game_win`), exactly once (settled flag + unique wallet key). Three seats, so players lose about 3% of what they stake over time; the house result per round goes to `platform_ledger` bucket `xyz_net`.
+- Who can play: active accounts only; under-18s are restricted (and refused again by an age check); frozen wallets can't bet.
 - The server deals and fixes the winner when the round is created; clients can't read the deal before bets close (no table grants).
-- Zyna AI's pick follows the owner's fixed pattern A C B B A A B B B B A B A B (A = X, B = Y, C = Z), repeating every 14 rounds (`private.xyz_ai_seat`). It only sets the AI's own pick: the cards and the winner stay random and hidden. Its stake isn't counted in the seat totals. Scripting the winners would be rigging and is not allowed.
-- Betting coins/diamonds (or paying out coins) was declined: it would be real-money gambling (illegal in Pakistan, against Play/App Store rules, a laundering route through cash-outs). Any change linking game points to anything of value needs the Legal & Compliance review first.
-- Store listings: this is **simulated gambling**. Declare it in the Google Play content rating questionnaire and App Store age rating (expect a higher age rating).
+- Zyna AI's pick follows the owner's fixed pattern A C B B A A B B B B A B A B (A = X, B = Y, C = Z), repeating every 14 rounds (`private.xyz_ai_seat`). It only sets the AI's own pick: the cards and the winner stay random and hidden. Its stake isn't counted in the seat totals, and its badge is no longer shown in the app (owner, 19 Nov). Scripting the winners would be rigging and is not allowed.
+- History: the last 20 rounds, newest first, each with your own bet and result.
+- Risks (told to the owner, 19 Nov): Google Play / App Store real-money gambling rules (removal), Pakistani gambling law, and a cash-out route (diamonds won can be gifted to hosts, whose earnings are withdrawable). Store listings must declare it; a legal review is still recommended.
 
 ## Event rewards
 

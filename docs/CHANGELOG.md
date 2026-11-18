@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.23.0 — X · Y · Z game with real diamonds, vertical history
+
+- **Owner decision (19 Nov), after a warning about Google Play / App Store gambling rules and Pakistani law:** the game is played with real Zynalive diamonds. Bets leave the wallet and wins (2.9x) come back to it; both show in the wallet history. Under-18s, restricted accounts and frozen wallets can't play. Bets made with the old free points are never paid in diamonds.
+- "⭐ Points" is now **Diamonds** (tap to recharge); chips, seat totals and your bet show a diamond.
+- The Zyna AI robot badge is removed from the game.
+- History is now **vertical**: the last 20 rounds, newest first, each with the winner, the hand, and your bet with +won / −lost (or "No bet").
+- Migration `20261119030000_xyz_diamonds.sql`; database tests updated.
+
 ## 0.22.2 — Fix: live updates could stop until the app was restarted
 
 - Found in the server logs (18 Nov, 20:45 and 21:15 UTC: 73 refusals "invalid column for filter recipient_id / user_id"): when a screen subscribed to live updates before the login token was ready, the server treated it as signed out and refused the subscription. Unread message badges, notifications, wallet balance, kicks and guest invites then stopped updating until the app was reopened. Live updates now join again with a fresh token (after 2 s, 4 s, 8 s … up to a minute). Test added.

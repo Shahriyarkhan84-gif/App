@@ -187,7 +187,7 @@ export default function LiveRoomScreen() {
   const battleLive = battle?.status === 'live' && !!opponentRoom;
   const { height: windowHeight } = useWindowDimensions();
   const [menuOpen, setMenuOpen] = useState(false);
-  // X · Y · Z mini game panel (free, points only).
+  // X · Y · Z mini game panel (real diamonds, owner 19 Nov 2026).
   const [gameOpen, setGameOpen] = useState(false);
   const [gameCenterOpen, setGameCenterOpen] = useState(false);
   // Clean view (Figma "Viewer live room · C", picked 6 Nov 2026): tap the video to hide/show the controls.

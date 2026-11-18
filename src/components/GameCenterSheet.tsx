@@ -15,7 +15,7 @@ const LETTER_COLORS = ['#0EA5E9', '#2563EB', '#0EA5E9'];
 
 /**
  * Live room → Games (Figma "Live room · Game Center", 5 Nov 2026): the list of games a viewer can open
- * over the live. X · Y · Z is the first; the "Soon" tiles keep a place for more. Game points only.
+ * over the live. X · Y · Z is the first; the "Soon" tiles keep a place for more. Played with real diamonds (owner, 19 Nov 2026).
  */
 export function GameCenterSheet({ visible, onClose, onPlayXyz }: { visible: boolean; onClose: () => void; onPlayXyz: () => void }) {
   const supabase = useSupabase();
@@ -34,8 +34,11 @@ export function GameCenterSheet({ visible, onClose, onPlayXyz }: { visible: bool
         </Row>
         {s ? (
           <View style={{ paddingHorizontal: 12, paddingVertical: 5, borderRadius: 15, backgroundColor: 'rgba(251,191,36,0.15)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.5)' }}
-            accessibilityLabel={`${s.points.toLocaleString()} game points`}>
-            <Text variant="caption" color="#FCD34D" style={{ fontWeight: '700' }}>⭐ {s.points.toLocaleString()} points</Text>
+            accessibilityLabel={`${(s.diamonds ?? s.points).toLocaleString()} diamonds`}>
+            <Row gap={4}>
+              <Ionicons name="diamond" size={12} color="#7DD3FC" />
+              <Text variant="caption" color="#FCD34D" style={{ fontWeight: '700' }}>{(s.diamonds ?? s.points).toLocaleString()} diamonds</Text>
+            </Row>
           </View>
         ) : state.loading ? <ActivityIndicator color={c.primary} /> : null}
       </Row>
@@ -80,7 +83,7 @@ export function GameCenterSheet({ visible, onClose, onPlayXyz }: { visible: bool
       </Row>
 
       <Text variant="caption" muted style={{ textAlign: 'center' }}>
-        Free game points only: they can’t be bought or cashed out. A fresh 50,000 each day if you’re below.
+        Played with your real diamonds: bets leave your wallet and wins come back to it. 18+ only.
       </Text>
       <Pressable onPress={() => Alert.alert('How to play', XYZ_RULES)} accessibilityRole="button" style={{ alignSelf: 'center', padding: 6 }}>
         <Text color={c.primary} style={{ fontWeight: '700' }}>How to play</Text>

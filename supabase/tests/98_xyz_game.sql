@@ -1,5 +1,6 @@
 -- X · Y · Z mini game: hand ranking, cards hidden until bets close, no client access to the tables,
--- points staked and paid 2.9x exactly once, limits, daily top-up, AI pick kept out of the totals,
+-- diamonds staked from the wallet and paid 2.9x exactly once (19 Nov: real diamonds), limits, under-18s
+-- refused, old free-point bets never paid in diamonds, AI pick kept out of the totals,
 -- and deleted accounts' game data removed.
 create schema tests;
 grant usage on schema tests to anon, authenticated, service_role;
@@ -23,6 +24,7 @@ create function tests.cur() returns bigint language sql as $$ select floor(extra
 grant execute on function tests.cur() to anon, authenticated, service_role;
 
 insert into public.profiles (id, username, display_name) values ('xyz_a', 'xyz_a', 'A'), ('xyz_b', 'xyz_b', 'B'), ('xyz_c', 'xyz_c', 'C');
+insert into public.wallets (user_id, coin_balance) values ('xyz_a', 50000), ('xyz_b', 0), ('xyz_c', 0);
 
 ---------------------------------------------------------------------------------------
 -- Hand ranking: Trail > Sequence > Pair > High card; A-2-3 lowest run, A-K-Q highest
@@ -69,12 +71,13 @@ select set_config('request.jwt.claims', '{"sub":"xyz_a"}', false);
 set role authenticated;
 select tests.ok((select public.xyz_state() ->> 'phase') = 'pick', 'pick phase while open');
 select tests.ok((select public.xyz_state() -> 'cards') = 'null'::jsonb and (select public.xyz_state() -> 'winner') = 'null'::jsonb, 'cards and winner hidden while betting');
-select tests.ok((select (public.xyz_state() ->> 'points')::bigint) = 50000, 'new players start with 50,000 points');
-select tests.ok(public.xyz_bet('Y', 1000) = 49000, 'stake leaves your points');
+select tests.ok((select (public.xyz_state() ->> 'diamonds')::bigint) = 50000, 'the game shows your wallet diamonds');
+select tests.ok(public.xyz_bet('Y', 1000) = 49000, 'stake leaves your wallet');
+select tests.ok((select count(*) from public.coin_transactions where user_id = 'xyz_a' and kind = 'game_bet' and delta = -1000) = 1, 'the bet is in the wallet history');
 select tests.ok(public.xyz_bet('Y', 10000) = 39000, 'tapping again adds to the same seat');
 select tests.fails($$select public.xyz_bet('Z', 100)$$, '%one_seat_per_round%', 'one seat per round');
 reset role;
-update public.xyz_players set points = 500000 where user_id = 'xyz_a';
+update public.wallets set coin_balance = 500000 where user_id = 'xyz_a';
 set role authenticated;
 select public.xyz_bet('Y', 10000) from generate_series(1, 8);   -- 91,000
 select public.xyz_bet('Y', 1000) from generate_series(1, 9);    -- 100,000
@@ -85,10 +88,21 @@ select tests.ok((public.xyz_state() -> 'totals' ->> 'Y')::bigint = 100000 and (p
 select tests.ok((public.xyz_state() ->> 'ai_seat') in ('X', 'Y', 'Z'), 'Zyna AI has a pick');
 reset role;
 select set_config('request.jwt.claims', '{"sub":"xyz_b"}', false);
-update public.xyz_players set points = 50 where user_id = 'xyz_a';
-insert into public.xyz_players (user_id, points) values ('xyz_b', 50);
+update public.wallets set coin_balance = 50 where user_id in ('xyz_a', 'xyz_b');
 set role authenticated;
-select tests.fails($$select public.xyz_bet('X', 100)$$, '%insufficient_points%', 'cannot stake more than you have');
+select tests.fails($$select public.xyz_bet('X', 100)$$, '%insufficient_coins%', 'cannot stake more diamonds than you have');
+reset role;
+update public.wallets set coin_balance = 5000, frozen = true where user_id = 'xyz_b';
+set role authenticated;
+select tests.fails($$select public.xyz_bet('X', 100)$$, '%wallet_frozen%', 'a frozen wallet cannot play');
+reset role;
+update public.wallets set frozen = false where user_id = 'xyz_b';
+update public.profiles set age_check = 'minor' where id = 'xyz_b';
+set role authenticated;
+select tests.fails($$select public.xyz_bet('X', 100)$$, '%account_restricted%', 'under-18s cannot play (restricted accounts)');
+reset role;
+update public.profiles set age_check = 'unknown' where id = 'xyz_b';
+set role authenticated;
 reset role;
 update public.xyz_rounds set picks_close_at = now() - interval '1 second' where round_no = tests.cur();
 set role authenticated;
@@ -102,12 +116,17 @@ reset role;
 delete from public.xyz_players; delete from public.xyz_bets; delete from public.xyz_rounds;
 insert into public.xyz_rounds (round_no, starts_at, picks_close_at, ends_at, cards, hands, winner, ai_seat) values
   (1, now() - interval '2 hours', now() - interval '2 hours', now(), '{0,1,2,3,4,5,6,7,8}', '{High card,High card,High card}', 'X', 'Z');
-insert into public.xyz_players (user_id, points) values ('xyz_a', 1000), ('xyz_b', 1000);
-insert into public.xyz_bets (round_no, user_id, seat, amount) values (1, 'xyz_a', 'X', 1000), (1, 'xyz_b', 'Y', 1000);
+insert into public.xyz_players (user_id, points) values ('xyz_a', 1000), ('xyz_b', 1000), ('xyz_c', 1000);
+update public.wallets set coin_balance = 1000 where user_id in ('xyz_a', 'xyz_b', 'xyz_c');
+insert into public.xyz_bets (round_no, user_id, seat, amount, currency) values (1, 'xyz_a', 'X', 1000, 'diamonds'), (1, 'xyz_b', 'Y', 1000, 'diamonds'),
+  (1, 'xyz_c', 'X', 1000, 'points');
 select private.xyz_settle();
 select private.xyz_settle();   -- running twice pays nothing extra
-select tests.ok((select points from public.xyz_players where user_id = 'xyz_a') = 3900, 'winner gets 2.9x the stake, once');
-select tests.ok((select points from public.xyz_players where user_id = 'xyz_b') = 1000, 'loser gets nothing back');
+select tests.ok((select coin_balance from public.wallets where user_id = 'xyz_a') = 3900, 'winner gets 2.9x the stake in diamonds, once');
+select tests.ok((select count(*) from public.coin_transactions where user_id = 'xyz_a' and kind = 'game_win' and delta = 2900) = 1, 'the win is in the wallet history once');
+select tests.ok((select coin_balance from public.wallets where user_id = 'xyz_b') = 1000, 'loser gets nothing back');
+select tests.ok((select coin_balance from public.wallets where user_id = 'xyz_c') = 1000, 'an old free-points bet is never paid in diamonds');
+select tests.ok((select amount from public.platform_ledger where bucket = 'xyz_net' and ref_id = '1') = 2000 - 2900, 'house result recorded per round');
 select tests.ok((select payout from public.xyz_bets where user_id = 'xyz_a') = 2900 and (select payout from public.xyz_bets where user_id = 'xyz_b') = 0, 'payouts recorded');
 select tests.ok((select won from public.xyz_players where user_id = 'xyz_a') = 1 and (select played from public.xyz_players where user_id = 'xyz_b') = 1, 'stats counted');
 update public.xyz_players set topped_up_on = current_date - 2, points = 1000 where user_id = 'xyz_b';

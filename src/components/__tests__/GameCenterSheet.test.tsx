@@ -8,10 +8,10 @@ jest.mock('@/lib/api', () => ({
 }));
 
 
-it('lists X · Y · Z with your points and opens it on Play', async () => {
+it('lists X · Y · Z with your diamonds and opens it on Play', async () => {
   const onPlay = jest.fn();
   await render(<GameCenterSheet visible onClose={() => {}} onPlayXyz={onPlay} />);
-  expect(await screen.findByText('⭐ 50,000 points')).toBeTruthy();
+  expect(await screen.findByText('50,000 diamonds')).toBeTruthy();
   expect(screen.getByText('● Picks close in 18 s')).toBeTruthy();
   expect(screen.getByText('More games')).toBeTruthy();
   fireEvent.press(screen.getByLabelText('Play X Y Z'));
