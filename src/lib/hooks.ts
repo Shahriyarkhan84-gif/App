@@ -219,14 +219,43 @@ export function useRealtime(
   });
   useEffect(() => {
     if (!enabled) return;
-    const channel = supabase
-      .channel(`${table}:${event}:${filter ?? 'all'}:${Math.random().toString(36).slice(2)}`)
-      .on('postgres_changes', { event, schema: 'public', table, filter }, (payload) =>
-        handler.current(payload as unknown as { eventType: string; new: Record<string, unknown>; old: Record<string, unknown> }),
-      )
-      .subscribe();
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let attempt = 0;
+    let stopped = false;
+    const open = () => {
+      if (stopped) return;
+      const ch = supabase
+        .channel(`${table}:${event}:${filter ?? 'all'}:${Math.random().toString(36).slice(2)}`)
+        .on('postgres_changes', { event, schema: 'public', table, filter }, (payload) =>
+          handler.current(payload as unknown as { eventType: string; new: Record<string, unknown>; old: Record<string, unknown> }),
+        );
+      channel = ch;
+      ch.subscribe((status) => {
+        if (stopped || channel !== ch) return;
+        if (status === 'SUBSCRIBED') {
+          attempt = 0;
+          return;
+        }
+        // Joined before the login token was ready (the server sees "anon" and refuses the filter:
+        // "invalid column for filter"), or the connection dropped: fetch a fresh token and join again,
+        // waiting 2 s, 4 s, 8 s … up to a minute. Without this, live updates stopped until a restart.
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          channel = null;
+          void supabase.removeChannel(ch);
+          clearTimeout(retry);
+          const wait = Math.min(60_000, 2_000 * 2 ** attempt++);
+          retry = setTimeout(() => {
+            void supabase.realtime.setAuth().catch(() => {}).finally(open);
+          }, wait);
+        }
+      });
+    };
+    open();
     return () => {
-      void supabase.removeChannel(channel);
+      stopped = true;
+      clearTimeout(retry);
+      if (channel) void supabase.removeChannel(channel);
     };
   }, [supabase, table, filter, enabled, event]);
 }

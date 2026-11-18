@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.2 — Fix: live updates could stop until the app was restarted
+
+- Found in the server logs (18 Nov, 20:45 and 21:15 UTC: 73 refusals "invalid column for filter recipient_id / user_id"): when a screen subscribed to live updates before the login token was ready, the server treated it as signed out and refused the subscription. Unread message badges, notifications, wallet balance, kicks and guest invites then stopped updating until the app was reopened. Live updates now join again with a fresh token (after 2 s, 4 s, 8 s … up to a minute). Test added.
+
 ## 0.22.1 — Live-room rules: mute, kick, block and chat
 
 - **Mute** and **Kick** now last until the live ends (no more 10 minutes / 1 hour); the next live starts clean.

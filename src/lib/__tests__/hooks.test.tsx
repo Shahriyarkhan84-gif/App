@@ -2,7 +2,8 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { clearAsyncCache, freshMs, loadCacheFor, useAsync } from '../hooks';
+import { clearAsyncCache, freshMs, loadCacheFor, useAsync, useRealtime } from '../hooks';
+import { useSupabase } from '../supabase';
 
 jest.mock('expo-router', () => ({ useFocusEffect: jest.fn() }));
 jest.mock('expo-network', () => ({ useNetworkState: () => ({ isConnected: true }) }));
@@ -96,3 +97,30 @@ describe('saved cache on the phone', () => {
   });
 });
 
+
+describe('useRealtime', () => {
+  it('joins again with a fresh login token when the server refuses the subscription', async () => {
+    jest.useFakeTimers();
+    const callbacks: ((status: string) => void)[] = [];
+    const channel = () => {
+      const ch = { on: () => ch, subscribe: (cb: (status: string) => void) => { callbacks.push(cb); return ch; } };
+      return ch;
+    };
+    const setAuth = jest.fn(async () => {});
+    const client = { channel: jest.fn(channel), removeChannel: jest.fn(async () => 'ok'), realtime: { setAuth } };
+    (useSupabase as jest.Mock).mockReturnValue(client);
+    const { unmount } = await renderHook(() => useRealtime('notifications', 'user_id=eq.u1', () => {}));
+    expect(client.channel).toHaveBeenCalledTimes(1);
+    // Joined before the login token was ready: the server answers with an error.
+    await act(async () => callbacks[0]('CHANNEL_ERROR'));
+    expect(client.removeChannel).toHaveBeenCalledTimes(1);
+    await act(async () => { jest.advanceTimersByTime(2_000); });
+    await act(async () => { await Promise.resolve(); });
+    expect(setAuth).toHaveBeenCalledTimes(1);
+    expect(client.channel).toHaveBeenCalledTimes(2);
+    await act(async () => callbacks[1]('SUBSCRIBED'));
+    await unmount();
+    expect(client.removeChannel).toHaveBeenCalledTimes(2);
+    jest.useRealTimers();
+  });
+});
