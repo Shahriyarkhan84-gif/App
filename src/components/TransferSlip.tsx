@@ -62,7 +62,10 @@ export function TransferSlip({ entry, sender, onClose }: { entry: SlipEntry | nu
               <Text color="#fff" style={{ fontWeight: '800', fontSize: 18, marginTop: 10 }} numberOfLines={1}>{entry.recipient_name ?? 'Buyer'}</Text>
               {entry.recipient_number ? <Text color="rgba(255,255,255,0.8)" variant="caption">ID {entry.recipient_number}</Text> : null}
               <Text color="rgba(255,255,255,0.85)" style={{ fontWeight: '600', marginTop: 14 }}>received</Text>
-              <Text color="#fff" style={{ fontSize: 42, fontWeight: '800' }} adjustsFontSizeToFit numberOfLines={1}>◆ {amount}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%' }}>
+                <Ionicons name="diamond" size={30} color="#fff" />
+                <Text color="#fff" style={{ fontSize: 42, lineHeight: 52, fontWeight: '800', flexShrink: 1 }} adjustsFontSizeToFit numberOfLines={1}>{amount}</Text>
+              </View>
             </View>
             <View style={{ backgroundColor: 'rgba(0,0,0,0.22)', borderRadius: 18, paddingHorizontal: 16, paddingVertical: 6, marginTop: 10 }}>
               {strip.map(([k, v]) => (

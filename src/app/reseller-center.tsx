@@ -12,7 +12,7 @@ import { U } from '@/lib/brand';
 import { useFocusedAsync, useOffline } from '@/lib/hooks';
 import { portalsInApp } from '@/lib/portals';
 import { useProfile } from '@/lib/profile';
-import type { SlipEntry } from '@/lib/slip';
+import { newestEntryId, newSentEntry, type SlipEntry } from '@/lib/slip';
 import { useSupabase } from '@/lib/supabase';
 import { displayName } from '@/lib/types';
 
@@ -33,7 +33,9 @@ function ResellerCenterScreenInner() {
   const offline = useOffline();
   const { profile } = useProfile();
   const [slip, setSlip] = useState<SlipEntry | null>(null);
-  const [slipNewest, setSlipNewest] = useState(false);
+  // After a send: the id of the newest transfer we already had, so the slip waits for the new one
+  // (the list still shows the old entries while it reloads).
+  const [slipAfter, setSlipAfter] = useState<number | null>(null);
   const stock = useFocusedAsync(async () => {
     const { data, error } = await supabase.rpc('my_reseller_stock');
     if (error) throw error;
@@ -41,13 +43,14 @@ function ResellerCenterScreenInner() {
   }, []);
   const { data, error, loading, reload } = stock;
 
-  // Right after a send: once the list has the new transfer, show its slip.
+  // Right after a send: once the list has the new transfer (newer than anything we had), show its slip.
   useEffect(() => {
-    if (!slipNewest || !data) return;
-    const newest = data.entries.find((e) => e.kind === 'sent');
-    const t = setTimeout(() => { setSlipNewest(false); if (newest) setSlip(newest); }, 0);
+    if (slipAfter === null || !data) return;
+    const fresh = newSentEntry(data.entries, slipAfter);
+    if (!fresh) return;
+    const t = setTimeout(() => { setSlipAfter(null); setSlip(fresh); }, 0);
     return () => clearTimeout(t);
-  }, [slipNewest, data]);
+  }, [slipAfter, data]);
 
   if (!loading && !error && data === null) {
     return (
@@ -70,7 +73,7 @@ function ResellerCenterScreenInner() {
                 });
                 return { diamonds: r.diamonds, recipient: r.recipient, left: r.stock };
               }}
-              onSent={() => { setSlipNewest(true); reload(); }}
+              onSent={() => { setSlipAfter(newestEntryId(data.entries)); reload(); }}
             />
             <TransferHistory entries={data.entries.map((e) => ({ ...e, after: e.stock_after }))} empty="No stock movements yet." onSlip={setSlip} />
           </ScrollView>

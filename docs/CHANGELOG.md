@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.21.1 — Reseller slip shows the right transfer
+
+- Fix: right after a reseller sent diamonds, the slip could open with an older transfer (the list was still reloading). It now waits for the new transfer and shows that one.
+- Fix: the amount on the slip was cut off at the top; the diamond sign is now a proper diamond icon.
+
 ## 0.21.0 — Phone number check before every withdrawal (design A)
 
 - Earnings → Transfer: if the host has no verified phone number, they are sent to Account → Phone number first. Otherwise a sheet ("Confirm with your phone", `src/components/WithdrawPhoneSheet.tsx`) sends a 6-digit SMS code to that number (a Clerk first-factor check of the session), with resend after 45 s; the right code runs the withdrawal ("Confirm & withdraw Rs …").

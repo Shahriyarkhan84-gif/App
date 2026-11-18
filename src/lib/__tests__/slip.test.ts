@@ -1,4 +1,4 @@
-import { slipReference, slipRows, slipText } from '../slip';
+import { newestEntryId, newSentEntry, slipReference, slipRows, slipText } from '../slip';
 
 const entry = { id: 1829, delta: -700400, created_at: '2026-10-24T13:58:08Z', recipient_number: 64924742, recipient_name: 'Mr Wrong Number' };
 const sender = { name: 'Shahriyar', number: 98317171 };
@@ -21,4 +21,18 @@ it('share text lists every row', () => {
   const t = slipText(entry, sender, 'Zynalive');
   expect(t.split('\n')[0]).toBe('Zynalive · Diamonds sent ✓');
   expect(t).toContain('Reference no: ZL-R-0001829');
+});
+
+describe('slip after a send', () => {
+  const old = [{ id: 3, kind: 'sent' }, { id: 2, kind: 'stock_added' }];
+  it('waits while the list still shows only older transfers', () => {
+    expect(newSentEntry(old, newestEntryId(old))).toBeNull();
+  });
+  it('picks the new transfer once the list has it', () => {
+    const fresh = [{ id: 4, kind: 'sent' }, ...old];
+    expect(newSentEntry(fresh, 3)?.id).toBe(4);
+  });
+  it('ignores stock top-ups', () => {
+    expect(newSentEntry([{ id: 5, kind: 'stock_added' }, ...old], 3)).toBeNull();
+  });
 });

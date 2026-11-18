@@ -30,3 +30,13 @@ export function slipRows(e: SlipEntry, sender: SlipSender): [string, string][] {
 export function slipText(e: SlipEntry, sender: SlipSender, brandName: string): string {
   return [`${brandName} · Diamonds sent ✓`, ...slipRows(e, sender).map(([k, v]) => `${k}: ${v}`)].join('\n');
 }
+
+/** The highest entry id in a list (0 when empty). */
+export function newestEntryId(entries: { id: number }[]): number {
+  return entries.reduce((m, e) => Math.max(m, e.id), 0);
+}
+
+/** The newest "sent" transfer that is newer than `afterId`, or null while the list hasn't caught up yet. */
+export function newSentEntry<T extends { id: number; kind: string }>(entries: T[], afterId: number): T | null {
+  return entries.filter((e) => e.kind === 'sent' && e.id > afterId).sort((a, b) => b.id - a.id)[0] ?? null;
+}
