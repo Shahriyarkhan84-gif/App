@@ -29,6 +29,7 @@ type Dashboard = {
   today: { seconds: number; sessions: number; diamonds: number; gifts: number; newFollowers: number; totalFollowers: number; peak: number };
   weekSeconds: number;
   admins: Person[];
+  blocked: Person[];
   fans: Person[];
   warnings: number;
   recent: (StreamRow & { secs: number })[];
@@ -64,8 +65,10 @@ export default function HostDashboardScreen() {
     for (const r of [room, week, recent, giftsToday, followersToday, followersTotal, warnings, fans]) if (r.error) throw r.error;
 
     const adminIds = room.data ? ((await supabase.from('room_admins').select('user_id').eq('room_id', room.data.id)).data ?? []).map((a) => a.user_id) : [];
+    // People blocked from my room: they stay blocked until I unblock them (owner, 19 Nov).
+    const blockedIds = room.data ? ((await supabase.from('room_bans').select('user_id').eq('room_id', room.data.id).eq('kind', 'block').order('created_at', { ascending: false }).limit(100)).data ?? []).map((b) => b.user_id as string) : [];
     const fanIds = (fans.data ?? []).map((f) => f.follower_id);
-    const ids = [...new Set([...adminIds, ...fanIds])];
+    const ids = [...new Set([...adminIds, ...fanIds, ...blockedIds])];
     const { data: people } = ids.length ? await supabase.from('profiles').select('id,display_name,username,avatar_url').in('id', ids) : { data: [] as Person[] };
     const byId = new Map((people ?? []).map((p) => [p.id, p as Person]));
 
@@ -87,6 +90,7 @@ export default function HostDashboardScreen() {
       },
       weekSeconds: weekRows.reduce((n, s) => n + seconds(s, now), 0),
       admins: adminIds.map((id) => byId.get(id)).filter((p): p is Person => !!p),
+      blocked: blockedIds.map((id) => byId.get(id)).filter((p): p is Person => !!p),
       fans: fanIds.filter((id) => !adminIds.includes(id)).map((id) => byId.get(id)).filter((p): p is Person => !!p),
       warnings: warnings.count ?? 0,
       recent: ((recent.data ?? []) as StreamRow[]).map((s) => ({ ...s, secs: seconds(s, now) })),
@@ -102,6 +106,20 @@ export default function HostDashboardScreen() {
       reload();
     } catch (e) {
       Alert.alert('Could not update admins', friendlyError(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // Unblock goes through room_moderate; the server checks you own (or moderate) the room.
+  const unblock = async (user: Person) => {
+    if (!data?.roomId) return;
+    setBusy(user.id);
+    try {
+      await rpc(supabase, 'room_moderate', { p_room: data.roomId, p_target: user.id, p_action: 'unblock', p_minutes: null });
+      reload();
+    } catch (e) {
+      Alert.alert('Could not unblock', friendlyError(e));
     } finally {
       setBusy(null);
     }
@@ -176,6 +194,23 @@ export default function HostDashboardScreen() {
               {data.admins.length < MAX_ADMINS && (
                 <Button title="+ Add admin" variant="secondary" size="sm" onPress={() => setPicking(true)} />
               )}
+            </FadeIn>
+
+            <FadeIn style={{ padding: 16, borderRadius: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, ...glassShadow, gap: 10 }}>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Text variant="label">Blocked in my live</Text>
+                <Text variant="caption" muted>{data.blocked.length}</Text>
+              </Row>
+              <Text variant="caption" muted>{"Blocked people can't join any of your lives until you unblock them. Mute and kick end when your live ends."}</Text>
+              {data.blocked.length === 0 ? (
+                <Text variant="caption" faint>Nobody is blocked.</Text>
+              ) : data.blocked.map((b) => (
+                <Row key={b.id} gap={10}>
+                  <Avatar uri={b.avatar_url} name={displayName(b)} size={34} />
+                  <Text style={{ flex: 1 }} numberOfLines={1}>{displayName(b)}</Text>
+                  <Button title="Unblock" variant="outline" size="sm" loading={busy === b.id} onPress={() => confirmAction('Unblock?', `${displayName(b)} can join your lives again.`, 'Unblock', () => void unblock(b))} />
+                </Row>
+              ))}
             </FadeIn>
 
             <Row gap={12} style={{ padding: 16, borderRadius: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, ...glassShadow }}>

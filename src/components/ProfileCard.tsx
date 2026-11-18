@@ -33,7 +33,8 @@ type CardProfile = {
  * Photo cover sheet (Figma "Mini profile card — options", picked 19 Nov 2026): their photo fills the top,
  * name, badges, ID and country over it, followers / following / friends, Follow, Message, and for the
  * host or a room admin "Invite" to join the live by voice or video (in place of Profile; tap the photo
- * or name for the full profile). ⋯ opens Mute · Kick · Block · Report (viewers see only Report). Every
+ * or name for the full profile). ⋯ opens Mute · Kick (both until the live ends) · Block (until the host
+ * unblocks) · Report (viewers see only Report). Every
  * action goes through the same RPCs as the rest of the app, which check permissions on the server.
  */
 export function ProfileCard({ userId, roomId, hostId, canModerate, isHost, onClose }: {
@@ -89,13 +90,14 @@ export function ProfileCard({ userId, roomId, hostId, canModerate, isHost, onClo
     } else track('follow_toggled', { user_id: userId, following: next });
   };
 
-  const moderate = async (action: 'mute' | 'kick' | 'block', minutes?: number) => {
+  // Mute and kick last until the live ends; block until the host unblocks (owner, 19 Nov).
+  const moderate = async (action: 'mute' | 'kick' | 'block') => {
     if (!userId) return;
     try {
-      await rpc(supabase, 'room_moderate', { p_room: roomId, p_target: userId, p_action: action, p_minutes: minutes ?? null });
+      await rpc(supabase, 'room_moderate', { p_room: roomId, p_target: userId, p_action: action, p_minutes: null });
       void enforceInRoom(supabase, roomId, userId);
       close();
-      Alert.alert('Done', `${name} was ${action === 'mute' ? 'muted for 10 minutes' : action === 'kick' ? 'removed for 1 hour' : 'blocked from your room'}.`);
+      Alert.alert('Done', `${name} was ${action === 'mute' ? 'muted until the live ends' : action === 'kick' ? 'kicked until the live ends' : 'blocked from your room until you unblock them (Creator Center)'}.`);
     } catch (e) {
       Alert.alert('Action failed', friendlyError(e));
     }
@@ -135,9 +137,9 @@ export function ProfileCard({ userId, roomId, hostId, canModerate, isHost, onClo
   // ⋯ menu: room tools for the host / admins, Report for everyone (never on yourself).
   const menuItems: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; sub: string; danger?: boolean; onPress: () => void }[] = [
     ...(showTools ? [
-      { icon: 'mic-off' as const, title: 'Mute', sub: "10 minutes, can't chat", onPress: () => void moderate('mute', 10) },
-      { icon: 'exit-outline' as const, title: 'Kick', sub: 'Out of the room for 1 hour', onPress: () => confirmAction('Kick from room?', `${name} is removed for 1 hour.`, 'Kick', () => moderate('kick', 60)) },
-      { icon: 'ban' as const, title: 'Block', sub: "Can't come back to this room", danger: true, onPress: () => confirmAction('Block from room?', `${name} can't come back to your room.`, 'Block', () => moderate('block')) },
+      { icon: 'mic-off' as const, title: 'Mute', sub: "Can't chat until the live ends", onPress: () => void moderate('mute') },
+      { icon: 'exit-outline' as const, title: 'Kick', sub: 'Out until the live ends', onPress: () => confirmAction('Kick from the live?', `${name} can't come back until this live ends.`, 'Kick', () => moderate('kick')) },
+      { icon: 'ban' as const, title: 'Block', sub: 'Until you unblock them', danger: true, onPress: () => confirmAction('Block from your room?', `${name} can't come back to any of your lives until you unblock them in Creator Center.`, 'Block', () => moderate('block')) },
     ] : []),
     { icon: 'flag' as const, title: 'Report', sub: 'Sent to our moderators', danger: true, onPress: () => confirmAction('Report this account?', 'Our moderators will review it.', 'Report', report) },
   ];

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.22.1 — Live-room rules: mute, kick, block and chat
+
+- **Mute** and **Kick** now last until the live ends (no more 10 minutes / 1 hour); the next live starts clean.
+- **Block** lasts until the host unblocks: new "Blocked in my live" list with **Unblock** in Creator Center.
+- **Chat** stays on screen for the whole live (up to the latest 300 messages) and the next live starts with an empty chat; earlier lives' messages are no longer shown in the room (kept privately for reports and safety reviews).
+- Migration `20261119020000_live_session_rules.sql` with must-pass tests.
+
 ## 0.22.0 — Mini profile card, design D, with voice/video invite
 
 - The card you get by tapping someone in a live is now design D · Photo cover sheet (picked 19 Nov): their photo fills the top with name, badges, level, ID and country over it; followers · following · friends; Follow; Message.

@@ -2145,4 +2145,36 @@ delete from public.seat_invites where room_id = (select id from public.rooms whe
 update public.rooms set status = 'offline' where host_id = 'tl_host';
 select set_config('request.jwt.claims', '', false);
 
+
+---------------------------------------------------------------------------------------
+-- Live-room rules: mute and kick last until the live ends, block until the host unblocks
+---------------------------------------------------------------------------------------
+reset role;
+update public.rooms set status = 'live', mode = 'live', current_battle_id = null where host_id = 'tl_host';
+delete from public.room_bans where room_id = (select id from public.rooms where host_id = 'tl_host');
+select set_config('request.jwt.claims', '{"sub":"tl_host"}', false);
+set role authenticated;
+select public.room_moderate((select id from public.rooms where host_id = 'tl_host'), 'bob', 'mute', 10);
+select public.room_moderate((select id from public.rooms where host_id = 'tl_host'), 'alice', 'kick', 60);
+select public.room_moderate((select id from public.rooms where host_id = 'tl_host'), 'carol', 'block');
+reset role;
+select tests.ok((select count(*) = 3 and bool_and(expires_at is null) from public.room_bans where room_id = (select id from public.rooms where host_id = 'tl_host')),
+  'room rules: mute, kick and block have no timer');
+update public.rooms set status = 'offline' where host_id = 'tl_host';
+select tests.ok(not exists (select 1 from public.room_bans where room_id = (select id from public.rooms where host_id = 'tl_host') and kind in ('mute', 'kick')),
+  'room rules: mutes and kicks end when the live ends');
+select tests.ok(exists (select 1 from public.room_bans where room_id = (select id from public.rooms where host_id = 'tl_host') and kind = 'block' and user_id = 'carol'),
+  'room rules: a block stays after the live ends');
+select set_config('request.jwt.claims', '{"sub":"alice"}', false);
+set role authenticated;
+select tests.fails(format($$select public.room_moderate(%L, 'carol', 'unblock')$$, (select id from public.rooms where host_id = 'tl_host')),
+  '%forbidden%', 'room rules: only the host or a room admin can unblock');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"tl_host"}', false);
+set role authenticated;
+select public.room_moderate((select id from public.rooms where host_id = 'tl_host'), 'carol', 'unblock');
+reset role;
+select tests.ok(not exists (select 1 from public.room_bans where room_id = (select id from public.rooms where host_id = 'tl_host')), 'room rules: the host can unblock');
+select set_config('request.jwt.claims', '', false);
+
 drop schema tests cascade;

@@ -19,6 +19,8 @@ import { Avatar, Button, Sheet, Text } from './ui';
 /** The rules line at the top of every live chat. */
 export const SYSTEM_NOTICE = 'Minors are strictly prohibited from using Zynalive. Our review team monitors live content 24/7 to stop content that may be harmful or that breaks our community guidelines. If you see a violation, please report it right away.';
 
+// The whole live's chat stays on screen (most recent messages, up to this many).
+const MAX_CHAT = 300;
 const SELECT = 'id,room_id,sender_id,body,status,kind,created_at,sender:profiles!messages_sender_id_fkey(display_name,username,avatar_url)';
 
 type Props = {
@@ -50,13 +52,24 @@ export function ChatPanel({ roomId, hostId, canModerate, isHost, onUserPress, ac
   const [selected, setSelected] = useState<ChatMessage | null>(null);
   const senderCache = useRef(new Map<string, ChatMessage['sender']>());
   const listRef = useRef<FlatList<ChatMessage>>(null);
+  const streamRef = useRef<string | null>(null);
   const fans = useFanClubMembers(hostId);
   // Wealth badge for viewers, Host badge for the host (level privileges, owner 13 Nov).
   const levels = useLevelsOf(messages.map((m) => m.sender_id));
 
   const refresh = useCallback(async () => {
-    const query = (cols: string) => supabase.from('messages').select(cols).eq('room_id', roomId).eq('status', 'visible')
-      .order('created_at', { ascending: false }).limit(60);
+    // Chat belongs to one live: show everything said in the current live, nothing from earlier ones
+    // (owner, 19 Nov). Offline (no current live): empty.
+    const { data: room } = await supabase.from('rooms').select('status,current_stream_id').eq('id', roomId).maybeSingle();
+    const r = room as { status: string; current_stream_id: string | null } | null;
+    const streamId = r?.status === 'live' ? r.current_stream_id : null;
+    streamRef.current = streamId;
+    if (!streamId) {
+      setMessages([]);
+      return;
+    }
+    const query = (cols: string) => supabase.from('messages').select(cols).eq('room_id', roomId).eq('stream_id', streamId).eq('status', 'visible')
+      .order('created_at', { ascending: false }).limit(MAX_CHAT);
     let { data, error } = await query(SELECT);
     // A server without messages.kind yet (system lines, 20261113070000): read the chat without it.
     if (error && /kind/.test(error.message ?? '')) ({ data } = await query(SELECT.replace(',kind', '')));
@@ -80,11 +93,17 @@ export function ChatPanel({ roomId, hostId, canModerate, isHost, onUserPress, ac
     if (payload.eventType !== 'INSERT') return;
     const m = payload.new as unknown as ChatMessage;
     if (m.status !== 'visible') return;
+    // A message from a newer live (the host went live again): start that live's chat fresh.
+    const sid = (payload.new as { stream_id?: string | null }).stream_id ?? null;
+    if (sid !== streamRef.current) {
+      void refresh();
+      return;
+    }
     if (!senderCache.current.has(m.sender_id)) {
       const { data } = await supabase.from('profiles').select('display_name,username,avatar_url').eq('id', m.sender_id).maybeSingle();
       senderCache.current.set(m.sender_id, data);
     }
-    setMessages((prev) => (prev.some((p) => p.id === m.id) ? prev : [...prev.slice(-99), { ...m, sender: senderCache.current.get(m.sender_id) }]));
+    setMessages((prev) => (prev.some((p) => p.id === m.id) ? prev : [...prev.slice(-(MAX_CHAT - 1)), { ...m, sender: senderCache.current.get(m.sender_id) }]));
   });
 
   const send = async () => {
@@ -127,12 +146,13 @@ export function ChatPanel({ roomId, hostId, canModerate, isHost, onUserPress, ac
     }
   };
 
-  const moderate = async (m: ChatMessage, action: 'mute' | 'kick' | 'block', minutes?: number) => {
+  // Mute and kick last until the live ends; block until the host unblocks (owner, 19 Nov).
+  const moderate = async (m: ChatMessage, action: 'mute' | 'kick' | 'block') => {
     setSelected(null);
     try {
-      await rpc(supabase, 'room_moderate', { p_room: roomId, p_target: m.sender_id, p_action: action, p_minutes: minutes ?? null });
+      await rpc(supabase, 'room_moderate', { p_room: roomId, p_target: m.sender_id, p_action: action, p_minutes: null });
       void enforceInRoom(supabase, roomId, m.sender_id);
-      Alert.alert('Done', `${displayName(m.sender)} was ${action === 'mute' ? 'muted' : action === 'kick' ? 'removed' : 'blocked'}.`);
+      Alert.alert('Done', `${displayName(m.sender)} was ${action === 'mute' ? 'muted until the live ends' : action === 'kick' ? 'kicked until the live ends' : 'blocked until you unblock them'}.`);
     } catch (e) {
       Alert.alert('Action failed', friendlyError(e));
     }
@@ -249,9 +269,9 @@ export function ChatPanel({ roomId, hostId, canModerate, isHost, onUserPress, ac
             <Button title="Translate" variant="secondary" onPress={() => translate(selected)} />
             {canActOn(selected) && (
               <>
-                <Button title="Mute 10 minutes" variant="secondary" onPress={() => moderate(selected, 'mute', 10)} />
-                <Button title="Remove from room" variant="secondary" onPress={() => confirmAction('Remove from room?', `${displayName(selected.sender)} is removed for 1 hour.`, 'Remove', () => moderate(selected, 'kick', 60))} />
-                <Button title="Block from room" variant="danger" onPress={() => confirmAction('Block from room?', `${displayName(selected.sender)} can't come back to your room.`, 'Block', () => moderate(selected, 'block'))} />
+                <Button title="Mute until the live ends" variant="secondary" onPress={() => moderate(selected, 'mute')} />
+                <Button title="Kick until the live ends" variant="secondary" onPress={() => confirmAction('Kick from the live?', `${displayName(selected.sender)} can't come back until this live ends.`, 'Kick', () => moderate(selected, 'kick'))} />
+                <Button title="Block from room" variant="danger" onPress={() => confirmAction('Block from your room?', `${displayName(selected.sender)} can't come back until you unblock them in Creator Center.`, 'Block', () => moderate(selected, 'block'))} />
               </>
             )}
             {isHost && selected.sender_id !== hostId && <Button title="Make room admin" variant="secondary" onPress={() => makeAdmin(selected)} />}
