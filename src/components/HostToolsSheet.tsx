@@ -44,7 +44,7 @@ function GlassTool({ icon, label, onPress, active, dot, disabled, size = 52, tin
  * The host's dock (Figma "Host dock"): PK, Mic and the Tools button in one glass pill at the
  * bottom right. Must render inside <LiveStage> (Mic reads the LiveKit room).
  */
-export function HostDock({ onPk, toolsOpen, onTools }: { onPk?: () => void; toolsOpen: boolean; onTools: () => void }) {
+export function HostDock({ onPk, onGames, toolsOpen, onTools }: { onPk?: () => void; onGames?: () => void; toolsOpen: boolean; onTools: () => void }) {
   const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
   const [busy, setBusy] = useState(false);
   const toggleMic = async () => {
@@ -61,6 +61,8 @@ export function HostDock({ onPk, toolsOpen, onTools }: { onPk?: () => void; tool
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 6, borderRadius: 32, backgroundColor: 'rgba(5,11,20,0.45)', borderWidth: 1, borderColor: c.glassEdge }}>
       {onPk && <GlassTool size={46} hideLabel icon="flash-outline" label="PK battle" tint="#FDE68A" onPress={onPk} />}
+      {/* Games in the host's own live too (owner, 19 Nov). */}
+      {onGames && <GlassTool size={46} hideLabel icon="game-controller-outline" label="Games" onPress={onGames} />}
       <GlassTool size={46} hideLabel icon={isMicrophoneEnabled ? 'mic-outline' : 'mic-off-outline'} label={isMicrophoneEnabled ? 'Mute your mic' : 'Unmute your mic'}
         active={isMicrophoneEnabled} tint={isMicrophoneEnabled ? undefined : c.danger} onPress={() => void toggleMic()} disabled={busy} />
       <Pressable onPress={onTools} accessibilityRole="button" accessibilityLabel={toolsOpen ? 'Close host tools' : 'Host tools'} accessibilityState={{ expanded: toolsOpen }} hitSlop={4}>
@@ -226,7 +228,7 @@ function NewcomersPanel({ roomId }: { roomId: string }) {
   const [welcomed, setWelcomed] = useState<Set<string>>(() => new Set());
   const welcome = async (n: Newcomer) => {
     try {
-      await rpc(supabase, 'send_chat_message', { p_room: roomId, p_body: `Welcome ${displayName(n)} 👋` });
+      await rpc(supabase, 'send_chat_message', { p_room: roomId, p_body: `Welcome ${displayName(n)}!` });
       setWelcomed((w) => new Set(w).add(n.user_id));
     } catch (e) {
       Alert.alert("Couldn't send", friendlyError(e));

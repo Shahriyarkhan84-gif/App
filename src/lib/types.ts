@@ -86,7 +86,7 @@ export type ChatMessage = {
   sender?: Pick<Profile, 'display_name' | 'username' | 'avatar_url'> | null;
 };
 
-export type GiftItem = { id: number; name: string; icon: string; coin_price: number };
+export type GiftItem = { id: number; name: string; icon: string; image?: string | null; coin_price: number };
 
 export type CoinPackage = { id: number; name: string; coins: number; price_minor: number; currency: string; store_product_id?: string | null };
 

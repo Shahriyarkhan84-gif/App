@@ -132,7 +132,7 @@ export default function ChatScreen() {
       />
       {/* Android draws edge to edge, so the window no longer shrinks for the keyboard: pad on both platforms. */}
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : insets.top + 56}>
-        <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: (d) => d.messages.length === 0, empty: { title: 'Say hi 👋' } })}>
+        <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: (d) => d.messages.length === 0, empty: { title: 'Say hi', body: 'Send the first message.' } })}>
           <FlatList
             ref={listRef}
             data={data?.messages ?? []}

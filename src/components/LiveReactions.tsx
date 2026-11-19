@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
@@ -88,12 +89,13 @@ export function FloatingHearts({ hearts, onDone, bottom }: { hearts: Heart[]; on
   return null;
 }
 
-/** "✨ Name joined" line above the chat. */
+/** "Name joined" line above the chat. */
 export function JoinedLine({ joined }: { joined: { id: number; name: string } | null }) {
   if (!joined) return null;
   return (
-    <View key={joined.id} accessibilityLiveRegion="polite" style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: 'rgba(56,189,248,0.38)' }}>
-      <Text variant="caption" color="#fff" style={{ fontWeight: '600' }}>✨ {joined.name} joined the live</Text>
+    <View key={joined.id} accessibilityLiveRegion="polite" style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: 'rgba(56,189,248,0.38)' }}>
+      <Ionicons name="sparkles" size={12} color="#FDE68A" />
+      <Text variant="caption" color="#fff" style={{ fontWeight: '600' }}>{joined.name} joined the live</Text>
     </View>
   );
 }

@@ -22,13 +22,13 @@ export function slipRows(e: SlipEntry, sender: SlipSender): [string, string][] {
     ['Date', slipDate(e.created_at)],
     ['Reference no', slipReference(e.id)],
     ['Sent by', `${sender.name} · ${sender.number}`],
-    ['Status', 'Delivered ✓'],
+    ['Status', 'Delivered'],
   ];
 }
 
 /** Text version for Share (WhatsApp etc.). */
 export function slipText(e: SlipEntry, sender: SlipSender, brandName: string): string {
-  return [`${brandName} · Diamonds sent ✓`, ...slipRows(e, sender).map(([k, v]) => `${k}: ${v}`)].join('\n');
+  return [`${brandName} · Diamonds sent`, ...slipRows(e, sender).map(([k, v]) => `${k}: ${v}`)].join('\n');
 }
 
 /** The highest entry id in a list (0 when empty). */

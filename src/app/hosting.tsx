@@ -60,7 +60,7 @@ export default function HostingScreen() {
   // Timeline (Figma "Verification pages · 3 options", picked A · Timeline, 7 Nov): 0 = submit, 1 = review, 2 = approved.
   const current = approved ? 3 : status === 'unverified' || !host ? 0 : 1;
   const head = approved
-    ? { title: 'You are verified 🎉', sub: 'Creator Center is open. Go live any time.' }
+    ? { title: 'You are verified', sub: 'Creator Center is open. Go live any time.' }
     : declined
       ? { title: 'Not approved this time', sub: 'Fix the reason below and send it again. Trying again is free.' }
       : current === 1

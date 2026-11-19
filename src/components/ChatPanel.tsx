@@ -224,7 +224,7 @@ export function ChatPanel({ roomId, hostId, canModerate, isHost, onUserPress, ac
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                   {levels.has(item.sender_id) && <LevelBadge kind={host ? 'host' : 'wealth'} level={host ? levels.get(item.sender_id)!.host : levels.get(item.sender_id)!.wealth} />}
                   <Text variant="caption" numberOfLines={1} style={{ flexShrink: 1, fontSize: 12, fontWeight: '700' }} color={host ? c.gold : c.accent}>
-                    {fans.has(item.sender_id) && <Text variant="caption" color={c.gold} style={{ fontSize: 11, fontWeight: '700' }}>♥ Fan </Text>}
+                    {fans.has(item.sender_id) && <Text variant="caption" color={c.gold} style={{ fontSize: 11, fontWeight: '700' }}>Fan · </Text>}
                     {host ? `${displayName(item.sender)} · Host` : displayName(item.sender)}
                   </Text>
                 </View>

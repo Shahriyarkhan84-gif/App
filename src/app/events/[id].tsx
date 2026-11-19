@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 
 import { FadeIn, stagger } from '@/components/Motion';
+import { GiftIcon } from '@/components/GiftIcon';
 import { resolveState, StateView, type ViewState } from '@/components/StateView';
 import { Avatar, Card, compactNumber, Row, Screen, Text, TextTabs } from '@/components/ui';
 import { EVENT_SELECT, eventPhase, scoreLabel, timeLeft, type AppEvent, type LeaderRow } from '@/lib/events';
@@ -32,7 +33,7 @@ export default function EventScreen() {
     const ev = event as AppEvent;
     const [board, gifts] = await Promise.all([
       supabase.rpc('event_leaderboard', { p_event_id: id, p_role: ev.kind === 'pk_battle' ? 'host' : role, p_limit: 50 }),
-      ev.gift_ids?.length ? supabase.from('gift_catalog').select('id,name,icon,coin_price').in('id', ev.gift_ids) : Promise.resolve({ data: [] }),
+      ev.gift_ids?.length ? supabase.from('gift_catalog').select('id,name,icon,image,coin_price').in('id', ev.gift_ids) : Promise.resolve({ data: [] }),
     ]);
     if (board.error) throw board.error;
     return { role, event: ev, board: (board.data ?? []) as LeaderRow[], gifts: (gifts.data ?? []) as GiftItem[] };
@@ -71,7 +72,7 @@ export default function EventScreen() {
             {!!data?.gifts.length && (
               <Row gap={8} style={{ flexWrap: 'wrap' }}>
                 <Text variant="caption" muted>Qualifying gifts:</Text>
-                {data.gifts.map((g) => <Text key={g.id} variant="caption">{g.icon} {g.name}</Text>)}
+                {data.gifts.map((g) => <Row key={g.id} gap={4}><GiftIcon image={g.image} size={20} /><Text variant="caption">{g.name}</Text></Row>)}
               </Row>
             )}
           </Card>

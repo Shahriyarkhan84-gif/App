@@ -8,6 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { brand, hasFeature, units } from '@/lib/brand';
 import { ChatPanel } from '@/components/ChatPanel';
+import { GameCenterSheet } from '@/components/GameCenterSheet';
+import { XYZ_PANEL_HEIGHT, XyzGame } from '@/components/XyzGame';
 import { BigGiftBurst, GiftToasts } from '@/components/GiftSheet';
 import { BeautySheet, FilterPreview, useBeauty } from '@/components/BeautySheet';
 import { ConnectionBadge, FaceCheck, HostDock, HostToolsCard, LivePausedCard, LiveStage, MicOffBanner, ViewerIds } from '@/components/LiveLazy';
@@ -54,6 +56,9 @@ export default function HostLiveScreen() {
   const [inviting, setInviting] = useState<string | null>(null);
   const [guestsOpen, setGuestsOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
+  // X · Y · Z mini game, same as viewers have (owner, 19 Nov).
+  const [gameOpen, setGameOpen] = useState(false);
+  const [gameCenterOpen, setGameCenterOpen] = useState(false);
   const [beautyOpen, setBeautyOpen] = useState(false);
   const beauty = useBeauty();
   const { profile: me } = useProfile();
@@ -346,7 +351,8 @@ export default function HostLiveScreen() {
         onBeauty={() => setBeautyOpen(true)} beautyOn={beauty.active} onGuests={() => setGuestsOpen(true)} guestRequests={liveGuest.requests.length}
         bottom={bottom + DOCK_H + 12} />
       <View style={{ position: 'absolute', right, bottom }}>
-        <HostDock onPk={!battle && hasFeature('pkBattles') ? () => setInviteOpen(true) : undefined} toolsOpen={toolsOpen} onTools={() => setToolsOpen((o) => !o)} />
+        <HostDock onPk={!battle && hasFeature('pkBattles') ? () => setInviteOpen(true) : undefined}
+          onGames={() => { setToolsOpen(false); setGameCenterOpen(true); track('game_center_opened', { room_id: roomId }); }} toolsOpen={toolsOpen} onTools={() => setToolsOpen((o) => !o)} />
       </View>
     </>
   );
@@ -391,8 +397,9 @@ export default function HostLiveScreen() {
                 <ViewerIds onChange={setViewerIds} />
                 {topBar(true)}
                 <LiveSticker sticker={sticker} top={insets.top + 150} />
-                {chatBlock({ bottom: insets.bottom + 12 + DOCK_H + 10 })}
-                {controls(insets.bottom + 12, 12)}
+                {chatBlock({ bottom: gameOpen ? XYZ_PANEL_HEIGHT + insets.bottom + 8 : insets.bottom + 12 + DOCK_H + 10 })}
+                {!gameOpen && controls(insets.bottom + 12, 12)}
+                {gameOpen && <XyzGame bottomInset={insets.bottom} onClose={() => setGameOpen(false)} />}
                 <FaceCheck paused={paused} onPause={pauseLive} />
                 {paused && <LivePausedCard onResume={resumeLive} />}
               </LiveStage>
@@ -420,6 +427,8 @@ export default function HostLiveScreen() {
             <FloatingHearts hearts={reactions.hearts} onDone={reactions.removeHeart} bottom={insets.bottom + 90} />
             {battleLive && chatBlock({ bottom: insets.bottom + 12 })}
             <BeautySheet visible={beautyOpen} onClose={() => setBeautyOpen(false)} beauty={beauty} />
+            <GameCenterSheet visible={gameCenterOpen} onClose={() => setGameCenterOpen(false)}
+              onPlayXyz={() => { setGameCenterOpen(false); setGameOpen(true); track('xyz_opened', { room_id: roomId! }); }} />
             <ViewersSheet visible={viewersOpen} ids={viewerIds} onClose={() => setViewersOpen(false)} onUserPress={(id) => { setViewersOpen(false); setCardUser(id); }} />
             <ProfileCard userId={cardUser} roomId={roomId} hostId={userId!} canModerate isHost onClose={() => setCardUser(null)} />
           </>

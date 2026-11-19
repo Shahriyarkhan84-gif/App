@@ -13,7 +13,7 @@ import { useTheme } from '@/lib/theme';
 
 /**
  * Owner, 13 Nov 2026: people on an old version can keep using it, and get a reminder each time the
- * app opens. A slim bar at the top with Update (opens the download) and ✕ (hides it until next launch).
+ * app opens. A slim bar at the top with Update (opens the download) and a close button (hides it until next launch).
  */
 export function UpdateReminder() {
   const supabase = useSupabase();

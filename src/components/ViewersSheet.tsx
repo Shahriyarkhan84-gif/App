@@ -12,7 +12,7 @@ import { displayName } from '@/lib/types';
 type Person = { user_id: string; display_name: string | null; username: string | null; avatar_url: string | null; user_number: number | null; diamonds?: number };
 
 /**
- * Host live → tap the 👁 viewer count (Figma "Host live · viewers list", picked A · Bottom sheet list, 7 Nov):
+ * Host live → tap the viewer count (Figma "Host live · viewers list", picked A · Bottom sheet list, 7 Nov):
  * two tabs, Watching now (who is in the LiveKit room right now) and Top gifters (this live, from
  * host_live_stats). Tap anyone to open their profile card (follow, mute, kick, make admin).
  */

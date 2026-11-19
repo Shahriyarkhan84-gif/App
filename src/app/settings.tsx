@@ -11,7 +11,6 @@ import { FramedAvatar } from '@/components/FramedAvatar';
 import { Button, Card, ListRow, Screen, Text } from '@/components/ui';
 import { Alert, confirmAction } from '@/lib/alert';
 import { brand } from '@/lib/brand';
-import { flag } from '@/lib/country';
 import { clearSavedCache } from '@/lib/hooks';
 import { canInstallIosProfile, IOS_PROFILE_PATH, isIosSafari } from '@/lib/install';
 import { useI18n } from '@/lib/i18n';
@@ -54,7 +53,7 @@ export default function SettingsScreen() {
             <FramedAvatar uri={profile.avatar_url} name={displayName(profile)} size={52} ring={c.primary} frameId={profile.active_frame_id} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="h3" numberOfLines={1}>{displayName(profile)}</Text>
-              <Text variant="caption" faint>ID {profile.user_number}{profile.country ? ` · ${flag(profile.country)} ${profile.country}` : ''}</Text>
+              <Text variant="caption" faint>ID {profile.user_number}{profile.country ? ` · ${profile.country}` : ''}</Text>
             </View>
             <Button title="Edit" variant="ghost" size="sm" onPress={() => router.push('/profile-edit')} />
           </Card>

@@ -11,7 +11,7 @@ import { Alert, confirmAction } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
 import { enforceInRoom, rpc } from '@/lib/api';
 import { hidesLocation } from '@/lib/privacy';
-import { flag } from '@/lib/country';
+import { countryName } from '@/lib/country';
 import { friendlyError } from '@/lib/errors';
 import { useAsync } from '@/lib/hooks';
 import { useSupabase } from '@/lib/supabase';
@@ -143,7 +143,7 @@ export function ProfileCard({ userId, roomId, hostId, canModerate, isHost, onClo
     ] : []),
     { icon: 'flag' as const, title: 'Report', sub: 'Sent to our moderators', danger: true, onPress: () => confirmAction('Report this account?', 'Our moderators will review it.', 'Report', report) },
   ];
-  const location = p ? [p.user_number ? `ID ${p.user_number}` : '', p.country && !data.data?.hideLocation ? `${flag(p.country)} ${p.country}` : '', userId === hostId ? 'Host' : ''].filter(Boolean).join(' · ') : '';
+  const location = p ? [p.user_number ? `ID ${p.user_number}` : '', p.country && !data.data?.hideLocation ? countryName(p.country) : '', userId === hostId ? 'Host' : ''].filter(Boolean).join(' · ') : '';
 
   return (
     <Modal visible={!!userId} transparent animationType="slide" onRequestClose={close}>

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.24.0 — No emoji, real gift pictures, games in the host's live
+
+- Owner, 19 Nov: "remove all emoji and insert real icons".
+  - Gifts show their 3D pictures (`assets/gifts/g01–g70.webp`, keyed by `gift_catalog.image`, drawn by `GiftIcon`) in the gift sheet, gift toasts, the big-gift moment, event pages and the admin catalog. Gifts without a picture get a plain gift icon.
+  - Text emoji replaced by Ionicons or plain words: joined line, fan tag in chat, admin briefing and checks, slips, account providers, empty chat, verified screen, host welcome message.
+  - Country flags are gone: profiles and settings show the country name or code.
+  - Live stickers saved as emoji are drawn as icons.
+  - Playing-card suits in X·Y·Z stay: they are the cards themselves.
+  - Messages people type themselves are not changed.
+- Owner, 19 Nov: "merge game into host live". The host dock has a Games button that opens the Game Center and the X·Y·Z panel in the host's own live (same rules as viewers: real diamonds, 18+).
+- Messages: "Back to chats" is now a 44 px round back button.
+
 ## 0.23.4 — Live timer pauses with the live
 
 - Owner, 19 Nov: while a live is paused (no-face pause), the LIVE timer stops, and paused time is left out of the live summary, Creator Center hours (today, week, history), the daily "Go live" task and the host's total live time. Migration `20261119060000_live_pause_time.sql`, tests added.

@@ -14,6 +14,7 @@ import { useSupabase } from '@/lib/supabase';
 import { liveColors, useTheme } from '@/lib/theme';
 import type { GiftItem } from '@/lib/types';
 
+import { GiftIcon } from './GiftIcon';
 import { FadeIn, Pop, PressScale, SlideIn, stagger } from './Motion';
 import { Avatar, Button, Chip, Coin, Row, Sheet, Text } from './ui';
 
@@ -35,7 +36,7 @@ export function GiftSheet({ roomId, visible, onClose }: { roomId: string; visibl
   const [key, setKey] = useState(idempotencyKey);
 
   const catalog = useAsync(async () => {
-    const { data, error } = await supabase.from('gift_catalog').select('id,name,icon,coin_price').eq('active', true).order('sort');
+    const { data, error } = await supabase.from('gift_catalog').select('id,name,icon,image,coin_price').eq('active', true).order('sort');
     if (error) throw error;
     return data as GiftItem[];
   }, [], 'gift-catalog');
@@ -122,7 +123,7 @@ export function GiftSheet({ roomId, visible, onClose }: { roomId: string; visibl
                 backgroundColor: on ? 'rgba(125,211,252,0.12)' : c.surfaceRaised, borderWidth: on ? 1.5 : 1, borderColor: on ? c.primary : c.border,
               }}
             >
-              <Text style={{ fontSize: 28, lineHeight: 34 }}>{g.icon}</Text>
+              <GiftIcon image={g.image} size={44} />
               <Text variant="caption" color={c.text}>{g.name}</Text>
               <Text variant="caption" color={c.primary} style={{ fontSize: 12, fontWeight: '700' }}>{g.coin_price.toLocaleString()}</Text>
             </PressScale>
@@ -157,21 +158,21 @@ export function GiftSheet({ roomId, visible, onClose }: { roomId: string; visibl
 // 10 minutes) and each sender's name once, so a busy live doesn't cost every viewer two database
 // requests per gift.
 const TOAST_CATALOG_MS = 10 * 60_000;
-let toastCatalog: { at: number; byId: Map<number, { icon: string; name: string; coin_price: number }> } | null = null;
+let toastCatalog: { at: number; byId: Map<number, { image: string | null; name: string; coin_price: number }> } | null = null;
 let toastCatalogLoad: Promise<void> | null = null;
 const senderNames = new Map<string, { name: string; avatar: string | null }>();
 const MAX_SENDER_NAMES = 500;
 
 // Gifts worth this many diamonds or more (price × quantity) also play the full-screen effect.
 export const BIG_GIFT_COINS = 999;
-type BigGift = { id: string; sender: string; icon: string; name: string; count: number };
+type BigGift = { id: string; sender: string; image: string | null; name: string; count: number };
 const bigGiftListeners = new Set<(g: BigGift) => void>();
 
 /** Floating toasts for gifts arriving in a room (realtime). The same gift from the same sender
  * within a few seconds adds up into one combo toast instead of a new one. */
 export function GiftToasts({ roomId }: { roomId: string }) {
   const supabase = useSupabase();
-  const [toasts, setToasts] = useState<{ id: string; key: string; sender: string; avatar: string | null; icon: string; gift: string; count: number }[]>([]);
+  const [toasts, setToasts] = useState<{ id: string; key: string; sender: string; avatar: string | null; image: string | null; gift: string; count: number }[]>([]);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   useEffect(() => {
     const t = timers.current;
@@ -179,9 +180,9 @@ export function GiftToasts({ roomId }: { roomId: string }) {
   }, []);
   const giftFor = async (giftId: number) => {
     if (!toastCatalog?.byId.has(giftId) || Date.now() - toastCatalog.at > TOAST_CATALOG_MS) {
-      toastCatalogLoad ??= Promise.resolve(supabase.from('gift_catalog').select('id,icon,name,coin_price'))
+      toastCatalogLoad ??= Promise.resolve(supabase.from('gift_catalog').select('id,image,name,coin_price'))
         .then(({ data }) => {
-          if (data) toastCatalog = { at: Date.now(), byId: new Map(data.map((g) => [g.id as number, g as { icon: string; name: string; coin_price: number }])) };
+          if (data) toastCatalog = { at: Date.now(), byId: new Map(data.map((g) => [g.id as number, g as { image: string | null; name: string; coin_price: number }])) };
         })
         .catch(() => {})
         .finally(() => {
@@ -210,7 +211,7 @@ export function GiftToasts({ roomId }: { roomId: string }) {
     setToasts((all) => {
       const combo = all.find((x) => x.key === key);
       if (combo) return all.map((x) => (x.key === key ? { ...x, id: g.id, count: x.count + g.quantity } : x));
-      return [...all.slice(-2), { id: g.id, key, sender, avatar: who.avatar, icon: gift?.icon ?? '🎁', gift: label, count: g.quantity }];
+      return [...all.slice(-2), { id: g.id, key, sender, avatar: who.avatar, image: gift?.image ?? null, gift: label, count: g.quantity }];
     });
     const old = timers.current.get(key);
     if (old) clearTimeout(old);
@@ -219,7 +220,7 @@ export function GiftToasts({ roomId }: { roomId: string }) {
       setToasts((t) => t.filter((x) => x.key !== key));
     }, 4000));
     const coins = g.coins_total ?? (gift?.coin_price ?? 0) * g.quantity;
-    if (coins >= BIG_GIFT_COINS) bigGiftListeners.forEach((l) => l({ id: g.id, sender, icon: gift?.icon ?? '🎁', name: gift?.name ?? 'a gift', count: g.quantity }));
+    if (coins >= BIG_GIFT_COINS) bigGiftListeners.forEach((l) => l({ id: g.id, sender, image: gift?.image ?? null, name: gift?.name ?? 'a gift', count: g.quantity }));
   });
   return (
     <View pointerEvents="none" style={{ gap: 8 }}>
@@ -235,7 +236,7 @@ export function GiftToasts({ roomId }: { roomId: string }) {
               <Text variant="caption" color="#CFFAFE" numberOfLines={1}>sent {t.gift}</Text>
             </View>
             <LinearGradient colors={liveColors.goldGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ fontSize: 18, lineHeight: 22 }}>{t.icon}</Text>
+              <GiftIcon image={t.image} size={30} color="#1A1200" />
             </LinearGradient>
             <Pop key={t.count} delay={250} from={2}><Text variant="display" color="#FDE68A" style={{ fontSize: 22, lineHeight: 26 }}>×{t.count}</Text></Pop>
           </LinearGradient>
@@ -270,7 +271,7 @@ export function BigGiftBurst() {
     <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(6,24,38,0.35)' }}
       accessibilityLiveRegion="polite" accessibilityLabel={`${current.sender} sent ${current.name}`}>
       <Pop key={current.id} from={0.2} style={{ alignItems: 'center', gap: 10 }}>
-        <Text style={{ fontSize: 120, lineHeight: 140 }}>{current.icon}</Text>
+        <GiftIcon image={current.image} size={180} />
         <View style={{ alignItems: 'center', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 22, backgroundColor: 'rgba(6,24,38,0.8)', borderWidth: 1, borderColor: '#FFC24B' }}>
           <Text variant="label" color="#fff">{current.sender}</Text>
           <Text variant="h3" color="#FFC24B">sent {current.name}{current.count > 1 ? ` ×${current.count}` : ''}</Text>

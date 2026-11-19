@@ -71,7 +71,7 @@ export default function AccountScreen() {
             <ListRow icon="at" tint={TINT.email} label="Email" value={email ? maskEmail(email) : 'Add'} valueColor={email ? undefined : c.primary} onPress={() => router.push('/account/email')} />
             <ListRow icon="call-outline" tint={TINT.phone} label="Phone number" value={phone ? maskPhone(phone) : 'Add'} valueColor={phone ? undefined : c.primary} onPress={() => router.push('/account/phone')} />
             <ListRow icon="logo-google" tint={TINT.linked} label="Google & Apple"
-              value={providers.length ? providers.map((p) => (p === 'google' ? 'Google ✓' : 'Apple ✓')).join(' · ') : 'Connect'}
+              value={providers.length ? providers.map((p) => (p === 'google' ? 'Google connected' : 'Apple connected')).join(' · ') : 'Connect'}
               valueColor={providers.length ? undefined : c.primary} onPress={() => router.push('/account/linked')} />
             <ListRow icon="key-outline" tint={TINT.password} label="Password" value={user.passwordEnabled ? 'Change' : 'Set'}
               valueColor={user.passwordEnabled ? undefined : c.primary} onPress={() => router.push('/account/password')} last />

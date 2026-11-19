@@ -4,6 +4,7 @@ import { ScrollView, Switch, View } from 'react-native';
 import { Filters, SearchBox, StatusPill, Table } from '@/components/admin/ConsoleSections';
 import { listStyle, useAct } from '@/components/admin/shared';
 import { resolveState, StateView } from '@/components/StateView';
+import { GiftIcon } from '@/components/GiftIcon';
 import { Button, Card, Input, Row, Text } from '@/components/ui';
 import { U } from '@/lib/brand';
 import { rpc } from '@/lib/api';
@@ -127,7 +128,7 @@ export function PackagesSection() {
 
 // ---------------------------------------------------------------------------------- Gifts
 
-type Gift = { id: number; name: string; icon: string; coin_price: number; active: boolean; sort: number; regions: string[] | null; sent_30d: number };
+type Gift = { id: number; name: string; icon: string; image?: string | null; coin_price: number; active: boolean; sort: number; regions: string[] | null; sent_30d: number };
 type GiftDraft = { id: number | null; name: string; icon: string; price: string; active: boolean; sort: string; regions: string };
 
 export function GiftsSection() {
@@ -137,7 +138,12 @@ export function GiftsSection() {
   const act = useAct();
   const [draft, setDraft] = useState<GiftDraft | null>(null);
   const [saving, setSaving] = useState(false);
-  const { data, error, loading, reload } = useFocusedAsync(() => rpc<Gift[]>(supabase, 'admin_gifts'), []);
+  const { data, error, loading, reload } = useFocusedAsync(async () => {
+    // Pictures (gift_catalog.image) come from the public catalog; admin_gifts doesn't return them.
+    const [gifts, pics] = await Promise.all([rpc<Gift[]>(supabase, 'admin_gifts'), supabase.from('gift_catalog').select('id,image')]);
+    const img = new Map((pics.data ?? []).map((p) => [p.id as number, p.image as string | null]));
+    return gifts.map((g) => ({ ...g, image: img.get(g.id) ?? null }));
+  }, []);
   const edit = (g: Gift | null) => setDraft(g
     ? { id: g.id, name: g.name, icon: g.icon, price: String(g.coin_price), active: g.active, sort: String(g.sort), regions: (g.regions ?? []).join(', ') }
     : { id: null, name: '', icon: '', price: '', active: true, sort: String((data?.length ?? 0) + 1), regions: '' });
@@ -159,7 +165,7 @@ export function GiftsSection() {
       {draft && (
         <Editor title={draft.id ? `Edit · ${draft.name}` : 'New gift'} onSave={() => void save()} onCancel={() => setDraft(null)} saving={saving} canSave={canSave}>
           <Field label="Name" value={draft.name} onChange={(v) => setDraft({ ...draft, name: v })} placeholder="Crown" />
-          <Field label="Icon (emoji)" value={draft.icon} onChange={(v) => setDraft({ ...draft, icon: v })} placeholder="👑" />
+          <Field label="Short code" value={draft.icon} onChange={(v) => setDraft({ ...draft, icon: v })} placeholder="crown" />
           <Field label={`Price (${U.spend})`} value={draft.price} onChange={(v) => setDraft({ ...draft, price: digits(v) })} numeric placeholder="99" />
           <Field label="Order" value={draft.sort} onChange={(v) => setDraft({ ...draft, sort: digits(v) })} numeric />
           <Field label="Only in regions (empty = everywhere)" value={draft.regions} onChange={(v) => setDraft({ ...draft, regions: v })} placeholder="PK, BD" />
@@ -172,7 +178,7 @@ export function GiftsSection() {
             <Card key={g.id} style={{ flexGrow: 1, flexBasis: 200, maxWidth: 280, gap: 8, opacity: g.active ? 1 : 0.7 }}>
               <Row gap={10}>
                 <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.surfaceRaised, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ fontSize: 22, lineHeight: 28 }}>{g.icon}</Text>
+                  <GiftIcon image={g.image} size={34} />
                 </View>
                 <View style={{ flexShrink: 1 }}>
                   <Text variant="label">{g.name}</Text>

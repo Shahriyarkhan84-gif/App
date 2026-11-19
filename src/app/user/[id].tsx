@@ -21,7 +21,7 @@ import { ProfileMedia } from '@/components/ProfileMedia';
 import { Alert } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
 import { rpc } from '@/lib/api';
-import { countryName, flag } from '@/lib/country';
+import { countryName } from '@/lib/country';
 import { friendlyError } from '@/lib/errors';
 import { useAsync, useOffline } from '@/lib/hooks';
 import { hidesLocation } from '@/lib/privacy';
@@ -197,7 +197,7 @@ export default function UserProfileScreen() {
                         {data.official && <OfficialBadge />}
                       </Row>
                       <Text variant="bodySmall" color="#E2E8F0" selectable style={{ textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 6 }}>
-                        ID {data.profile.user_number}{data.profile.username ? ` · @${data.profile.username}` : ''}{data.profile.signup_country && !data.hideLocation ? ` · ${flag(data.profile.signup_country)} ${countryName(data.profile.signup_country)}` : ''}{joined ? ` · Joined ${joined}` : ''}
+                        ID {data.profile.user_number}{data.profile.username ? ` · @${data.profile.username}` : ''}{data.profile.signup_country && !data.hideLocation ? ` · ${countryName(data.profile.signup_country)}` : ''}{joined ? ` · Joined ${joined}` : ''}
                       </Text>
                       {/* Level badges on the left, Visitors on the right of the same line (owner, 13 Nov). */}
                       <Row gap={6}>
@@ -268,7 +268,7 @@ export default function UserProfileScreen() {
                 <View style={{ gap: 8 }}>
                   <Text variant="h3">Basic information</Text>
                   <Row gap={8} style={{ flexWrap: 'wrap' }}>
-                    {data.profile.signup_country && !data.hideLocation && <InfoChip icon="location-outline" label={`${countryName(data.profile.signup_country)} ${flag(data.profile.signup_country)}`} />}
+                    {data.profile.signup_country && !data.hideLocation && <InfoChip icon="location-outline" label={countryName(data.profile.signup_country)} />}
                     {data.profile.language && <InfoChip icon="language-outline" label={languageName(data.profile.language)} />}
                     {data.profile.created_at && <InfoChip icon="calendar-outline" label={`Joined ${new Date(data.profile.created_at).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}`} />}
                   </Row>

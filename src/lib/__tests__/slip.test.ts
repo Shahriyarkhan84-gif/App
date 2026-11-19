@@ -19,7 +19,7 @@ it('rows come only from the record', () => {
 
 it('share text lists every row', () => {
   const t = slipText(entry, sender, 'Zynalive');
-  expect(t.split('\n')[0]).toBe('Zynalive · Diamonds sent ✓');
+  expect(t.split('\n')[0]).toBe('Zynalive · Diamonds sent');
   expect(t).toContain('Reference no: ZL-R-0001829');
 });
 

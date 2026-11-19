@@ -38,7 +38,7 @@ type Briefing = {
 
 const SECTIONS = ['Briefing', 'Users', 'Hosts', 'Live rooms', 'Payments', 'Packages', 'Gifts', 'Frames', 'Word filters', 'Audit log', 'Refunds', 'Withdrawals', 'Reports', 'Support', 'Host applications', 'Agencies', 'Resellers', 'Events', 'AI proposals', 'Settings'] as const;
 type Section = (typeof SECTIONS)[number];
-const DOMAIN_TITLES: Record<string, string> = { finance_ai: '💰 Finance AI', economy_ai: '🎁 Economy AI', streaming_ai: '📡 Streaming AI' };
+const DOMAIN_TITLES: Record<string, string> = { finance_ai: 'Finance AI', economy_ai: 'Economy AI', streaming_ai: 'Streaming AI' };
 
 /**
  * Owner admin console (admin.zynalive.com; Figma "Admin console · admin.zynalive.com"). Web only: the
@@ -134,7 +134,7 @@ function BriefingSection() {
         ) : (
           <>
             <Card>
-              <Text variant="caption" muted>🧠 AI CEO · {new Date(data.created_at).toLocaleString()}</Text>
+              <Text variant="caption" muted>AI CEO · {new Date(data.created_at).toLocaleString()}</Text>
               <Text variant="h2">{data.headline}</Text>
               <Text>{data.summary}</Text>
               <Row style={{ flexWrap: 'wrap' }}>
@@ -160,7 +160,7 @@ function BriefingSection() {
                 </Row>
                 <Text variant="h3">{d.headline}</Text>
                 {d.highlights.map((h, i) => <Text key={`h${i}`} muted>• {h}</Text>)}
-                {d.risks.map((r, i) => <Text key={`r${i}`} color={c.danger}>⚠ {r}</Text>)}
+                {d.risks.map((r, i) => <Row key={`r${i}`} gap={6}><Ionicons name="warning" size={14} color={c.danger} /><Text color={c.danger} style={{ flexShrink: 1 }}>{r}</Text></Row>)}
                 {d.recommendations.map((r, i) => <Text key={`c${i}`} color={c.primary}>→ {r}</Text>)}
               </Card>
             ))}
@@ -239,7 +239,7 @@ function ReportsSection() {
             <Text variant="caption" muted>{r.target_type} · user {r.target_user_id} · {new Date(r.created_at).toLocaleString()}</Text>
             <Text>{r.reason}</Text>
             {r.ai_assessment ? (
-              <Text muted>🤖 {r.ai_assessment.summary} (suggests {r.ai_assessment.recommended_action.replace(/_/g, ' ')}, severity {r.ai_assessment.severity})</Text>
+              <Text muted>AI: {r.ai_assessment.summary} (suggests {r.ai_assessment.recommended_action.replace(/_/g, ' ')}, severity {r.ai_assessment.severity})</Text>
             ) : (
               <Text variant="caption" muted>AI review pending…</Text>
             )}
@@ -288,7 +288,7 @@ function HostApplicationsSection() {
             <Text variant="caption" muted>
               ID {a.id_status ?? '–'} · Face {a.face_status ?? '–'}{a.face_score != null ? ` (${a.face_score})` : ''} · {new Date(a.created_at).toLocaleString()}
             </Text>
-            {a.reasons.map((r) => <Text key={r} variant="bodySmall" color={c.warning}>⚠ {REASON_LABELS[r] ?? r}</Text>)}
+            {a.reasons.map((r) => <Row key={r} gap={6}><Ionicons name="warning" size={13} color={c.warning} /><Text variant="bodySmall" color={c.warning}>{REASON_LABELS[r] ?? r}</Text></Row>)}
             {a.didit_id_request && <Text variant="caption" faint selectable>Didit request {a.didit_id_request}</Text>}
             <Row>
               <Button title="Approve" size="sm" onPress={() => confirmThen('Approve this host?', `${a.full_name} becomes a verified host and can go live.`, 'Approve', () => act('review_host_application', { p_id: a.id, p_approve: true }, reload))} />
@@ -382,8 +382,8 @@ function AgenciesSection() {
               <Text variant="caption" muted selectable>{r.city} · WhatsApp {r.whatsapp} · {new Date(r.created_at).toLocaleString()}</Text>
             </View>
             <Row gap={6} style={{ flexWrap: 'wrap' }}>
-              <Text variant="caption" color={r.verified ? c.success : c.danger}>{r.verified ? '✓ Hosting verified' : '✗ Hosting not verified'}</Text>
-              <Text variant="caption" color={r.adult ? c.success : c.danger}>{r.adult ? '✓ 18+' : '✗ Age not confirmed'}</Text>
+              <Text variant="caption" color={r.verified ? c.success : c.danger}>{r.verified ? 'Hosting verified' : 'Hosting not verified'}</Text>
+              <Text variant="caption" color={r.adult ? c.success : c.danger}>{r.adult ? '18+ confirmed' : 'Age not confirmed'}</Text>
             </Row>
             <Row gap={10}>
               <Button title="Reject" variant="softDanger" style={{ flex: 1 }} disabled={offline} onPress={() => review(r, false)}
