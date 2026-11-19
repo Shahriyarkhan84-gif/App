@@ -8,6 +8,7 @@ Never commit real values. `.env` is git-ignored; `.env.example` files list names
 |---|---|
 | `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk publishable key |
 | `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Supabase project URL + publishable key |
+| `EXPO_PUBLIC_SUPABASE_READ_URL` (optional) | Supabase **load balancer** address from API Settings once a Read Replica exists (see docs/DATABASE.md → Read Replicas). Only the Home live list reads through it; leave empty to use the main address |
 | `EXPO_PUBLIC_POSTHOG_KEY` / `EXPO_PUBLIC_POSTHOG_HOST` | Analytics (optional) |
 | `EXPO_PUBLIC_SENTRY_DSN` | Error tracking (optional) |
 | `EXPO_PUBLIC_PRODUCTBRIDGE_URL` | Feedback board (optional) |

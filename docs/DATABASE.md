@@ -148,3 +148,16 @@ Architecture table names map 1:1 except: `users` → Clerk + `profiles`;
 - `rooms.notice` (`20261113060000`): host's room notice (≤ 80 chars, filtered), set only via `set_room_notice(text)`.
 - `messages.kind` (`20261113070000`): `chat` | `system`. System lines come only from triggers: `viewers` (joined, at most once per 5 min) and `room_bans` (muted / kicked by).
 - `pk_settings` (`20261114010000`): per-host PK Setting — `duration_seconds` 180/300/600 (used by `respond_pk_battle` for battles the host starts), `random_region` any/country, `recommend`. Select for authenticated; writes only via `set_pk_settings(int, text, boolean)` (hosts only).
+
+
+## Read Replicas (owner, 19 Nov 2026)
+
+The primary database (us-east-1) takes every write. A Read Replica copies it, a little behind ("replication lag"), and the Supabase load balancer sends `GET` reads to the nearest database.
+
+- **Setup (owner, dashboard):**
+  1. Settings → Infrastructure: Pro plan or higher and at least Small compute. Each replica is the same size as the primary and is billed like one. Up to 2 replicas below XL, up to 5 on XL or larger.
+  2. Database → Replication: add a replica in the region closest to most users.
+  3. Settings → API: copy the load balancer URL into `EXPO_PUBLIC_SUPABASE_READ_URL` in `.github/apk-public.env` (APK), the EAS environments and Vercel, then make a new build. It is a public address, not a secret.
+- **What uses it:** `useSupabaseRead()` (`src/lib/supabase.tsx`), only for reads that can be a few seconds old. Today that is the Home live list, recommendations, and hidden-from-Nearby hosts.
+- **What never uses it:** wallets, balances, payments, gifts, roles, moderation, follows, chat, sign-in, Realtime and Storage. These stay on `useSupabase()`, the primary. RPCs are `POST`, so they always run on the primary.
+- **Custom domains** bypass the load balancer, so use the load balancer URL itself.

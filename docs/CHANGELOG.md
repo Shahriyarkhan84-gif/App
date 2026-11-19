@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.1 — Ready for a Read Replica
+
+- Owner, 19 Nov: primary database + read replica behind a load balancer. The app can now read the Home live list from a Supabase Read Replica, through the optional `EXPO_PUBLIC_SUPABASE_READ_URL` and `useSupabaseRead()`. Writes, money, follows, chat, sign-in and live updates stay on the primary. With the setting empty, nothing changes. Setup steps are in docs/DATABASE.md.
+
 ## 0.24.0 — No emoji, real gift pictures, games in the host's live
 
 - Owner, 19 Nov: "remove all emoji and insert real icons".
