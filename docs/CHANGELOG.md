@@ -1,5 +1,9 @@
 # Changelog
 
+## Docs — target hosting plan
+
+- Owner, 19 Nov: plan for Cloudflare → AWS load balancer → Next.js servers → GraphQL API → Redis + Supabase Postgres + Amazon IVS, in 10 steps with cost drivers, risks and owner decisions (docs/MIGRATION_PLAN.md → Target hosting plan). No code or hosting changed.
+
 ## 0.24.0 — No emoji, real gift pictures, games in the host's live
 
 - Owner, 19 Nov: "remove all emoji and insert real icons".

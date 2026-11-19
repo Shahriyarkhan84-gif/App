@@ -390,3 +390,46 @@ against Postgres 16, and the built API booted against that database with the
 regions/pricing/media/events flows exercised over HTTP (31 checks). **Not
 ported:** the media worker still reads/writes Supabase; repointing it to the
 `/internal/media/*` endpoints is part of Phase 8.
+
+
+## Target hosting plan (owner diagram, 19 Nov 2026)
+
+The owner's target:
+Internet → Cloudflare CDN → AWS Application Load Balancer → 3 × Next.js app servers → GraphQL API → Redis (sessions/cache) + PostgreSQL (Supabase) + Amazon IVS (live streaming).
+
+### Where we are (19 Nov 2026)
+
+- **Live today:**
+  - the Expo app (phone + Vercel web) talks straight to Supabase (REST/RPC/Realtime), with Clerk sign-in and LiveKit for every live, guest seat and PK;
+  - real data: 56 accounts, 37 lives, 6 payments, 2 wallets holding diamonds.
+
+  So the earlier "no production data to carry over" no longer holds: step 6 below is a real data move.
+- **Built but not deployed:**
+  - `apps/api` (NestJS, REST + Socket.IO, Redis only for the Socket.IO adapter, IVS channel set-up);
+  - `apps/web` (Next.js);
+  - both have Dockerfiles;
+  - no GraphQL, no Redis cache or sessions, nothing hosted on AWS.
+
+### Steps
+
+Each step is shipped and checked on its own. Prices are **not** estimated here: get them from the AWS pricing calculator, the Cloudflare plans page and the IVS pricing page for the chosen region before approving a step. The cost lines name what is billed.
+
+| # | Step | What it takes | Billed for | Risk | Owner decision |
+|---|---|---|---|---|---|
+| 1 | **Cloudflare in front of zynalive.com** | Move DNS to Cloudflare. Keep the site on Vercel. Check Vercel's guidance on proxying first: it recommends DNS-only in some set-ups. | Cloudflare plan (a free tier exists) | Low. A DNS mistake can take the site down for minutes to hours. The phone app doesn't depend on the site except for /pay and /download. | Cloudflare account, who owns the domain registrar login |
+| 2 | **AWS account and region** | Pick the region closest to most users, and check that Amazon IVS is offered there. Set billing alerts and an IAM user for CI. | Nothing until resources run | None | AWS account + payment card, region |
+| 3 | **Redis for the API** | Managed Redis (ElastiCache, or Upstash to start smaller). Use it for refresh-token sessions, rate limits and short caches (gift catalog, rankings, live list), plus the existing Socket.IO adapter. | Redis node or requests | Low (the API isn't live yet) | Provider |
+| 4 | **GraphQL API** | Add `@nestjs/graphql` to `apps/api` over the existing services and guards, with the same auth and the same money rules (wallet, gift and payout logic stays in the services, never in resolvers). Add query depth and cost limits. Keep REST during the move. | — (code) | Medium: a new surface to secure | — |
+| 5 | **Next.js app servers on AWS** | Docker images to ECS Fargate (simpler than Kubernetes at this size). An Application Load Balancer runs 3 Next.js tasks plus the API tasks in 2+ availability zones. GitHub Actions deploys. Cloudflare points to the load balancer. | Load balancer (hourly + usage), each running task, data transfer, logs | Medium: new hosting to watch. The current Vercel site stays until the new one is proven. | Approve the monthly running cost |
+| 6 | **Database: Supabase Postgres for the new API** | Point Prisma at Supabase Postgres (its own schema, so today's tables stay untouched). Write and dry-run a script that copies the 56 accounts, follows, history and payments. Copy wallet balances **exactly**, checked with a before/after total that must match to the diamond. | Larger Supabase compute if needed | **High: money and accounts.** Run it on a copy first, then freeze writes during the real copy. | Approve the copy, and the moment balances move |
+| 7 | **Sign-in move (Clerk → API accounts)** | Link each Clerk user to an API account by verified email or phone. Users may have to sign in once more. | — | High: people locked out if the linking is wrong. Keep Clerk working until done. | Approve the date |
+| 8 | **Phone app moves to the new API** | Phase 8 above, screen by screen. Money screens go last. Each step ships in its own build, with a way back. | EAS/APK builds | High: touches every screen | Approve each build |
+| 9 | **Amazon IVS for lives** | Viewers watch through an HLS player. Hosts broadcast through a native module, because IVS has no ready-made Expo SDK (needs a new APK). Guest seats and PK battles need IVS real-time stages or LiveKit kept for them. Recordings go to S3. | IVS per hour of broadcast and per hour watched, S3 storage | **High: the core feature.** Run IVS next to LiveKit on a few test lives before switching. | Approve the switch and the per-hour cost |
+| 10 | **Retire the old stack** | After 30 days with no rollback: switch Supabase REST/Realtime off for the app, remove the Clerk and LiveKit packages, and keep a final database backup. | Savings: Clerk, LiveKit, Vercel | Low if 1–9 held | Approve the shut-down |
+
+### Order and stopping points
+
+- **Step 1 can be done now**, on its own.
+- **Steps 2–5** build the new stack next to the live app, so users see nothing.
+- **Steps 6–9** are where users are affected. Do them only when there's a reason: traffic the current set-up can't carry, LiveKit bills higher than IVS would be, or a feature the current set-up can't do.
+- Every step has a way back until step 10.
