@@ -46,7 +46,16 @@ export default function MessagesScreen() {
   return (
     <Screen>
       <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, gap: 10 }}>
-        <Text variant="display">{tab === 'notifications' ? 'Notifications' : tab === 'gifts' ? 'Gifts received' : 'Messages'}</Text>
+        <Row gap={12}>
+          {tab !== 'chats' && (
+            // A real back button (owner, 19 Nov: the "‹ Back to chats" text was too small to tap).
+            <Pressable onPress={() => setTab('chats')} accessibilityRole="button" accessibilityLabel="Back to chats" hitSlop={6}
+              style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
+              <Ionicons name="arrow-back" size={22} color={c.text} />
+            </Pressable>
+          )}
+          <Text variant="display" numberOfLines={1} style={{ flexShrink: 1 }}>{tab === 'notifications' ? 'Notifications' : tab === 'gifts' ? 'Gifts received' : 'Messages'}</Text>
+        </Row>
         {tab === 'chats' ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
             {FILTERS.map((f) => {
@@ -59,11 +68,7 @@ export default function MessagesScreen() {
               );
             })}
           </ScrollView>
-        ) : (
-          <Pressable onPress={() => setTab('chats')} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'flex-start' }}>
-            <Text variant="label" color={c.accent} style={{ fontSize: 13 }}>‹ Back to chats</Text>
-          </Pressable>
-        )}
+        ) : null}
       </View>
       {tab === 'chats' ? <Chats filter={filter} onOpen={setTab} /> : tab === 'gifts' ? <GiftsReceived /> : <Notifications />}
     </Screen>
