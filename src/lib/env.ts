@@ -8,9 +8,6 @@ export const env = {
   clerkPublishableKey: process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '',
   supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
   supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '',
-  // Optional: the Supabase load balancer (or a Read Replica) address. Only safe, read-only screens
-  // use it (useSupabaseRead); writes, money, sign-in and live updates always use supabaseUrl.
-  supabaseReadUrl: process.env.EXPO_PUBLIC_SUPABASE_READ_URL ?? '',
   posthogKey: process.env.EXPO_PUBLIC_POSTHOG_KEY ?? '',
   posthogHost: process.env.EXPO_PUBLIC_POSTHOG_HOST ?? 'https://us.i.posthog.com',
   sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN ?? '',

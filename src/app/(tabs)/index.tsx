@@ -17,7 +17,7 @@ import { hasFeature } from '@/lib/brand';
 import { useFocusedAsync, useOffline, useRealtime } from '@/lib/hooks';
 import { useContentWidth } from '@/lib/layout';
 import { useProfile } from '@/lib/profile';
-import { useSupabase, useSupabaseRead } from '@/lib/supabase';
+import { useSupabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/lib/theme';
 import { categoryLabel, normalizeRooms, ROOM_SELECT, type Room, roomHref } from '@/lib/types';
 
@@ -44,9 +44,6 @@ type HomeData = { all: Room[]; live: Room[]; followingLive: Room[]; newest: Room
 export default function HomeScreen() {
   const tabSpace = useTabBarSpace();
   const supabase = useSupabase();
-  // Live list, picks and hidden hosts can come from a Read Replica; your follows stay on the primary
-  // so a new follow shows at once.
-  const reader = useSupabaseRead();
   const { userId } = useAuth();
   const { profile } = useProfile();
   const { c } = useTheme();
@@ -63,13 +60,13 @@ export default function HomeScreen() {
     // One round trip: the server is far away (us-east-1), so every sequential request adds ~0.5 s.
     // Popular, Following and New are all cut from the same list of live rooms.
     const [live, follows, recs, hidden] = await Promise.all([
-      reader.from('rooms').select(ROOM_SELECT).eq('status', 'live').order('viewer_count', { ascending: false }).limit(LIVE_LIMIT),
+      supabase.from('rooms').select(ROOM_SELECT).eq('status', 'live').order('viewer_count', { ascending: false }).limit(LIVE_LIMIT),
       supabase.from('follows').select('followee_id').eq('follower_id', userId!),
       // Written by the Recommendations agent (LangGraph worker).
-      reader.from('user_recommendations').select('room_id,reason,score').eq('user_id', userId!).order('score', { ascending: false }).limit(10),
+      supabase.from('user_recommendations').select('room_id,reason,score').eq('user_id', userId!).order('score', { ascending: false }).limit(10),
       // Hosts in your country who hid their lives from Nearby (Settings → Privacy). Ignored if it fails.
       profile?.country
-        ? reader.from('profiles').select('id').eq('country', profile.country).eq('hide_from_nearby', true).limit(1000)
+        ? supabase.from('profiles').select('id').eq('country', profile.country).eq('hide_from_nearby', true).limit(1000)
         : Promise.resolve({ data: [] as { id: string }[], error: null }),
     ]);
     if (live.error) throw live.error;
