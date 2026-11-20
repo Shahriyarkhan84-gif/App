@@ -20,9 +20,3 @@ export function portalFromHost(hostname: string | undefined): PortalHost | null 
   const sub = hostname?.toLowerCase().split('.')[0];
   return sub === 'admin' || sub === 'agency' || sub === 'reseller' ? sub : null;
 }
-
-export const PORTAL_TITLES: Record<PortalHost, { title: string; subtitle: string }> = {
-  admin: { title: 'Admin console', subtitle: 'Sign in with your owner or staff account.' },
-  agency: { title: 'Agency portal', subtitle: 'Sign in with your agency owner or manager account.' },
-  reseller: { title: 'Reseller center', subtitle: 'Sign in with your reseller account.' },
-};

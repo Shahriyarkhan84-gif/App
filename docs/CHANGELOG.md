@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.26.0 — Staff sign-in page (owner's pick B)
+
+- Owner, 20 Nov: admin., agency. and reseller.zynalive.com get their own sign-in page, "B · Split screen, black and gold" (Figma "Staff login — options"). A gold brand panel names the portal and lists what's inside; on phones it shrinks to a header. Staff use their existing Zynalive account (email or phone + password), then the 6-digit authenticator code (with a 30-second countdown) or a backup code, and land in their own portal. No sign-up, no Google/Apple and no self-service reset there. `src/components/StaffSignIn.tsx`, shown by `(auth)/sign-in` on portal addresses.
+
 ## 0.25.3 — Security card for agency and reseller staff
 
 - Owner, 20 Nov: agency staff, resellers and admins see a security card on the Me page in the app, showing Password and Two-step verification with Create / Set up / Manage buttons. In the app, staff open their portals on the website, so the portal's gate alone never reached them there. The same card sits at the top of the agency portal and reseller center.

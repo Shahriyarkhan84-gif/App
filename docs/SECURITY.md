@@ -169,4 +169,5 @@ Every withdrawal a host asks for needs an SMS code to their verified phone numbe
   - the `reseller_send_needs_two_step` trigger on reseller sends.
 - **The switch:** `platform_settings.staff_two_step.enforced` turns the server-side check on. It is **off** until the owner turns it on with `set_staff_two_step(true)`. That call is refused unless the caller's own session passed a second factor, so the owner can't lock themselves out, and every change is audited.
 - **Tests:** `10_must_pass.sql` → "Staff two-step verification". Migration `20261120010000_staff_two_step.sql`.
+- **Sign-in page:** on admin./agency./reseller. addresses, `StaffSignIn` asks for the password, then the second factor. It prefers the authenticator code, then an emailed or SMS code if Clerk asks for one, then a backup code.
 - **Clerk setting:** the Clerk instance must allow authenticator apps (Clerk dashboard → Multi-factor). Without it, staff can't turn the authenticator on, and the gate keeps the staff screens closed.
