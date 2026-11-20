@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.32.0 — Optional sign-in with phone number
+
+- Owner, 20 Nov: users can sign up or sign in with a phone number, but it is never required.
+- The login has a teal **Sign in with Phone** button between Google and Apple. It opens `/phone`:
+  - the country code (+92 by default, editable) and the number;
+  - **Send code**, then the 6-digit SMS code.
+- A number that already has an account signs in. A new number creates the account, and Clerk asks on `/complete-sign-up` for anything else it requires. "Last used" remembers phone too.
+- `src/lib/phone.ts` `toE164()` turns "+92" and "0300 1234567" into "+923001234567" (tests in `src/lib/__tests__/phone.test.ts`).
+- **Needs Clerk:** in User & authentication → Phone, turn on sign-up and sign-in with phone (SMS code) and leave "Required" off. SMS costs apply in Production. Until then the button shows "Phone codes are not turned on".
+- Staff portals don't offer phone sign-in.
+
 ## 0.31.2 — Google / Apple above "Welcome back"
 
 - Owner, 20 Nov: the reference's sign-in buttons are merged into the login page, above the "Welcome back" card:

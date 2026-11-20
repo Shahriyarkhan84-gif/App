@@ -171,3 +171,7 @@ Every withdrawal a host asks for needs an SMS code to their verified phone numbe
 - **Tests:** `10_must_pass.sql` → "Staff two-step verification". Migration `20261120010000_staff_two_step.sql`.
 - **Sign-in page:** on admin./agency./reseller. addresses, `StaffSignIn` asks for the password, then the second factor. It prefers the authenticator code, then an emailed or SMS code if Clerk asks for one, then a backup code.
 - **Clerk setting:** the Clerk instance must allow authenticator apps (Clerk dashboard → Multi-factor). Without it, staff can't turn the authenticator on, and the gate keeps the staff screens closed.
+
+## Phone sign-in (optional)
+
+Since 20 Nov 2026, Clerk SMS codes (`/phone`) can be used to sign in or sign up. Phone is never a required field. Clerk sends and checks the codes; the app only passes the number and the code. The staff portals keep email and password plus two-step verification.

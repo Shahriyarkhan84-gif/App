@@ -174,7 +174,7 @@ export function FormError({ message }: { message: string | null }) {
 }
 
 /** Remembers how this device last signed in, for the "Last used" tag on Welcome. */
-export type AuthMethod = 'oauth_google' | 'oauth_apple' | 'email';
+export type AuthMethod = 'oauth_google' | 'oauth_apple' | 'email' | 'phone';
 const LAST_METHOD_KEY = 'auth.lastMethod';
 export async function rememberAuthMethod(m: AuthMethod) {
   try { await AsyncStorage.setItem(LAST_METHOD_KEY, m); } catch { /* storage unavailable: no tag */ }
@@ -182,7 +182,7 @@ export async function rememberAuthMethod(m: AuthMethod) {
 export function useLastAuthMethod() {
   const [m, setM] = useState<AuthMethod | null>(null);
   useEffect(() => {
-    AsyncStorage.getItem(LAST_METHOD_KEY).then((v) => setM(v === 'oauth_google' || v === 'oauth_apple' || v === 'email' ? v : null)).catch(() => {});
+    AsyncStorage.getItem(LAST_METHOD_KEY).then((v) => setM(v === 'oauth_google' || v === 'oauth_apple' || v === 'email' || v === 'phone' ? v : null)).catch(() => {});
   }, []);
   return m;
 }
@@ -272,6 +272,9 @@ export function SignInPills({ onError }: { onError: (message: string) => void })
       <Text color="#FFFFFF" style={{ textAlign: 'center', fontSize: 17, lineHeight: 24, marginBottom: 4 }}>Sign in to go live, chat and send gifts</Text>
       <BigPill label="Sign in with Google" lastUsed={last === 'oauth_google'} loading={pending === 'oauth_google'} onPress={() => start('oauth_google')}
         icon={<Ionicons name="logo-google" size={22} color="#4285F4" />} />
+      {/* Phone is optional: one more way in, never required (owner, 20 Nov 2026). */}
+      <BigPill label="Sign in with Phone" teal lastUsed={last === 'phone'} onPress={() => router.push('/phone')}
+        icon={<Ionicons name="phone-portrait-outline" size={22} color="#FFFFFF" />} />
       {Platform.OS !== 'android' && (
         <BigPill label="Sign in with Apple" lastUsed={last === 'oauth_apple'} loading={pending === 'oauth_apple'} onPress={() => start('oauth_apple')}
           icon={<Ionicons name="logo-apple" size={24} color="#000000" />} />
@@ -285,12 +288,12 @@ export function SignInPills({ onError }: { onError: (message: string) => void })
   );
 }
 
-function BigPill({ label, icon, onPress, lastUsed, loading }: { label: string; icon: ReactNode; onPress: () => void; lastUsed?: boolean; loading?: boolean }) {
+function BigPill({ label, icon, onPress, lastUsed, loading, teal }: { label: string; icon: ReactNode; onPress: () => void; lastUsed?: boolean; loading?: boolean; teal?: boolean }) {
   return (
     <PressScale onPress={onPress} disabled={loading} accessibilityRole="button" accessibilityLabel={`${label}${lastUsed ? ', last used' : ''}`}>
-      <View style={{ minHeight: 56, borderRadius: 28, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22 }}>
+      <View style={{ minHeight: 56, borderRadius: 28, backgroundColor: teal ? '#14B8A6' : '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22 }}>
         <View style={{ position: 'absolute', left: 22 }}>{icon}</View>
-        {loading ? <ActivityIndicator color="#111827" /> : <Text style={{ fontSize: 17, fontFamily: fonts.bold }} color="#111827">{label}</Text>}
+        {loading ? <ActivityIndicator color={teal ? '#FFFFFF' : '#111827'} /> : <Text style={{ fontSize: 17, fontFamily: fonts.bold }} color={teal ? '#FFFFFF' : '#111827'}>{label}</Text>}
       </View>
       {lastUsed && (
         <View style={{ position: 'absolute', right: 10, top: -12, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, backgroundColor: '#FBBF24', borderWidth: 2, borderColor: '#FFFFFF' }}>
