@@ -371,7 +371,7 @@ export default function PartyRoomScreen() {
           </ScrollView>
         )}
       </Sheet>
-      <GiftSheet roomId={roomId} visible={giftOpen} onClose={() => setGiftOpen(false)} />
+      <GiftSheet roomId={roomId} visible={giftOpen} onClose={() => setGiftOpen(false)} host={p ? { name: displayName(p.room.host), avatar: p.room.host?.avatar_url } : null} />
       <BigGiftBurst />
     </View>
   );

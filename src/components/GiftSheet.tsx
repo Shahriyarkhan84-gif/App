@@ -3,7 +3,9 @@ import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { ActivityIndicator, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { U, units } from '@/lib/brand';
 import { useAnalytics } from '@/lib/analytics';
@@ -11,22 +13,40 @@ import { idempotencyKey, rpc } from '@/lib/api';
 import { errorCode, friendlyError } from '@/lib/errors';
 import { useAsync, useRealtime } from '@/lib/hooks';
 import { useSupabase } from '@/lib/supabase';
-import { liveColors, useTheme } from '@/lib/theme';
+import { liveColors } from '@/lib/theme';
 import type { GiftItem } from '@/lib/types';
 
 import { GiftIcon } from './GiftIcon';
 import { FadeIn, Pop, PressScale, SlideIn, stagger } from './Motion';
-import { Avatar, Button, Chip, Coin, Row, Sheet, Text } from './ui';
+import { Avatar, Coin, Row, Text } from './ui';
 
-const QUANTITIES = [1, 10, 99];
+// Panel colours: near-black with warm grey text, as in the reference; buttons stay Zynalive teal.
+const PANEL = '#17171B';
+const MUTED = '#A8A29E';
 
-export function GiftSheet({ roomId, visible, onClose }: { roomId: string; visible: boolean; onClose: () => void }) {
+const QUANTITIES = [1, 10, 99, 188, 999];
+// The server accepts 1–999 of one gift per send.
+const MAX_QUANTITY = 999;
+// 50,000 → 50K so the bottom bar keeps room for every quantity.
+const compact = (n: number) => (n >= 1_000_000 ? `${+(n / 1_000_000).toFixed(1)}M` : n >= 10_000 ? `${+(n / 1000).toFixed(1)}K` : n.toLocaleString());
+const SEND_GRADIENT = ['#22D3EE', '#2DD4BF'] as const;
+
+/**
+ * Gift panel (owner, 20 Nov 2026: layout of the reference screenshot, with Zynalive's own gift
+ * pictures): who receives it, Popular / Recent tabs, category chips with price sorting, a 4-column
+ * grid, and a bottom bar with the balance, quantities 1–999 (or your own number) and Send.
+ */
+export function GiftSheet({ roomId, visible, onClose, host }: { roomId: string; visible: boolean; onClose: () => void; host?: { name: string; avatar?: string | null } | null }) {
   const supabase = useSupabase();
   const { userId } = useAuth();
-  // Gifts are sent from live video, so the sheet is the dark navy live look.
-  const { radius } = useTheme();
+  // Gifts are sent from live video, so the panel is always the dark live look.
   const c = liveColors;
   const track = useAnalytics();
+  const [tab, setTab] = useState<'popular' | 'recent'>('popular');
+  const [category, setCategory] = useState<string | null>(null);
+  const [priceSort, setPriceSort] = useState<0 | 1 | -1>(0);
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customText, setCustomText] = useState('');
   const [selected, setSelected] = useState<GiftItem | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [sending, setSending] = useState(false);
@@ -36,10 +56,17 @@ export function GiftSheet({ roomId, visible, onClose }: { roomId: string; visibl
   const [key, setKey] = useState(idempotencyKey);
 
   const catalog = useAsync(async () => {
-    const { data, error } = await supabase.from('gift_catalog').select('id,name,icon,image,coin_price').eq('active', true).order('sort');
+    const { data, error } = await supabase.from('gift_catalog').select('id,name,icon,image,coin_price,category').eq('active', true).order('sort');
     if (error) throw error;
     return data as GiftItem[];
   }, [], 'gift-catalog');
+  // Gifts this viewer sent lately, newest first (Recent tab). Loaded only when that tab opens.
+  const recent = useAsync(async () => {
+    if (tab !== 'recent' || !userId) return [] as number[];
+    const { data, error } = await supabase.from('gifts').select('gift_id').eq('sender_id', userId).order('created_at', { ascending: false }).limit(60);
+    if (error) throw error;
+    return [...new Set((data ?? []).map((g) => g.gift_id as number))];
+  }, [tab, userId, visible]);
   const wallet = useAsync(async () => {
     const [{ data, error }, split] = await Promise.all([
       supabase.from('wallets').select('coin_balance,frozen').eq('user_id', userId!).maybeSingle(),
@@ -67,6 +94,7 @@ export function GiftSheet({ roomId, visible, onClose }: { roomId: string; visibl
   // An old error (e.g. not enough coins) shouldn't greet the user next time the sheet opens.
   const close = () => {
     setError(null);
+    setCustomOpen(false);
     onClose();
   };
 
@@ -96,61 +124,165 @@ export function GiftSheet({ roomId, visible, onClose }: { roomId: string; visibl
     }
   };
 
+  const all = catalog.data ?? [];
+  const categories = [...new Set(all.map((g) => g.category).filter((x): x is string => !!x))];
+  let shown = tab === 'recent' ? (recent.data ?? []).map((id) => all.find((g) => g.id === id)).filter((g): g is GiftItem => !!g) : all;
+  if (category) shown = shown.filter((g) => g.category === category);
+  if (priceSort) shown = [...shown].sort((x, y) => (x.coin_price - y.coin_price) * priceSort);
+  const applyCustom = () => {
+    const n = Math.min(MAX_QUANTITY, Math.max(1, parseInt(customText, 10) || 1));
+    pickQuantity(n);
+    setCustomOpen(false);
+  };
+
   return (
-    <Sheet visible={visible} onClose={close} tone="live">
-      <Row style={{ justifyContent: 'space-between' }}>
-        <Text variant="h2" color={c.text}>Gifts</Text>
-        <Row gap={6}>
-          <Coin />
-          <Text variant="label" color={c.primary} accessibilityLabel={`Balance ${units(balance)}`}>{balanceKnown ? balance.toLocaleString() : "…"}</Text>
-          <Pressable onPress={() => { close(); router.push('/wallet'); }} accessibilityRole="link" hitSlop={10} style={{ marginLeft: 8 }}>
-            <Text variant="bodySmall" color={c.gold} style={{ fontWeight: '700' }}>Recharge</Text>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
+      <Pressable style={{ flex: 1 }} onPress={close} accessibilityLabel="Close gifts" />
+      <SafeAreaView edges={['bottom']} style={{ backgroundColor: PANEL, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxHeight: '72%', overflow: 'hidden' }}>
+        {/* Who gets the gift */}
+        <Row style={{ paddingHorizontal: 14, paddingTop: 14, paddingBottom: 4, justifyContent: 'space-between' }}>
+          <Row gap={8} style={{ borderWidth: 1.5, borderColor: '#F5C451', borderRadius: 30, padding: 3, paddingRight: 16, flexShrink: 1 }}>
+            <Avatar uri={host?.avatar ?? null} name={host?.name ?? 'Host'} size={38} />
+            <View style={{ flexShrink: 1 }}>
+              <Text variant="label" color="#fff" numberOfLines={1} style={{ maxWidth: 150 }}>{host?.name ?? 'Host'}</Text>
+              <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 6, paddingHorizontal: 6, marginTop: 1 }}>
+                <Text variant="caption" color="#fff" style={{ fontSize: 11, fontWeight: '700' }}>Host</Text>
+              </View>
+            </View>
+          </Row>
+          <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10}>
+            <Ionicons name="chevron-down" size={24} color={MUTED} />
           </Pressable>
         </Row>
-      </Row>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {(catalog.data ?? []).map((g, i) => {
-          const on = selected?.id === g.id;
-          return (
-            <Pop key={g.id} delay={stagger(i, 40)} from={0.6} style={{ width: '23%' }}>
-            <PressScale
-              onPress={() => pick(g)}
-              accessibilityRole="button"
-              accessibilityLabel={`${g.name}, ${units(g.coin_price)}`}
-              accessibilityState={{ selected: on }}
-              style={{
-                width: '100%', height: 96, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: radius[12] + 2,
-                backgroundColor: on ? 'rgba(125,211,252,0.12)' : c.surfaceRaised, borderWidth: on ? 1.5 : 1, borderColor: on ? c.primary : c.border,
-              }}
-            >
-              <GiftIcon image={g.image} size={44} />
-              <Text variant="caption" color={c.text}>{g.name}</Text>
-              <Text variant="caption" color={c.primary} style={{ fontSize: 12, fontWeight: '700' }}>{g.coin_price.toLocaleString()}</Text>
-            </PressScale>
-            </Pop>
-          );
-        })}
-      </View>
-      <Row gap={8}>
-        {QUANTITIES.map((q) => (
-          <Chip key={q} label={`×${q}`} selected={quantity === q} onPress={() => pickQuantity(q)} />
-        ))}
-      </Row>
-      {error && <Text color={c.danger}>{error}</Text>}
-      {wallet.error && <Text color={c.danger}>Couldn&apos;t load your balance. Close and try again.</Text>}
-      {wallet.data?.frozen ? (
-        <Text color={c.warning}>Your {U.spend} are on hold while a payment is reviewed.</Text>
-      ) : insufficient ? (
-        <Button title={`Need ${(total - balance).toLocaleString()} more ${U.spend} — Recharge`} variant="gold" onPress={() => { close(); router.push('/wallet'); }} />
-      ) : (
-        <Row>
-          <Text variant="bodySmall" color={c.textMuted} style={{ flex: 1 }}>
-            {selected ? `${selected.name} ×${quantity} · ${units(total)}.${wallet.data?.hostPct != null ? ` The host gets ${wallet.data.hostPct}%.` : ''}` : 'Pick a gift to send.'}
-          </Text>
-          <Button title="Send" disabled={!selected || !balanceKnown} loading={sending} onPress={send} style={{ minHeight: 44, paddingHorizontal: 26 }} />
+
+        {/* Tabs */}
+        <Row gap={22} style={{ paddingHorizontal: 16, paddingTop: 10 }}>
+          {(['popular', 'recent'] as const).map((t) => {
+            const on = tab === t;
+            return (
+              <Pressable key={t} onPress={() => setTab(t)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ alignItems: 'center', gap: 4 }}>
+                <Text color={on ? '#fff' : MUTED} style={{ fontSize: 18, fontWeight: on ? '800' : '500' }}>{t === 'popular' ? 'Popular' : 'Recent'}</Text>
+                <View style={{ width: 14, height: 3, borderRadius: 2, backgroundColor: on ? '#fff' : 'transparent' }} />
+              </Pressable>
+            );
+          })}
+          <View style={{ flex: 1 }} />
+          <Pressable onPress={() => { close(); router.push('/item-bag'); }} accessibilityRole="button" accessibilityLabel="Item bag" hitSlop={8}>
+            <Ionicons name="file-tray-outline" size={24} color={MUTED} />
+          </Pressable>
         </Row>
-      )}
-    </Sheet>
+
+        {/* Categories + price sorting */}
+        <Row style={{ paddingTop: 10 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 14 }} style={{ flex: 1 }}>
+            {[null, ...categories].map((cat) => {
+              const on = category === cat;
+              return (
+                <Pressable key={cat ?? 'all'} onPress={() => setCategory(cat)} accessibilityRole="button" accessibilityState={{ selected: on }}
+                  style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, justifyContent: 'center', backgroundColor: on ? 'rgba(255,255,255,0.16)' : 'transparent', borderWidth: 1, borderColor: on ? 'transparent' : 'rgba(255,255,255,0.18)' }}>
+                  <Text variant="bodySmall" color={on ? '#fff' : MUTED} style={{ fontWeight: on ? '700' : '500' }}>{cat ?? 'All'}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+          <Pressable onPress={() => setPriceSort((p) => (p === 0 ? 1 : p === 1 ? -1 : 0))} accessibilityRole="button"
+            accessibilityLabel={priceSort === 1 ? 'Price: low to high' : priceSort === -1 ? 'Price: high to low' : 'Sort by price'}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 12 }}>
+            <Text variant="bodySmall" color={priceSort ? '#fff' : MUTED}>Price</Text>
+            <Ionicons name={priceSort === 1 ? 'caret-up' : priceSort === -1 ? 'caret-down' : 'swap-vertical'} size={14} color={priceSort ? '#fff' : MUTED} />
+          </Pressable>
+        </Row>
+
+        {/* Gifts */}
+        <ScrollView style={{ flexGrow: 0, minHeight: 240 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8, paddingTop: 10, paddingBottom: 8 }}>
+          {catalog.loading && !catalog.data ? (
+            <View style={{ width: '100%', paddingVertical: 60, alignItems: 'center' }}><ActivityIndicator color="#fff" /></View>
+          ) : catalog.error ? (
+            <Pressable onPress={catalog.reload} style={{ width: '100%', paddingVertical: 60, alignItems: 'center' }}>
+              <Text color={MUTED}>Couldn&apos;t load gifts. Tap to try again.</Text>
+            </Pressable>
+          ) : shown.length === 0 ? (
+            <View style={{ width: '100%', paddingVertical: 60, alignItems: 'center', gap: 8 }}>
+              <Ionicons name="gift-outline" size={34} color={MUTED} />
+              <Text color={MUTED}>{tab === 'recent' ? (recent.loading ? 'Loading…' : 'Gifts you send show up here.') : 'No gifts here yet.'}</Text>
+            </View>
+          ) : (
+            shown.map((g, i) => {
+              const on = selected?.id === g.id;
+              return (
+                <Pop key={g.id} delay={stagger(i, 25)} from={0.7} style={{ width: '25%', padding: 3 }}>
+                  <PressScale onPress={() => pick(g)} accessibilityRole="button" accessibilityLabel={`${g.name}, ${units(g.coin_price)}`} accessibilityState={{ selected: on }}
+                    style={{ alignItems: 'center', paddingVertical: 8, paddingHorizontal: 2, borderRadius: 14, gap: 3,
+                      backgroundColor: on ? 'rgba(255,255,255,0.09)' : 'transparent', borderWidth: 1, borderColor: on ? 'rgba(255,255,255,0.22)' : 'transparent' }}>
+                    <GiftIcon image={g.image} size={62} />
+                    <Text variant="caption" color={on ? '#fff' : '#D6D3D1'} numberOfLines={1} style={{ fontSize: 13 }}>{g.name}</Text>
+                    <Row gap={3}>
+                      <Coin size={12} />
+                      <Text variant="caption" color="#fff" style={{ fontSize: 13, fontWeight: '700' }}>{g.coin_price.toLocaleString()}</Text>
+                    </Row>
+                  </PressScale>
+                </Pop>
+              );
+            })
+          )}
+        </ScrollView>
+
+        {/* Messages */}
+        {(error || wallet.error || wallet.data?.frozen || insufficient) && (
+          <View style={{ paddingHorizontal: 16, paddingBottom: 6 }}>
+            {error ? <Text variant="bodySmall" color={c.danger}>{error}</Text>
+              : wallet.error ? <Text variant="bodySmall" color={c.danger}>Couldn&apos;t load your balance. Close and try again.</Text>
+              : wallet.data?.frozen ? <Text variant="bodySmall" color={c.warning}>Your {U.spend} are on hold while a payment is reviewed.</Text>
+              : <Text variant="bodySmall" color={c.gold}>You need {(total - balance).toLocaleString()} more {U.spend}. Tap your balance to recharge.</Text>}
+          </View>
+        )}
+
+        {/* Balance · quantity · Send */}
+        <Row gap={8} style={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: 10 }}>
+          <Pressable onPress={() => { close(); router.push('/wallet'); }} accessibilityRole="link" accessibilityLabel={`Balance ${units(balance)}. Recharge`}
+            style={{ height: 46, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, borderRadius: 23, backgroundColor: 'rgba(255,255,255,0.08)' }}>
+            <Coin size={18} />
+            <Text variant="label" color="#fff">{balanceKnown ? compact(balance) : '…'}</Text>
+            <Ionicons name="chevron-forward" size={16} color="#fff" />
+          </Pressable>
+          <View style={{ flex: 1, height: 46, flexDirection: 'row', alignItems: 'center', borderRadius: 23, backgroundColor: 'rgba(255,255,255,0.08)', paddingLeft: 4, overflow: 'hidden' }}>
+            {customOpen ? (
+              <TextInput value={customText} onChangeText={(t) => setCustomText(t.replace(/[^0-9]/g, '').slice(0, 3))} onSubmitEditing={applyCustom} onBlur={applyCustom}
+                keyboardType="number-pad" autoFocus placeholder="1–999" placeholderTextColor={MUTED} accessibilityLabel="How many"
+                style={{ flex: 1, color: '#fff', fontSize: 17, paddingHorizontal: 12 }} />
+            ) : (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center', gap: 2 }} style={{ flex: 1 }}>
+                {(QUANTITIES.includes(quantity) ? QUANTITIES : [quantity, ...QUANTITIES]).map((q) => {
+                  const on = quantity === q;
+                  return (
+                    <Pressable key={q} onPress={() => pickQuantity(q)} accessibilityRole="button" accessibilityLabel={`${q} at a time`} accessibilityState={{ selected: on }}
+                      style={{ minWidth: 34, height: 36, borderRadius: 18, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? '#fff' : 'transparent' }}>
+                      <Text color={on ? '#0891B2' : '#fff'} style={{ fontSize: 15, fontWeight: on ? '800' : '500' }}>{q}</Text>
+                    </Pressable>
+                  );
+                })}
+                <Pressable onPress={() => { setCustomText(''); setCustomOpen(true); }} accessibilityRole="button" accessibilityLabel="Type a number" hitSlop={6} style={{ paddingHorizontal: 6 }}>
+                  <Ionicons name="pencil-outline" size={18} color={MUTED} />
+                </Pressable>
+              </ScrollView>
+            )}
+            <PressScale onPress={send} disabled={!selected || !balanceKnown || sending || insufficient || !!wallet.data?.frozen} accessibilityRole="button"
+              accessibilityLabel={selected ? `Send ${selected.name} ×${quantity}, ${units(total)}` : 'Send'}
+              style={{ opacity: !selected || insufficient || wallet.data?.frozen ? 0.5 : 1 }}>
+              <LinearGradient colors={SEND_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+                style={{ height: 46, minWidth: 78, paddingHorizontal: 16, borderRadius: 23, alignItems: 'center', justifyContent: 'center' }}>
+                {sending ? <ActivityIndicator color="#fff" /> : <Text color="#fff" style={{ fontSize: 17, fontWeight: '800' }}>Send</Text>}
+              </LinearGradient>
+            </PressScale>
+          </View>
+        </Row>
+        {selected && wallet.data?.hostPct != null && !insufficient && (
+          <Text variant="caption" color={MUTED} style={{ textAlign: 'center', paddingBottom: 6 }}>
+            {selected.name} ×{quantity} · {units(total)} · the host gets {wallet.data.hostPct}%
+          </Text>
+        )}
+      </SafeAreaView>
+    </Modal>
   );
 }
 

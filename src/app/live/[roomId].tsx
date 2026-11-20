@@ -465,7 +465,7 @@ export default function LiveRoomScreen() {
             </>
           )
         )}
-        <GiftSheet roomId={roomId} visible={giftOpen} onClose={() => setGiftOpen(false)} />
+        <GiftSheet roomId={roomId} visible={giftOpen} onClose={() => setGiftOpen(false)} host={r ? { name: displayName(r.host), avatar: r.host?.avatar_url } : null} />
         {r && <ProfileCard userId={cardUser} roomId={roomId} hostId={r.host_id} canModerate={!!room.data?.isRoomAdmin} isHost={false} onClose={() => setCardUser(null)} />}
         <Sheet visible={menuOpen} onClose={() => setMenuOpen(false)} title="More">
           {r && (

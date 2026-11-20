@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.29.0 — Gift panel in the reference layout
+
+- Owner, 20 Nov: the gift panel in live and party rooms follows the layout of the reference screenshot, with Zynalive's own gift pictures (no other app's artwork or names).
+  - At the top, who receives the gift (host photo, name, "Host" tag in a gold outline).
+  - Popular / Recent tabs, then category chips (All, Love, Animals, Luxury, Royal …) with Price sorting (low→high, high→low, off). Recent shows the gifts you sent lately.
+  - A 4-column grid of large gift pictures with the name and diamond price; the chosen gift is boxed.
+  - The bottom bar has three parts:
+    - your balance (tap to recharge);
+    - quantities 1 · 10 · 99 · 188 · 999, plus a pencil to type any number from 1 to 999;
+    - a teal Send button.
+- Item bag button opens the Item bag. Sending is unchanged (`send_gift`, the server still checks the price and balance and allows at most 999).
+
 ## 0.28.0 — Settings: Device manager, Video quality, Dark mode
 
 - Owner, 20 Nov: Settings follows the layout of the reference screenshot.
