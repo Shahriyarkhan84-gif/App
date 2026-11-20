@@ -21,7 +21,7 @@ jest.mock('@clerk/clerk-expo', () => ({
 }));
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');
-  return { router: { replace: jest.fn(), push: jest.fn() }, Link: ({ children }: { children: unknown }) => <Text>{children}</Text> };
+  return { router: { replace: jest.fn(), push: jest.fn() }, useLocalSearchParams: () => ({}), Link: ({ children }: { children: unknown }) => <Text>{children}</Text> };
 });
 jest.mock('expo-web-browser', () => ({ maybeCompleteAuthSession: jest.fn(), warmUpAsync: jest.fn(), coolDownAsync: jest.fn() }));
 

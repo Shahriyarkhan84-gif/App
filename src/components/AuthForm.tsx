@@ -6,15 +6,17 @@ import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type TextInputProps } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { brand } from '@/lib/brand';
 import { errorCode, friendlyError } from '@/lib/errors';
-import { useTheme } from '@/lib/theme';
+import { fonts, ForceDark, useTheme } from '@/lib/theme';
 
-import { FadeIn, Float } from './Motion';
-import { Button, glassShadow, IconButton, Input, SkyBackground, Text, Wordmark } from './ui';
+import { LiveCardWall, WALL_BG } from './LiveCardWall';
+import { FadeIn, Float, PressScale } from './Motion';
+import { glassShadow, GlassBlur, IconButton, Input, Text, Wordmark } from './ui';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -95,30 +97,56 @@ export function AuthTerms() {
   );
 }
 
-/** Sign-in / sign-up frame (Aurora dark): a glass back button, big title and subtitle, then the form straight on the background. */
+/**
+ * Sign-in / sign-up frame (owner's pick D4 · P1, 20 Nov 2026; Figma "Loading + login + sign up"):
+ * live-room cards behind a dark veil, the logo in a glass pill, then one centred glass card with the
+ * title, subtitle and form. Always dark, whatever the app look is.
+ */
 export function AuthShell({ title, subtitle, children, hideBack }: { title: string; subtitle: string; children: ReactNode; hideBack?: boolean }) {
   return (
-    <SkyBackground>
-      <SafeAreaView style={{ flex: 1 }}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-          <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 24 }}>
-              {!hideBack && <IconButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))} />}
-            </View>
-            <FadeIn>
-              <Text variant="display" accessibilityRole="header">{title}</Text>
-              <Text variant="bodyLarge" muted style={{ marginTop: 6, marginBottom: 24 }}>{subtitle}</Text>
-            </FadeIn>
-            <FadeIn delay={120}>
-              <View style={{ gap: 14 }}>{children}</View>
-            </FadeIn>
-            <AuthTerms />
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    </SkyBackground>
+    <ForceDark.Provider value>
+      <View style={{ flex: 1, backgroundColor: WALL_BG }}>
+        <StatusBar style="light" />
+        <LiveCardWall />
+        <SafeAreaView style={{ flex: 1 }}>
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+            <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+              <FadeIn from={-12} style={{ alignItems: 'center', marginBottom: 18 }}>
+                <View style={[styles.logoPill, AUTH_GLASS]}>
+                  <GlassBlur intensity={30} tint="dark" />
+                  <LogoTile size={34} />
+                  <Text color="#FFFFFF" style={{ fontFamily: fonts.brand, fontSize: 22, lineHeight: 28 }}>{brand.name}</Text>
+                </View>
+              </FadeIn>
+              <FadeIn delay={120}>
+                <View style={[styles.card, AUTH_GLASS]}>
+                  <GlassBlur intensity={40} tint="dark" />
+                  <Text variant="display" accessibilityRole="header" style={{ textAlign: 'center', fontSize: 28, lineHeight: 34 }}>{title}</Text>
+                  <Text variant="bodyLarge" muted style={{ textAlign: 'center', marginTop: 6, marginBottom: 20 }}>{subtitle}</Text>
+                  <View style={{ gap: 14 }}>{children}</View>
+                </View>
+              </FadeIn>
+              <AuthTerms />
+            </ScrollView>
+            {!hideBack && (
+              <View style={{ position: 'absolute', top: 8, left: 16 }}>
+                <IconButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/sign-in'))} />
+              </View>
+            )}
+          </KeyboardAvoidingView>
+        </SafeAreaView>
+      </View>
+    </ForceDark.Provider>
   );
 }
+
+// Dark glass for the logo pill and the form card; Android has no backdrop blur, so a little more solid.
+const AUTH_GLASS = {
+  backgroundColor: Platform.OS === 'android' ? 'rgba(15,23,42,0.86)' : 'rgba(15,23,42,0.6)',
+  borderWidth: 1,
+  borderColor: 'rgba(255,255,255,0.16)',
+  overflow: 'hidden',
+} as const;
 
 /** Small rounded tile with the brand's first letter on the button gradient. */
 /** The app logo (the Ring Z mark, assets/logo.png) on the sign-in screens. */
@@ -204,16 +232,16 @@ export function useSSOSignIn(onError: (message: string) => void) {
 
 /** `divider`: an "or" line below the buttons (default), above them, or none. */
 export function SocialButtons({ onError, divider = true }: { onError: (message: string) => void; divider?: boolean | 'above' | 'below' }) {
-  const { c } = useTheme();
   const { start, pending } = useSSOSignIn(onError);
 
+  // White Google / Apple buttons side by side (D4 design); Apple isn't offered on Android.
   const buttons = (
-    <View style={{ gap: 10 }}>
-      <Button title="Continue with Google" accessibilityLabel="Continue with Google" variant="secondary" loading={pending === 'oauth_google'} onPress={() => start('oauth_google')}
-        icon={<Ionicons name="logo-google" size={18} color={c.text} />} />
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      <WhitePill label="Google" a11y="Continue with Google" loading={pending === 'oauth_google'} onPress={() => start('oauth_google')}
+        icon={<Ionicons name="logo-google" size={18} color="#4285F4" />} />
       {Platform.OS !== 'android' && (
-        <Button title="Continue with Apple" accessibilityLabel="Continue with Apple" variant="secondary" loading={pending === 'oauth_apple'} onPress={() => start('oauth_apple')}
-          icon={<Ionicons name="logo-apple" size={19} color={c.text} />} />
+        <WhitePill label="Apple" a11y="Continue with Apple" loading={pending === 'oauth_apple'} onPress={() => start('oauth_apple')}
+          icon={<Ionicons name="logo-apple" size={19} color="#000000" />} />
       )}
     </View>
   );
@@ -223,6 +251,16 @@ export function SocialButtons({ onError, divider = true }: { onError: (message: 
       {buttons}
       {(divider === true || divider === 'below') && <OrDivider />}
     </View>
+  );
+}
+
+function WhitePill({ label, a11y, icon, loading, onPress }: { label: string; a11y: string; icon: ReactNode; loading: boolean; onPress: () => void }) {
+  return (
+    <PressScale onPress={onPress} disabled={loading} accessibilityRole="button" accessibilityLabel={a11y} style={{ flex: 1 }}>
+      <View style={{ minHeight: 52, borderRadius: 26, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        {loading ? <ActivityIndicator color="#0F172A" /> : <>{icon}<Text color="#0F172A" style={{ fontFamily: fonts.bold, fontSize: 16 }}>{label}</Text></>}
+      </View>
+    </PressScale>
   );
 }
 
@@ -238,7 +276,9 @@ export function OrDivider({ label = 'or use email' }: { label?: string }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, paddingHorizontal: 20, paddingVertical: 12, maxWidth: 480, width: '100%', alignSelf: 'center' },
+  container: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 16, paddingTop: 56, paddingBottom: 24, maxWidth: 460, width: '100%', alignSelf: 'center' },
+  logoPill: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 8, paddingRight: 16, paddingVertical: 6, borderRadius: 26 },
+  card: { borderRadius: 28, paddingHorizontal: 18, paddingTop: 24, paddingBottom: 20 },
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 4 },
   divider: { flex: 1, height: 1 },
 });

@@ -91,15 +91,15 @@ function SignUpScreen() {
   }
 
   return (
-    <AuthShell title="Create your account" subtitle="Watch live, chat, send gifts — or go live yourself.">
-      <SocialButtons onError={setError} />
+    <AuthShell title="Create your account" subtitle="Watch live, chat, send gifts, or go live yourself.">
       <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" placeholder="you@example.com" />
       <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" placeholder="At least 8 characters" />
       <FormError message={error} />
-      <Button title="Continue" loading={loading} disabled={!email || password.length < 8} onPress={onCreate} />
+      <Button title="Create account" loading={loading} disabled={!email || password.length < 8} onPress={onCreate} />
+      <SocialButtons onError={setError} divider="above" />
       <Text muted style={{ textAlign: 'center' }}>
         Already have an account?{' '}
-        <Link href="/sign-in" style={{ color: c.primary, fontFamily: fonts.bold }}>
+        <Link href="/sign-in" style={{ color: c.accent, fontFamily: fonts.bold }}>
           Sign in
         </Link>
       </Text>

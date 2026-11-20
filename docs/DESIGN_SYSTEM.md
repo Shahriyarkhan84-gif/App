@@ -48,3 +48,7 @@ Other shared pieces: `StateView` (the 7 states), `Motion` (`FadeIn`, `Pop`, `Pre
 - **Icons:** Ionicons in code, the kit's `Icon/*` components in Figma. Buttons carry an icon when it helps recognition.
 - **Live screens:** glass without blur over video; text on video always sits on a backing.
 - **Every new screen** is designed in the Figma kit first (when asked), then built from these components.
+
+## Loading and sign-in pages
+
+Owner's pick D4 · P1 (20 Nov 2026). `LiveCardWall` (live-room cards under a dark veil) sits behind the loading page and `AuthShell`. The sign-in pages show a glass logo pill and one centred glass card, and always use the dark palette (`ForceDark`). Figma: "Loading + login + sign up — 3 options".

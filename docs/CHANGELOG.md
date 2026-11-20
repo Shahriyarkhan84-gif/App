@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.31.0 — New loading, login and sign-up (owner's pick D4 · P1)
+
+- Owner, 20 Nov: the design is D4 "Live room cards", with the form in the centre (P1). It is in Figma under "Loading + login + sign up — 3 options".
+- **Loading page** (`LaunchScreen`): dimmed live-room cards (`LiveCardWall`: photo, LIVE, viewers, title, host) behind the app icon with a blue glow, "zynalive" and a "Live rooms are on now" pill. The native splash is now dark (#020617) so it flows into it.
+- **Login, sign-up, forgot password and the other sign-in steps** (`AuthShell`):
+  - Layout: the same card wall under a dark veil, the logo in a glass pill, and one centred glass card. The title and subtitle are centred.
+  - Order: fields, then the main button, "or", and white Google / Apple buttons side by side (Apple isn't offered on Android).
+  - These pages always use the dark palette (`ForceDark` in `src/lib/theme.ts`), whatever the app look is.
+- The separate welcome page is gone: `/welcome` opens the login, and the login shows the "sign-in didn't finish" notices that used to appear there.
+- The card pictures are the made-up people already bundled for the loading page (`assets/launch`), so nothing loads from the network before sign-in.
+- Not changed: the staff sign-in on admin., agency. and reseller. (its own design), and the sign-up fields (email and password; the design's Name field is not added).
+
 ## 0.30.2 — Hosts gift their PK opponent
 
 - Owner, 20 Nov: during a live PK battle, the host's bottom bar shows a teal gift button. It opens the glass gift panel with the opponent as the receiver (their name, tagged "Opponent").

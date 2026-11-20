@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react';
 import { useColorScheme, useWindowDimensions } from 'react-native';
 
 import { brand, type Brand, type ThemePreset } from './brand';
@@ -347,11 +348,19 @@ export function useIsDark() {
   return mode === 'dark';
 }
 
+/**
+ * Screens drawn on a dark backdrop whatever the app look is (the loading and sign-in pages over the
+ * live-card wall): everything inside uses the dark palette. `<ForceDark.Provider value>`.
+ */
+export const ForceDark = createContext(false);
+
 export function useTheme() {
   const breakpoint = useBreakpoint();
-  const dark = useIsDark();
-  const flipped = !!palettes.alt && dark !== (palettes.appearance === 'dark');
-  const c = flipped ? palettes.alt! : palettes.light;
+  const forced = useContext(ForceDark);
+  const dark = useIsDark() || forced;
+  const c = forced
+    ? (palettes.appearance === 'dark' ? palettes.light : (palettes.alt ?? palettes.dark))
+    : (!!palettes.alt && dark !== (palettes.appearance === 'dark') ? palettes.alt : palettes.light);
   return { c, scheme: dark ? ('dark' as const) : ('light' as const), spacing, radius, type, breakpoint, hPadding: H_PADDING[breakpoint] } as const;
 }
 

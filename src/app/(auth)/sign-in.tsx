@@ -1,8 +1,8 @@
 import { useClerk, useSignIn } from '@clerk/clerk-expo';
-import { Link, router } from 'expo-router';
+import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { AuthShell, clerkErrorMessage, Field, FormError, pendingTaskMessage, rememberAuthMethod, SocialButtons, useRedirectWhenSignedIn } from '@/components/AuthForm';
+import { AuthShell, clerkErrorMessage, Field, FormError, PENDING_TASK_MESSAGE, pendingTaskMessage, rememberAuthMethod, SocialButtons, useRedirectWhenSignedIn } from '@/components/AuthForm';
 import { SecondFactorStep } from '@/components/SecondFactorStep';
 import { StaffSignIn } from '@/components/StaffSignIn';
 import { Button, Text } from '@/components/ui';
@@ -19,7 +19,11 @@ export default function SignInScreen() {
   useRedirectWhenSignedIn();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  // sso-callback (via /welcome) passes ?notice= when Google/Apple sign-in didn't finish, so the reason shows here.
+  const { notice } = useLocalSearchParams<{ notice?: string }>();
+  const [error, setError] = useState<string | null>(
+    notice === 'sso_timeout' ? "Sign-in didn't finish. Please try again." : notice === 'pending_task' ? PENDING_TASK_MESSAGE : null,
+  );
   const [loading, setLoading] = useState(false);
   // Clerk's new-device check or the account's two-step verification after a correct password.
   const [secondFactor, setSecondFactor] = useState(false);
@@ -55,7 +59,7 @@ export default function SignInScreen() {
   if (secondFactor) return <SecondFactorStep onBack={() => setSecondFactor(false)} />;
 
   return (
-    <AuthShell title="Welcome back" subtitle="Sign in to join the live rooms.">
+    <AuthShell title="Welcome back" subtitle="Sign in to join the live rooms." hideBack>
       <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" placeholder="you@example.com" />
       <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" placeholder="••••••••" />
       <Link href={{ pathname: '/forgot-password', params: email.trim() ? { email: email.trim() } : {} }} style={{ alignSelf: 'flex-end', color: c.accent, fontFamily: fonts.bold, paddingVertical: 6 }}>
@@ -65,9 +69,9 @@ export default function SignInScreen() {
       <Button title="Sign in" loading={loading} disabled={!email || !password} onPress={onSubmit} />
       <SocialButtons onError={setError} divider="above" />
       <Text muted style={{ textAlign: 'center' }}>
-        New here?{' '}
-        <Link href="/sign-up" style={{ color: c.primary, fontFamily: fonts.bold }}>
-          Create an account
+        New to Zynalive?{' '}
+        <Link href="/sign-up" style={{ color: c.accent, fontFamily: fonts.bold }}>
+          Create account
         </Link>
       </Text>
     </AuthShell>
