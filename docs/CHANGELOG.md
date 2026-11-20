@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.30.0 — Glass gift panel (owner's pick F, merged)
+
+- Owner, 20 Nov: the gift panel uses option F, "Floating glass cards", from Figma "Gift panel — glass options", with the tabs, categories and gifts merged into one card.
+- There is no solid panel. Three dark glass cards float over the live video, with teal accents:
+  - who receives the gift;
+  - one card holding the tabs, categories with Price sorting, and the gift grid;
+  - the bottom bar (balance, quantities, teal Send).
+- iPhone and web blur the video behind the glass. Android has no backdrop blur, so its glass is a little darker to keep text readable.
+- Sending is unchanged.
+
 ## 0.29.1 — Gift panel tabs
 
 - Owner, 20 Nov: the gift panel tabs are Popular · Recent · Activity · Fun · Treasure box · Family gifts · Privilege · Custom · SVIP (they scroll sideways).
