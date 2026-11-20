@@ -83,7 +83,7 @@ export default function ProfileScreen() {
   const isAgencyStaff = isAgencyOwner || profile?.role === 'AGENCY_MEMBER' || agencyMember;
 
   // Me (owner's reference, 13 Nov): settings and edit at the top right, a big centred photo and name,
-  // Friends · Following · Followers, four shortcut cards, then plain rows with round colour icons,
+  // Friends · Followers · Following, four shortcut cards, then plain rows with round colour icons,
   // groups split by a darker band. Zynalive's own colours and icons; no purple or pink.
   // Four buttons under the counts (owner, 13 Nov): Level, VIP, Agency, Referral.
   const openAgency = () => (isAgencyStaff ? (portalsInApp ? router.push('/agency') : void openPortal('agency')) : router.push('/agency-hub'));
@@ -93,7 +93,7 @@ export default function ProfileScreen() {
     ...(hasFeature('agencies') ? [{ key: 'agency', icon: 'business' as IconName, label: 'Agency', tint: '#14B8A6', onPress: openAgency }] : []),
     { key: 'referral', icon: 'gift', label: 'Referral', tint: '#22C55E', onPress: () => router.push('/referral') },
   ];
-  const counts = [CONNECTION_TABS[0], CONNECTION_TABS[2], CONNECTION_TABS[1]];
+  const counts = CONNECTION_TABS; // Friends · Followers · Following (owner, 20 Nov).
 
   return (
     <SkyBackground>

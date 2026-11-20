@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.2 — Me page counts order
+
+- Owner, 20 Nov: the counts under your name read Friends · Followers · Following (was Friends · Following · Followers), the same order as the connections tabs.
+
 ## Docs — target hosting plan
 
 - Owner, 19 Nov: plan for Cloudflare → AWS load balancer → Next.js servers → GraphQL API → Redis + Supabase Postgres + Amazon IVS, in 10 steps with cost drivers, risks and owner decisions (docs/MIGRATION_PLAN.md → Target hosting plan). No code or hosting changed.
