@@ -4,6 +4,7 @@ import { ScrollView } from 'react-native';
 import { DiamondBalanceCard, SendDiamondsCard, TransferHistory, type TransferEntry } from '@/components/DiamondTransfer';
 import { PortalNoAccess } from '@/components/PortalNoAccess';
 import { PortalOnWeb } from '@/components/PortalOnWeb';
+import { StaffTwoStepGate } from '@/components/StaffTwoStepGate';
 import { resolveState, StateView } from '@/components/StateView';
 import { TransferSlip } from '@/components/TransferSlip';
 import { Screen } from '@/components/ui';
@@ -24,6 +25,10 @@ type Stock = { stock: number; active: boolean; entries: (Omit<TransferEntry, 'af
  * only active resellers, never more than the stock, and one send per request even if retried.
  */
 export default function ResellerCenterScreen() {
+  return <StaffTwoStepGate portal="reseller center"><ResellerCenter /></StaffTwoStepGate>;
+}
+
+function ResellerCenter() {
   // The phone app links out: the portal has its own web address (reseller.<site>).
   return portalsInApp ? <ResellerCenterScreenInner /> : <PortalOnWeb portal="reseller" />;
 }

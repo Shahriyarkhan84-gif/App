@@ -227,6 +227,7 @@ function RootNavigator() {
         <Stack.Screen name="account/phone" options={{ title: 'Phone number' }} />
         <Stack.Screen name="account/linked" options={{ title: 'Google & Apple' }} />
         <Stack.Screen name="account/password" options={{ title: 'Password' }} />
+        <Stack.Screen name="account/two-step" options={{ title: 'Two-step verification' }} />
         <Stack.Screen name="privacy-settings" options={{ title: 'Privacy' }} />
         <Stack.Screen name="blocked" options={{ title: 'Blocked accounts' }} />
         <Stack.Screen name="notification-settings" options={{ title: 'Notifications' }} />

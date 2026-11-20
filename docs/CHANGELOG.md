@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.0 — Staff password + two-step verification
+
+- Owner, 20 Nov: admins, agency staff and resellers need a password and an authenticator app to open the admin console, agency portal and reseller center.
+  - New screen: Account management → Two-step verification (set up with an authenticator app, backup codes, turn off).
+  - The database can enforce it too (`staff_two_step` switch, off until the owner turns it on). Migration `20261120010000_staff_two_step.sql`, must-pass tests added.
+
 ## 0.24.2 — Me page counts order
 
 - Owner, 20 Nov: the counts under your name read Friends · Followers · Following (was Friends · Following · Followers), the same order as the connections tabs.

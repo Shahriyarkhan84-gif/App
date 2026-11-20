@@ -9,6 +9,7 @@ import { FadeIn, Pop, PressScale } from '@/components/Motion';
 import { DiamondBalanceCard, SendDiamondsCard, TransferHistory, type TransferEntry } from '@/components/DiamondTransfer';
 import { PortalNoAccess } from '@/components/PortalNoAccess';
 import { PortalOnWeb } from '@/components/PortalOnWeb';
+import { StaffTwoStepGate } from '@/components/StaffTwoStepGate';
 import { resolveState, StateView } from '@/components/StateView';
 import { AgencyOwnerBadge, Avatar, Bean, Card, Chip, Coin, compactNumber, HostBadge, type IconName, Row, Screen, Text } from '@/components/ui';
 import { rpc } from '@/lib/api';
@@ -36,6 +37,10 @@ const TABS = ['Hosts', 'Applications'] as const;
 
 /** Agency portal: the agency's 4-digit code (hosts type it when verifying), its hosts and their applications. */
 export default function AgencyPortalScreen() {
+  return <StaffTwoStepGate portal="agency portal"><AgencyPortal /></StaffTwoStepGate>;
+}
+
+function AgencyPortal() {
   // The phone app links out: the portal has its own web address (agency.<site>).
   return portalsInApp ? <AgencyPortalScreenInner /> : <PortalOnWeb portal="agency" />;
 }

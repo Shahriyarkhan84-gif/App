@@ -2206,4 +2206,36 @@ reset role;
 select tests.ok(not exists (select 1 from public.room_bans where room_id = (select id from public.rooms where host_id = 'tl_host')), 'room rules: the host can unblock');
 select set_config('request.jwt.claims', '', false);
 
+---------------------------------------------------------------------------------------
+-- Staff two-step verification (Clerk `fva` second value: -1 = no second factor)
+---------------------------------------------------------------------------------------
+reset role;
+select set_config('request.jwt.claims', '{"sub":"owner","fva":[0,-1]}', false);
+set role authenticated;
+select tests.ok(public.is_platform_admin(), 'two-step: switch off, admin rights work without a second factor');
+select tests.fails($$select public.set_staff_two_step(true)$$, '%two_step_required%', 'two-step: cannot switch it on from a session without a second factor');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"owner","fva":[0,2]}', false);
+set role authenticated;
+select tests.ok(public.set_staff_two_step(true), 'two-step: an admin who passed a second factor switches it on');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"owner","fva":[0,-1]}', false);
+set role authenticated;
+select tests.ok(not public.is_platform_admin(), 'two-step: switch on, no admin rights without a second factor');
+select tests.fails($$select public.set_staff_two_step(false)$$, '%forbidden%', 'two-step: a session without a second factor cannot switch it off');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"owner"}', false);
+set role authenticated;
+select tests.ok(not public.is_platform_admin(), 'two-step: switch on, a token without fva gets no admin rights');
+select tests.ok(not exists (select public.admin_agency_ids()), 'two-step: switch on, no agency access without a second factor');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"owner","fva":[30,12]}', false);
+set role authenticated;
+select tests.ok(public.is_platform_admin(), 'two-step: switch on, admin rights with a second factor');
+select tests.ok(not public.set_staff_two_step(false), 'two-step: switched back off');
+reset role;
+select tests.fails($$select public.reseller_send_needs_two_step()$$, '%', 'two-step: the reseller trigger function is not callable directly');
+select set_config('request.jwt.claims', '', false);
+
+
 drop schema tests cascade;

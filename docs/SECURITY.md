@@ -158,3 +158,15 @@ secrets or stack traces to clients; `{ error: { code, message } }` shape).
 ## Withdrawals need a phone code (14 Nov 2026)
 
 Every withdrawal a host asks for needs an SMS code to their verified phone number in the app, and the database trigger `withdrawals_require_recent_code` refuses one unless the Clerk session token's `fva[0]` (minutes since the last first-factor check) is 0–10. Tokens without `fva` are let through (logged nowhere) so an older token format can't block payouts; tighten once `fva` is confirmed on live tokens.
+
+
+## Staff two-step verification (20 Nov 2026)
+
+- **What staff need:** the admin console, agency portal and reseller center open only for accounts with a password **and** an authenticator app (Account management → Two-step verification, `src/app/account/two-step.tsx`). `StaffTwoStepGate` checks this in the app. Backup codes are shown once.
+- **Server-side check:** the database checks the same thing through `staff_second_factor_ok()`. It reads the second value of Clerk's `fva` claim, which is -1 when the session never passed a second factor. It is used by:
+  - `is_platform_admin()`;
+  - `admin_agency_ids()` / `member_agency_ids()`;
+  - the `reseller_send_needs_two_step` trigger on reseller sends.
+- **The switch:** `platform_settings.staff_two_step.enforced` turns the server-side check on. It is **off** until the owner turns it on with `set_staff_two_step(true)`. That call is refused unless the caller's own session passed a second factor, so the owner can't lock themselves out, and every change is audited.
+- **Tests:** `10_must_pass.sql` → "Staff two-step verification". Migration `20261120010000_staff_two_step.sql`.
+- **Clerk setting:** the Clerk instance must allow authenticator apps (Clerk dashboard → Multi-factor). Without it, staff can't turn the authenticator on, and the gate keeps the staff screens closed.

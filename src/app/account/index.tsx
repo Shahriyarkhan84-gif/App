@@ -14,7 +14,7 @@ import { maskEmail, maskPhone } from '@/lib/mask';
 import { useTheme } from '@/lib/theme';
 
 // One colour per row's icon tile (Figma "Account management · I", without the profile block).
-const TINT = { email: '#38BDF8', phone: '#34D399', linked: '#F59E0B', password: '#5AA2F0' };
+const TINT = { email: '#38BDF8', phone: '#34D399', linked: '#F59E0B', password: '#5AA2F0', twoStep: '#22C55E' };
 
 /**
  * Settings → Account management (design I · Centered profile, without the profile, 5 Nov 2026):
@@ -74,7 +74,9 @@ export default function AccountScreen() {
               value={providers.length ? providers.map((p) => (p === 'google' ? 'Google connected' : 'Apple connected')).join(' · ') : 'Connect'}
               valueColor={providers.length ? undefined : c.primary} onPress={() => router.push('/account/linked')} />
             <ListRow icon="key-outline" tint={TINT.password} label="Password" value={user.passwordEnabled ? 'Change' : 'Set'}
-              valueColor={user.passwordEnabled ? undefined : c.primary} onPress={() => router.push('/account/password')} last />
+              valueColor={user.passwordEnabled ? undefined : c.primary} onPress={() => router.push('/account/password')} />
+            <ListRow icon="shield-checkmark-outline" tint={TINT.twoStep} label="Two-step verification" value={user.twoFactorEnabled ? 'On' : 'Off'}
+              valueColor={user.twoFactorEnabled ? c.success : c.primary} onPress={() => router.push('/account/two-step')} last />
           </Card>
           <Text variant="caption" muted style={{ marginLeft: 4 }}>Two ways to sign in keep you safe if you lose one. We never ask for codes or passwords by message.</Text>
         </View>

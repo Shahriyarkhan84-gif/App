@@ -10,6 +10,7 @@ import { listStyle, useAct } from '@/components/admin/shared';
 import { PressScale } from '@/components/Motion';
 import { PortalNoAccess } from '@/components/PortalNoAccess';
 import { PortalOnWeb } from '@/components/PortalOnWeb';
+import { StaffTwoStepGate } from '@/components/StaffTwoStepGate';
 import { resolveState, StateView } from '@/components/StateView';
 import { Button, Card, Chip, Input, Row, Screen, Text } from '@/components/ui';
 import { U } from '@/lib/brand';
@@ -45,7 +46,7 @@ const DOMAIN_TITLES: Record<string, string> = { finance_ai: 'Finance AI', econom
  * phone app links out to it. Wide screens get a sidebar, narrow ones a row of chips.
  */
 export default function AdminScreen() {
-  return portalsInApp ? <AdminConsole /> : <PortalOnWeb portal="admin" />;
+  return portalsInApp ? <StaffTwoStepGate portal="admin console"><AdminConsole /></StaffTwoStepGate> : <PortalOnWeb portal="admin" />;
 }
 
 function AdminConsole() {
