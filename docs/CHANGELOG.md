@@ -8,6 +8,7 @@
   - All costs the price twice, and the total and the "not enough diamonds" check include that.
   - Each gift is a normal `send_gift` on that host's room, so every server check, the split and the PK score work as before.
   - If an All send fails halfway, retrying finishes it without charging the first gift again (the second gift has its own key, derived from the first).
+- The host and opponent pills and the All button are compact: 38 px tall, with a small photo and 13 px names.
 - Without a PK, only the host pill shows. When the battle ends, gifts go to the room's host again.
 
 ## 0.30.0 — Glass gift panel (owner's pick F, merged)

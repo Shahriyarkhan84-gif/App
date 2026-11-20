@@ -198,9 +198,9 @@ export function GiftSheet({ roomId, visible, onClose, host, pkOpponent }: {
           {pkOpponent && (
             <>
               <Pressable onPress={() => pickTarget('all')} accessibilityRole="radio" accessibilityState={{ checked: target === 'all' }} accessibilityLabel="All: both hosts"
-                style={{ ...GLASS, overflow: 'hidden', borderWidth: 1.5, borderColor: target === 'all' ? ACCENT : 'rgba(255,255,255,0.2)', borderRadius: 30, height: 48, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' }}>
+                style={{ ...GLASS, overflow: 'hidden', borderWidth: 1.5, borderColor: target === 'all' ? ACCENT : 'rgba(255,255,255,0.2)', borderRadius: 19, height: 38, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' }}>
                 <GlassBlur intensity={40} tint="dark" />
-                <Text variant="label" color="#fff">All</Text>
+                <Text color="#fff" style={{ fontSize: 13, fontWeight: '700' }}>All</Text>
               </Pressable>
               <RecipientPill name={pkOpponent.name} avatar={pkOpponent.avatar ?? null} tag="Opponent" on={target === 'opponent'} onPress={() => pickTarget('opponent')} />
             </>
@@ -477,13 +477,13 @@ function RecipientPill({ name, avatar, tag, on, onPress }: { name: string; avata
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'radio' : undefined} accessibilityState={onPress ? { checked: on } : undefined}
       accessibilityLabel={`${name}, ${tag}`}
-      style={{ ...GLASS, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1.5, borderColor: on ? ACCENT : 'rgba(255,255,255,0.2)', borderRadius: 30, padding: 3, paddingRight: 12, flexShrink: 1 }}>
+      style={{ ...GLASS, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: on ? ACCENT : 'rgba(255,255,255,0.2)', borderRadius: 19, height: 38, padding: 2, paddingRight: 10, gap: 6, flexShrink: 1 }}>
       <GlassBlur intensity={40} tint="dark" />
-      <Avatar uri={avatar} name={name} size={38} />
+      <Avatar uri={avatar} name={name} size={30} />
       <View style={{ flexShrink: 1 }}>
-        <Text variant="label" color="#fff" numberOfLines={1} style={{ maxWidth: 110 }}>{name}</Text>
-        <View style={{ alignSelf: 'flex-start', backgroundColor: on ? 'rgba(45,212,191,0.3)' : 'rgba(255,255,255,0.16)', borderRadius: 6, paddingHorizontal: 6, marginTop: 1 }}>
-          <Text variant="caption" color="#fff" style={{ fontSize: 11, fontWeight: '700' }}>{tag}</Text>
+        <Text color="#fff" numberOfLines={1} style={{ maxWidth: 100, fontSize: 13, fontWeight: '700', lineHeight: 16 }}>{name}</Text>
+        <View style={{ alignSelf: 'flex-start', backgroundColor: on ? 'rgba(45,212,191,0.3)' : 'rgba(255,255,255,0.16)', borderRadius: 5, paddingHorizontal: 5 }}>
+          <Text color="#fff" style={{ fontSize: 9, lineHeight: 12, fontWeight: '700' }}>{tag}</Text>
         </View>
       </View>
     </Pressable>
