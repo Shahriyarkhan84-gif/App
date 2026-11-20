@@ -190,21 +190,22 @@ export function GiftSheet({ roomId, visible, onClose, host, pkOpponent }: {
       <SafeAreaView edges={['bottom']} style={{ paddingHorizontal: 8, paddingTop: 8, gap: 8, maxHeight: '78%' }}>
         {/* Who gets the gift */}
         {/* Who gets the gift. No card behind this row and no close arrow (owner, 20 Nov): tap above to close.
-            During a PK: the host, the opponent, or All (both). */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flexGrow: 0 }}>
+            During a PK: the host, All (both), or the opponent. */}
+        {/* Layout (owner, 20 Nov): host on the left, All in the centre, opponent in the right corner. */}
+        <Row style={{ justifyContent: 'space-between', gap: 6 }}>
           <RecipientPill name={host?.name ?? 'Host'} avatar={host?.avatar ?? null} tag="Host" on={!pkOpponent || target === 'host'}
             onPress={pkOpponent ? () => pickTarget('host') : undefined} />
           {pkOpponent && (
             <>
-              <RecipientPill name={pkOpponent.name} avatar={pkOpponent.avatar ?? null} tag="Opponent" on={target === 'opponent'} onPress={() => pickTarget('opponent')} />
               <Pressable onPress={() => pickTarget('all')} accessibilityRole="radio" accessibilityState={{ checked: target === 'all' }} accessibilityLabel="All: both hosts"
-                style={{ ...GLASS, overflow: 'hidden', borderWidth: 1.5, borderColor: target === 'all' ? ACCENT : 'rgba(255,255,255,0.2)', borderRadius: 30, height: 48, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' }}>
+                style={{ ...GLASS, overflow: 'hidden', borderWidth: 1.5, borderColor: target === 'all' ? ACCENT : 'rgba(255,255,255,0.2)', borderRadius: 30, height: 48, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' }}>
                 <GlassBlur intensity={40} tint="dark" />
                 <Text variant="label" color="#fff">All</Text>
               </Pressable>
+              <RecipientPill name={pkOpponent.name} avatar={pkOpponent.avatar ?? null} tag="Opponent" on={target === 'opponent'} onPress={() => pickTarget('opponent')} />
             </>
           )}
-        </ScrollView>
+        </Row>
 
         {/* One glass card: tabs, categories and gifts (owner, 20 Nov: option F, merged) */}
         <GlassCard style={{ flexShrink: 1, paddingTop: 12 }}>
@@ -476,11 +477,11 @@ function RecipientPill({ name, avatar, tag, on, onPress }: { name: string; avata
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'radio' : undefined} accessibilityState={onPress ? { checked: on } : undefined}
       accessibilityLabel={`${name}, ${tag}`}
-      style={{ ...GLASS, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1.5, borderColor: on ? ACCENT : 'rgba(255,255,255,0.2)', borderRadius: 30, padding: 3, paddingRight: 16 }}>
+      style={{ ...GLASS, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1.5, borderColor: on ? ACCENT : 'rgba(255,255,255,0.2)', borderRadius: 30, padding: 3, paddingRight: 12, flexShrink: 1 }}>
       <GlassBlur intensity={40} tint="dark" />
       <Avatar uri={avatar} name={name} size={38} />
-      <View>
-        <Text variant="label" color="#fff" numberOfLines={1} style={{ maxWidth: 120 }}>{name}</Text>
+      <View style={{ flexShrink: 1 }}>
+        <Text variant="label" color="#fff" numberOfLines={1} style={{ maxWidth: 110 }}>{name}</Text>
         <View style={{ alignSelf: 'flex-start', backgroundColor: on ? 'rgba(45,212,191,0.3)' : 'rgba(255,255,255,0.16)', borderRadius: 6, paddingHorizontal: 6, marginTop: 1 }}>
           <Text variant="caption" color="#fff" style={{ fontSize: 11, fontWeight: '700' }}>{tag}</Text>
         </View>

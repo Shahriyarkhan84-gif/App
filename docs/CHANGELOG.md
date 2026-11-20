@@ -3,7 +3,7 @@
 ## 0.30.1 — Gift to the PK opponent
 
 - Owner, 20 Nov: the close arrow on the gift panel is removed; tap above the panel to close it.
-- During a live PK battle, the top of the gift panel shows **Host · Opponent (their name) · All**.
+- During a live PK battle, the top of the gift panel shows the host's name on the left, **All** in the centre and the opponent's name in the right corner.
   - Host is the room you are watching, Opponent is the other host, and All sends the same gift to both.
   - All costs the price twice, and the total and the "not enough diamonds" check include that.
   - Each gift is a normal `send_gift` on that host's room, so every server check, the split and the PK score work as before.
