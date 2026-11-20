@@ -61,7 +61,12 @@ const SEND_GRADIENT = ['#2DD4BF', '#14B8A6'] as const;
  * pictures): who receives it, Popular · Recent · Activity · Fun · Treasure box · Family gifts · Privilege · Custom · SVIP tabs, category chips with price sorting, a 4-column
  * grid, and a bottom bar with the balance, quantities 1 · 10 · 99 plus the pencil for any number up to 999, and Send.
  */
-export function GiftSheet({ roomId, visible, onClose, host }: { roomId: string; visible: boolean; onClose: () => void; host?: { name: string; avatar?: string | null } | null }) {
+export function GiftSheet({ roomId, visible, onClose, host, pkOpponent }: {
+  roomId: string; visible: boolean; onClose: () => void;
+  host?: { name: string; avatar?: string | null } | null;
+  /** During a live PK battle: the other host. The viewer can then gift the host, the opponent, or All (both). */
+  pkOpponent?: { roomId: string; name: string; avatar?: string | null } | null;
+}) {
   const supabase = useSupabase();
   const { userId } = useAuth();
   // Gifts are sent from live video, so the panel is always the dark live look.
@@ -72,6 +77,9 @@ export function GiftSheet({ roomId, visible, onClose, host }: { roomId: string; 
   const [priceSort, setPriceSort] = useState<0 | 1 | -1>(0);
   const [customOpen, setCustomOpen] = useState(false);
   const [customText, setCustomText] = useState('');
+  const [pickedTarget, setTarget] = useState<'host' | 'opponent' | 'all'>('host');
+  // Once the battle ends, gifts go to this room's host again.
+  const target = pkOpponent ? pickedTarget : 'host';
   const [selected, setSelected] = useState<GiftItem | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [sending, setSending] = useState(false);
@@ -110,6 +118,11 @@ export function GiftSheet({ roomId, visible, onClose, host }: { roomId: string; 
     setSelected(g);
     setKey(idempotencyKey());
   };
+  const pickTarget = (t: 'host' | 'opponent' | 'all') => {
+    if (t === target) return;
+    setTarget(t);
+    setKey(idempotencyKey());
+  };
   const pickQuantity = (q: number) => {
     if (q === quantity) return;
     setQuantity(q);
@@ -123,7 +136,9 @@ export function GiftSheet({ roomId, visible, onClose, host }: { roomId: string; 
     onClose();
   };
 
-  const total = (selected?.coin_price ?? 0) * quantity;
+  // Who gets it. Without a PK battle it is always this room's host.
+  const recipients = !pkOpponent || target === 'host' ? [roomId] : target === 'opponent' ? [pkOpponent.roomId] : [roomId, pkOpponent.roomId];
+  const total = (selected?.coin_price ?? 0) * quantity * recipients.length;
   const balance = wallet.data?.coin_balance ?? 0;
   // Until the wallet loads, the balance is unknown: don't claim the user needs more coins.
   const balanceKnown = !!wallet.data;
@@ -133,17 +148,25 @@ export function GiftSheet({ roomId, visible, onClose, host }: { roomId: string; 
     if (!selected) return;
     setSending(true);
     setError(null);
+    let delivered = 0;
     try {
-      await rpc(supabase, 'send_gift', { p_room_id: roomId, p_gift_id: selected.id, p_quantity: quantity, p_idempotency_key: key });
+      // One send_gift per recipient, each with its own key derived from this send's key: a retry after an
+      // error replays the ones that already went through (no second charge) and only tries the rest.
+      for (const [i, room] of recipients.entries()) {
+        await rpc(supabase, 'send_gift', { p_room_id: room, p_gift_id: selected.id, p_quantity: quantity, p_idempotency_key: recipients.length > 1 ? `${key}:${i}` : key });
+        delivered++;
+        track('gift_sent', { room_id: room, gift_id: selected.id, coins: selected.coin_price * quantity });
+      }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      track('gift_sent', { room_id: roomId, gift_id: selected.id, coins: total });
       setKey(idempotencyKey());
       wallet.reload();
       onClose();
     } catch (e) {
-      // Business errors are final: mint a new key so the next attempt is a new request.
-      if (errorCode(e) !== 'unknown') setKey(idempotencyKey());
-      setError(friendlyError(e));
+      // Business errors are final: mint a new key so the next attempt is a new request, unless part of an
+      // "All" send already went through; then the same key lets a retry finish it without charging twice.
+      if (errorCode(e) !== 'unknown' && delivered === 0) setKey(idempotencyKey());
+      setError(delivered > 0 ? `Sent to ${host?.name ?? 'the host'}, but not to ${pkOpponent?.name ?? 'the opponent'}: ${friendlyError(e)}` : friendlyError(e));
+      if (delivered > 0) wallet.reload();
     } finally {
       setSending(false);
     }
@@ -166,24 +189,22 @@ export function GiftSheet({ roomId, visible, onClose, host }: { roomId: string; 
       <Pressable style={{ flex: 1 }} onPress={close} accessibilityLabel="Close gifts" />
       <SafeAreaView edges={['bottom']} style={{ paddingHorizontal: 8, paddingTop: 8, gap: 8, maxHeight: '78%' }}>
         {/* Who gets the gift */}
-        {/* No card behind this row (owner, 20 Nov): only the host pill and the close button float. */}
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Row gap={8} style={{ ...GLASS, overflow: 'hidden', borderWidth: 1.5, borderColor: ACCENT, borderRadius: 30, padding: 3, paddingRight: 16, flexShrink: 1 }}>
-            <GlassBlur intensity={40} tint="dark" />
-            <Avatar uri={host?.avatar ?? null} name={host?.name ?? 'Host'} size={38} />
-            <View style={{ flexShrink: 1 }}>
-              <Text variant="label" color="#fff" numberOfLines={1} style={{ maxWidth: 150 }}>{host?.name ?? 'Host'}</Text>
-              <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 6, paddingHorizontal: 6, marginTop: 1 }}>
-                <Text variant="caption" color="#fff" style={{ fontSize: 11, fontWeight: '700' }}>Host</Text>
-              </View>
-            </View>
-          </Row>
-          <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10}
-            style={{ ...GLASS, width: 40, height: 40, borderRadius: 20, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-            <GlassBlur intensity={40} tint="dark" />
-            <Ionicons name="chevron-down" size={22} color="#fff" />
-          </Pressable>
-        </Row>
+        {/* Who gets the gift. No card behind this row and no close arrow (owner, 20 Nov): tap above to close.
+            During a PK: the host, the opponent, or All (both). */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flexGrow: 0 }}>
+          <RecipientPill name={host?.name ?? 'Host'} avatar={host?.avatar ?? null} tag="Host" on={!pkOpponent || target === 'host'}
+            onPress={pkOpponent ? () => pickTarget('host') : undefined} />
+          {pkOpponent && (
+            <>
+              <RecipientPill name={pkOpponent.name} avatar={pkOpponent.avatar ?? null} tag="Opponent" on={target === 'opponent'} onPress={() => pickTarget('opponent')} />
+              <Pressable onPress={() => pickTarget('all')} accessibilityRole="radio" accessibilityState={{ checked: target === 'all' }} accessibilityLabel="All: both hosts"
+                style={{ ...GLASS, overflow: 'hidden', borderWidth: 1.5, borderColor: target === 'all' ? ACCENT : 'rgba(255,255,255,0.2)', borderRadius: 30, height: 48, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' }}>
+                <GlassBlur intensity={40} tint="dark" />
+                <Text variant="label" color="#fff">All</Text>
+              </Pressable>
+            </>
+          )}
+        </ScrollView>
 
         {/* One glass card: tabs, categories and gifts (owner, 20 Nov: option F, merged) */}
         <GlassCard style={{ flexShrink: 1, paddingTop: 12 }}>
@@ -304,7 +325,7 @@ export function GiftSheet({ roomId, visible, onClose, host }: { roomId: string; 
               </View>
             )}
             <PressScale onPress={send} disabled={!selected || !balanceKnown || sending || insufficient || !!wallet.data?.frozen} accessibilityRole="button"
-              accessibilityLabel={selected ? `Send ${selected.name} ×${quantity}, ${units(total)}` : 'Send'}
+              accessibilityLabel={selected ? `Send ${selected.name} ×${quantity}${recipients.length > 1 ? ' to both hosts' : ''}, ${units(total)}` : 'Send'}
               style={{ opacity: !selected || insufficient || wallet.data?.frozen ? 0.5 : 1 }}>
               <LinearGradient colors={SEND_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
                 style={{ height: 46, minWidth: 78, paddingHorizontal: 16, borderRadius: 23, alignItems: 'center', justifyContent: 'center' }}>
@@ -447,5 +468,23 @@ export function BigGiftBurst() {
         </View>
       </Pop>
     </View>
+  );
+}
+
+/** A glass pill for one gift recipient (host or PK opponent); teal outline when chosen. */
+function RecipientPill({ name, avatar, tag, on, onPress }: { name: string; avatar: string | null; tag: string; on: boolean; onPress?: () => void }) {
+  return (
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'radio' : undefined} accessibilityState={onPress ? { checked: on } : undefined}
+      accessibilityLabel={`${name}, ${tag}`}
+      style={{ ...GLASS, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1.5, borderColor: on ? ACCENT : 'rgba(255,255,255,0.2)', borderRadius: 30, padding: 3, paddingRight: 16 }}>
+      <GlassBlur intensity={40} tint="dark" />
+      <Avatar uri={avatar} name={name} size={38} />
+      <View>
+        <Text variant="label" color="#fff" numberOfLines={1} style={{ maxWidth: 120 }}>{name}</Text>
+        <View style={{ alignSelf: 'flex-start', backgroundColor: on ? 'rgba(45,212,191,0.3)' : 'rgba(255,255,255,0.16)', borderRadius: 6, paddingHorizontal: 6, marginTop: 1 }}>
+          <Text variant="caption" color="#fff" style={{ fontSize: 11, fontWeight: '700' }}>{tag}</Text>
+        </View>
+      </View>
+    </Pressable>
   );
 }
