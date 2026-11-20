@@ -1,11 +1,11 @@
 import { useAuth } from '@clerk/clerk-expo';
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 
 import { resolveState, StateView } from '@/components/StateView';
 import { Button, Card, glassShadow, Input, Row, Screen, Text } from '@/components/ui';
-import { U } from '@/lib/brand';
+import { brand, U } from '@/lib/brand';
 import { Alert } from '@/lib/alert';
 import { rpc } from '@/lib/api';
 import { friendlyError } from '@/lib/errors';
@@ -67,6 +67,18 @@ export default function SupportScreen() {
             <Text variant="caption" muted>Instant answers, 24/7. A person takes over if needed.</Text>
           </View>
         </Row>
+
+        {/* Owner's support number (20 Nov 2026), set in brands/<brand>/brand.json → supportPhone. */}
+        {brand.supportPhone && (
+          <Card style={{ gap: 10 }}>
+            <Text variant="label">Talk to us</Text>
+            <Text variant="caption" muted>{brand.supportPhone}</Text>
+            <Row gap={10}>
+              <Button title="WhatsApp" style={{ flex: 1 }} onPress={() => void Linking.openURL(`https://wa.me/${brand.supportPhone!.replace(/[^\d]/g, '')}`).catch(() => Alert.alert('Could not open WhatsApp', brand.supportPhone!))} />
+              <Button title="Call" variant="secondary" style={{ flex: 1 }} onPress={() => void Linking.openURL(`tel:${brand.supportPhone}`).catch(() => Alert.alert('Could not start a call', brand.supportPhone!))} />
+            </Row>
+          </Card>
+        )}
 
         <View style={{ gap: 8 }}>
           <Text variant="h3">Popular questions</Text>
