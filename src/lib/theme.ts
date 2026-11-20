@@ -252,12 +252,58 @@ const aurora: Palette = {
   aurora: ['rgba(47,127,228,0.32)', 'rgba(20,184,166,0.16)', 'rgba(30,91,184,0.22)'] as Gradient,
 };
 
+// Clean Daylight (owner's pick C, 20 Nov 2026; Figma "App redesign — 3 options" → Option C):
+// light pages with white cards, blue primary buttons and real icons; live rooms stay dark (the
+// Liquid Glass palette above). Blue, sky, amber and red only: no purple or pink. Text colours meet
+// 4.5:1 on #F4F6FB and white.
+const daylight: Palette = {
+  background: '#F4F6FB',
+  surface: '#FFFFFF',
+  surfaceRaised: '#FFFFFF',
+  border: '#E2E8F0',
+  divider: '#EDF1F7',
+  tabBar: '#FFFFFF',
+  text: '#0F172A',
+  textMuted: '#526079',
+  textFaint: '#5B6B82',
+  primary: '#2563EB',
+  primaryText: '#FFFFFF',
+  accent: '#0369A1',
+  live: '#E11D48',
+  gold: '#F59E0B',
+  onGold: '#1A1200',
+  goldSurface: '#FEF3C7',
+  goldBorder: '#FCD34D',
+  goldText: '#92400E',
+  // The "violet" slots hold the brand blue: Zynalive has no purple.
+  violet: '#2563EB',
+  violetSurface: '#EFF6FF',
+  violetBorder: '#BFDBFE',
+  violetText: '#1E40AF',
+  success: '#15803D',
+  warning: '#B45309',
+  danger: '#DC2626',
+  overlay: 'rgba(15,23,42,0.45)',
+  gradient: ['#1D4ED8', '#2563EB', '#0EA5E9'] as Gradient,
+  glow: 'rgba(37,99,235,0.22)',
+  sky: ['#EAF0FB', '#F4F6FB', '#F4F6FB'] as Gradient,
+  glassBorder: '#E2E8F0',
+  glassFill: '#FFFFFF',
+  glassSheen: ['rgba(255,255,255,0)', 'rgba(255,255,255,0)', 'rgba(255,255,255,0)'] as Gradient,
+  glassEdge: '#E2E8F0',
+  accentGradient: ['#2563EB', '#2563EB', '#0EA5E9'] as Gradient,
+  goldGradient: ['#FCD34D', '#F59E0B', '#D97706'] as Gradient,
+  dangerGradient: ['#F43F5E', '#E11D48', '#BE123C'] as Gradient,
+  aurora: null,
+};
+
 /** `light` is the palette for everyday screens, `dark` for live video; `appearance` says which one everyday screens look like. */
 type Preset = { light: Palette; dark: Palette; appearance: 'light' | 'dark' };
 const PRESETS: Record<ThemePreset, Preset> = {
   'glass-sky': { light, dark, appearance: 'light' },
   midnight: { light: midnight, dark: midnight, appearance: 'dark' },
   aurora: { light: aurora, dark: aurora, appearance: 'dark' },
+  daylight: { light: daylight, dark: aurora, appearance: 'light' },
 };
 
 /** Mixes a #RRGGBB colour toward black (amount < 0) or white (amount > 0). */

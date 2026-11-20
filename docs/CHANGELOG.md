@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.27.0 — Clean Daylight look (owner's pick C)
+
+- Owner, 20 Nov: the whole app switches to design C, "Clean Daylight" (Figma "App redesign — 3 options" → Option C).
+  - Light #F4F6FB pages, white cards and #2563EB blue buttons, with real icons (no emoji).
+  - Live rooms, PK and party rooms stay dark.
+  - New theme preset `daylight` in `src/lib/theme.ts`, set in `brands/zynalive/brand.json`.
+- Live cards without a cover photo are now a dark blue/teal gradient, so their white text stays readable on the light Home.
+- Checked on 48 pages with screenshots. The SVIP page keeps its dark premium look for now.
+
 ## 0.26.1 — Support phone
 
 - Owner, 20 Nov: the Support page has a "Talk to us" card with the owner's number (+44 7918 100831) and a WhatsApp button (the Call button was removed at the owner's request). The number lives in `brands/zynalive/brand.json` → `supportPhone`.

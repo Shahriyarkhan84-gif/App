@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Link } from 'expo-router';
 import { View } from 'react-native';
 
-import { liveColors, useTheme } from '@/lib/theme';
+import { useTheme } from '@/lib/theme';
 import { displayName, type Room, roomHref } from '@/lib/types';
 
 import { PressScale } from './Motion';
@@ -24,11 +24,13 @@ export function RoomCard({ room, width, reason, rank }: { room: Room; width: num
   return (
     <Link href={roomHref(room)} asChild>
       <PressScale style={{ width }} scaleTo={0.97} accessibilityLabel={`Watch ${name} live${tag ? ` (${tag})` : ''}${room.title ? `: ${room.title}` : ''}${country ? `, ${country}` : ''}. ${room.viewer_count} watching${rank ? `. Top ${rank}` : ''}`}>
-        <View style={{ width, height: Math.round(width * 1.1), borderRadius: radius[12], overflow: 'hidden', backgroundColor: liveColors.surfaceRaised }}>
+        {/* Solid dark card (Clean Daylight keeps video tiles dark so the white text always reads). */}
+        <View style={{ width, height: Math.round(width * 1.1), borderRadius: radius[12], overflow: 'hidden', backgroundColor: '#0F172A' }}>
           {cover ? <Image source={cover} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : (
-            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-              <Text variant="display" color="rgba(255,255,255,0.12)" style={{ fontSize: 88, lineHeight: 100 }}>{name.replace('@', '').slice(0, 1).toUpperCase()}</Text>
-            </View>
+            <LinearGradient colors={[NO_COVER[(name.charCodeAt(0) || 0) % NO_COVER.length], '#020617']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }}
+              style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+              <Text variant="display" color="rgba(255,255,255,0.16)" style={{ fontSize: 88, lineHeight: 100 }}>{name.replace('@', '').slice(0, 1).toUpperCase()}</Text>
+            </LinearGradient>
           )}
           <View style={{ position: 'absolute', top: 8, left: 10, right: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
@@ -65,6 +67,9 @@ const RANK_GRADIENT = ['#3B82F6', '#2563EB'] as const;
 const SHADOW = { textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 } as const;
 
 /** Static "sound bars" live mark used on cards (three bars, no animation). */
+// Cards without a cover photo: a deep blue, teal or slate top fading to near-black.
+const NO_COVER = ['#1E3A8A', '#0F766E', '#334155', '#1D4ED8'];
+
 function Bars({ color }: { color: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 12 }}>
