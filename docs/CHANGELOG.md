@@ -9,7 +9,7 @@
   - the bottom bar (balance, quantities, teal Send).
 - iPhone and web blur the video behind the glass. Android has no backdrop blur, so its glass is a little darker to keep text readable.
 - Owner, 20 Nov (later): the glass bar behind the host row is gone. Only the host pill and a round close button float over the video.
-- Owner, 20 Nov (later): the quick amounts are 1 · 10 · 99. The 188 and 999 buttons are replaced by the edit (pencil) button, which lets you type any amount from 1 to 999.
+- Owner, 20 Nov (later): the quick amounts are 1 · 10 · 99. The 188 and 999 buttons are replaced by the edit (pencil) button, which lets you type any amount from 1 to 999. The amounts and the pencil are spread evenly across the bar, with no gap before Send.
 - Sending is unchanged.
 
 ## 0.29.1 — Gift panel tabs

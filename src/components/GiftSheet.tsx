@@ -286,21 +286,22 @@ export function GiftSheet({ roomId, visible, onClose, host }: { roomId: string; 
                 keyboardType="number-pad" autoFocus placeholder="1–999" placeholderTextColor={MUTED} accessibilityLabel="How many"
                 style={{ flex: 1, color: '#fff', fontSize: 17, paddingHorizontal: 12 }} />
             ) : (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center', gap: 2 }} style={{ flex: 1 }}>
+              // Spread evenly so the bar has no empty gap before Send (owner, 20 Nov: "Adjust bar").
+              <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly' }}>
                 {(QUANTITIES.includes(quantity) ? QUANTITIES : [quantity, ...QUANTITIES]).map((q) => {
                   const on = quantity === q;
                   return (
                     <Pressable key={q} onPress={() => pickQuantity(q)} accessibilityRole="button" accessibilityLabel={`${q} at a time`} accessibilityState={{ selected: on }}
-                      style={{ minWidth: 34, height: 36, borderRadius: 18, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? ACCENT : 'transparent' }}>
+                      style={{ minWidth: 36, height: 36, borderRadius: 18, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? ACCENT : 'transparent' }}>
                       <Text color={on ? '#042F2E' : '#fff'} style={{ fontSize: 15, fontWeight: on ? '800' : '500' }}>{q}</Text>
                     </Pressable>
                   );
                 })}
                 <Pressable onPress={() => { setCustomText(''); setCustomOpen(true); }} accessibilityRole="button" accessibilityLabel="Type a number" hitSlop={6}
-                  style={{ width: 36, height: 36, borderRadius: 18, marginLeft: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' }}>
+                  style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' }}>
                   <Ionicons name="pencil" size={17} color="#fff" />
                 </Pressable>
-              </ScrollView>
+              </View>
             )}
             <PressScale onPress={send} disabled={!selected || !balanceKnown || sending || insufficient || !!wallet.data?.frozen} accessibilityRole="button"
               accessibilityLabel={selected ? `Send ${selected.name} ×${quantity}, ${units(total)}` : 'Send'}
