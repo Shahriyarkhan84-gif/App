@@ -181,6 +181,17 @@ export default function HostLiveScreen() {
 
   const coins = (session.data?.earned ?? 0) + (newCoins.key === (session.data?.token?.token ?? null) ? newCoins.n : 0);
   const reactions = useLiveReactions(roomId, null, false);
+  // Auto welcome (owner, 20 Nov): when a viewer joins, the host's chat says "welcome~@Name".
+  // Once per name per live, at most one every 3 s (chat allows 5 messages per 10 s).
+  const welcomed = useRef<{ names: Set<string>; last: number }>({ names: new Set(), last: 0 });
+  useEffect(() => {
+    const name = reactions.joined?.name?.trim();
+    const w = welcomed.current;
+    if (!roomId || !name || w.names.has(name) || Date.now() - w.last < 3000) return;
+    w.names.add(name);
+    w.last = Date.now();
+    rpc(supabase, 'send_chat_message', { p_room: roomId, p_body: `welcome~@${name}` }).catch(() => {});
+  }, [reactions.joined, roomId, supabase]);
   const effectiveBattleId = battleId !== undefined ? battleId : (session.data?.room.current_battle_id ?? null);
   const { battle, opponentRoom, mySide, secondsLeft } = usePkBattleState(roomId, effectiveBattleId);
   // End an expired battle once per battle (not on every render).
@@ -356,7 +367,7 @@ export default function HostLiveScreen() {
       </View>
     </>
   );
-  // Chat above the dock; the host has no message box (welcomes are in Tools → Newcomers).
+  // Chat above the dock; the host has no message box (joins are welcomed automatically; more in Tools → Newcomers).
   const chatBlock = (style: object) => roomId && (
     <View style={[{ position: 'absolute', left: 12, right: 12, gap: 10 }, style]}>
       <GiftToasts roomId={roomId} />

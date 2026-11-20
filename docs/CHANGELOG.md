@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.25.1 — Host welcome and bigger live chat
+
+- Owner, 20 Nov: when a viewer joins, the host's chat automatically says "welcome~@Name". It goes out once per name per live, at most one every 3 seconds; Tools → Newcomers uses the same words.
+- Live chat is bigger: messages 17 px (was 14), names 14 px, photos 34 px, and the joined and moderation lines 15 px.
+
 ## 0.25.0 — Staff password + two-step verification
 
 - Owner, 20 Nov: admins, agency staff and resellers need a password and an authenticator app to open the admin console, agency portal and reseller center.

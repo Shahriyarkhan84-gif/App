@@ -209,7 +209,7 @@ export function ChatPanel({ roomId, hostId, canModerate, isHost, onUserPress, ac
           if (item.kind === 'system') {
             const moderation = / has been (muted|kicked) by /.test(item.body);
             return (
-              <Text style={{ marginVertical: 3, fontSize: 12, fontStyle: moderation ? 'normal' : 'italic', textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } }}
+              <Text style={{ marginVertical: 4, fontSize: 15, lineHeight: 20, fontStyle: moderation ? 'normal' : 'italic', textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } }}
                 color={moderation ? '#F59E0B' : c.textMuted}>
                 {item.body}
               </Text>
@@ -218,19 +218,19 @@ export function ChatPanel({ roomId, hostId, canModerate, isHost, onUserPress, ac
           const host = item.sender_id === hostId;
           return (
             <Pressable onLongPress={() => setSelected(item)} onPress={() => onUserPress?.(item.sender_id)} accessibilityHint="Long press for options"
-              style={{ flexDirection: 'row', gap: 8, marginVertical: 4, alignItems: 'flex-start' }}>
-              <Avatar uri={item.sender?.avatar_url} name={displayName(item.sender)} size={28} />
+              style={{ flexDirection: 'row', gap: 8, marginVertical: 5, alignItems: 'flex-start' }}>
+              <Avatar uri={item.sender?.avatar_url} name={displayName(item.sender)} size={34} />
               <View style={{ flexShrink: 1, gap: 2, maxWidth: '86%' }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                   {levels.has(item.sender_id) && <LevelBadge kind={host ? 'host' : 'wealth'} level={host ? levels.get(item.sender_id)!.host : levels.get(item.sender_id)!.wealth} />}
-                  <Text variant="caption" numberOfLines={1} style={{ flexShrink: 1, fontSize: 12, fontWeight: '700' }} color={host ? c.gold : c.accent}>
-                    {fans.has(item.sender_id) && <Text variant="caption" color={c.gold} style={{ fontSize: 11, fontWeight: '700' }}>Fan · </Text>}
+                  <Text variant="caption" numberOfLines={1} style={{ flexShrink: 1, fontSize: 14, lineHeight: 18, fontWeight: '700' }} color={host ? c.gold : c.accent}>
+                    {fans.has(item.sender_id) && <Text variant="caption" color={c.gold} style={{ fontSize: 13, fontWeight: '700' }}>Fan · </Text>}
                     {host ? `${displayName(item.sender)} · Host` : displayName(item.sender)}
                   </Text>
                 </View>
                 {/* No chat bubbles (owner, 8 Nov): plain lines, with a shadow so they stay readable over video. */}
                 <View style={{ alignSelf: 'flex-start' }}>
-                  <Text color={c.text} style={{ fontSize: 14, lineHeight: 19, textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } }}>{translations[item.id] ?? item.body}</Text>
+                  <Text color={c.text} style={{ fontSize: 17, lineHeight: 23, textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } }}>{translations[item.id] ?? item.body}</Text>
                   {translations[item.id] && <Text variant="caption" color={c.textMuted}>Translated · {item.body}</Text>}
                 </View>
               </View>

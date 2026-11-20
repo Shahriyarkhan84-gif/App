@@ -228,7 +228,7 @@ function NewcomersPanel({ roomId }: { roomId: string }) {
   const [welcomed, setWelcomed] = useState<Set<string>>(() => new Set());
   const welcome = async (n: Newcomer) => {
     try {
-      await rpc(supabase, 'send_chat_message', { p_room: roomId, p_body: `Welcome ${displayName(n)}!` });
+      await rpc(supabase, 'send_chat_message', { p_room: roomId, p_body: `welcome~@${displayName(n)}` });
       setWelcomed((w) => new Set(w).add(n.user_id));
     } catch (e) {
       Alert.alert("Couldn't send", friendlyError(e));
