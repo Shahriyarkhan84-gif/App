@@ -2,7 +2,7 @@ import { useClerk, useSignIn } from '@clerk/clerk-expo';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { AuthShell, clerkErrorMessage, Field, FormError, PENDING_TASK_MESSAGE, pendingTaskMessage, rememberAuthMethod, SignInPills, useRedirectWhenSignedIn } from '@/components/AuthForm';
+import { AuthShell, clerkErrorMessage, Field, FormError, PENDING_TASK_MESSAGE, pendingTaskMessage, rememberAuthMethod, useRedirectWhenSignedIn } from '@/components/AuthForm';
 import { SecondFactorStep } from '@/components/SecondFactorStep';
 import { StaffSignIn } from '@/components/StaffSignIn';
 import { Button, Text } from '@/components/ui';
@@ -59,7 +59,7 @@ export default function SignInScreen() {
   if (secondFactor) return <SecondFactorStep onBack={() => setSecondFactor(false)} />;
 
   return (
-    <AuthShell title="Welcome back" subtitle="Sign in with your email." hideBack top={<SignInPills onError={setError} />}>
+    <AuthShell title="Welcome back" subtitle="Sign in with your email and password.">
       <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" placeholder="you@example.com" />
       <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" placeholder="••••••••" />
       <Link href={{ pathname: '/forgot-password', params: email.trim() ? { email: email.trim() } : {} }} style={{ alignSelf: 'flex-end', color: c.accent, fontFamily: fonts.bold, paddingVertical: 6 }}>

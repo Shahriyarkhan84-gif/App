@@ -135,7 +135,7 @@ export function AuthShell({ title, subtitle, children, hideBack, top }: {
             </ScrollView>
             {!hideBack && (
               <View style={{ position: 'absolute', top: 8, left: 16 }}>
-                <IconButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/sign-in'))} />
+                <IconButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))} />
               </View>
             )}
           </KeyboardAvoidingView>
@@ -256,51 +256,6 @@ export function SocialButtons({ onError, divider = true }: { onError: (message: 
       {buttons}
       {(divider === true || divider === 'below') && <OrDivider />}
     </View>
-  );
-}
-
-/**
- * The login page's top half (owner, 20 Nov 2026: the reference's sign-in buttons merged above
- * "Welcome back"): a line of text, big Google and Apple pills (Apple on iPhone and web only) with a
- * gold "Last used" tag, then an OR line leading into the email card.
- */
-export function SignInPills({ onError }: { onError: (message: string) => void }) {
-  const { start, pending } = useSSOSignIn(onError);
-  const last = useLastAuthMethod();
-  return (
-    <View style={{ gap: 14, marginBottom: 18 }}>
-      <Text color="#FFFFFF" style={{ textAlign: 'center', fontSize: 17, lineHeight: 24, marginBottom: 4 }}>Sign in to go live, chat and send gifts</Text>
-      <BigPill label="Sign in with Google" lastUsed={last === 'oauth_google'} loading={pending === 'oauth_google'} onPress={() => start('oauth_google')}
-        icon={<Ionicons name="logo-google" size={22} color="#4285F4" />} />
-      {/* Phone is optional: one more way in, never required (owner, 20 Nov 2026). */}
-      <BigPill label="Sign in with Phone" teal lastUsed={last === 'phone'} onPress={() => router.push('/phone')}
-        icon={<Ionicons name="phone-portrait-outline" size={22} color="#FFFFFF" />} />
-      {Platform.OS !== 'android' && (
-        <BigPill label="Sign in with Apple" lastUsed={last === 'oauth_apple'} loading={pending === 'oauth_apple'} onPress={() => start('oauth_apple')}
-          icon={<Ionicons name="logo-apple" size={24} color="#000000" />} />
-      )}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 6, marginHorizontal: 30 }}>
-        <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.35)' }} />
-        <Text color="rgba(255,255,255,0.7)">OR</Text>
-        <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.35)' }} />
-      </View>
-    </View>
-  );
-}
-
-function BigPill({ label, icon, onPress, lastUsed, loading, teal }: { label: string; icon: ReactNode; onPress: () => void; lastUsed?: boolean; loading?: boolean; teal?: boolean }) {
-  return (
-    <PressScale onPress={onPress} disabled={loading} accessibilityRole="button" accessibilityLabel={`${label}${lastUsed ? ', last used' : ''}`}>
-      <View style={{ minHeight: 56, borderRadius: 28, backgroundColor: teal ? '#14B8A6' : '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22 }}>
-        <View style={{ position: 'absolute', left: 22 }}>{icon}</View>
-        {loading ? <ActivityIndicator color={teal ? '#FFFFFF' : '#111827'} /> : <Text style={{ fontSize: 17, fontFamily: fonts.bold }} color={teal ? '#FFFFFF' : '#111827'}>{label}</Text>}
-      </View>
-      {lastUsed && (
-        <View style={{ position: 'absolute', right: 10, top: -12, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, backgroundColor: '#FBBF24', borderWidth: 2, borderColor: '#FFFFFF' }}>
-          <Text style={{ fontSize: 12, fontFamily: fonts.bold }} color="#3B2600">Last used</Text>
-        </View>
-      )}
-    </PressScale>
   );
 }
 

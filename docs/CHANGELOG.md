@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.32.1 — Separate sign-in pages again
+
+- Owner, 20 Nov: "more pages, not one page". Signing in is split into separate pages again:
+  - **Start page** (`/welcome`): logo, then big Sign in with Google (white), **Phone** (teal), **Email** (white) and Apple (white, iPhone and web only) with "Last used", OR, round New account / Forgot password, and the 18+ line.
+  - **Email login** (`/sign-in`): "Welcome back" with email and password. Its back button returns to the start page.
+  - **Phone** (`/phone`), **Sign up** (`/sign-up`) and **Forgot password** pages, each on the same live-card background.
+- The merged Google/Apple block above "Welcome back" is removed.
+
 ## 0.32.0 — Optional sign-in with phone number
 
 - Owner, 20 Nov: users can sign up or sign in with a phone number, but it is never required.
