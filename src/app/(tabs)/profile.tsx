@@ -23,11 +23,12 @@ import { openPortal, portalsInApp } from '@/lib/portals';
 import { useProfile } from '@/lib/profile';
 import { useAgencyMember } from '@/lib/useAgencyMember';
 import { useSupabase } from '@/lib/supabase';
-import { appIsDark, useTheme } from '@/lib/theme';
+import { useIsDark, useTheme } from '@/lib/theme';
 import { displayName } from '@/lib/types';
 
 export default function ProfileScreen() {
   const tabSpace = useTabBarSpace();
+  const isDark = useIsDark();
   const supabase = useSupabase();
   const { t } = useI18n();
   const track = useAnalytics();
@@ -98,7 +99,7 @@ export default function ProfileScreen() {
 
   return (
     <SkyBackground>
-      {focused && <StatusBar style={appIsDark ? 'light' : 'dark'} />}
+      {focused && <StatusBar style={isDark ? 'light' : 'dark'} />}
       <SafeAreaView edges={['top']} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ paddingBottom: tabSpace + 16, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
           <Row gap={18} style={{ justifyContent: 'flex-end', paddingHorizontal: 16, paddingTop: 8 }}>

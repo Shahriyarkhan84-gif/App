@@ -4,9 +4,11 @@ import { useEffect } from 'react';
 
 import { PartySeats } from './PartySeats';
 import type { PartyStageProps } from './PartyStage.types';
+import { adaptiveStreamFor, usePreference } from '@/lib/preferences';
 
 /** Web party stage (browser WebRTC); same behaviour as the native stage. */
 export function PartyStage({ token, url, mode, layout, seats, publishing, micOn, onSeatPress, onDisconnected, onError }: PartyStageProps) {
+  const videoQuality = usePreference('videoQuality');
   return (
     <LiveKitRoom
       serverUrl={url}
@@ -15,7 +17,7 @@ export function PartyStage({ token, url, mode, layout, seats, publishing, micOn,
       // Join muted if the mic is off: connecting must never switch a muted mic on.
       audio={publishing && micOn}
       video={publishing && mode === 'video' ? { resolution: VideoPresets.h540.resolution } : false}
-      options={{ adaptiveStream: true, dynacast: true }}
+      options={{ adaptiveStream: adaptiveStreamFor(videoQuality, false), dynacast: true }}
       onDisconnected={onDisconnected}
       onError={onError}
     >

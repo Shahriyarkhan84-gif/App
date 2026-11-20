@@ -32,7 +32,7 @@ import { subdomainHome } from '@/lib/subdomain';
 import { usePushNotifications } from '@/lib/push';
 import { cleanReloadMarker } from '@/lib/staleChunk';
 import { SupabaseProvider, useSupabase } from '@/lib/supabase';
-import { appIsDark, fonts, useTheme } from '@/lib/theme';
+import { useIsDark, fonts, useTheme } from '@/lib/theme';
 
 // After an automatic "new version" reload, tidy the address bar (drops the `_v=` marker).
 if (Platform.OS === 'web') cleanReloadMarker();
@@ -228,6 +228,7 @@ function RootNavigator() {
         <Stack.Screen name="account/linked" options={{ title: 'Google & Apple' }} />
         <Stack.Screen name="account/password" options={{ title: 'Password' }} />
         <Stack.Screen name="account/two-step" options={{ title: 'Two-step verification' }} />
+        <Stack.Screen name="account/devices" options={{ title: 'Device manager' }} />
         <Stack.Screen name="privacy-settings" options={{ title: 'Privacy' }} />
         <Stack.Screen name="blocked" options={{ title: 'Blocked accounts' }} />
         <Stack.Screen name="notification-settings" options={{ title: 'Notifications' }} />
@@ -287,6 +288,7 @@ function MissingConfig() {
 
 function RootLayout() {
   const { c } = useTheme();
+  const isDark = useIsDark();
   // New updates apply when the app opens or returns to the foreground (no double restart).
   useAutoUpdate();
   // A font that fails to load falls back to the system face; never block on it.
@@ -311,7 +313,7 @@ function RootLayout() {
                 <AgeGate />
                 <ReferralClaim />
                 <PushNotifications />
-                <StatusBar style={appIsDark ? 'light' : 'dark'} />
+                <StatusBar style={isDark ? 'light' : 'dark'} />
                 <RootNavigator />
                 <UpdateReminder />
                 <CookieBanner />

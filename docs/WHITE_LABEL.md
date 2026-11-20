@@ -52,5 +52,5 @@ edited in their Owner command center.
 
 - Feature switches hide features in the app only; the server doesn't block them yet (a client who
   turns a feature off should also leave it unused in their command center).
-- Four looks (`daylight`, `aurora`, `midnight`, `glass-sky`); more presets can be added in `PRESETS` in `src/lib/theme.ts` (each says whether everyday screens are light or dark). A dark preset also gets a dark splash and status bar (`app.config.ts` `darkBackdrops`, `appIsDark`).
+- Four looks (`daylight`, `aurora`, `midnight`, `glass-sky`); more presets can be added in `PRESETS` in `src/lib/theme.ts` (each says whether everyday screens are light or dark). A dark preset also gets a dark splash and status bar (`app.config.ts` `darkBackdrops`, `appIsDark`). A preset with an `alt` palette (`daylight` → `aurora`) shows **Settings → Dark mode** (Light / Dark / Use phone setting, saved on the device in `src/lib/preferences.ts`); screens read it through `useTheme()` and `useIsDark()`.
 - The marketing website (`site/`) and the Edge Functions' email/notification wording still say Zynalive.

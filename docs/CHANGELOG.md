@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.28.0 — Settings: Device manager, Video quality, Dark mode
+
+- Owner, 20 Nov: Settings follows the layout of the reference screenshot.
+  - **Account:** Privacy, Blocked accounts, Account management, Device manager.
+  - **App:** Notifications, Video quality, Dark mode.
+  - Then About, This device, and Sign out, as before.
+- **Device manager** (`/account/devices`) is a page of its own: the list of signed-in phones and computers, moved out of Account management, with Sign out for each other device.
+- **Video quality:**
+  - The choices are Auto (recommended), High and Data saver. The setting is saved on the device (`src/lib/preferences.ts`).
+  - The live players (LiveStage, PartyStage, app and web) use it for LiveKit adaptive streaming:
+    - High always downloads the full-size video;
+    - Data saver downloads smaller layers;
+    - Auto picks a size from the screen, as before.
+- **Dark mode:**
+  - The choices are Light (default), Dark and Use phone setting.
+  - Dark switches everyday screens to the dark aurora palette (`alt` in the `daylight` preset; `useIsDark()` / `useTheme()` in `src/lib/theme.ts`). Status bars follow.
+  - Live rooms always stay dark.
+
 ## 0.27.2 — APK uses the same login as the website
 
 - Bug fix (20 Nov): the APK was built with the publishable key of a different Clerk development instance (`alert-pika-3686`) than the website and the database use (`peaceful-aphid-8430`). Accounts made in the APK lived in a Clerk instance the database doesn't trust, so APK sign-ups got stuck or saw errors. `.github/apk-public.env` now uses the `peaceful-aphid-8430` key; the app and website share one user list. Both move to Clerk Production together later.

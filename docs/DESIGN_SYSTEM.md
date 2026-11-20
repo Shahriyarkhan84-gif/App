@@ -9,7 +9,7 @@ Zynalive's look is the **glass kit**: frosted cards on a sky or night background
 
 | Group | Tokens | Notes |
 |---|---|---|
-| Surfaces | `background`, `surface`, `surfaceRaised`, `glassFill`, `glassEdge`, `divider` | Zynalive uses the light "Clean Daylight" preset (owner's pick C, 20 Nov 2026: #F4F6FB pages, white cards, #2563EB buttons); live screens use the dark Liquid Glass palette |
+| Surfaces | `background`, `surface`, `surfaceRaised`, `glassFill`, `glassEdge`, `divider` | Zynalive uses the light "Clean Daylight" preset (owner's pick C, 20 Nov 2026: #F4F6FB pages, white cards, #2563EB buttons); live screens use the dark Liquid Glass palette. Settings → Dark mode switches everyday screens to the aurora palette |
 | Text | `text`, `textMuted`, `textFaint` | Every text colour meets 4.5:1 contrast on its background |
 | Brand | `primary`, `primaryText`, `accent`, `gradient`, `accentGradient`, `sky` | Primary buttons use `gradient` with white or `primaryText` |
 | Status | `success`, `warning`, `danger`, `live` | `danger` also drives the `softDanger` button |

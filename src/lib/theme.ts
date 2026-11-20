@@ -1,6 +1,7 @@
-import { useWindowDimensions } from 'react-native';
+import { useColorScheme, useWindowDimensions } from 'react-native';
 
 import { brand, type Brand, type ThemePreset } from './brand';
+import { usePreference } from './preferences';
 
 // Design tokens. Colours come from the brand's theme preset (brands/<id>/brand.json); red LIVE
 // tags and gold coins are shared by every brand. No preset uses pink.
@@ -298,12 +299,12 @@ const daylight: Palette = {
 };
 
 /** `light` is the palette for everyday screens, `dark` for live video; `appearance` says which one everyday screens look like. */
-type Preset = { light: Palette; dark: Palette; appearance: 'light' | 'dark' };
+type Preset = { light: Palette; dark: Palette; appearance: 'light' | 'dark'; /** The opposite look, for Settings → Dark mode. */ alt?: Palette };
 const PRESETS: Record<ThemePreset, Preset> = {
   'glass-sky': { light, dark, appearance: 'light' },
   midnight: { light: midnight, dark: midnight, appearance: 'dark' },
   aurora: { light: aurora, dark: aurora, appearance: 'dark' },
-  daylight: { light: daylight, dark: aurora, appearance: 'light' },
+  daylight: { light: daylight, dark: aurora, appearance: 'light', alt: aurora },
 };
 
 /** Mixes a #RRGGBB colour toward black (amount < 0) or white (amount > 0). */
@@ -324,6 +325,7 @@ export function brandPalettes(theme: Brand['theme']): Preset {
   const onDark = (pal: Palette): Palette => ({ ...pal, primary: night, violet: night, accent: night, gradient: [shade(p, 0.35), shade(p, 0.45), night], accentGradient: [shade(p, 0.35), shade(p, 0.45), night], glow: `${night}59` });
   return {
     appearance: base.appearance,
+    alt: base.alt,
     light: base.appearance === 'dark'
       ? onDark(base.light)
       : { ...base.light, primary: p, violet: p, violetText: shade(p, -0.3), violetBorder: shade(p, 0.7), violetSurface: shade(p, 0.93), gradient: [shade(p, -0.2), p, shade(p, 0.12)], accentGradient: [shade(p, -0.2), p, shade(p, 0.2)], glow: `${p}47` },
@@ -333,14 +335,30 @@ export function brandPalettes(theme: Brand['theme']): Preset {
 
 const palettes = brandPalettes(brand.theme);
 
-/** The app always uses the brand preset's everyday look (light for Glass & sky, dark for Midnight), whatever the phone setting. */
-export function useTheme() {
-  const breakpoint = useBreakpoint();
-  return { c: palettes.light, scheme: palettes.appearance, spacing, radius, type, breakpoint, hPadding: H_PADDING[breakpoint] } as const;
+/**
+ * Whether everyday screens are dark right now: Settings → Dark mode (Light / Dark / Use phone
+ * setting), for presets that have an opposite look; otherwise the preset's own look.
+ */
+export function useIsDark() {
+  const mode = usePreference('themeMode');
+  const phone = useColorScheme();
+  if (!palettes.alt) return palettes.appearance === 'dark';
+  if (mode === 'system') return phone ? phone === 'dark' : palettes.appearance === 'dark';
+  return mode === 'dark';
 }
 
-/** Whether everyday screens are dark, for the status bar and other native chrome. */
+export function useTheme() {
+  const breakpoint = useBreakpoint();
+  const dark = useIsDark();
+  const flipped = !!palettes.alt && dark !== (palettes.appearance === 'dark');
+  const c = flipped ? palettes.alt! : palettes.light;
+  return { c, scheme: dark ? ('dark' as const) : ('light' as const), spacing, radius, type, breakpoint, hPadding: H_PADDING[breakpoint] } as const;
+}
+
+/** The preset's default look (before Settings → Dark mode); screens use useIsDark(). */
 export const appIsDark = palettes.appearance === 'dark';
+/** True when this brand has a second look the Dark mode setting can switch to. */
+export const hasDarkModeSetting = !!palettes.alt;
 
 // Live video screens (live rooms, party rooms, going live, PK battles) are always dark.
 export const liveColors = palettes.dark;

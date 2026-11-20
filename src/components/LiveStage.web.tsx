@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { adaptiveStreamFor, usePreference } from '@/lib/preferences';
 import { liveColors } from '@/lib/theme';
 
 import { type Facing, FacingContext, useFacing } from './liveFacing';
@@ -12,6 +13,7 @@ import { Text } from './ui';
 
 /** Web LiveKit stage (browser WebRTC); same behaviour as the native stage. */
 export function LiveStage({ token, url, role, guestVideo, hostId, facing: initialFacing = 'user', onDisconnected, onError, children }: LiveStageProps) {
+  const videoQuality = usePreference('videoQuality');
   const [facing, setFacing] = useState<Facing>(initialFacing);
   const [mirror, setMirror] = useState(true);
   return (
@@ -22,7 +24,7 @@ export function LiveStage({ token, url, role, guestVideo, hostId, facing: initia
       audio={role !== 'viewer'}
       video={role === 'host' ? { resolution: VideoPresets.h1080.resolution } : role === 'guest' && guestVideo !== false ? { resolution: VideoPresets.h720.resolution } : false}
       options={{
-        adaptiveStream: true,
+        adaptiveStream: adaptiveStreamFor(videoQuality, false),
         dynacast: true,
         publishDefaults: { simulcast: true, videoSimulcastLayers: [VideoPresets.h360, VideoPresets.h720] },
       }}

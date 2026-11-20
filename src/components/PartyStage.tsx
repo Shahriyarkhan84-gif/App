@@ -5,9 +5,11 @@ import { StyleSheet } from 'react-native';
 
 import { PartySeats } from './PartySeats';
 import type { PartyStageProps } from './PartyStage.types';
+import { adaptiveStreamFor, usePreference } from '@/lib/preferences';
 
 /** Native party stage: everyone on a seat publishes; the seat grid shows who's talking. */
 export function PartyStage({ token, url, mode, layout, seats, publishing, micOn, onSeatPress, onDisconnected, onError }: PartyStageProps) {
+  const videoQuality = usePreference('videoQuality');
   useEffect(() => {
     void AudioSession.startAudioSession();
     return () => {
@@ -23,7 +25,7 @@ export function PartyStage({ token, url, mode, layout, seats, publishing, micOn,
       // Join muted if the mic is off: connecting must never switch a muted mic on.
       audio={publishing && micOn}
       video={publishing && mode === 'video' ? { resolution: VideoPresets.h540.resolution, facingMode: 'user' } : false}
-      options={{ adaptiveStream: { pixelDensity: 'screen' }, dynacast: true }}
+      options={{ adaptiveStream: adaptiveStreamFor(videoQuality, true), dynacast: true }}
       onDisconnected={onDisconnected}
       onError={onError}
     >
