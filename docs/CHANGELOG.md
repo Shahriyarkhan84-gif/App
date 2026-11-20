@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.2 — APK uses the same login as the website
+
+- Bug fix (20 Nov): the APK was built with the publishable key of a different Clerk development instance (`alert-pika-3686`) than the website and the database use (`peaceful-aphid-8430`). Accounts made in the APK lived in a Clerk instance the database doesn't trust, so APK sign-ups got stuck or saw errors. `.github/apk-public.env` now uses the `peaceful-aphid-8430` key; the app and website share one user list. Both move to Clerk Production together later.
+
 ## 0.27.1 — Settings without the profile card
 
 - Owner, 20 Nov: the name and ID card (photo, name, "ID … · PK", Edit) is removed from the top of Settings. Profile editing stays on the Me page.
