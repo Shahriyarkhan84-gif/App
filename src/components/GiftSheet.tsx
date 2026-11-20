@@ -24,6 +24,14 @@ import { Avatar, Coin, Row, Text } from './ui';
 const PANEL = '#17171B';
 const MUTED = '#A8A29E';
 
+// Panel tabs (owner, 20 Nov 2026). Popular = every gift, Recent = what you sent lately; the rest list
+// gifts whose gift_catalog.section names the tab.
+const GIFT_TABS = [
+  ['popular', 'Popular'], ['recent', 'Recent'], ['activity', 'Activity'], ['fun', 'Fun'], ['treasure', 'Treasure box'],
+  ['family', 'Family gifts'], ['privilege', 'Privilege'], ['custom', 'Custom'], ['svip', 'SVIP'],
+] as const;
+type GiftTab = (typeof GIFT_TABS)[number][0];
+
 const QUANTITIES = [1, 10, 99, 188, 999];
 // The server accepts 1–999 of one gift per send.
 const MAX_QUANTITY = 999;
@@ -33,7 +41,7 @@ const SEND_GRADIENT = ['#22D3EE', '#2DD4BF'] as const;
 
 /**
  * Gift panel (owner, 20 Nov 2026: layout of the reference screenshot, with Zynalive's own gift
- * pictures): who receives it, Popular / Recent tabs, category chips with price sorting, a 4-column
+ * pictures): who receives it, Popular · Recent · Activity · Fun · Treasure box · Family gifts · Privilege · Custom · SVIP tabs, category chips with price sorting, a 4-column
  * grid, and a bottom bar with the balance, quantities 1–999 (or your own number) and Send.
  */
 export function GiftSheet({ roomId, visible, onClose, host }: { roomId: string; visible: boolean; onClose: () => void; host?: { name: string; avatar?: string | null } | null }) {
@@ -42,7 +50,7 @@ export function GiftSheet({ roomId, visible, onClose, host }: { roomId: string; 
   // Gifts are sent from live video, so the panel is always the dark live look.
   const c = liveColors;
   const track = useAnalytics();
-  const [tab, setTab] = useState<'popular' | 'recent'>('popular');
+  const [tab, setTab] = useState<GiftTab>('popular');
   const [category, setCategory] = useState<string | null>(null);
   const [priceSort, setPriceSort] = useState<0 | 1 | -1>(0);
   const [customOpen, setCustomOpen] = useState(false);
@@ -56,7 +64,7 @@ export function GiftSheet({ roomId, visible, onClose, host }: { roomId: string; 
   const [key, setKey] = useState(idempotencyKey);
 
   const catalog = useAsync(async () => {
-    const { data, error } = await supabase.from('gift_catalog').select('id,name,icon,image,coin_price,category').eq('active', true).order('sort');
+    const { data, error } = await supabase.from('gift_catalog').select('id,name,icon,image,coin_price,category,section').eq('active', true).order('sort');
     if (error) throw error;
     return data as GiftItem[];
   }, [], 'gift-catalog');
@@ -125,8 +133,9 @@ export function GiftSheet({ roomId, visible, onClose, host }: { roomId: string; 
   };
 
   const all = catalog.data ?? [];
-  const categories = [...new Set(all.map((g) => g.category).filter((x): x is string => !!x))];
-  let shown = tab === 'recent' ? (recent.data ?? []).map((id) => all.find((g) => g.id === id)).filter((g): g is GiftItem => !!g) : all;
+  const inTab = tab === 'popular' ? all : tab === 'recent' ? (recent.data ?? []).map((id) => all.find((g) => g.id === id)).filter((g): g is GiftItem => !!g) : all.filter((g) => g.section === tab);
+  let shown = inTab;
+  const categories = [...new Set(inTab.map((g) => g.category).filter((x): x is string => !!x))];
   if (category) shown = shown.filter((g) => g.category === category);
   if (priceSort) shown = [...shown].sort((x, y) => (x.coin_price - y.coin_price) * priceSort);
   const applyCustom = () => {
@@ -156,18 +165,19 @@ export function GiftSheet({ roomId, visible, onClose, host }: { roomId: string; 
         </Row>
 
         {/* Tabs */}
-        <Row gap={22} style={{ paddingHorizontal: 16, paddingTop: 10 }}>
-          {(['popular', 'recent'] as const).map((t) => {
-            const on = tab === t;
-            return (
-              <Pressable key={t} onPress={() => setTab(t)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ alignItems: 'center', gap: 4 }}>
-                <Text color={on ? '#fff' : MUTED} style={{ fontSize: 18, fontWeight: on ? '800' : '500' }}>{t === 'popular' ? 'Popular' : 'Recent'}</Text>
-                <View style={{ width: 14, height: 3, borderRadius: 2, backgroundColor: on ? '#fff' : 'transparent' }} />
-              </Pressable>
-            );
-          })}
-          <View style={{ flex: 1 }} />
-          <Pressable onPress={() => { close(); router.push('/item-bag'); }} accessibilityRole="button" accessibilityLabel="Item bag" hitSlop={8}>
+        <Row style={{ paddingTop: 10 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 20, paddingHorizontal: 16 }} style={{ flex: 1 }}>
+            {GIFT_TABS.map(([t, label]) => {
+              const on = tab === t;
+              return (
+                <Pressable key={t} onPress={() => { setTab(t); setCategory(null); }} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ alignItems: 'center', gap: 4 }}>
+                  <Text color={on ? '#fff' : MUTED} style={{ fontSize: on ? 18 : 16, fontWeight: on ? '800' : '500' }}>{label}</Text>
+                  <View style={{ width: 14, height: 3, borderRadius: 2, backgroundColor: on ? '#fff' : 'transparent' }} />
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+          <Pressable onPress={() => { close(); router.push('/item-bag'); }} accessibilityRole="button" accessibilityLabel="Item bag" hitSlop={8} style={{ paddingHorizontal: 14 }}>
             <Ionicons name="file-tray-outline" size={24} color={MUTED} />
           </Pressable>
         </Row>
@@ -204,7 +214,7 @@ export function GiftSheet({ roomId, visible, onClose, host }: { roomId: string; 
           ) : shown.length === 0 ? (
             <View style={{ width: '100%', paddingVertical: 60, alignItems: 'center', gap: 8 }}>
               <Ionicons name="gift-outline" size={34} color={MUTED} />
-              <Text color={MUTED}>{tab === 'recent' ? (recent.loading ? 'Loading…' : 'Gifts you send show up here.') : 'No gifts here yet.'}</Text>
+              <Text color={MUTED}>{tab === 'recent' ? (recent.loading ? 'Loading…' : 'Gifts you send show up here.') : tab === 'popular' ? 'No gifts here yet.' : 'New gifts are coming here soon.'}</Text>
             </View>
           ) : (
             shown.map((g, i) => {

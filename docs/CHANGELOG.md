@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.29.1 — Gift panel tabs
+
+- Owner, 20 Nov: the gift panel tabs are Popular · Recent · Activity · Fun · Treasure box · Family gifts · Privilege · Custom · SVIP (they scroll sideways).
+- New column `gift_catalog.section` (migration `20261120020000_gift_sections.sql`, applied live). Each tab other than Popular and Recent lists the gifts whose section names it.
+- Fun starts with the Animals, Party, Music, Neon and Magic gifts (28 gifts).
+- Activity, Treasure box, Family gifts, Privilege, Custom and SVIP show "New gifts are coming here soon" until the owner picks their gifts. Who may send Family, Privilege and SVIP gifts is not enforced yet; that will be a server check in `send_gift` when those gifts are added.
+
 ## 0.29.0 — Gift panel in the reference layout
 
 - Owner, 20 Nov: the gift panel in live and party rooms follows the layout of the reference screenshot, with Zynalive's own gift pictures (no other app's artwork or names).
