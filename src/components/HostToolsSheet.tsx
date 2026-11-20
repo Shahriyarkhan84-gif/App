@@ -44,7 +44,7 @@ function GlassTool({ icon, label, onPress, active, dot, disabled, size = 52, tin
  * The host's dock (Figma "Host dock"): PK, Mic and the Tools button in one glass pill at the
  * bottom right. Must render inside <LiveStage> (Mic reads the LiveKit room).
  */
-export function HostDock({ onPk, onGames, toolsOpen, onTools }: { onPk?: () => void; onGames?: () => void; toolsOpen: boolean; onTools: () => void }) {
+export function HostDock({ onPk, onGames, onGift, toolsOpen, onTools }: { onPk?: () => void; onGames?: () => void; /** During a PK: gift the opponent. */ onGift?: () => void; toolsOpen: boolean; onTools: () => void }) {
   const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
   const [busy, setBusy] = useState(false);
   const toggleMic = async () => {
@@ -61,6 +61,8 @@ export function HostDock({ onPk, onGames, toolsOpen, onTools }: { onPk?: () => v
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 6, borderRadius: 32, backgroundColor: 'rgba(5,11,20,0.45)', borderWidth: 1, borderColor: c.glassEdge }}>
       {onPk && <GlassTool size={46} hideLabel icon="flash-outline" label="PK battle" tint="#FDE68A" onPress={onPk} />}
+      {/* Hosts can gift the opponent during a PK (owner, 20 Nov). */}
+      {onGift && <GlassTool size={46} hideLabel icon="gift-outline" label="Send a gift to your opponent" tint="#5EEAD4" onPress={onGift} />}
       {/* Games in the host's own live too (owner, 19 Nov). */}
       {onGames && <GlassTool size={46} hideLabel icon="game-controller-outline" label="Games" onPress={onGames} />}
       <GlassTool size={46} hideLabel icon={isMicrophoneEnabled ? 'mic-outline' : 'mic-off-outline'} label={isMicrophoneEnabled ? 'Mute your mic' : 'Unmute your mic'}

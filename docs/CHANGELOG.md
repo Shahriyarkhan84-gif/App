@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.30.2 — Hosts gift their PK opponent
+
+- Owner, 20 Nov: during a live PK battle, the host's bottom bar shows a teal gift button. It opens the glass gift panel with the opponent as the receiver (their name, tagged "Opponent").
+- The gift is a normal `send_gift` on the opponent's room, paid from the host's own diamonds. The usual server checks apply (balance, frozen wallet, bans), and it counts toward the opponent's PK score and earnings like any viewer's gift.
+- The button only shows while the battle is live.
+
 ## 0.30.1 — Gift to the PK opponent
 
 - Owner, 20 Nov: the close arrow on the gift panel is removed; tap above the panel to close it.

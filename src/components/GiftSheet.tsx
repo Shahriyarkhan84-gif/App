@@ -61,9 +61,11 @@ const SEND_GRADIENT = ['#2DD4BF', '#14B8A6'] as const;
  * pictures): who receives it, Popular · Recent · Activity · Fun · Treasure box · Family gifts · Privilege · Custom · SVIP tabs, category chips with price sorting, a 4-column
  * grid, and a bottom bar with the balance, quantities 1 · 10 · 99 plus the pencil for any number up to 999, and Send.
  */
-export function GiftSheet({ roomId, visible, onClose, host, pkOpponent }: {
+export function GiftSheet({ roomId, visible, onClose, host, hostTag = 'Host', pkOpponent }: {
   roomId: string; visible: boolean; onClose: () => void;
   host?: { name: string; avatar?: string | null } | null;
+  /** Label under the receiver's name: 'Host', or 'Opponent' when a host gifts the other side of a PK. */
+  hostTag?: string;
   /** During a live PK battle: the other host. The viewer can then gift the host, the opponent, or All (both). */
   pkOpponent?: { roomId: string; name: string; avatar?: string | null } | null;
 }) {
@@ -193,7 +195,7 @@ export function GiftSheet({ roomId, visible, onClose, host, pkOpponent }: {
             During a PK: the host, All (both), or the opponent. */}
         {/* Layout (owner, 20 Nov): host on the left, All in the centre, opponent in the right corner. */}
         <Row style={{ justifyContent: 'space-between', gap: 6 }}>
-          <RecipientPill name={host?.name ?? 'Host'} avatar={host?.avatar ?? null} tag="Host" on={!pkOpponent || target === 'host'}
+          <RecipientPill name={host?.name ?? 'Host'} avatar={host?.avatar ?? null} tag={hostTag} on={!pkOpponent || target === 'host'}
             onPress={pkOpponent ? () => pickTarget('host') : undefined} />
           {pkOpponent && (
             <>

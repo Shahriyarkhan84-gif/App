@@ -10,7 +10,7 @@ import { brand, hasFeature, units } from '@/lib/brand';
 import { ChatPanel } from '@/components/ChatPanel';
 import { GameCenterSheet } from '@/components/GameCenterSheet';
 import { XYZ_PANEL_HEIGHT, XyzGame } from '@/components/XyzGame';
-import { BigGiftBurst, GiftToasts } from '@/components/GiftSheet';
+import { BigGiftBurst, GiftSheet, GiftToasts } from '@/components/GiftSheet';
 import { BeautySheet, FilterPreview, useBeauty } from '@/components/BeautySheet';
 import { ConnectionBadge, FaceCheck, HostDock, HostToolsCard, LivePausedCard, LiveStage, MicOffBanner, ViewerIds } from '@/components/LiveLazy';
 import { useElapsed } from '@/lib/useElapsed';
@@ -59,6 +59,7 @@ export default function HostLiveScreen() {
   // X · Y · Z mini game, same as viewers have (owner, 19 Nov).
   const [gameOpen, setGameOpen] = useState(false);
   const [gameCenterOpen, setGameCenterOpen] = useState(false);
+  const [giftOpen, setGiftOpen] = useState(false);
   const [beautyOpen, setBeautyOpen] = useState(false);
   const beauty = useBeauty();
   const { profile: me } = useProfile();
@@ -363,7 +364,8 @@ export default function HostLiveScreen() {
         bottom={bottom + DOCK_H + 12} />
       <View style={{ position: 'absolute', right, bottom }}>
         <HostDock onPk={!battle && hasFeature('pkBattles') ? () => setInviteOpen(true) : undefined}
-          onGames={() => { setToolsOpen(false); setGameCenterOpen(true); track('game_center_opened', { room_id: roomId }); }} toolsOpen={toolsOpen} onTools={() => setToolsOpen((o) => !o)} />
+          onGames={() => { setToolsOpen(false); setGameCenterOpen(true); track('game_center_opened', { room_id: roomId }); }}
+          onGift={battleLive ? () => { setToolsOpen(false); setGiftOpen(true); } : undefined} toolsOpen={toolsOpen} onTools={() => setToolsOpen((o) => !o)} />
       </View>
     </>
   );
@@ -438,6 +440,11 @@ export default function HostLiveScreen() {
             <FloatingHearts hearts={reactions.hearts} onDone={reactions.removeHeart} bottom={insets.bottom + 90} />
             {battleLive && chatBlock({ bottom: insets.bottom + 12 })}
             <BeautySheet visible={beautyOpen} onClose={() => setBeautyOpen(false)} beauty={beauty} />
+            {/* During a PK the host can gift the opponent; the gift goes to the opponent's room like a viewer's would. */}
+            {battleLive && (
+              <GiftSheet roomId={opponentRoom!.id} visible={giftOpen} onClose={() => setGiftOpen(false)} hostTag="Opponent"
+                host={{ name: displayName(opponentRoom!.host), avatar: opponentRoom!.host?.avatar_url }} />
+            )}
             <GameCenterSheet visible={gameCenterOpen} onClose={() => setGameCenterOpen(false)}
               onPlayXyz={() => { setGameCenterOpen(false); setGameOpen(true); track('xyz_opened', { room_id: roomId! }); }} />
             <ViewersSheet visible={viewersOpen} ids={viewerIds} onClose={() => setViewersOpen(false)} onUserPress={(id) => { setViewersOpen(false); setCardUser(id); }} />
