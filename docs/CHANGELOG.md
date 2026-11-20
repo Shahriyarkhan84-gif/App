@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.1 — Settings without the profile card
+
+- Owner, 20 Nov: the name and ID card (photo, name, "ID … · PK", Edit) is removed from the top of Settings. Profile editing stays on the Me page.
+
 ## 0.27.0 — Clean Daylight look (owner's pick C)
 
 - Owner, 20 Nov: the whole app switches to design C, "Clean Daylight" (Figma "App redesign — 3 options" → Option C).

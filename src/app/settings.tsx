@@ -7,7 +7,6 @@ import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { ScrollView, View } from 'react-native';
 
-import { FramedAvatar } from '@/components/FramedAvatar';
 import { Button, Card, ListRow, Screen, Text } from '@/components/ui';
 import { Alert, confirmAction } from '@/lib/alert';
 import { brand } from '@/lib/brand';
@@ -18,7 +17,6 @@ import { useProfile } from '@/lib/profile';
 import { unregisterPush } from '@/lib/push';
 import { useSupabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
-import { displayName } from '@/lib/types';
 
 export default function SettingsScreen() {
   const { signOut } = useClerk();
@@ -48,17 +46,6 @@ export default function SettingsScreen() {
   return (
     <Screen edges={['bottom']}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 18, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-        {profile && (
-          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
-            <FramedAvatar uri={profile.avatar_url} name={displayName(profile)} size={52} ring={c.primary} frameId={profile.active_frame_id} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text variant="h3" numberOfLines={1}>{displayName(profile)}</Text>
-              <Text variant="caption" faint>ID {profile.user_number}{profile.country ? ` · ${profile.country}` : ''}</Text>
-            </View>
-            <Button title="Edit" variant="ghost" size="sm" onPress={() => router.push('/profile-edit')} />
-          </Card>
-        )}
-
         {canInstallIosProfile() && (
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
             <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: c.violetSurface }}>
