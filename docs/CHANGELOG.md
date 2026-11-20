@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.31.2 — Google / Apple above "Welcome back"
+
+- Owner, 20 Nov: the reference's sign-in buttons are merged into the login page, above the "Welcome back" card:
+  - "Sign in to go live, chat and send gifts";
+  - big white **Sign in with Google** and **Sign in with Apple** pills (Apple on iPhone and web only) with a gold "Last used" tag;
+  - **OR**, then the email card.
+- `/welcome` opens this page again. Its separate first screen is gone. The small Google/Apple buttons inside the card are removed (they're above it now).
+
 ## 0.31.1 — First sign-in screen is back, in the reference's style
 
 - Owner, 20 Nov: signed-out users first see the reference's layout on the D4 live-card background:
