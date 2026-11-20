@@ -48,7 +48,8 @@ const GIFT_TABS = [
 ] as const;
 type GiftTab = (typeof GIFT_TABS)[number][0];
 
-const QUANTITIES = [1, 10, 99, 188, 999];
+// 1, 10, 99, then the pencil for any other number up to 999 (owner, 20 Nov: 188 and 999 replaced by the edit button).
+const QUANTITIES = [1, 10, 99];
 // The server accepts 1–999 of one gift per send.
 const MAX_QUANTITY = 999;
 // 50,000 → 50K so the bottom bar keeps room for every quantity.
@@ -58,7 +59,7 @@ const SEND_GRADIENT = ['#2DD4BF', '#14B8A6'] as const;
 /**
  * Gift panel (owner, 20 Nov 2026: layout of the reference screenshot in the floating-glass style F, with Zynalive's own gift
  * pictures): who receives it, Popular · Recent · Activity · Fun · Treasure box · Family gifts · Privilege · Custom · SVIP tabs, category chips with price sorting, a 4-column
- * grid, and a bottom bar with the balance, quantities 1–999 (or your own number) and Send.
+ * grid, and a bottom bar with the balance, quantities 1 · 10 · 99 plus the pencil for any number up to 999, and Send.
  */
 export function GiftSheet({ roomId, visible, onClose, host }: { roomId: string; visible: boolean; onClose: () => void; host?: { name: string; avatar?: string | null } | null }) {
   const supabase = useSupabase();
@@ -295,8 +296,9 @@ export function GiftSheet({ roomId, visible, onClose, host }: { roomId: string; 
                     </Pressable>
                   );
                 })}
-                <Pressable onPress={() => { setCustomText(''); setCustomOpen(true); }} accessibilityRole="button" accessibilityLabel="Type a number" hitSlop={6} style={{ paddingHorizontal: 6 }}>
-                  <Ionicons name="pencil-outline" size={18} color={MUTED} />
+                <Pressable onPress={() => { setCustomText(''); setCustomOpen(true); }} accessibilityRole="button" accessibilityLabel="Type a number" hitSlop={6}
+                  style={{ width: 36, height: 36, borderRadius: 18, marginLeft: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' }}>
+                  <Ionicons name="pencil" size={17} color="#fff" />
                 </Pressable>
               </ScrollView>
             )}
