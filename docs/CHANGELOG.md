@@ -2,7 +2,7 @@
 
 ## 0.26.1 — Support phone
 
-- Owner, 20 Nov: the Support page has a "Talk to us" card with the owner's number (+44 7918 100831) and WhatsApp and Call buttons. The number lives in `brands/zynalive/brand.json` → `supportPhone`.
+- Owner, 20 Nov: the Support page has a "Talk to us" card with the owner's number (+44 7918 100831) and a WhatsApp button (the Call button was removed at the owner's request). The number lives in `brands/zynalive/brand.json` → `supportPhone`.
 
 ## 0.26.0 — Staff sign-in page (owner's pick B)
 

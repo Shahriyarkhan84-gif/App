@@ -13,7 +13,7 @@ export type Brand = {
   legalName: string;
   website: string;
   supportEmail: string;
-  /** Support phone in international form (+44…), offered on the Support page as WhatsApp and Call. */
+  /** Support phone in international form (+44…), offered on the Support page as WhatsApp. */
   supportPhone?: string;
   /** Default currency for prices shown before the server's own coin packs load. */
   currency: string;

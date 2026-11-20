@@ -74,8 +74,7 @@ export default function SupportScreen() {
             <Text variant="label">Talk to us</Text>
             <Text variant="caption" muted>{brand.supportPhone}</Text>
             <Row gap={10}>
-              <Button title="WhatsApp" style={{ flex: 1 }} onPress={() => void Linking.openURL(`https://wa.me/${brand.supportPhone!.replace(/[^\d]/g, '')}`).catch(() => Alert.alert('Could not open WhatsApp', brand.supportPhone!))} />
-              <Button title="Call" variant="secondary" style={{ flex: 1 }} onPress={() => void Linking.openURL(`tel:${brand.supportPhone}`).catch(() => Alert.alert('Could not start a call', brand.supportPhone!))} />
+              <Button title="WhatsApp" onPress={() => void Linking.openURL(`https://wa.me/${brand.supportPhone!.replace(/[^\d]/g, '')}`).catch(() => Alert.alert('Could not open WhatsApp', brand.supportPhone!))} />
             </Row>
           </Card>
         )}
