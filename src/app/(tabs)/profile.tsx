@@ -7,6 +7,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTabBarSpace } from '@/components/Menus';
+import { StaffSecurityCard } from '@/components/StaffTwoStepGate';
 import { StateView } from '@/components/StateView';
 import { FadeIn, PressScale } from '@/components/Motion';
 import { FramedAvatar } from '@/components/FramedAvatar';
@@ -30,7 +31,7 @@ export default function ProfileScreen() {
   const supabase = useSupabase();
   const { t } = useI18n();
   const track = useAnalytics();
-  const { profile, host, isHost, error, reload } = useProfile();
+  const { profile, host, isHost, isPlatformAdmin, error, reload } = useProfile();
   const offline = useOffline();
   const focused = useIsFocused();
   const { c: d } = useTheme();
@@ -153,6 +154,12 @@ export default function ProfileScreen() {
             </View>
           )}
 
+          {/* Staff (agency, reseller, admin) set up password + two-step here (owner, 20 Nov). */}
+          {(isAgencyStaff || stats.data?.resellerStock != null || isPlatformAdmin) && (
+            <View style={{ marginHorizontal: 16, marginTop: 16 }}>
+              <StaffSecurityCard role={isPlatformAdmin ? 'Admin' : isAgencyStaff ? 'Agency' : 'Reseller'} />
+            </View>
+          )}
           <View style={{ height: 16 }} />
           <Group>
             {/* Verification first, then Creator Center (owner, 7 Nov): until approved, Creator Center opens the verification steps. */}

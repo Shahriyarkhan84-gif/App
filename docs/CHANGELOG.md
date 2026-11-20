@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.3 — Security card for agency and reseller staff
+
+- Owner, 20 Nov: agency staff, resellers and admins see a security card on the Me page in the app, showing Password and Two-step verification with Create / Set up / Manage buttons. In the app, staff open their portals on the website, so the portal's gate alone never reached them there. The same card sits at the top of the agency portal and reseller center.
+
 ## 0.25.2 — Live chat text a little smaller
 
 - Owner, 20 Nov: live chat messages 15 px (17 px was too big; 14 px before), names 13 px, photos 30 px, joined and moderation lines 13 px.

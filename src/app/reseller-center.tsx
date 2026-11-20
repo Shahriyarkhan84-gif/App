@@ -4,7 +4,7 @@ import { ScrollView } from 'react-native';
 import { DiamondBalanceCard, SendDiamondsCard, TransferHistory, type TransferEntry } from '@/components/DiamondTransfer';
 import { PortalNoAccess } from '@/components/PortalNoAccess';
 import { PortalOnWeb } from '@/components/PortalOnWeb';
-import { StaffTwoStepGate } from '@/components/StaffTwoStepGate';
+import { StaffSecurityCard, StaffTwoStepGate } from '@/components/StaffTwoStepGate';
 import { resolveState, StateView } from '@/components/StateView';
 import { TransferSlip } from '@/components/TransferSlip';
 import { Screen } from '@/components/ui';
@@ -68,6 +68,7 @@ function ResellerCenterScreenInner() {
       <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
         {data && (
           <ScrollView contentContainerStyle={{ padding: 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+            <StaffSecurityCard role="Reseller" />
             <DiamondBalanceCard label="Your stock" amount={data.stock} warning={data.active ? null : `Your reseller listing is paused. Contact support to send ${U.spend}.`} />
             <SendDiamondsCard
               available={data.stock}

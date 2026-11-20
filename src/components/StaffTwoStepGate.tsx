@@ -47,3 +47,37 @@ function Step({ done, label, c }: { done: boolean; label: string; c: ReturnType<
     </View>
   );
 }
+
+/**
+ * Security status for staff (agency owners/managers/agents, resellers, admins): password and
+ * two-step verification, each with a button to set it up or manage it. Shown on the Me page in
+ * the app (staff open their portals on the website, so the gate alone never reaches them there)
+ * and at the top of the agency portal and reseller center.
+ */
+export function StaffSecurityCard({ role }: { role: string }) {
+  const { user } = useUser();
+  const { c } = useTheme();
+  if (!user) return null;
+  const done = user.passwordEnabled && user.twoFactorEnabled;
+  return (
+    <View style={{ padding: 14, borderRadius: 14, gap: 10, borderWidth: 1, borderColor: done ? c.success : c.warning, backgroundColor: c.glassFill }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Ionicons name={done ? 'shield-checkmark' : 'shield-half-outline'} size={20} color={done ? c.success : c.warning} />
+        <Text variant="label" style={{ flexShrink: 1 }}>{done ? `${role} account secured` : `Secure your ${role.toLowerCase()} account`}</Text>
+      </View>
+      {!done && <Text variant="caption" muted>Your {role.toLowerCase()} tools need a password and two-step verification (a code from an authenticator app).</Text>}
+      <SecurityRow done={user.passwordEnabled} label="Password" action={user.passwordEnabled ? 'Change' : 'Create'} onPress={() => router.push('/account/password')} c={c} />
+      <SecurityRow done={user.twoFactorEnabled} label="Two-step verification" action={user.twoFactorEnabled ? 'Manage' : 'Set up'} onPress={() => router.push('/account/two-step')} c={c} />
+    </View>
+  );
+}
+
+function SecurityRow({ done, label, action, onPress, c }: { done: boolean; label: string; action: string; onPress: () => void; c: ReturnType<typeof useTheme>['c'] }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Ionicons name={done ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={done ? c.success : c.textFaint} />
+      <Text style={{ flex: 1 }}>{label}</Text>
+      <Button title={action} size="sm" variant={done ? 'secondary' : 'primary'} onPress={onPress} />
+    </View>
+  );
+}

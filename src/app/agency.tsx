@@ -9,7 +9,7 @@ import { FadeIn, Pop, PressScale } from '@/components/Motion';
 import { DiamondBalanceCard, SendDiamondsCard, TransferHistory, type TransferEntry } from '@/components/DiamondTransfer';
 import { PortalNoAccess } from '@/components/PortalNoAccess';
 import { PortalOnWeb } from '@/components/PortalOnWeb';
-import { StaffTwoStepGate } from '@/components/StaffTwoStepGate';
+import { StaffSecurityCard, StaffTwoStepGate } from '@/components/StaffTwoStepGate';
 import { resolveState, StateView } from '@/components/StateView';
 import { AgencyOwnerBadge, Avatar, Bean, Card, Chip, Coin, compactNumber, HostBadge, type IconName, Row, Screen, Text } from '@/components/ui';
 import { rpc } from '@/lib/api';
@@ -66,6 +66,7 @@ function AgencyPortalScreenInner() {
       <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
         {data && (
           <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 32, maxWidth: 900, width: '100%', alignSelf: 'center' }}>
+            <StaffSecurityCard role="Agency" />
             <FadeIn style={{ gap: 4 }}>
               <Text variant="h1">{data.agency.name}</Text>
               <Row gap={8}>
