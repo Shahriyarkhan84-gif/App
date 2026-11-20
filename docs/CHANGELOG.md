@@ -8,6 +8,7 @@
   - one card holding the tabs, categories with Price sorting, and the gift grid;
   - the bottom bar (balance, quantities, teal Send).
 - iPhone and web blur the video behind the glass. Android has no backdrop blur, so its glass is a little darker to keep text readable.
+- Owner, 20 Nov (later): the glass bar behind the host row is gone. Only the host pill and a round close button float over the video.
 - Sending is unchanged.
 
 ## 0.29.1 — Gift panel tabs

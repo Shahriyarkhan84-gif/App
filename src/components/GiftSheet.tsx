@@ -165,8 +165,10 @@ export function GiftSheet({ roomId, visible, onClose, host }: { roomId: string; 
       <Pressable style={{ flex: 1 }} onPress={close} accessibilityLabel="Close gifts" />
       <SafeAreaView edges={['bottom']} style={{ paddingHorizontal: 8, paddingTop: 8, gap: 8, maxHeight: '78%' }}>
         {/* Who gets the gift */}
-        <GlassCard style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 8, paddingRight: 14 }}>
-          <Row gap={8} style={{ borderWidth: 1.5, borderColor: ACCENT, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 30, padding: 3, paddingRight: 16, flexShrink: 1 }}>
+        {/* No card behind this row (owner, 20 Nov): only the host pill and the close button float. */}
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Row gap={8} style={{ ...GLASS, overflow: 'hidden', borderWidth: 1.5, borderColor: ACCENT, borderRadius: 30, padding: 3, paddingRight: 16, flexShrink: 1 }}>
+            <GlassBlur intensity={40} tint="dark" />
             <Avatar uri={host?.avatar ?? null} name={host?.name ?? 'Host'} size={38} />
             <View style={{ flexShrink: 1 }}>
               <Text variant="label" color="#fff" numberOfLines={1} style={{ maxWidth: 150 }}>{host?.name ?? 'Host'}</Text>
@@ -175,10 +177,12 @@ export function GiftSheet({ roomId, visible, onClose, host }: { roomId: string; 
               </View>
             </View>
           </Row>
-          <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10}>
-            <Ionicons name="chevron-down" size={24} color={MUTED} />
+          <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10}
+            style={{ ...GLASS, width: 40, height: 40, borderRadius: 20, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+            <GlassBlur intensity={40} tint="dark" />
+            <Ionicons name="chevron-down" size={22} color="#fff" />
           </Pressable>
-        </GlassCard>
+        </Row>
 
         {/* One glass card: tabs, categories and gifts (owner, 20 Nov: option F, merged) */}
         <GlassCard style={{ flexShrink: 1, paddingTop: 12 }}>
