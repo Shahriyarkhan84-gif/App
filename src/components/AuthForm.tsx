@@ -130,7 +130,7 @@ export function AuthShell({ title, subtitle, children, hideBack }: { title: stri
             </ScrollView>
             {!hideBack && (
               <View style={{ position: 'absolute', top: 8, left: 16 }}>
-                <IconButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/sign-in'))} />
+                <IconButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))} />
               </View>
             )}
           </KeyboardAvoidingView>

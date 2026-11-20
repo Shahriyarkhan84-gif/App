@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.31.1 — First sign-in screen is back, in the reference's style
+
+- Owner, 20 Nov: signed-out users first see the reference's layout on the D4 live-card background:
+  - the glowing logo, "zynalive" and the tagline;
+  - "Sign in to go live, chat and send gifts";
+  - big pills: **Sign in with Google** (white), **Sign in with Email** (teal) and **Sign in with Apple** (white, iPhone and web only), with a gold "Last used" tag on the method used last time;
+  - OR, then round **New account** and **Forgot password** buttons;
+  - the 18+ Terms of use and Privacy Policy line.
+- Email opens the D4 login. Its back button returns here. Google/Apple sign-in notices show on this screen again.
+- Not added: phone, Facebook, X and VK sign-in. They need the owner's decision and setting up in Clerk first.
+
 ## 0.31.0 — New loading, login and sign-up (owner's pick D4 · P1)
 
 - Owner, 20 Nov: the design is D4 "Live room cards", with the form in the centre (P1). It is in Figma under "Loading + login + sign up — 3 options".
@@ -8,7 +19,7 @@
   - Layout: the same card wall under a dark veil, the logo in a glass pill, and one centred glass card. The title and subtitle are centred.
   - Order: fields, then the main button, "or", and white Google / Apple buttons side by side (Apple isn't offered on Android).
   - These pages always use the dark palette (`ForceDark` in `src/lib/theme.ts`), whatever the app look is.
-- The separate welcome page is gone: `/welcome` opens the login, and the login shows the "sign-in didn't finish" notices that used to appear there.
+- The login also shows the "sign-in didn't finish" notices.
 - The card pictures are the made-up people already bundled for the loading page (`assets/launch`), so nothing loads from the network before sign-in.
 - Not changed: the staff sign-in on admin., agency. and reseller. (its own design), and the sign-up fields (email and password; the design's Name field is not added).
 
