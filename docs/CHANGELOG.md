@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.2 — Live chat text a little smaller
+
+- Owner, 20 Nov: live chat messages 15 px (17 px was too big; 14 px before), names 13 px, photos 30 px, joined and moderation lines 13 px.
+
 ## 0.25.1 — Host welcome and bigger live chat
 
 - Owner, 20 Nov: when a viewer joins, the host's chat automatically says "welcome~@Name". It goes out once per name per live, at most one every 3 seconds; Tools → Newcomers uses the same words.
