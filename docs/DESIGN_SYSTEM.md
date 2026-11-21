@@ -51,4 +51,4 @@ Other shared pieces: `StateView` (the 7 states), `Motion` (`FadeIn`, `Pop`, `Pre
 
 ## Loading and sign-in pages
 
-Owner's pick D4 · P1 (20 Nov 2026). `LiveCardWall` (live-room cards under a dark veil) sits behind the loading page and `AuthShell`. The sign-in pages show a glass logo pill and one centred glass card, and always use the dark palette (`ForceDark`). Figma: "Loading + login + sign up — 3 options".
+Owner's pick D4 · P1 (20 Nov 2026). `LiveCardWall` (live-room cards under a dark veil) sits behind `AuthShell`. The loading page is LP5 "Gift sparkle" (21 Nov 2026): navy to teal with floating 3D gifts. The sign-in pages show a glass logo pill and one centred glass card, and always use the dark palette (`ForceDark`). Figma: "Loading + login + sign up — 3 options".

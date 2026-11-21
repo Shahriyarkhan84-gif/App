@@ -1,12 +1,13 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import * as Updates from 'expo-updates';
-import { AccessibilityInfo, Animated, Easing, Platform, Pressable, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { brand } from '@/lib/brand';
+import { GIFT_IMAGES } from '@/lib/giftImages';
 
-import { LiveCardWall, WALL_BG } from './LiveCardWall';
-import { FadeIn } from './Motion';
 import { Text, Wordmark } from './ui';
 
 type Steps = Record<'pop' | 'wink' | 'word', Animated.Value>;
@@ -73,13 +74,13 @@ function WrittenWordmark({ size, v }: { size: number; v: Animated.Value }) {
     const id = v.addListener(({ value }) => { if (value >= 1) setDone(true); });
     return () => v.removeListener(id);
   }, [v]);
-  if (done) return <Wordmark size={size} color="#FFFFFF" accent="#5EEAD4" />;
+  if (done) return <Wordmark size={size} color="#FFFFFF" accent={GOLD} />;
   return (
     <View>
       {/* Invisible copy to measure the full width. */}
-      <View style={{ opacity: 0 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}><Wordmark size={size} color="#FFFFFF" accent="#5EEAD4" /></View>
+      <View style={{ opacity: 0 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}><Wordmark size={size} color="#FFFFFF" accent={GOLD} /></View>
       <Animated.View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, overflow: 'hidden', width: v.interpolate({ inputRange: [0, 1], outputRange: [0, width || 1] }) }}>
-        <View style={{ width: width || undefined }}><Wordmark size={size} color="#FFFFFF" accent="#5EEAD4" /></View>
+        <View style={{ width: width || undefined }}><Wordmark size={size} color="#FFFFFF" accent={GOLD} /></View>
       </Animated.View>
     </View>
   );
@@ -92,6 +93,13 @@ function restartApp() {
   else void Updates.reloadAsync().catch(() => {});
 }
 
+// LP5 layout (Figma "Loading page — 3 more options"), the same as the instant HTML screen in
+// scripts/web-landing.mjs: [gift picture, size, left %, top %, tilt°] and [left %, top %, size] sparkles.
+const SPLASH_BG = '#0B1E4A';
+const GOLD = '#FDE68A';
+const GIFTS: [string, number, number, number, number][] = [['g01', 84, 9, 20, -14], ['g12', 100, 64, 18, 12], ['g10', 64, 14, 45, 8], ['g05', 74, 72, 40, -8], ['g03', 84, 8, 64, -10], ['g09', 74, 74, 62, 10], ['g14', 92, 38, 76, 0]];
+const SPARKS: [number, number, number][] = [[12, 8, 14], [70, 6, 10], [26, 33, 12], [88, 28, 9], [50, 14, 8], [6, 52, 10], [92, 52, 12], [46, 68, 8], [64, 72, 14], [16, 86, 10], [84, 86, 12], [52, 92, 9]];
+
 /** After this long still loading (sign-in service unreachable, bad internet), offer a way out. */
 const SLOW_MS = 12000;
 
@@ -103,6 +111,7 @@ export function LaunchScreen() {
     return () => clearTimeout(t);
   }, []);
   const [blink] = useState(() => new Animated.Value(1));
+  const [float] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     let live = true;
@@ -114,25 +123,39 @@ export function LaunchScreen() {
           Animated.timing(blink, { toValue: 0.2, duration: 600, useNativeDriver: true }),
           Animated.timing(blink, { toValue: 1, duration: 600, useNativeDriver: true }),
         ])),
+        // Gifts drift gently up and down.
+        Animated.loop(Animated.sequence([
+          Animated.timing(float, { toValue: 1, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+          Animated.timing(float, { toValue: 0, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        ])),
       ];
       loops.forEach((l) => l.start());
     });
     return () => { live = false; loops.forEach((l) => l.stop()); };
-  }, [blink]);
+  }, [blink, float]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: WALL_BG, overflow: 'hidden' }}>
-      {/* Owner's pick D4 (20 Nov 2026): dimmed live-room cards behind a glowing logo. */}
-      <LiveCardWall veil="loading" />
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18 }} accessibilityLabel={`Loading ${brand.name}`} accessibilityRole="progressbar">
-        <View style={{ width: 110, height: 110, borderRadius: 26, alignItems: 'center', justifyContent: 'center', shadowColor: '#38BDF8', shadowOpacity: 0.7, shadowRadius: 40, shadowOffset: { width: 0, height: 0 } }}>
+    <View style={{ flex: 1, backgroundColor: SPLASH_BG, overflow: 'hidden' }}>
+      {/* Owner's pick LP5 "Gift sparkle" (21 Nov 2026): navy to teal, 3D gifts floating around the logo. */}
+      <LinearGradient colors={['#0B1E4A', '#0E4F6B', '#0F766E']} locations={[0, 0.6, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {SPARKS.map(([x, y, size], i) => (
+          <Animated.View key={i} style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, opacity: i % 2 ? blink : 0.85 }}>
+            <Ionicons name="sparkles" size={size} color={i % 2 ? GOLD : '#FFFFFF'} />
+          </Animated.View>
+        ))}
+        {GIFTS.map(([key, size, x, y, tilt], i) => (
+          <Animated.View key={key} style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, transform: [{ rotate: `${tilt}deg` }, { translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, i % 2 ? -10 : 10] }) }] }}>
+            <Image source={GIFT_IMAGES[key]} style={{ width: size, height: size }} contentFit="contain" />
+          </Animated.View>
+        ))}
+      </View>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 }} accessibilityLabel={`Loading ${brand.name}`} accessibilityRole="progressbar">
+        <View style={{ width: 110, height: 110, borderRadius: 26, alignItems: 'center', justifyContent: 'center', shadowColor: GOLD, shadowOpacity: 0.45, shadowRadius: 40, shadowOffset: { width: 0, height: 0 } }}>
           <MascotLogo size={110} v={intro} />
         </View>
         <WrittenWordmark size={36} v={intro.word} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, height: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.1)' }}>
-          <Animated.View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#22C55E', opacity: blink }} />
-          <Text variant="caption" color="#E2E8F0" style={{ fontWeight: '700' }}>Live rooms are on now</Text>
-        </View>
+        <Text color={GOLD} style={{ fontSize: 15, fontWeight: '700' }}>Unwrapping the fun…</Text>
         {slow ? (
           <View style={{ alignItems: 'center', gap: 12, marginTop: 20, paddingHorizontal: 32 }} accessibilityLiveRegion="polite">
             <Text color="rgba(255,255,255,0.9)" style={{ textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.8)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 }}>
@@ -143,11 +166,7 @@ export function LaunchScreen() {
               <Text variant="label" color="#0B1020">Try again</Text>
             </Pressable>
           </View>
-        ) : (
-        <FadeIn delay={1200} from={0}>
-          <Text color="rgba(255,255,255,0.9)" style={{ textAlign: 'center', paddingHorizontal: 40, marginTop: 20, textShadowColor: 'rgba(0,0,0,0.8)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 }}>Go live, meet people and support the hosts you love.</Text>
-        </FadeIn>
-        )}
+        ) : null}
       </View>
     </View>
   );

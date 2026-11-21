@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.34.1 — New loading page (owner's pick LP5 "Gift sparkle")
+
+- Owner, 21 Nov: the loading page is LP5 from Figma "Loading page — 3 more options".
+  - A navy-to-teal background with the 3D gifts (rose, crown, ring, teddy, heart, diamond, treasure chest) floating gently around the logo.
+  - Twinkling sparkles, "zyna" in white and "live" in gold, and "Unwrapping the fun…".
+- The same design is used in both places:
+  - The instant HTML screen in `app.html` (`scripts/web-landing.mjs`), with small inlined copies of the pictures in `assets/web-splash/`. It is still under 0.15 s to first view on a simulated 4G phone.
+  - The app's loading screen (`LaunchScreen`), on phones and once the website's app starts.
+- The colours in between match: the phone's first splash and the moment while fonts load are now navy (#0B1E4A).
+- Motion stops when the phone asks for reduced motion.
+
 ## 0.34.0 — Website loads in under a second
 
 - Owner, 21 Nov: "1 second to load a page". Measured on a simulated 4G phone with a slower processor: the first screen now appears after about **0.1 s** instead of about **1.9 s**.
