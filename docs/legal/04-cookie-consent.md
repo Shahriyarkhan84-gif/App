@@ -10,7 +10,7 @@
 | Sentry | Crash reports, no personal data | Legitimate interest (security) |
 
 How it works (`src/lib/consent.ts`):
-- **Website:** analytics is off (`defaultOptIn: false`) until the visitor taps **Accept** in the banner (`src/components/CookieBanner.tsx`). **Reject** keeps it off. The choice is stored on the device and re-applied after sign-out.
+- **Website:** analytics is off by default. The cookie banner was removed (owner, 21 Nov 2026), so it stays off unless a signed-in visitor turns on **Usage analytics** in Settings → Privacy. Only strictly necessary storage (sign-in) is used without asking, which needs no banner. The choice is stored on the device and re-applied after sign-out.
 - **Phone app:** analytics on by default with an off switch in Settings → Privacy → **Usage analytics** (opt-out, fine outside the EU; if you serve the EU, switch the app default to off too: `ANALYTICS_DEFAULT_ON`).
 - Tested: `src/lib/__tests__/consent.test.ts`.
 

@@ -38,7 +38,7 @@ Feature gradients used in the Figma kit and their screens:
 | `Row`, `ListRow`, `Sheet` | Layout row, menu row, bottom sheet |
 | `Avatar`, `LiveBadge`, `ViewerCount`, `VerifiedTick`, `HostBadge`, `AgencyOwnerBadge`, `RoleBadges`, `Coin`, `Bean` | Identity and money markers |
 
-Other shared pieces: `StateView` (the 7 states), `Motion` (`FadeIn`, `Pop`, `PressScale`), `LegalPage`, `PortalOnWeb`, `CookieBanner`, `LiveLazy` (live parts loaded on demand).
+Other shared pieces: `StateView` (the 7 states), `Motion` (`FadeIn`, `Pop`, `PressScale`), `LegalPage`, `PortalOnWeb`, `LiveLazy` (live parts loaded on demand).
 
 ## Rules
 

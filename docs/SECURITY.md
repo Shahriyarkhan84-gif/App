@@ -107,7 +107,7 @@ CNIC photos and the full CNIC number are sent to Didit and never stored by Zynal
 
 ## Privacy and compliance
 
-Data map, retention, consent, processors, breach procedure and licences: `docs/legal/` (01–15). Analytics runs only with consent on the web (`CookieBanner`) and can be switched off in the app (Settings → Privacy).
+Data map, retention, consent, processors, breach procedure and licences: `docs/legal/` (01–15). Analytics runs on the website only if the visitor turns it on in Settings → Privacy (no cookie banner since 21 Nov 2026), and can be switched off in the app (Settings → Privacy).
 
 ## Secrets
 

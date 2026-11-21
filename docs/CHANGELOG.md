@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.37.1 — No cookie banner on the website
+
+- Owner, 21 Nov: the "Cookies on Zynalive" banner is removed (it only ever showed on the website, never in the phone app).
+- Website analytics now stays **off** for everyone unless they turn on Usage analytics in Settings → Privacy.
+- Sign-in cookies are strictly necessary and need no banner.
+- The phone app is unchanged: analytics is on, with an off switch in Settings → Privacy.
+
 ## 0.37.0 — Country owner tag (owner's pick C2 "Navy crown", colour M9)
 
 - Owner, 21 Nov: agency owners show a country tag instead of the plain gold "Agency owner" tag: a round flag, a gold crown and "PK Owner".

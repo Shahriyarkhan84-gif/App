@@ -69,7 +69,7 @@ with `BRAND=<id>` at build time. See [WHITE_LABEL.md](WHITE_LABEL.md).
 | Automations | n8n on Render: owner alerts, daily report, queue reminders; read-only `automation` views; signed DB → n8n events | `render.yaml`, `automation/n8n/`, `docs/GRAPHQL_N8N.md` |
 | Code splitting | Expo Router async routes on web (one chunk per screen); LiveKit behind one on-demand import | `app.json`, `src/components/LiveLazy.tsx`, `LiveKitParts.ts` |
 | Portals | Agency portal and reseller center are web-only on their own subdomains; the phone app links out | `vercel.json`, `src/lib/portals.ts`, `src/lib/subdomain.ts` |
-| Consent | Analytics consent: website cookie banner, in-app switch | `src/lib/consent.ts`, `src/components/CookieBanner.tsx` |
+| Consent | Analytics consent: switch in Settings → Privacy (website off by default, no banner) | `src/lib/consent.ts`, `src/app/privacy-settings.tsx` |
 | Design system | Glass kit tokens and components (Figma Kit page) | `src/lib/theme.ts`, `src/components/ui.tsx`, `docs/DESIGN_SYSTEM.md` |
 | Menus | 8-style menu kit (grid, side menu, tab bar, FAB, sheet, three dots, rail, rudder); main nav = tab bar with raised Go-live + | `src/components/Menus.tsx`, `src/app/(tabs)/_layout.tsx`, `src/app/menus.tsx` |
 
