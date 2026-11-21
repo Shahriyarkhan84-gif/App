@@ -1,4 +1,4 @@
-import { usePostHog } from 'posthog-react-native';
+import { usePostHog } from './posthog';
 import { useCallback } from 'react';
 
 type AnalyticsEvent =

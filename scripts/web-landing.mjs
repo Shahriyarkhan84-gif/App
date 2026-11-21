@@ -29,6 +29,43 @@ renameSync(at('index.html'), at('app.html'));
   if (out === html || !out.includes(NO_ZOOM)) throw new Error('app.html: could not switch zoom off (viewport tag not found)');
   writeFileSync(at('app.html'), out);
 }
+// Speed (owner, 21 Nov 2026: "1 second to load a page"): open the connections to the sign-in service
+// (Clerk) and the database (Supabase) while the app's code is still downloading, so the first requests
+// don't wait for DNS + TLS (a few hundred ms on mobile networks).
+{
+  const origins = new Set();
+  const supa = (process.env.EXPO_PUBLIC_SUPABASE_URL ?? '').trim();
+  if (supa) origins.add(new URL(supa).origin);
+  // A Clerk publishable key is pk_(test|live)_ + base64("<frontend api host>$").
+  const pk = (process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '').trim();
+  const m = pk.match(/^pk_(?:test|live)_(.+)$/);
+  if (m) {
+    const host = Buffer.from(m[1], 'base64').toString('utf8').replace(/\$$/, '');
+    if (/^[a-z0-9.-]+$/i.test(host)) origins.add(`https://${host}`);
+  }
+  if (origins.size) {
+    const hints = [...origins].map((o) => `<link rel="preconnect" href="${o}" crossorigin />`).join('');
+    const html = readFileSync(at('app.html'), 'utf8');
+    writeFileSync(at('app.html'), html.replace('<head>', `<head>${hints}`));
+  }
+}
+// Instant loading screen (owner, 21 Nov 2026: "1 second to load a page"): plain HTML and CSS inside
+// #root, so the dark background, the logo and the name show at once while the app's code downloads.
+// React replaces it with the real loading page (LaunchScreen, same colours) when the app starts.
+{
+  const logo = readFileSync(new URL('../assets/web-splash-logo.webp', import.meta.url)).toString('base64');
+  const splash =
+    '<div id="zl-splash" style="position:fixed;inset:0;background:#020617;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif">' +
+    `<img src="data:image/webp;base64,${logo}" width="110" height="110" alt="" style="border-radius:26px;box-shadow:0 0 40px rgba(56,189,248,.55)" />` +
+    '<div style="font-size:36px;font-weight:800;letter-spacing:-.5px;color:#fff">zyna<span style="color:#5EEAD4">live</span></div>' +
+    '<div style="display:flex;align-items:center;gap:7px;height:28px;padding:0 12px;border-radius:14px;background:rgba(255,255,255,.1);color:#E2E8F0;font-size:12px;font-weight:700">' +
+    '<span style="width:8px;height:8px;border-radius:4px;background:#22C55E;animation:zlp 1.2s ease-in-out infinite"></span>Live rooms are on now</div>' +
+    '<style>@keyframes zlp{50%{opacity:.25}}html,body{background:#020617}</style></div>';
+  const html = readFileSync(at('app.html'), 'utf8');
+  const out = html.replace('<div id="root"></div>', `<div id="root">${splash}</div>`);
+  if (out === html) throw new Error('app.html: root element not found for the instant loading screen');
+  writeFileSync(at('app.html'), out);
+}
 copyFileSync(at('app.html'), at('404.html'));
 copyFileSync(new URL('site.css', site), at('site.css'));
 

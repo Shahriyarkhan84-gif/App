@@ -11,13 +11,14 @@ import { useFonts } from 'expo-font';
 import { router, Stack, useGlobalSearchParams, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { PostHogProvider, usePostHog } from 'posthog-react-native';
+import { PostHogProvider, usePostHog } from '@/lib/posthog';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 
 import { useAutoUpdate } from '@/lib/updates';
 import { UpdateReminder } from '@/components/UpdateReminder';
 import { CookieBanner } from '@/components/CookieBanner';
+import { WALL_BG } from '@/components/LiveCardWall';
 import { LaunchScreen } from '@/components/LaunchScreen';
 import { Text } from '@/components/ui';
 import { hasFeature, U } from '@/lib/brand';
@@ -287,7 +288,6 @@ function MissingConfig() {
 }
 
 function RootLayout() {
-  const { c } = useTheme();
   const isDark = useIsDark();
   // New updates apply when the app opens or returns to the foreground (no double restart).
   useAutoUpdate();
@@ -297,7 +297,8 @@ function RootLayout() {
   useEffect(() => {
     if (fontsReady) SplashScreen.hide();
   }, [fontsReady]);
-  if (!fontsReady) return <View style={{ flex: 1, backgroundColor: c.background }} />;
+  // Same dark as the splash and the loading page, so nothing flashes light in between.
+  if (!fontsReady) return <View style={{ flex: 1, backgroundColor: WALL_BG }} />;
   if (missingRequiredEnv.length > 0) return <MissingConfig />;
   return (
     <ClerkProvider publishableKey={env.clerkPublishableKey} tokenCache={tokenCache} __experimental_resourceCache={Platform.OS === 'web' ? undefined : resourceCache}>

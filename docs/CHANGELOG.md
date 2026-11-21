@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.34.0 — Website loads in under a second
+
+- Owner, 21 Nov: "1 second to load a page". Measured on a simulated 4G phone with a slower processor: the first screen now appears after about **0.1 s** instead of about **1.9 s**.
+- **Instant loading screen:** `app.html` carries the logo (an 8 KB copy, `assets/web-splash-logo.webp`), the name and "Live rooms are on now" in plain HTML/CSS (`scripts/web-landing.mjs`). It shows before any app code runs; React then replaces it with the matching loading page. While fonts load, the app also shows the same dark colour, so nothing flashes light.
+- **Less code before the page starts:** the shared startup code dropped from 2.4 MB to 1.5 MB (637 → 391 KB compressed).
+  - Sentry error reporting (`src/lib/sentry.web.ts`) loads after the page is idle; calls made before that are kept and sent later.
+  - PostHog analytics (`src/lib/posthog.web.tsx`) loads only after the page is idle and only if the visitor allowed analytics.
+  - The phone app is unchanged (`sentry.ts`, `posthog.ts`).
+- **Faster first requests:** `app.html` tells the browser to connect early to Supabase and Clerk (`preconnect`).
+- **Repeat visits:** pictures and fonts under `/assets` (unique file names) are now kept by browsers for a year (`vercel.json`), like the code already was.
+
 ## 0.33.0 — Sign in with Zynalive ID + password (owner's pick I1)
 
 - Owner, 21 Nov: a new page (`/id-login`, Figma "ID login" → I1 "Classic card", with the tip and the "No ID yet?" line removed). It has **Zynalive ID**, **ID password** and **Sign in** (Forgot password removed, owner 21 Nov).
