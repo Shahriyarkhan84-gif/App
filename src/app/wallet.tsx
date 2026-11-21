@@ -1,13 +1,17 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAuth } from '@clerk/clerk-expo';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as Linking from 'expo-linking';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { U, units } from '@/lib/brand';
 import { Pop, PressScale, stagger } from '@/components/Motion';
 import { resolveState, StateView } from '@/components/StateView';
+import { ChoiceIcon, ChoiceRow, HeaderBack, StepBar, StepQuestion, useStepBack } from '@/components/StepFlow';
+import { EarningsFlow } from '@/components/EarningsFlow';
 import { Button, Coin, glassShadow, Row, Screen, Sheet, Text } from '@/components/ui';
 import { Alert } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
@@ -17,7 +21,8 @@ import { useStoreBilling } from '@/lib/storeBilling';
 import { errorDetail, friendlyError } from '@/lib/errors';
 import { useFocusedAsync, useOffline, useRealtime } from '@/lib/hooks';
 import { useSupabase } from '@/lib/supabase';
-import { useTheme } from '@/lib/theme';
+import { useProfile } from '@/lib/profile';
+import { fonts, useTheme } from '@/lib/theme';
 import { formatMoney, type CoinPackage } from '@/lib/types';
 
 type Tx = { id: number; delta: number; kind: string; created_at: string };
@@ -30,6 +35,10 @@ const KIND_LABEL: Record<string, string> = {
   reseller: `${U.Spend} from an official reseller`, agency: `${U.Spend} from an agency`, promotion: 'Live promotion',
 };
 
+type PayKey = 'card' | 'jazzcash' | 'easypaisa';
+const PAY_KEYS: PayKey[] = ['card', 'jazzcash', 'easypaisa'];
+const DIAMOND_STEPS = ['Amount', 'Pay with', 'Done'] as const;
+
 export default function WalletScreen() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const supabase = useSupabase();
@@ -40,19 +49,26 @@ export default function WalletScreen() {
   const [buying, setBuying] = useState<number | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   // Wallet design A (13 Nov): pay chips under the packs. JazzCash and Easypaisa go through an official reseller.
-  const [payWith, setPayWith] = useState<'card' | 'jazzcash' | 'easypaisa'>('card');
+  const [payWith, setPayWith] = useState<PayKey>('card');
+  const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<'diamonds' | 'earnings'>(tabParam === 'earnings' ? 'earnings' : 'diamonds');
+  const [dStep, setDStep] = useState(0);
+  const [eStep, setEStep] = useState(0);
+  const { host } = useProfile();
   // After checkout the coins arrive from the payment webhook; show that we're waiting rather than an unchanged balance.
   const [awaiting, setAwaiting] = useState<number | null>(null);
   // Set when Stripe sends the web app back here (?status=success|cancelled).
   const { status: returnStatus } = useLocalSearchParams<{ status?: string }>();
 
   const { data, error, loading, reload } = useFocusedAsync(async () => {
-    const [wallet, packages, txs, region] = await Promise.all([
+    const [wallet, packages, txs, region, earned] = await Promise.all([
       supabase.from('wallets').select('coin_balance,frozen').eq('user_id', userId!).maybeSingle(),
       supabase.from('coin_packages').select('id,name,coins,price_minor,currency,region,store_product_id').eq('active', true).order('sort'),
       supabase.from('coin_transactions').select('id,delta,kind,created_at').eq('user_id', userId!).order('created_at', { ascending: false }).limit(100),
       // Prices follow the country the account was created in (locked); never show other countries'.
       supabase.rpc('my_region'),
+      // Only people who have earned something see the Earnings tab (hosts always do).
+      supabase.from('creator_earnings').select('lifetime').eq('host_id', userId!).maybeSingle(),
     ]);
     if (packages.error) throw packages.error;
     // A failed balance load must show an error, not a 0 balance.
@@ -63,7 +79,7 @@ export default function WalletScreen() {
     const pricesFailed = !!region.error;
     const myRegion = (region.data as { code?: string } | null)?.code ?? 'GLOBAL';
     const mine = pricesFailed ? [] : (packages.data as (CoinPackage & { region: string })[]).filter((p) => p.region === myRegion);
-    return { wallet: wallet.data ?? { coin_balance: 0, frozen: false }, packages: mine as CoinPackage[], pricesFailed, txs: (txs.data ?? []) as Tx[] };
+    return { wallet: wallet.data ?? { coin_balance: 0, frozen: false }, packages: mine as CoinPackage[], pricesFailed, txs: (txs.data ?? []) as Tx[], hasEarnings: Number((earned.data as { lifetime?: number } | null)?.lifetime ?? 0) > 0 };
   }, [userId], 'wallet');
   // Coins are credited by the Stripe webhook; the balance updates live.
   useRealtime('wallets', `user_id=eq.${userId}`, () => reload());
@@ -98,7 +114,7 @@ export default function WalletScreen() {
     supabase,
     userId,
     productIds: (data?.packages ?? []).map((p) => p.store_product_id).filter((id): id is string => !!id),
-    onCredited: () => { track('coin_store_purchase_credited', {}); reload(); },
+    onCredited: () => { track('coin_store_purchase_credited', {}); reload(); setDStep((n) => (n === 2 ? 3 : n)); },
     onError: showError,
   });
   const storePkg = (p: CoinPackage) => (store.available && p.store_product_id && store.prices[p.store_product_id] ? p.store_product_id : null);
@@ -108,6 +124,7 @@ export default function WalletScreen() {
     const productId = storePkg(pkg);
     if (productId) {
       track('coin_store_purchase_started', { package_id: pkg.id });
+      setAwaiting(data?.wallet.coin_balance ?? 0);
       await store.buy(productId);
       return;
     }
@@ -120,7 +137,7 @@ export default function WalletScreen() {
       else {
         const result = await WebBrowser.openAuthSessionAsync(url, returnTo);
         const paid = result.type === 'success' && result.url.includes('status=success');
-        if (paid) setAwaiting(data?.wallet.coin_balance ?? 0);
+        if (paid) { setAwaiting(data?.wallet.coin_balance ?? 0); setDStep(3); }
         // The phone returns to this same (still focused) screen, so check with Stripe now, and a few
         // more times after a payment, instead of waiting for the next visit. Closing the checkout
         // page early can still mean it was paid, so that is checked once too.
@@ -139,117 +156,159 @@ export default function WalletScreen() {
     }
   };
 
+  const back = useCallback(() => {
+    if (tab === 'earnings') setEStep((n) => Math.max(0, n - 1));
+    else setDStep((n) => (n === 3 ? 0 : Math.max(0, n - 1)));
+  }, [tab]);
+  const step = tab === 'earnings' ? eStep : dStep;
+  useStepBack(step, back);
+  const showEarnings = !!(host || data?.hasEarnings);
+  const payLabel = (k: PayKey) => (k === 'card' ? (store.available ? (Platform.OS === 'ios' ? 'App Store' : 'Google Play') : 'Debit or credit card') : k === 'jazzcash' ? 'JazzCash' : 'Easypaisa');
+
   return (
     <Screen edges={[]}>
+      <Stack.Screen options={{
+        title: step === 0 ? 'Wallet' : tab === 'earnings' ? 'Withdraw' : `Buy ${U.spend}`,
+        headerLeft: step > 0 && !(tab === 'diamonds' && dStep === 3) ? () => <HeaderBack onPress={back} /> : undefined,
+        headerRight: () => step > 0 ? <Text variant="caption" muted style={{ fontFamily: fonts.bold }}>Step {step} of 3</Text> : tab === 'earnings' ? (
+          <Pressable onPress={() => router.push('/withdrawal-records')} accessibilityRole="button" accessibilityLabel="Withdrawal records" hitSlop={10}>
+            <Text variant="label">Record</Text>
+          </Pressable>
+        ) : (
+          <Pressable onPress={() => setHistoryOpen(true)} accessibilityRole="button" accessibilityLabel="History" hitSlop={10}>
+            <Text variant="label">History</Text>
+          </Pressable>
+        ),
+      }} />
+      {/* Wallet design W1 (owner, 21 Nov 2026): Diamonds / Earnings tabs; buying and withdrawing go step by step. */}
+      {step === 0 && showEarnings && (
+        <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
+        <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 20, backgroundColor: c.border, maxWidth: 608, width: '100%', alignSelf: 'center' }}>
+          {(['diamonds', 'earnings'] as const).map((t) => (
+            <Pressable key={t} onPress={() => setTab(t)} accessibilityRole="tab" accessibilityState={{ selected: tab === t }}
+              style={{ flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 16, backgroundColor: tab === t ? c.surface : 'transparent' }}>
+              <Text style={{ fontFamily: tab === t ? fonts.bold : fonts.medium }} color={tab === t ? c.text : c.textMuted}>{t === 'diamonds' ? U.Spend : U.Earn}</Text>
+            </Pressable>
+          ))}
+        </View>
+        </View>
+      )}
+      {tab === 'earnings' && showEarnings ? (
+        <EarningsFlow embedded step={eStep} onStep={setEStep} />
+      ) : (
       <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
         {data && (() => {
           // The middle pack is selected first.
           const popularId = data.packages.length >= 3 ? data.packages[2].id : null;
           const pick = data.packages.find((p) => p.id === selected) ?? data.packages.find((p) => p.id === popularId) ?? data.packages[1] ?? data.packages[0];
+          const added = awaiting !== null && data.wallet.coin_balance > awaiting;
           return (
             <>
-            {/* History lives behind the button at the top right, not at the bottom of the page. */}
-            <Stack.Screen options={{ headerRight: () => (
-              <Pressable onPress={() => setHistoryOpen(true)} accessibilityRole="button" accessibilityLabel="History" hitSlop={10}>
-                <Text variant="label">History</Text>
-              </Pressable>
-            ) }} />
-            <ScrollView contentContainerStyle={{ padding: 16, gap: 18, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-              <View style={{ padding: 18, borderRadius: 12, backgroundColor: c.primary, gap: 4 }}>
-                <Text variant="bodySmall" color="#FFFFFF" style={{ opacity: 0.85 }}>My {U.spend}</Text>
-                <Row gap={8}><Coin size={26} /><Text variant="display" color="#FFFFFF" accessibilityLiveRegion="polite">{data.wallet.coin_balance.toLocaleString()}</Text></Row>
-                {data.wallet.frozen && <Text variant="caption" color="#FFFFFF" style={{ opacity: 0.85 }}>On hold while a payment dispute is reviewed</Text>}
-              </View>
+            <ScrollView contentContainerStyle={{ padding: 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center', flexGrow: 1, paddingBottom: 32 }}>
+              {dStep > 0 && <StepBar step={dStep - 1} labels={DIAMOND_STEPS} />}
 
-              <View style={{ gap: 10 }}>
-                <Text variant="h3">Buy {U.spend}</Text>
-                {data.pricesFailed ? (
-                  <Row gap={10} style={{ padding: 14, borderRadius: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, ...glassShadow }}>
-                    <Text variant="bodySmall" muted style={{ flex: 1 }}>Couldn&apos;t load prices for your country.</Text>
-                    <Button title="Try again" variant="secondary" onPress={reload} style={{ minHeight: 40, paddingHorizontal: 16 }} />
-                  </Row>
-                ) : data.packages.length === 0 ? (
-                  <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, ...glassShadow }}>
-                    <Text variant="bodySmall" muted>
-                      {U.Spend} aren&apos;t on sale in your country yet. We&apos;ll add your country soon.
-                    </Text>
-                  </View>
-                ) : null}
-                <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {data.packages.map((p, i) => {
-                    const on = pick?.id === p.id;
-                    return (
-                      <Pop key={p.id} delay={stagger(i, 50)} from={0.85} style={{ width: '31.8%' }}>
-                      <PressScale
-                        scaleTo={0.96}
-                        disabled={buying !== null || store.busy !== null}
-                        onPress={() => setSelected(p.id)}
-                        accessibilityRole="radio"
-                        accessibilityState={{ checked: on }}
-                        // The web needs aria-checked on a radio. No custom label: screen readers read the card's own text.
-                        aria-checked={on}
-                        style={{ width: '100%', paddingVertical: 14, alignItems: 'center', borderRadius: 10, backgroundColor: on ? c.violetSurface : c.surface, borderWidth: on ? 2 : 1, borderColor: on ? c.primary : c.border, gap: 4 }}
-                      >
-                        <Coin size={18} />
-                        <Text variant="h3" style={{ fontSize: 17 }}>{p.coins.toLocaleString()}</Text>
-                        <Text variant="caption" muted>{priceLabel(p)}</Text>
-                      </PressScale>
-                      </Pop>
-                    );
-                  })}
-                </View>
-              </View>
-
-              {awaiting !== null && data.wallet.coin_balance === awaiting && (
-                <Row gap={10} style={{ padding: 14, borderRadius: 16, backgroundColor: c.violetSurface, borderWidth: 1, borderColor: c.violetBorder }}>
-                  <ActivityIndicator color={c.violetText} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text variant="label">Waiting for payment confirmation</Text>
-                    <Text variant="caption" muted>{U.Spend} are added as soon as the payment provider confirms. Don&apos;t pay again.</Text>
-                  </View>
-                </Row>
-              )}
-              {awaiting === null && returnStatus === 'success' && (
-                <Text variant="label" accessibilityRole="alert">Payment received — your {U.spend} appear here as soon as it&apos;s confirmed. Don&apos;t pay again.</Text>
-              )}
-              {store.pending && (
-                <Text variant="caption" muted accessibilityRole="alert">Your store payment is still processing. {U.Spend} are added as soon as it completes. Don&apos;t pay again.</Text>
-              )}
-              {returnStatus === 'cancelled' && <Text variant="caption" muted accessibilityRole="alert">Checkout cancelled — you weren&apos;t charged.</Text>}
-              {awaiting !== null && data.wallet.coin_balance > awaiting && (
-                <Text variant="label" color={c.success} accessibilityRole="alert">Payment confirmed — {U.spend} added.</Text>
-              )}
-              <View accessibilityRole="radiogroup" accessibilityLabel="Pay with" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {([
-                  ['card', store.available ? (Platform.OS === 'ios' ? 'App Store' : 'Google Play') : 'Card'],
-                  ...(showResellers ? [['jazzcash', 'JazzCash'], ['easypaisa', 'Easypaisa']] : []),
-                ] as [typeof payWith, string][]).map(([key, label]) => {
-                  const on = payWith === key;
-                  return (
-                    <PressScale key={key} scaleTo={0.95} onPress={() => setPayWith(key)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on}
-                      style={{ height: 32, paddingHorizontal: 14, borderRadius: 6, justifyContent: 'center', backgroundColor: on ? c.primary : c.surface, borderWidth: 1, borderColor: on ? c.primary : c.border }}>
-                      <Text variant="caption" color={on ? '#FFFFFF' : c.textMuted} style={{ fontSize: 13, fontWeight: on ? '700' : '500' }}>{label}</Text>
+              {dStep === 0 && (
+                <>
+                  <View style={{ padding: 18, borderRadius: 24, overflow: 'hidden', gap: 8 }}>
+                    <LinearGradient colors={['#1D4ED8', '#0EA5E9']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+                    <Row gap={6}><Coin size={18} /><Text color="#FFFFFF" style={{ fontFamily: fonts.bold }}>My {U.spend}</Text></Row>
+                    <Text color="#FFFFFF" style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 40 }} accessibilityLiveRegion="polite">{data.wallet.coin_balance.toLocaleString()}</Text>
+                    <Text variant="caption" color="#E0F2FE">{data.wallet.frozen ? 'On hold while a payment dispute is reviewed' : 'Use them to send gifts'}</Text>
+                    <PressScale onPress={() => setDStep(1)} disabled={data.pricesFailed || data.packages.length === 0} accessibilityRole="button"
+                      style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 9, borderRadius: 18, backgroundColor: '#FFFFFF', opacity: data.pricesFailed || data.packages.length === 0 ? 0.6 : 1 }}>
+                      <Text color="#0F172A" style={{ fontFamily: fonts.bold }}>Buy {U.spend}</Text>
+                      <Ionicons name="chevron-forward" size={14} color="#0F172A" />
                     </PressScale>
-                  );
-                })}
-              </View>
-              <Text variant="caption" faint>
-                {payWith === 'card'
-                  ? `${store.available ? 'Paid through your store account, receipt by email' : 'Secure card checkout by Stripe'}. ${U.Spend} are added only after the payment is confirmed.`
-                  : `${payWith === 'jazzcash' ? 'JazzCash' : 'Easypaisa'} payments go through an official reseller on WhatsApp, 30% off.`}
-              </Text>
-              {payWith !== 'card' ? (
-                <Button title={`Pay with ${payWith === 'jazzcash' ? 'JazzCash' : 'Easypaisa'}`} onPress={() => router.push('/resellers')} />
-              ) : pick ? (
-                <Button
-                  title={buying ? 'Opening checkout…' : store.busy ? 'Confirming…' : `Pay ${priceLabel(pick)}`}
-                  accessibilityLabel={`Buy ${units(pick.coins)} for ${priceLabel(pick)}`}
-                  loading={buying !== null || store.busy !== null}
-                  disabled={offline}
-                  onPress={() => buy(pick)}
-                />
-              ) : null}
+                  </View>
+                  {data.pricesFailed ? (
+                    <Row gap={10} style={{ padding: 14, borderRadius: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, ...glassShadow }}>
+                      <Text variant="bodySmall" muted style={{ flex: 1 }}>Couldn&apos;t load prices for your country.</Text>
+                      <Button title="Try again" variant="secondary" onPress={reload} style={{ minHeight: 40, paddingHorizontal: 16 }} />
+                    </Row>
+                  ) : data.packages.length === 0 ? (
+                    <View style={{ padding: 14, borderRadius: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.glassBorder, ...glassShadow }}>
+                      <Text variant="bodySmall" muted>{U.Spend} aren&apos;t on sale in your country yet. We&apos;ll add your country soon.</Text>
+                    </View>
+                  ) : null}
+                  {returnStatus === 'success' && <Text variant="label" accessibilityRole="alert">Payment received — your {U.spend} appear here as soon as it&apos;s confirmed. Don&apos;t pay again.</Text>}
+                  {returnStatus === 'cancelled' && <Text variant="caption" muted accessibilityRole="alert">Checkout cancelled — you weren&apos;t charged.</Text>}
+                  {store.pending && <Text variant="caption" muted accessibilityRole="alert">Your store payment is still processing. {U.Spend} are added as soon as it completes. Don&apos;t pay again.</Text>}
+                  <View style={{ padding: 16, borderRadius: 18, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, gap: 10 }}>
+                    <Row style={{ justifyContent: 'space-between' }}>
+                      <Text variant="h3">Recent</Text>
+                      {data.txs.length > 0 && <Pressable onPress={() => setHistoryOpen(true)} accessibilityRole="button" hitSlop={8}><Text color={c.primary} style={{ fontFamily: fonts.bold }}>See all</Text></Pressable>}
+                    </Row>
+                    {data.txs.length === 0 ? <Text muted>Nothing yet. Purchases and gifts you send show here.</Text> : data.txs.slice(0, 4).map((t) => (
+                      <Row key={t.id} style={{ justifyContent: 'space-between' }}>
+                        <Text style={{ flexShrink: 1 }} numberOfLines={1}>{t.kind === 'purchase' ? `Bought ${units(t.delta)}` : KIND_LABEL[t.kind] ?? t.kind}</Text>
+                        <Text variant="label" color={t.delta > 0 ? c.success : c.text}>{t.delta > 0 ? '+' : ''}{t.delta.toLocaleString()}</Text>
+                      </Row>
+                    ))}
+                  </View>
+                </>
+              )}
 
+              {dStep === 1 && (
+                <>
+                  <StepQuestion title={`How many ${U.spend}?`} sub={pick ? `Prices in ${pick.currency === 'PKR' ? 'Pakistani rupees' : pick.currency}` : undefined} />
+                  <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
+                    {data.packages.map((p, i) => (
+                      <Pop key={p.id} delay={stagger(i, 40)} from={0.95}>
+                        <ChoiceRow selected={pick?.id === p.id} onPress={() => setSelected(p.id)} icon={<Coin size={26} />}
+                          title={`${p.coins.toLocaleString()} ${U.spend}`} sub={p.id === popularId ? 'Popular' : undefined}
+                          right={<Text style={{ fontFamily: fonts.bold }}>{priceLabel(p)}</Text>} />
+                      </Pop>
+                    ))}
+                  </View>
+                  <View style={{ flex: 1 }} />
+                  {pick && <Button title={`Next · ${priceLabel(pick)}`} onPress={() => setDStep(2)} />}
+                </>
+              )}
+
+              {dStep === 2 && pick && (
+                <>
+                  <StepQuestion title="How do you want to pay?" sub={`${units(pick.coins)} · ${priceLabel(pick)}`} />
+                  <View accessibilityRole="radiogroup" accessibilityLabel="Pay with" style={{ gap: 10 }}>
+                    {PAY_KEYS.filter((k) => k === 'card' || showResellers).map((k) => (
+                      <ChoiceRow key={k} selected={payWith === k} onPress={() => setPayWith(k)} title={payLabel(k)}
+                        icon={<ChoiceIcon name={k === 'card' ? (store.available ? 'logo-google-playstore' : 'card') : 'phone-portrait'} color={k === 'card' ? '#2563EB' : k === 'jazzcash' ? '#DC2626' : '#16A34A'} />}
+                        sub={k === 'card' ? (store.available ? 'Charged to your store account' : 'Visa, Mastercard · secure checkout by Stripe') : 'Through an official reseller on WhatsApp, 30% off'} />
+                    ))}
+                  </View>
+                  <Text variant="caption" faint>{U.Spend} are added only after the payment is confirmed.</Text>
+                  <View style={{ flex: 1 }} />
+                  {payWith !== 'card' ? (
+                    <Button title={`Pay with ${payLabel(payWith)}`} onPress={() => router.push('/resellers')} />
+                  ) : (
+                    <Button
+                      title={buying ? 'Opening checkout…' : store.busy ? 'Confirming…' : `Pay ${priceLabel(pick)}`}
+                      accessibilityLabel={`Buy ${units(pick.coins)} for ${priceLabel(pick)}`}
+                      loading={buying !== null || store.busy !== null}
+                      disabled={offline}
+                      onPress={() => buy(pick)}
+                    />
+                  )}
+                </>
+              )}
+
+              {dStep === 3 && (
+                <>
+                  <View style={{ alignItems: 'center', gap: 12, paddingTop: 48 }}>
+                    {added ? <Ionicons name="checkmark-circle" size={88} color={c.primary} /> : <ActivityIndicator size="large" color={c.primary} />}
+                    <Text accessibilityRole="alert" style={{ fontFamily: fonts.display, fontSize: 26, lineHeight: 32, textAlign: 'center' }}>{added ? `${U.Spend} added!` : 'Waiting for payment confirmation'}</Text>
+                    {added && awaiting !== null ? (
+                      <>
+                        <Row gap={6}><Coin size={22} /><Text style={{ fontFamily: fonts.bold, fontSize: 24 }}>+{(data.wallet.coin_balance - awaiting).toLocaleString()}</Text></Row>
+                        <Text muted>New balance {units(data.wallet.coin_balance)}</Text>
+                      </>
+                    ) : (
+                      <Text muted style={{ textAlign: 'center' }}>{U.Spend} are added as soon as the payment provider confirms. Don&apos;t pay again.</Text>
+                    )}
+                  </View>
+                  <View style={{ flex: 1 }} />
+                  <Button title={added ? 'Send a gift' : 'Back to wallet'} variant={added ? 'primary' : 'secondary'} onPress={() => { setDStep(0); setAwaiting(null); if (added) router.push('/'); }} />
+                </>
+              )}
             </ScrollView>
             <Sheet visible={historyOpen} onClose={() => setHistoryOpen(false)} title={`${U.SpendOne} history`}>
               <View style={{ gap: 4, flexShrink: 1 }}>
@@ -286,6 +345,7 @@ export default function WalletScreen() {
           );
         })()}
       </StateView>
+      )}
     </Screen>
   );
 }

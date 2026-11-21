@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.36.0 — Wallet step by step (owner's pick W1 "Stepper bar")
+
+- Owner, 21 Nov: "(Diamond and earning) in the wallet but in many pages step by step". The wallet now has **Diamonds / Beans** tabs. The Beans tab is shown to hosts and to anyone who has earned beans.
+- **Buying diamonds** is three pages, each with a 3-part progress bar at the top:
+  1. Amount: the packs as a list.
+  2. Pay with: card or Google Play / App Store, or JazzCash / Easypaisa through a reseller.
+  3. Done: "Waiting for payment confirmation", then "Diamonds added!" with the new balance.
+  - The wallet page itself shows the balance, a Buy diamonds button and recent activity (History has everything).
+- **Withdrawing beans** is three pages after the balance page:
+  1. Amount: quick 10,000 / 25,000 / All, and what you get in rupees.
+  2. Account: Easypaisa, JazzCash or bank, with your last account filled in.
+  3. Review: beans, rupees, fee and account, then the phone code check as before.
+- `/earnings` still opens the same withdraw flow on its own, for notifications, the host dashboard and the agency center. `/wallet?tab=earnings` opens the Beans tab.
+- The header back arrow and Android's back button go to the previous step.
+- New shared parts: `src/components/StepFlow.tsx` (step bar, question, choice rows) and `src/components/EarningsFlow.tsx`.
+- No change to prices, rates or the server: the same checkout, store and `request_withdrawal` calls are used.
+
 ## 0.35.0 — Agency center redesign (owner's pick AG6 "Midnight gold")
 
 - Owner, 21 Nov: the agency portal is now the AG6 design from Figma "Agency center — 3 options". It has a black-and-gold look, a gold commission ring, and three tabs.
