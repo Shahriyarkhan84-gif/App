@@ -19,7 +19,7 @@
     - Host earnings and cash-outs.
     - Host data: new hosts, hosts with income, live time and in review.
 - New read-only RPC `agency_stats(agency, days)` (`20261121020000_agency_stats.sql`, applied live). The ring shows the real rate: agency Rs per bean ÷ host Rs per bean (4% today).
-- The account security card is shown only while the password or two-step verification is missing. Once both are on, it is hidden (owner, 21 Nov).
+- The staff account security card (agency center, Me page, reseller center) is shown only while the password or two-step verification is missing. Once both are on, it is hidden (owner, 21 Nov).
 - Not built, because they don't exist yet: agency ranking, rewards, sub-agents and base salary.
 
 ## 0.34.1 — New loading page (owner's pick LP5 "Gift sparkle")
