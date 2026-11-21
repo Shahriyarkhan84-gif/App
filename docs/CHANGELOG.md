@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.36.1 — Diamonds on one page (owner's pick X3)
+
+- Owner, 21 Nov: the three diamond pages (wallet, amount, pay with) are now one page, X3 from Figma "Wallet — R2 mixed with your screenshot".
+- **Tabs and balance:** underlined Diamonds / Beans tabs, then a blue "Current diamonds" card.
+- **Reseller banner:** a teal "JazzCash & Easypaisa · 30% OFF with official resellers" banner that opens the reseller list.
+- **Diamond recharge card:**
+  - Tiles three across. The popular pack is selected first and marked "Popular".
+  - "Best value" marks the pack with the lowest price per diamond.
+  - Card / JazzCash / Easypaisa "Pay with" chips. In the phone app the first chip shows Google Play or App Store.
+- **Pay button:** a big "Get 💎 10,000 · Total Rs 2,699" button stays at the bottom. With JazzCash or Easypaisa chosen, it becomes "Pay with JazzCash" and opens the resellers.
+- After paying, the "Diamonds added!" page still shows the new balance. It appears only for a purchase started on this page.
+- History is the receipt icon at the top right.
+- Withdrawing beans stays step by step (0.36.0).
+
 ## 0.36.0 — Wallet step by step (owner's pick W1 "Stepper bar")
 
 - Owner, 21 Nov: "(Diamond and earning) in the wallet but in many pages step by step". The wallet now has **Diamonds / Beans** tabs. The Beans tab is shown to hosts and to anyone who has earned beans.
