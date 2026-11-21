@@ -24,6 +24,7 @@ import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { brand } from '@/lib/brand';
 import { bodyFont, fonts, liveColors, UI_SCALE, useTheme, type TypeVariant } from '@/lib/theme';
 
+import { CountryOwnerTag } from './CountryOwnerTag';
 import { PressScale, Pulse } from './Motion';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -381,7 +382,7 @@ export function AgencyOwnerBadge({ small }: { small?: boolean }) {
 }
 
 /** Blue tick (only for passing the ID check: "Hosting verified") and/or the Agency owner tag; nothing when neither applies. */
-export function RoleBadges({ profile, small }: { profile?: { verified_at?: string | null; owner_verified_at?: string | null; role?: string | null } | null; small?: boolean }) {
+export function RoleBadges({ profile, small }: { profile?: { id?: string | null; verified_at?: string | null; owner_verified_at?: string | null; role?: string | null } | null; small?: boolean }) {
   // Owner decision 5 Nov 2026: the blue tick comes only from the ID check, never by hand.
   const ticked = !!profile?.verified_at;
   const owner = profile?.role === 'AGENCY_ADMIN';
@@ -389,7 +390,8 @@ export function RoleBadges({ profile, small }: { profile?: { verified_at?: strin
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
       {ticked && <VerifiedTick size={small ? 14 : 18} label="Hosting verified" />}
-      {owner && <AgencyOwnerBadge small={small} />}
+      {/* Agency owners show their agency's country tag (owner, 21 Nov 2026), else the plain gold tag. */}
+      {owner && (profile?.id ? <CountryOwnerTag userId={profile.id} small={small} fallback={<AgencyOwnerBadge small={small} />} /> : <AgencyOwnerBadge small={small} />)}
     </View>
   );
 }

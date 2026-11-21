@@ -302,7 +302,10 @@ function HostApplicationsSection() {
   );
 }
 
-type AgencyRow = { id: string; name: string; code: string; status: string; manager_id: string | null; created_at: string; diamond_balance?: number };
+type AgencyRow = { id: string; name: string; code: string; status: string; manager_id: string | null; created_at: string; diamond_balance?: number; country?: string | null };
+
+/** Countries for the agency owner tag (owner, 21 Nov 2026); the owner sets it, agency owners can't. */
+const AGENCY_COUNTRIES = ['PK', 'IN', 'BD', 'NG'] as const;
 
 type AgencyRequestRow = {
   id: string; name: string; whatsapp: string; city: string; created_at: string; user_id: string;
@@ -324,7 +327,7 @@ function AgenciesSection() {
   const [manager, setManager] = useState('');
   const { data, error, loading, reload } = useFocusedAsync(async () => {
     const [list, balances, requests] = await Promise.all([
-      supabase.from('agencies').select('id,name,code,status,manager_id,created_at').order('created_at', { ascending: false }).limit(200),
+      supabase.from('agencies').select('*').order('created_at', { ascending: false }).limit(200),
       // The balance column isn't readable directly; owners read it through this RPC.
       supabase.rpc('agency_balance_list'),
       supabase.rpc('agency_requests_admin', { p_status: 'pending' }),
@@ -413,6 +416,14 @@ function AgenciesSection() {
               <Text variant="h3" color={c.gold} selectable style={{ letterSpacing: 4 }}>{a.code}</Text>
             </Row>
             <Text variant="caption" muted>{a.status} · since {new Date(a.created_at).toLocaleDateString()}</Text>
+            {/* Country for the owner tag ("PK Owner"); select('*') so this still loads before the column exists. */}
+            <Row gap={6} style={{ flexWrap: 'wrap' }}>
+              <Text variant="caption" muted>Owner tag</Text>
+              {AGENCY_COUNTRIES.map((cc) => (
+                <Chip key={cc} label={cc} selected={a.country === cc}
+                  onPress={offline ? undefined : () => void act('admin_set_agency_country', { p_agency: a.id, p_country: a.country === cc ? null : cc }, reload)} />
+              ))}
+            </Row>
             <Text variant="label">Balance: {(a.diamond_balance ?? 0).toLocaleString()} {U.spend}</Text>
             {a.status === 'active' && <TopUpForm name={a.name} current={a.diamond_balance ?? 0} rpcName="add_agency_balance" args={{ p_agency: a.id }} onDone={reload} />}
             {a.status === 'active' ? (

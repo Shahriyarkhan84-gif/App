@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.37.0 — Country owner tag (owner's pick C2 "Navy crown", colour M9)
+
+- Owner, 21 Nov: agency owners show a country tag instead of the plain gold "Agency owner" tag: a round flag, a gold crown and "PK Owner".
+  - Each country has its own colour: Pakistan emerald, India orange, Bangladesh red, Nigeria teal. Other countries get navy with a globe.
+  - Where it shows: profile cards, profile pages, live room cards and the Me page (`CountryOwnerTag`, `RoleBadges`).
+  - Flags are small images in `assets/flags/` (no emoji).
+- **Country:** each agency has a country (`agencies.country`, `20261121030000_agency_country.sql`, applied live).
+  - Only the owner sets it, in the owner panel → Agencies → "Owner tag" PK / IN / BD / NG; tap again to clear. Agency owners can't change it.
+  - Existing agencies started from their owner's profile country.
+  - `agency_owner_country(user)` (signed-in users) returns the tag of an active agency's owner. A suspended agency shows no tag.
+- Tests in `10_must_pass.sql`:
+  - an agency owner can't set their own country;
+  - only 2-letter codes are accepted;
+  - only owners get a tag;
+  - a suspended agency shows none;
+  - no direct writes to the column.
+
 ## 0.36.2 — JazzCash & Easypaisa page (owner's pick RS3 "Dark glass")
 
 - Owner, 21 Nov: the page behind the wallet's JazzCash & Easypaisa banner (`/resellers`) is redesigned. It now has:

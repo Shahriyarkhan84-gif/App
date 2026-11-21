@@ -11,6 +11,7 @@ import { StaffSecurityCard } from '@/components/StaffTwoStepGate';
 import { StateView } from '@/components/StateView';
 import { FadeIn, PressScale } from '@/components/Motion';
 import { FramedAvatar } from '@/components/FramedAvatar';
+import { CountryOwnerTag } from '@/components/CountryOwnerTag';
 import { AgencyOwnerBadge, compactNumber, Row, Screen, SkyBackground, Text, type IconName } from '@/components/ui';
 import { hasFeature, U } from '@/lib/brand';
 import { Alert } from '@/lib/alert';
@@ -120,7 +121,7 @@ export default function ProfileScreen() {
             </View>
             <Row gap={6} style={{ justifyContent: 'center', maxWidth: '100%' }}>
               <Text variant="h2" color={d.text} numberOfLines={1} style={{ flexShrink: 1 }}>{displayName(profile)}</Text>
-              {isAgencyOwner && <AgencyOwnerBadge small />}
+              {isAgencyOwner && profile && <CountryOwnerTag userId={profile.id} small fallback={<AgencyOwnerBadge small />} />}
             </Row>
             <Text variant="caption" color={d.textMuted} selectable accessibilityLabel={`Your ID ${String(profile.user_number).split('').join(' ')}`}>ID {profile.user_number}</Text>
           </FadeIn>

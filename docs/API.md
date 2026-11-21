@@ -93,6 +93,8 @@ Errors: `not_a_reseller`, `insufficient_stock`, `cannot_send_to_self`, `recipien
 | `agency_balance(p_agency)` | the agency's admin or manager, or the owner | Balance, `can_send`, last 50 movements |
 | `agency_commission(p_agency)` | the agency's admin or manager, or the owner | Withdrawal commission in paisa: `earned_minor` (already in the agency owner's Earnings), `pending_minor`, `pkr_per_coin` |
 | `agency_stats(p_agency, p_days)` | the agency's admin or manager, or the owner | Agency center Data tab, 1–90 days (UTC): `rate_pct`, `days[]` (`host_beans`, `commission_minor`), `totals` (`host_beans`, `today_host_beans`, `commission_minor`, `cashout_beans`), `hosts` (`new`, `earning`, `live_seconds`) |
+| `admin_set_agency_country(p_agency, p_country)` | platform admins | Sets the agency's 2-letter country (null clears) for the owner tag |
+| `agency_owner_country(p_user)` | signed-in users | The country of an active agency the user owns, or null |
 | `agency_balance_list()` | owner / platform admin | Every agency's balance |
 
 Errors: `forbidden`, `insufficient_balance`, `agency_inactive`, `cannot_send_to_self`, `recipient_restricted`, `invalid_amount`, `user_not_found`.
