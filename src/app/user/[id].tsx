@@ -159,14 +159,13 @@ export default function UserProfileScreen() {
               const heroH = Math.min(Math.round(screenH * 0.52), 460) + insets.top;
               const lv = levels.get(id!);
               const joined = data.profile.created_at ? new Date(data.profile.created_at).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : null;
+              // Followers · Following · Beans · Diamonds (owner, 21 Nov 2026: the four numbers back on the profile).
               const stats = [
                 // Moves with the Follow button at once, before the refetch.
-                { label: 'Fans', value: data.followers + (isFollowing === data.follows ? 0 : isFollowing ? 1 : -1) },
+                { label: 'Followers', value: data.followers + (isFollowing === data.follows ? 0 : isFollowing ? 1 : -1) },
                 { label: 'Following', value: data.following },
-                ...(data.card ? [
-                  ...(data.card.is_host ? [{ label: U.Earn, value: data.card.beans }] : []),
-                  { label: 'Sent', value: data.card.diamonds_sent },
-                ] : [{ label: 'Friends', value: data.friends }]),
+                { label: U.Earn, value: Number(data.card?.beans ?? 0) },
+                { label: U.Spend, value: Number(data.card?.diamonds_sent ?? 0) },
               ];
               return (
                 <View>
@@ -180,12 +179,6 @@ export default function UserProfileScreen() {
                           <Text style={{ fontSize: 120, lineHeight: 140, fontWeight: '800' }} color="rgba(255,255,255,0.35)">{displayName(data.profile).slice(0, 1).toUpperCase()}</Text>
                         </View>}
                     <LinearGradient colors={['rgba(0,0,0,0.35)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', c.background]} locations={[0, 0.25, 0.55, 1]} style={StyleSheet.absoluteFill} />
-                    {live && (
-                      <View style={{ position: 'absolute', top: insets.top + 60, left: 20, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 4, backgroundColor: c.live }}>
-                        <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: '#FFFFFF' }} />
-                        <Text variant="caption" color="#FFFFFF" style={{ fontWeight: '700' }}>LIVE · {compactNumber(data.room!.viewer_count)} watching</Text>
-                      </View>
-                    )}
                   </PressScale>
                   {/* Name, levels and Visitors sit over the photo but outside its button, so the Visitors tap isn't
                       taken by the photo (owner, 14 Nov: Visitors not working). */}
@@ -237,8 +230,8 @@ export default function UserProfileScreen() {
                   <View style={{ paddingHorizontal: 16, gap: 12, marginTop: -30, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
                     <Row gap={0} style={{ paddingVertical: 14, borderRadius: 14, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
                       {stats.map((st, i) => (
-                        <View key={st.label} style={{ flex: 1, paddingHorizontal: 14, gap: 2, borderLeftWidth: i ? 1 : 0, borderLeftColor: c.border }}>
-                          <Text variant="h2" numberOfLines={1}>{compactNumber(st.value)}</Text>
+                        <View key={st.label} style={{ flex: 1, paddingHorizontal: 8, gap: 2, alignItems: 'center', borderLeftWidth: i ? 1 : 0, borderLeftColor: c.border }}>
+                          <Text variant="h3" numberOfLines={1} adjustsFontSizeToFit>{compactNumber(st.value)}</Text>
                           <Text variant="caption" muted numberOfLines={1}>{st.label}</Text>
                         </View>
                       ))}

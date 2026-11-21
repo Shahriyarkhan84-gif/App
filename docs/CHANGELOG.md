@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.37.3 — Social profile: four numbers back, no "LIVE · watching" label
+
+- Owner, 21 Nov:
+  - The "LIVE · 12K watching" label at the top of the photo is removed. The red LIVE button next to the badges stays.
+  - The numbers row is back to **Followers · Following · Beans · Diamonds** (diamonds sent). Before it showed Fans / Following / Sent, and Beans only for hosts.
+
 ## 0.37.2 — Country owner tag on social and mini profiles
 
 - Owner, 21 Nov: the M9 tag ("PK Owner") now shows on the social profile page and the mini profile (the card that opens in live rooms) for **anyone who runs an active agency with a country**, whatever their account role. Before, it showed only for agency-owner accounts, so the platform owner's own agency showed nothing.
