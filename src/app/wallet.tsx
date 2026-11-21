@@ -25,6 +25,9 @@ import { useProfile } from '@/lib/profile';
 import { fonts, useTheme } from '@/lib/theme';
 import { formatMoney, type CoinPackage } from '@/lib/types';
 
+/** "30% OFF with official resellers", or without a number when no reseller gives a discount. */
+const resellerOffer = (pct: number) => (pct > 0 ? `${pct}% OFF with official resellers` : 'Pay with official resellers');
+
 type Tx = { id: number; delta: number; kind: string; created_at: string };
 
 // History is purchases only (and their refunds/chargebacks): it never lists the gifts you sent.
@@ -57,7 +60,7 @@ export default function WalletScreen() {
   const { status: returnStatus } = useLocalSearchParams<{ status?: string }>();
 
   const { data, error, loading, reload } = useFocusedAsync(async () => {
-    const [wallet, packages, txs, region, earned] = await Promise.all([
+    const [wallet, packages, txs, region, earned, resellers] = await Promise.all([
       supabase.from('wallets').select('coin_balance,frozen').eq('user_id', userId!).maybeSingle(),
       supabase.from('coin_packages').select('id,name,coins,price_minor,currency,region,store_product_id').eq('active', true).order('sort'),
       supabase.from('coin_transactions').select('id,delta,kind,created_at').eq('user_id', userId!).order('created_at', { ascending: false }).limit(100),
@@ -65,6 +68,8 @@ export default function WalletScreen() {
       supabase.rpc('my_region'),
       // Only people who have earned something see the Earnings tab (hosts always do).
       supabase.from('creator_earnings').select('lifetime').eq('host_id', userId!).maybeSingle(),
+      // The JazzCash & Easypaisa banner shows the best real reseller discount, and only when a reseller is listed.
+      showResellers ? supabase.rpc('list_resellers') : Promise.resolve({ data: [], error: null }),
     ]);
     if (packages.error) throw packages.error;
     // A failed balance load must show an error, not a 0 balance.
@@ -75,7 +80,9 @@ export default function WalletScreen() {
     const pricesFailed = !!region.error;
     const myRegion = (region.data as { code?: string } | null)?.code ?? 'GLOBAL';
     const mine = pricesFailed ? [] : (packages.data as (CoinPackage & { region: string })[]).filter((p) => p.region === myRegion);
-    return { wallet: wallet.data ?? { coin_balance: 0, frozen: false }, packages: mine as CoinPackage[], pricesFailed, txs: (txs.data ?? []) as Tx[], hasEarnings: Number((earned.data as { lifetime?: number } | null)?.lifetime ?? 0) > 0 };
+    return { wallet: wallet.data ?? { coin_balance: 0, frozen: false }, packages: mine as CoinPackage[], pricesFailed, txs: (txs.data ?? []) as Tx[], hasEarnings: Number((earned.data as { lifetime?: number } | null)?.lifetime ?? 0) > 0,
+      resellerCount: resellers.error ? 0 : ((resellers.data ?? []) as unknown[]).length,
+      resellerDiscount: resellers.error ? 0 : Math.max(0, ...((resellers.data ?? []) as { discount_pct: number }[]).map((r) => Number(r.discount_pct) || 0)) };
   }, [userId], 'wallet');
   // Coins are credited by the Stripe webhook; the balance updates live.
   useRealtime('wallets', `user_id=eq.${userId}`, () => reload());
@@ -229,13 +236,13 @@ export default function WalletScreen() {
                 <Text color="#E0F2FE" style={{ fontFamily: fonts.bold }}>{data.wallet.frozen ? 'On hold while a payment dispute is reviewed' : `Current ${U.spend}`}</Text>
               </View>
 
-              {showResellers && (
-                <PressScale onPress={() => router.push('/resellers')} accessibilityRole="link" accessibilityLabel="JazzCash and Easypaisa: 30% off with official resellers" scaleTo={0.98}
+              {showResellers && data.resellerCount > 0 && (
+                <PressScale onPress={() => router.push('/resellers')} accessibilityRole="link" accessibilityLabel={`JazzCash and Easypaisa: ${resellerOffer(data.resellerDiscount)}`} scaleTo={0.98}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 18, overflow: 'hidden' }}>
                   <LinearGradient colors={['#0EA5E9', '#14B8A6']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text variant="caption" color="#E0F2FE" style={{ fontFamily: fonts.bold }}>JazzCash &amp; Easypaisa</Text>
-                    <Text color="#FFFFFF" style={{ fontFamily: fonts.display, fontSize: 15 }}>30% OFF with official resellers</Text>
+                    <Text color="#FFFFFF" style={{ fontFamily: fonts.display, fontSize: 15 }}>{resellerOffer(data.resellerDiscount)}</Text>
                   </View>
                   <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
                 </PressScale>

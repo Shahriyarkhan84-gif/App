@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.36.2 — JazzCash & Easypaisa page (owner's pick RS3 "Dark glass")
+
+- Owner, 21 Nov: the page behind the wallet's JazzCash & Easypaisa banner (`/resellers`) is redesigned. It now has:
+  - a dark glass look with JazzCash and Easypaisa labels;
+  - a big "30% OFF" headline (the best real reseller discount);
+  - a "Your Zynalive ID · Copy" card (new `expo-clipboard`, Expo's own module; needs a new APK on phones);
+  - glass reseller cards with name, tick, ID, note, "% off" and a WhatsApp button (the message already contains your ID);
+  - the safety note.
+- **Wiring:** the wallet banner reads the listed resellers (`list_resellers`). It shows their best real discount, falls back to "Pay with official resellers" when none gives one, and is hidden when no reseller is listed. As before, it appears only where paying outside the store is allowed (website and the APK you share).
+
 ## 0.36.1 — Diamonds on one page (owner's pick X3)
 
 - Owner, 21 Nov: the three diamond pages (wallet, amount, pay with) are now one page, X3 from Figma "Wallet — R2 mixed with your screenshot".
