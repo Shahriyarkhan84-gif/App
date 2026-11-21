@@ -15,7 +15,7 @@ import { LivePill } from '@/components/LivePill';
 import { PressScale } from '@/components/Motion';
 import { OfficialBadge, TestBadge } from '@/components/PinnedProfiles';
 import { resolveState, StateView } from '@/components/StateView';
-import { Button, compactNumber, GlassSheen, IconButton, RoleBadges, Row, Screen, Sheet, Text, TextTabs } from '@/components/ui';
+import { compactNumber, GlassSheen, IconButton, RoleBadges, Row, Screen, Sheet, Text, TextTabs } from '@/components/ui';
 import { VisitorsList } from '@/components/VisitorsList';
 import { ProfileMedia } from '@/components/ProfileMedia';
 import { Alert } from '@/lib/alert';
@@ -26,7 +26,7 @@ import { friendlyError } from '@/lib/errors';
 import { useAsync, useOffline } from '@/lib/hooks';
 import { hidesLocation } from '@/lib/privacy';
 import { useSupabase } from '@/lib/supabase';
-import { useTheme } from '@/lib/theme';
+import { fonts, useTheme } from '@/lib/theme';
 import { displayName, type Profile } from '@/lib/types';
 import { shareMessage } from '@/lib/share';
 
@@ -280,17 +280,29 @@ export default function UserProfileScreen() {
           </View>
         </Sheet>
       )}
-      {/* Follow · Chat · Gift on a bar at the bottom (design B). */}
+      {/* Follow · Chat · Gift (owner's pick P1 without Join, 21 Nov 2026): a big Follow pill, then round Chat and
+          gold Gift buttons with labels. Gift opens their live, so it shows only while they are live. */}
       {data && !isMe && (
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 12, paddingBottom: insets.bottom + 12, paddingHorizontal: 16, backgroundColor: c.background, borderTopWidth: 1, borderTopColor: c.border }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 608, width: '100%', alignSelf: 'center' }}>
-            <Button title={isFollowing ? 'Following' : 'Follow'} variant={isFollowing ? 'secondary' : 'primary'} onPress={toggleFollow} style={{ flex: 1.5 }} />
-            <Button title="Chat" variant="secondary" onPress={() => router.push({ pathname: '/chat/[userId]', params: { userId: id } })} style={{ flex: 1 }} />
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 10, paddingBottom: insets.bottom + 10, paddingHorizontal: 16, backgroundColor: c.background, borderTopWidth: 1, borderTopColor: c.border }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, maxWidth: 608, width: '100%', alignSelf: 'center' }}>
+            <PressScale onPress={toggleFollow} accessibilityRole="button" accessibilityLabel={isFollowing ? 'Following. Tap to unfollow' : 'Follow'} scaleTo={0.97}
+              style={{ flex: 1, borderRadius: 26, overflow: 'hidden', borderWidth: isFollowing ? 1 : 0, borderColor: c.border, backgroundColor: isFollowing ? c.surface : undefined }}>
+              {isFollowing ? (
+                <View style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                  <Ionicons name="checkmark" size={18} color={c.text} />
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 16 }}>Following</Text>
+                </View>
+              ) : (
+                <LinearGradient colors={['#2563EB', '#0EA5E9']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                  <Ionicons name="add" size={20} color="#FFFFFF" />
+                  <Text color="#FFFFFF" style={{ fontFamily: fonts.bold, fontSize: 16 }}>Follow</Text>
+                </LinearGradient>
+              )}
+            </PressScale>
+            <RoundAction icon="chatbubble" label="Chat" onPress={() => router.push({ pathname: '/chat/[userId]', params: { userId: id } })} />
             {data.room?.status === 'live' && (
-              <PressScale onPress={() => router.push({ pathname: '/live/[roomId]', params: { roomId: data.room!.id } })} scaleTo={0.92} accessibilityRole="button" accessibilityLabel="Send a gift in their live"
-                style={{ width: 60, height: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
-                <Ionicons name="gift" size={22} color={c.gold} />
-              </PressScale>
+              <RoundAction icon="gift" label="Gift" gold accessibilityLabel="Send a gift in their live"
+                onPress={() => router.push({ pathname: '/live/[roomId]', params: { roomId: data.room!.id } })} />
             )}
           </View>
         </View>
@@ -340,3 +352,21 @@ function languageName(code: string) {
   return LANGUAGES[code.slice(0, 2).toLowerCase()] ?? code.toUpperCase();
 }
 
+/** Round button with a small label under it (profile action bar, P1). */
+function RoundAction({ icon, label, onPress, gold, accessibilityLabel }: { icon: 'chatbubble' | 'gift'; label: string; onPress: () => void; gold?: boolean; accessibilityLabel?: string }) {
+  const { c } = useTheme();
+  return (
+    <PressScale onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} scaleTo={0.92} style={{ alignItems: 'center', gap: 3 }}>
+      {gold ? (
+        <LinearGradient colors={['#FBBF24', '#F59E0B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name={icon} size={21} color="#FFFFFF" />
+        </LinearGradient>
+      ) : (
+        <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
+          <Ionicons name={icon} size={20} color={c.text} />
+        </View>
+      )}
+      <Text style={{ fontFamily: fonts.bold, fontSize: 10 }} color={gold ? '#B45309' : c.text}>{label}</Text>
+    </PressScale>
+  );
+}

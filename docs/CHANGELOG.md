@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.37.4 — Social profile action bar (owner's pick P1, without Join)
+
+- Owner, 21 Nov: the bottom bar of someone's profile has:
+  - a big blue "+ Follow" pill, which turns into a white "✓ Following";
+  - a round Chat button;
+  - a round gold Gift button, shown only while they're live because it opens their live.
+- Each round button has a small label under it.
+- Joining the fan club stays on the Fan club card.
+
 ## 0.37.3 — Social profile: four numbers back, no "LIVE · watching" label
 
 - Owner, 21 Nov:
