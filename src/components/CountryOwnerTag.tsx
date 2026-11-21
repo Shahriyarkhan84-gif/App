@@ -57,6 +57,6 @@ export function CountryOwnerTag({ userId, small, fallback }: { userId: string; s
     if (error) return null; // an older server without the function shows the plain tag
     return (data as string | null) ?? null;
   }, [userId], `owner-country:${userId}`);
-  if (!data) return <View>{fallback}</View>;
+  if (!data) return fallback ? <View>{fallback}</View> : null;
   return <CountryOwnerBadge country={data} small={small} />;
 }

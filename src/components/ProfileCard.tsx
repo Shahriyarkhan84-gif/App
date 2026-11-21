@@ -174,7 +174,7 @@ export function ProfileCard({ userId, roomId, hostId, canModerate, isHost, onClo
                 <View style={{ position: 'absolute', left: 20, right: 20, bottom: 6, gap: 6 }}>
                   <Row gap={8}>
                     <Text color="#fff" numberOfLines={1} style={{ fontSize: 26, lineHeight: 32, fontWeight: '800', flexShrink: 1 }}>{name}</Text>
-                    <RoleBadges profile={p} small />
+                    <RoleBadges profile={p} small checkOwner />
                   </Row>
                   <Row gap={6} style={{ flexWrap: 'wrap' }}>
                     {lv && lv.wealth > 0 && <LevelBadge kind="wealth" level={lv.wealth} />}

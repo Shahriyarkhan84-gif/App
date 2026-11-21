@@ -382,16 +382,23 @@ export function AgencyOwnerBadge({ small }: { small?: boolean }) {
 }
 
 /** Blue tick (only for passing the ID check: "Hosting verified") and/or the Agency owner tag; nothing when neither applies. */
-export function RoleBadges({ profile, small }: { profile?: { id?: string | null; verified_at?: string | null; owner_verified_at?: string | null; role?: string | null } | null; small?: boolean }) {
+/**
+ * `checkOwner` (social profile and mini profile, owner 21 Nov 2026): also look up the country owner tag for
+ * anyone who runs an active agency, whatever their account role (e.g. the platform owner's own agency).
+ */
+export function RoleBadges({ profile, small, checkOwner }: { profile?: { id?: string | null; verified_at?: string | null; owner_verified_at?: string | null; role?: string | null } | null; small?: boolean; checkOwner?: boolean }) {
   // Owner decision 5 Nov 2026: the blue tick comes only from the ID check, never by hand.
   const ticked = !!profile?.verified_at;
-  const owner = profile?.role === 'AGENCY_ADMIN';
+  const agencyRole = profile?.role === 'AGENCY_ADMIN';
+  const owner = agencyRole || (checkOwner && !!profile?.id);
   if (!ticked && !owner) return null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
       {ticked && <VerifiedTick size={small ? 14 : 18} label="Hosting verified" />}
       {/* Agency owners show their agency's country tag (owner, 21 Nov 2026), else the plain gold tag. */}
-      {owner && (profile?.id ? <CountryOwnerTag userId={profile.id} small={small} fallback={<AgencyOwnerBadge small={small} />} /> : <AgencyOwnerBadge small={small} />)}
+      {owner && (profile?.id
+        ? <CountryOwnerTag userId={profile.id} small={small} fallback={agencyRole ? <AgencyOwnerBadge small={small} /> : null} />
+        : <AgencyOwnerBadge small={small} />)}
     </View>
   );
 }

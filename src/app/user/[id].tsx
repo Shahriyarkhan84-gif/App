@@ -204,7 +204,7 @@ export default function UserProfileScreen() {
                         <Row gap={6} style={{ flex: 1, flexWrap: 'wrap' }}>
                           {lv && lv.wealth > 0 && <LevelBadge kind="wealth" level={lv.wealth} size="md" />}
                           {lv && lv.host > 0 && data.host && <LevelBadge kind="host" level={lv.host} size="md" />}
-                          <RoleBadges profile={data.profile} small />
+                          <RoleBadges profile={data.profile} small checkOwner />
                         </Row>
                         {/* Visitors, design A (13 Nov): a frosted glass pill — eye, number, "Visitors", and an arrow on your own profile. */}
                         {/* Other people's profiles: a flowing LIVE button in the same place while they are live (design A, 14 Nov). */}
