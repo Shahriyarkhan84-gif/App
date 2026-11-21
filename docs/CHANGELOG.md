@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.37.5 — Profile buttons: RB5 "Gold & navy metal" with the G3 floating present
+
+- Owner, 21 Nov: the profile action bar is a dark navy panel with:
+  - a navy **Follow** pill with a polished gold rim and gold text, which turns polished silver with "✓ Following";
+  - a silver metal **Chat** button;
+  - a **Gift** button that is a floating 3D present (teal box, gold ribbon, sparkles, gold glow; `assets/ui/gift-present.png`). It shows only while they're live.
+- The rest of the profile page stays light.
+
 ## 0.37.4 — Social profile action bar (owner's pick P1, without Join)
 
 - Owner, 21 Nov: the bottom bar of someone's profile has:

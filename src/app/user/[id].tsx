@@ -280,29 +280,37 @@ export default function UserProfileScreen() {
           </View>
         </Sheet>
       )}
-      {/* Follow · Chat · Gift (owner's pick P1 without Join, 21 Nov 2026): a big Follow pill, then round Chat and
-          gold Gift buttons with labels. Gift opens their live, so it shows only while they are live. */}
+      {/* Follow · Chat · Gift (owner's picks P1 without Join, RB5 "Gold & navy metal", G3 gift, 21 Nov 2026): a navy
+          Follow pill with a gold rim (polished silver once following), a silver Chat button and a floating 3D present.
+          Gift opens their live, so it shows only while they are live. */}
       {data && !isMe && (
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 10, paddingBottom: insets.bottom + 10, paddingHorizontal: 16, backgroundColor: c.background, borderTopWidth: 1, borderTopColor: c.border }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, maxWidth: 608, width: '100%', alignSelf: 'center' }}>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 12, paddingBottom: insets.bottom + 10, paddingHorizontal: 16, backgroundColor: '#0B1220', borderTopLeftRadius: 22, borderTopRightRadius: 22 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, maxWidth: 608, width: '100%', alignSelf: 'center' }}>
             <PressScale onPress={toggleFollow} accessibilityRole="button" accessibilityLabel={isFollowing ? 'Following. Tap to unfollow' : 'Follow'} scaleTo={0.97}
-              style={{ flex: 1, borderRadius: 26, overflow: 'hidden', borderWidth: isFollowing ? 1 : 0, borderColor: c.border, backgroundColor: isFollowing ? c.surface : undefined }}>
-              {isFollowing ? (
-                <View style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                  <Ionicons name="checkmark" size={18} color={c.text} />
-                  <Text style={{ fontFamily: fonts.bold, fontSize: 16 }}>Following</Text>
-                </View>
-              ) : (
-                <LinearGradient colors={['#2563EB', '#0EA5E9']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                  <Ionicons name="add" size={20} color="#FFFFFF" />
-                  <Text color="#FFFFFF" style={{ fontFamily: fonts.bold, fontSize: 16 }}>Follow</Text>
-                </LinearGradient>
-              )}
+              style={{ flex: 1, borderRadius: 28, overflow: 'hidden', borderWidth: isFollowing ? 1 : 2, borderColor: isFollowing ? 'rgba(255,255,255,0.8)' : '#E8B54A',
+                shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
+              <LinearGradient colors={isFollowing ? ['#F3F4F6', '#9CA3AF', '#E5E7EB'] : ['#1E3A8A', '#0B1E4A', '#1E3A8A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+                style={{ minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                <Ionicons name={isFollowing ? 'checkmark' : 'add'} size={20} color={isFollowing ? '#111827' : '#FDE68A'} />
+                <Text color={isFollowing ? '#111827' : '#FDE68A'} style={{ fontFamily: fonts.display, fontSize: 17 }}>{isFollowing ? 'Following' : 'Follow'}</Text>
+              </LinearGradient>
             </PressScale>
-            <RoundAction icon="chatbubble" label="Chat" onPress={() => router.push({ pathname: '/chat/[userId]', params: { userId: id } })} />
+            <PressScale onPress={() => router.push({ pathname: '/chat/[userId]', params: { userId: id } })} accessibilityRole="button" accessibilityLabel="Chat" scaleTo={0.92} style={{ alignItems: 'center', gap: 4 }}>
+              <LinearGradient colors={['#F3F4F6', '#9CA3AF', '#E5E7EB']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+                style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.8)' }}>
+                <Ionicons name="chatbubble-ellipses" size={23} color="#1F2937" />
+              </LinearGradient>
+              <Text color="#FDE68A" style={{ fontFamily: fonts.bold, fontSize: 11 }}>Chat</Text>
+            </PressScale>
             {data.room?.status === 'live' && (
-              <RoundAction icon="gift" label="Gift" gold accessibilityLabel="Send a gift in their live"
-                onPress={() => router.push({ pathname: '/live/[roomId]', params: { roomId: data.room!.id } })} />
+              <PressScale onPress={() => router.push({ pathname: '/live/[roomId]', params: { roomId: data.room!.id } })} accessibilityRole="button" accessibilityLabel="Send a gift in their live" scaleTo={0.9}
+                style={{ alignItems: 'center', gap: 4 }}>
+                <View style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ position: 'absolute', bottom: 2, width: 44, height: 10, borderRadius: 5, backgroundColor: 'rgba(245,158,11,0.35)', shadowColor: '#F59E0B', shadowOpacity: 0.9, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } }} />
+                  <Image source={require('../../../assets/ui/gift-present.png')} style={{ width: 54, height: 54 }} contentFit="contain" accessible={false} />
+                </View>
+                <Text color="#FBBF24" style={{ fontFamily: fonts.bold, fontSize: 11 }}>Gift</Text>
+              </PressScale>
             )}
           </View>
         </View>
@@ -350,23 +358,4 @@ function InfoChip({ icon, label }: { icon: 'location-outline' | 'language-outlin
 const LANGUAGES: Record<string, string> = { en: 'English', ur: 'اردو Urdu', hi: 'Hindi', bn: 'Bangla', ar: 'Arabic', id: 'Indonesian', ms: 'Malay', tr: 'Turkish', ne: 'Nepali', tl: 'Filipino' };
 function languageName(code: string) {
   return LANGUAGES[code.slice(0, 2).toLowerCase()] ?? code.toUpperCase();
-}
-
-/** Round button with a small label under it (profile action bar, P1). */
-function RoundAction({ icon, label, onPress, gold, accessibilityLabel }: { icon: 'chatbubble' | 'gift'; label: string; onPress: () => void; gold?: boolean; accessibilityLabel?: string }) {
-  const { c } = useTheme();
-  return (
-    <PressScale onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} scaleTo={0.92} style={{ alignItems: 'center', gap: 3 }}>
-      {gold ? (
-        <LinearGradient colors={['#FBBF24', '#F59E0B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name={icon} size={21} color="#FFFFFF" />
-        </LinearGradient>
-      ) : (
-        <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
-          <Ionicons name={icon} size={20} color={c.text} />
-        </View>
-      )}
-      <Text style={{ fontFamily: fonts.bold, fontSize: 10 }} color={gold ? '#B45309' : c.text}>{label}</Text>
-    </PressScale>
-  );
 }
