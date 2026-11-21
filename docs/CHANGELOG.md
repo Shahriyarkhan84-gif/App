@@ -2,8 +2,8 @@
 
 ## 0.33.0 — Sign in with Zynalive ID + password (owner's pick I1)
 
-- Owner, 21 Nov: a new page (`/id-login`, Figma "ID login" → I1 "Classic card", with the tip and the "No ID yet?" line removed). It has **Zynalive ID**, **ID password** and **Sign in** (Forgot password removed, owner 21 Nov; it stays on the start page).
-- The start page has a blue round **ID** icon next to Phone and Forgot password.
+- Owner, 21 Nov: a new page (`/id-login`, Figma "ID login" → I1 "Classic card", with the tip and the "No ID yet?" line removed). It has **Zynalive ID**, **ID password** and **Sign in** (Forgot password removed, owner 21 Nov).
+- The start page has a blue round **ID** icon next to Phone. The Forgot password icon was removed (owner, 21 Nov); resetting a password stays on the email login page.
 - How it works:
   1. The `id-sign-in` Edge Function (no JWT; rate-limited to 20 tries per 15 minutes per caller and 8 per ID, failing closed) looks the ID up with `internal_id_sign_in_lookup` (service role only; migration `20261121010000_id_sign_in.sql`).
   2. Clerk checks the password (`verify_password`).

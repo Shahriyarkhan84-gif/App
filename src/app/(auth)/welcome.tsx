@@ -19,7 +19,7 @@ import { usePortalHost } from '@/lib/usePortalHost';
  * First screen when signed out (owner, 20 Nov 2026: the reference's layout on the D4 live-card
  * background; "more pages, not one page"): logo and wordmark, big sign-in pills (Google, email,
  * Apple on iOS and web) with a
- * "Last used" tag, an OR row of round buttons (phone, ID, forgot password) and the 18+ line.
+ * "Last used" tag, an OR row of round buttons (phone, ID; forgot password is on the email page) and the 18+ line.
  * Staff portals (admin./agency./reseller.) have no sign-up: they open the sign-in page.
  */
 export default function WelcomeScreenGate() {
@@ -90,12 +90,11 @@ function WelcomeScreen() {
               <Text color="rgba(255,255,255,0.6)">OR</Text>
               <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.3)' }} />
             </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 28, marginTop: 20 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 40, marginTop: 20 }}>
               {/* Phone is optional: one more way in, never required (owner, 20–21 Nov 2026: a round icon in place of New account). */}
               <RoundButton icon="phone-portrait" label="Phone" color="#14B8A6" lastUsed={last === 'phone'} onPress={() => router.push('/phone')} />
               {/* Sign in with Zynalive ID + password (owner, 21 Nov 2026). */}
               <RoundButton icon="id-card" label="ID" color="#2563EB" lastUsed={last === 'id'} onPress={() => router.push('/id-login')} />
-              <RoundButton icon="key" label="Forgot password" color="#F59E0B" onPress={() => router.push('/forgot-password')} />
             </View>
           </FadeIn>
 
