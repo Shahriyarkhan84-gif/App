@@ -13,6 +13,7 @@
 - After paying, the "Diamonds added!" page still shows the new balance. It appears only for a purchase started on this page.
 - History is the receipt icon at the top right.
 - Withdrawing beans stays step by step (0.36.0).
+- Owner, 21 Nov (later): the "Pay with" chips are removed. The wallet page takes cards only (Google Play / App Store in the phone app). JazzCash and Easypaisa are reached only through the reseller banner, which now ends in a right arrow instead of "Open".
 
 ## 0.36.0 — Wallet step by step (owner's pick W1 "Stepper bar")
 

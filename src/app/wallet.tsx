@@ -35,8 +35,6 @@ const KIND_LABEL: Record<string, string> = {
   reseller: `${U.Spend} from an official reseller`, agency: `${U.Spend} from an agency`, promotion: 'Live promotion',
 };
 
-type PayKey = 'card' | 'jazzcash' | 'easypaisa';
-const PAY_KEYS: PayKey[] = ['card', 'jazzcash', 'easypaisa'];
 
 export default function WalletScreen() {
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -47,8 +45,6 @@ export default function WalletScreen() {
   const offline = useOffline();
   const [buying, setBuying] = useState<number | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
-  // Wallet design A (13 Nov): pay chips under the packs. JazzCash and Easypaisa go through an official reseller.
-  const [payWith, setPayWith] = useState<PayKey>('card');
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<'diamonds' | 'earnings'>(tabParam === 'earnings' ? 'earnings' : 'diamonds');
   const [dStep, setDStep] = useState(0);
@@ -165,7 +161,6 @@ export default function WalletScreen() {
   const step = tab === 'earnings' ? eStep : dStep;
   useStepBack(tab === 'earnings' ? eStep : 0, back);
   const showEarnings = !!(host || data?.hasEarnings);
-  const payLabel = (k: PayKey) => (k === 'card' ? (store.available ? (Platform.OS === 'ios' ? 'App Store' : 'Google Play') : 'Debit or credit card') : k === 'jazzcash' ? 'JazzCash' : 'Easypaisa');
 
   return (
     <Screen edges={[]}>
@@ -242,7 +237,7 @@ export default function WalletScreen() {
                     <Text variant="caption" color="#E0F2FE" style={{ fontFamily: fonts.bold }}>JazzCash &amp; Easypaisa</Text>
                     <Text color="#FFFFFF" style={{ fontFamily: fonts.display, fontSize: 15 }}>30% OFF with official resellers</Text>
                   </View>
-                  <View style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: '#FFFFFF' }}><Text color="#0F766E" style={{ fontFamily: fonts.bold, fontSize: 12 }}>Open</Text></View>
+                  <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
                 </PressScale>
               )}
 
@@ -282,41 +277,25 @@ export default function WalletScreen() {
                     })}
                   </View>
                 )}
-                <View accessibilityRole="radiogroup" accessibilityLabel="Pay with" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-                  <Text variant="caption" muted style={{ fontFamily: fonts.bold }}>Pay with</Text>
-                  {PAY_KEYS.filter((k) => k === 'card' || showResellers).map((k) => {
-                    const on = payWith === k;
-                    return (
-                      <PressScale key={k} onPress={() => setPayWith(k)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} scaleTo={0.95}
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 12, borderWidth: 1,
-                          borderColor: on ? c.primary : 'transparent', backgroundColor: on ? `${c.primary}14` : c.background }}>
-                        <Ionicons name={k === 'card' ? (store.available ? 'logo-google-playstore' : 'card') : 'phone-portrait'} size={13} color={k === 'card' ? '#2563EB' : k === 'jazzcash' ? '#DC2626' : '#16A34A'} />
-                        <Text style={{ fontFamily: fonts.bold, fontSize: 12 }}>{k === 'card' ? (store.available ? (Platform.OS === 'ios' ? 'App Store' : 'Google Play') : 'Card') : payLabel(k)}</Text>
-                      </PressScale>
-                    );
-                  })}
-                </View>
                 <Text variant="caption" faint>
-                  {payWith === 'card' ? `${store.available ? 'Charged to your store account' : 'Visa or Mastercard · secure checkout by Stripe'}. ${U.Spend} are added only after the payment is confirmed.` : 'Through an official reseller on WhatsApp, 30% off.'}
+                  {store.available ? 'Charged to your store account' : 'Visa or Mastercard · secure checkout by Stripe'}. {U.Spend} are added only after the payment is confirmed.
                 </Text>
               </View>
             </ScrollView>
             {pick && !data.pricesFailed && (
               <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
                 <PressScale
-                  onPress={() => (payWith === 'card' ? void buy(pick) : router.push('/resellers'))}
+                  onPress={() => void buy(pick)}
                   disabled={offline || buying !== null || store.busy !== null}
                   accessibilityRole="button"
-                  accessibilityLabel={payWith === 'card' ? `Buy ${units(pick.coins)} for ${priceLabel(pick)}` : `Pay with ${payLabel(payWith)}`}
+                  accessibilityLabel={`Buy ${units(pick.coins)} for ${priceLabel(pick)}`}
                   style={{ borderRadius: 28, overflow: 'hidden', opacity: offline ? 0.5 : 1 }}>
                   <LinearGradient colors={['#2563EB', '#0EA5E9']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ alignItems: 'center', paddingVertical: 10, minHeight: 56, justifyContent: 'center' }}>
-                    {buying !== null || store.busy !== null ? <ActivityIndicator color="#FFFFFF" /> : payWith === 'card' ? (
+                    {buying !== null || store.busy !== null ? <ActivityIndicator color="#FFFFFF" /> : (
                       <>
                         <Row gap={6}><Text color="#FFFFFF" style={{ fontFamily: fonts.display, fontSize: 18 }}>Get</Text><Coin size={18} /><Text color="#FFFFFF" style={{ fontFamily: fonts.display, fontSize: 18 }}>{pick.coins.toLocaleString()}</Text></Row>
                         <Text variant="caption" color="#E0F2FE" style={{ fontFamily: fonts.bold }}>Total {priceLabel(pick)}</Text>
                       </>
-                    ) : (
-                      <Text color="#FFFFFF" style={{ fontFamily: fonts.display, fontSize: 18 }}>Pay with {payLabel(payWith)}</Text>
                     )}
                   </LinearGradient>
                 </PressScale>
