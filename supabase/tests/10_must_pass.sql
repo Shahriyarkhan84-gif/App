@@ -1747,6 +1747,21 @@ update public.withdrawals set status = 'paid' where host_id = 'ac_host'; -- paid
 select tests.ok((select balance = 4000 and commission_balance = 4000 from public.creator_earnings where host_id = 'ac_mgr'), 'the agency owner gets Rs 100 as 4,000 beans');
 select tests.ok((select count(*) = 1 from public.earning_entries where host_id = 'ac_mgr' and kind = 'agency_commission'), 'the agency share is credited once');
 select tests.ok((select commission_balance = 16000 from public.creator_earnings where host_id = 'owner'), 'the owner gets Rs 400 as 16,000 beans');
+-- Agency center Data tab (agency_stats): owner/managers see their own numbers, nobody else does.
+select set_config('request.jwt.claims', '{"sub":"ac_mgr"}', false);
+set role authenticated;
+select tests.ok((public.agency_stats((select agency from ac), 30) -> 'totals' ->> 'commission_minor')::bigint = 10000
+                and (public.agency_stats((select agency from ac), 30) ->> 'rate_pct')::numeric = 4
+                and jsonb_array_length(public.agency_stats((select agency from ac), 30) -> 'days') = 30, 'agency stats: paid commission, 4% rate, 30 days');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"alice"}', false);
+set role authenticated;
+select tests.fails($$select public.agency_stats((select agency from ac), 30)$$, '%forbidden%', 'outsiders cannot see an agency''s stats');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"ac_host"}', false);
+set role authenticated;
+select tests.fails($$select public.agency_stats((select agency from ac), 30)$$, '%forbidden%', 'an agency''s hosts cannot see its stats');
+reset role;
 select set_config('request.jwt.claims', '{"sub":"ac_mgr"}', false);
 set role authenticated;
 select tests.fails($$select public.request_withdrawal(4000, '{"type":"jazzcash","account":"03001234567"}')$$, '%verification_required%', 'shares collect, but cashing out needs verification');

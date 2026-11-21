@@ -129,6 +129,7 @@ Architecture table names map 1:1 except: `users` → Clerk + `profiles`;
 - Trigger `withdrawals_credit_shares` (status → `paid`): `private.credit_commission()` adds the agency share to the agency owner and the owner share to `withdrawal.owner_user_id`, as beans at `pkr_per_coin` (earning entry kinds `agency_commission`, `owner_share`).
 - `creator_earnings`, `earning_entries`, `withdrawals` reference `profiles` (not `hosts`).
 - `agency_commission(agency)`: earned and pending, for the agency's admins/managers and the owner.
+- `agency_stats(agency, days)` (`20261121020000_agency_stats.sql`): read-only numbers for the agency center's Data tab: daily host gift beans, paid commission, cash-outs, new and earning hosts, and live time. Same access as `agency_commission`.
 
 ## Agency diamond balance (`20261031040000_agency_balance.sql`)
 

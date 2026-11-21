@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.35.0 — Agency center redesign (owner's pick AG6 "Midnight gold")
+
+- Owner, 21 Nov: the agency portal is now the AG6 design from Figma "Agency center — 3 options". It has a black-and-gold look, a gold commission ring, and three tabs.
+  - **Make Money:**
+    - Today's host earnings, the last 30 days' commission and all-time host earnings.
+    - A gold Withdraw button (owner only).
+    - Earning tools: Add host, Share code, Diamonds, Recharge link, Withdraw and Support.
+    - The permanent agency code and the recharge link.
+  - **Manage:**
+    - My hosts, Live now and To review.
+    - Hosts ranked 1, 2, 3… and applications.
+    - The agency diamond balance (send and history) and the commission card.
+    - The staff security card.
+  - **Data** (owner and managers only):
+    - 7 / 30 / 90 days.
+    - Commission paid.
+    - A daily bar chart of host earnings.
+    - Host earnings and cash-outs.
+    - Host data: new hosts, hosts with income, live time and in review.
+- New read-only RPC `agency_stats(agency, days)` (`20261121020000_agency_stats.sql`, applied live). The ring shows the real rate: agency Rs per bean ÷ host Rs per bean (4% today).
+- Not built, because they don't exist yet: agency ranking, rewards, sub-agents and base salary.
+
 ## 0.34.1 — New loading page (owner's pick LP5 "Gift sparkle")
 
 - Owner, 21 Nov: the loading page is LP5 from Figma "Loading page — 3 more options".
