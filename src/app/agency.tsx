@@ -84,6 +84,8 @@ function AgencyPortalScreenInner() {
         <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
           {data && (
             <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 32, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
+              {/* Only while the password or two-step is missing; hidden once the account is secured (owner, 21 Nov 2026). */}
+              <StaffSecurityCard role="Agency" hideWhenSecured />
               <FadeIn style={{ alignItems: 'center', gap: 6 }}>
                 <CommissionRing pct={stats.data?.rate_pct ?? null} />
                 <Text variant="h1" color="#FFFFFF" style={{ textAlign: 'center' }}>{data.agency.name}</Text>
@@ -205,7 +207,6 @@ function AgencyPortalScreenInner() {
                   ))}
                   {/* Diamond balance the agency bought from the owner; admins and managers send it to buyers. */}
                   {money && <AgencyBalanceSection agencyId={data.agency.id} active={active} />}
-                  <StaffSecurityCard role="Agency" />
                 </>
               )}
 

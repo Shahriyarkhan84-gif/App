@@ -54,11 +54,13 @@ function Step({ done, label, c }: { done: boolean; label: string; c: ReturnType<
  * the app (staff open their portals on the website, so the gate alone never reaches them there)
  * and at the top of the agency portal and reseller center.
  */
-export function StaffSecurityCard({ role }: { role: string }) {
+/** `hideWhenSecured`: show the card only while the password or two-step is missing (agency center, owner 21 Nov 2026). */
+export function StaffSecurityCard({ role, hideWhenSecured }: { role: string; hideWhenSecured?: boolean }) {
   const { user } = useUser();
   const { c } = useTheme();
   if (!user) return null;
   const done = user.passwordEnabled && user.twoFactorEnabled;
+  if (done && hideWhenSecured) return null;
   return (
     <View style={{ padding: 14, borderRadius: 14, gap: 10, borderWidth: 1, borderColor: done ? c.success : c.warning, backgroundColor: c.glassFill }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
