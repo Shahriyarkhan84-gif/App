@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Object3DButton } from '@/components/Object3DButton';
 import { ChatPanel } from '@/components/ChatPanel';
 import { BigGiftBurst, GiftSheet, GiftToasts } from '@/components/GiftSheet';
 import type { PartyLayout, PartyMode, Seat } from '@/components/PartySeats';
@@ -310,9 +311,7 @@ export default function PartyRoomScreen() {
                       </Pressable>
                     )}
                     {!isHost && (
-                      <Pressable onPress={() => setGiftOpen(true)} accessibilityRole="button" accessibilityLabel="Send a gift" style={round(c.gold)}>
-                        <Ionicons name="gift" size={20} color={c.onGold} />
-                      </Pressable>
+                      <Object3DButton kind="gift" size={42} accessibilityLabel="Send a gift" onPress={() => setGiftOpen(true)} />
                     )}
                   </>
                 }

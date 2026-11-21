@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.37.6 — The 3D present everywhere, and a matching 3D Chat bubble
+
+- Owner, 21 Nov: "Change chat button same like gift button" and "I want to see this gift button everywhere".
+- New shared `Object3DButton`: a floating 3D present (G3), or a matching teal chat bubble with gold dots (`assets/ui/chat-bubble.png`), with sparkles and a gold glow.
+- Used in four places:
+  - **profile:** Chat and Gift;
+  - **live room:** the viewer's Gift button;
+  - **party room:** the Gift button;
+  - **host's dock during a PK:** gift your opponent.
+
 ## 0.37.5 — Profile buttons: RB5 "Gold & navy metal" with the G3 floating present
 
 - Owner, 21 Nov: the profile action bar is a dark navy panel with:

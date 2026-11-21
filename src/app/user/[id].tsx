@@ -15,6 +15,7 @@ import { LivePill } from '@/components/LivePill';
 import { PressScale } from '@/components/Motion';
 import { OfficialBadge, TestBadge } from '@/components/PinnedProfiles';
 import { resolveState, StateView } from '@/components/StateView';
+import { Object3DButton } from '@/components/Object3DButton';
 import { compactNumber, GlassSheen, IconButton, RoleBadges, Row, Screen, Sheet, Text, TextTabs } from '@/components/ui';
 import { VisitorsList } from '@/components/VisitorsList';
 import { ProfileMedia } from '@/components/ProfileMedia';
@@ -281,7 +282,7 @@ export default function UserProfileScreen() {
         </Sheet>
       )}
       {/* Follow · Chat · Gift (owner's picks P1 without Join, RB5 "Gold & navy metal", G3 gift, 21 Nov 2026): a navy
-          Follow pill with a gold rim (polished silver once following), a silver Chat button and a floating 3D present.
+          Follow pill with a gold rim (polished silver once following), a floating 3D chat bubble and a floating 3D present (Object3DButton).
           Gift opens their live, so it shows only while they are live. */}
       {data && !isMe && (
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 12, paddingBottom: insets.bottom + 10, paddingHorizontal: 16, backgroundColor: '#0B1220', borderTopLeftRadius: 22, borderTopRightRadius: 22 }}>
@@ -295,22 +296,9 @@ export default function UserProfileScreen() {
                 <Text color={isFollowing ? '#111827' : '#FDE68A'} style={{ fontFamily: fonts.display, fontSize: 17 }}>{isFollowing ? 'Following' : 'Follow'}</Text>
               </LinearGradient>
             </PressScale>
-            <PressScale onPress={() => router.push({ pathname: '/chat/[userId]', params: { userId: id } })} accessibilityRole="button" accessibilityLabel="Chat" scaleTo={0.92} style={{ alignItems: 'center', gap: 4 }}>
-              <LinearGradient colors={['#F3F4F6', '#9CA3AF', '#E5E7EB']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-                style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.8)' }}>
-                <Ionicons name="chatbubble-ellipses" size={23} color="#1F2937" />
-              </LinearGradient>
-              <Text color="#FDE68A" style={{ fontFamily: fonts.bold, fontSize: 11 }}>Chat</Text>
-            </PressScale>
+            <Object3DButton kind="chat" label="Chat" labelColor="#FDE68A" accessibilityLabel="Chat" onPress={() => router.push({ pathname: '/chat/[userId]', params: { userId: id } })} />
             {data.room?.status === 'live' && (
-              <PressScale onPress={() => router.push({ pathname: '/live/[roomId]', params: { roomId: data.room!.id } })} accessibilityRole="button" accessibilityLabel="Send a gift in their live" scaleTo={0.9}
-                style={{ alignItems: 'center', gap: 4 }}>
-                <View style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}>
-                  <View style={{ position: 'absolute', bottom: 2, width: 44, height: 10, borderRadius: 5, backgroundColor: 'rgba(245,158,11,0.35)', shadowColor: '#F59E0B', shadowOpacity: 0.9, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } }} />
-                  <Image source={require('../../../assets/ui/gift-present.png')} style={{ width: 54, height: 54 }} contentFit="contain" accessible={false} />
-                </View>
-                <Text color="#FBBF24" style={{ fontFamily: fonts.bold, fontSize: 11 }}>Gift</Text>
-              </PressScale>
+              <Object3DButton kind="gift" label="Gift" accessibilityLabel="Send a gift in their live" onPress={() => router.push({ pathname: '/live/[roomId]', params: { roomId: data.room!.id } })} />
             )}
           </View>
         </View>

@@ -13,6 +13,7 @@ import { useSupabase } from '@/lib/supabase';
 import { liveColors as c } from '@/lib/theme';
 import { displayName } from '@/lib/types';
 
+import { Object3DButton } from './Object3DButton';
 import { useFacing } from './liveFacing';
 import { Avatar, Button, Row, Sheet, Text } from './ui';
 
@@ -62,7 +63,7 @@ export function HostDock({ onPk, onGames, onGift, toolsOpen, onTools }: { onPk?:
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 6, borderRadius: 32, backgroundColor: 'rgba(5,11,20,0.45)', borderWidth: 1, borderColor: c.glassEdge }}>
       {onPk && <GlassTool size={46} hideLabel icon="flash-outline" label="PK battle" tint="#FDE68A" onPress={onPk} />}
       {/* Hosts can gift the opponent during a PK (owner, 20 Nov). */}
-      {onGift && <GlassTool size={46} hideLabel icon="gift-outline" label="Send a gift to your opponent" tint="#5EEAD4" onPress={onGift} />}
+      {onGift && <Object3DButton kind="gift" size={44} accessibilityLabel="Send a gift to your opponent" onPress={onGift} />}
       {/* Games in the host's own live too (owner, 19 Nov). */}
       {onGames && <GlassTool size={46} hideLabel icon="game-controller-outline" label="Games" onPress={onGames} />}
       <GlassTool size={46} hideLabel icon={isMicrophoneEnabled ? 'mic-outline' : 'mic-off-outline'} label={isMicrophoneEnabled ? 'Mute your mic' : 'Unmute your mic'}
