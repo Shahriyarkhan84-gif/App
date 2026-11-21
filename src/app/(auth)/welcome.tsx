@@ -17,9 +17,9 @@ import { usePortalHost } from '@/lib/usePortalHost';
 
 /**
  * First screen when signed out (owner, 20 Nov 2026: the reference's layout on the D4 live-card
- * background; "more pages, not one page"): logo and wordmark, big sign-in pills (Google, phone, email,
+ * background; "more pages, not one page"): logo and wordmark, big sign-in pills (Google, email,
  * Apple on iOS and web) with a
- * "Last used" tag, an OR row of round buttons (new account, forgot password) and the 18+ line.
+ * "Last used" tag, an OR row of round buttons (phone, forgot password) and the 18+ line.
  * Staff portals (admin./agency./reseller.) have no sign-up: they open the sign-in page.
  */
 export default function WelcomeScreenGate() {
@@ -70,11 +70,8 @@ function WelcomeScreen() {
           <FadeIn delay={300} style={{ gap: 16 }}>
             <PillButton label="Sign in with Google" lastUsed={last === 'oauth_google'} loading={pending === 'oauth_google'} onPress={() => start('oauth_google')}
               icon={<Ionicons name="logo-google" size={22} color="#4285F4" />} />
-            {/* Phone is optional: one more way in, never required (owner, 20 Nov 2026). */}
-            <PillButton label="Sign in with Phone" primary lastUsed={last === 'phone'} onPress={() => router.push('/phone')}
-              icon={<Ionicons name="phone-portrait-outline" size={22} color="#FFFFFF" />} />
-            <PillButton label="Sign in with Email" lastUsed={last === 'email'} onPress={() => router.push('/sign-in')}
-              icon={<Ionicons name="mail" size={22} color="#0F172A" />} />
+            <PillButton label="Sign in with Email" primary lastUsed={last === 'email'} onPress={() => router.push('/sign-in')}
+              icon={<Ionicons name="mail" size={22} color="#FFFFFF" />} />
             {showApple && (
               <PillButton label="Sign in with Apple" lastUsed={last === 'oauth_apple'} loading={pending === 'oauth_apple'} onPress={() => start('oauth_apple')}
                 icon={<Ionicons name="logo-apple" size={24} color="#000000" />} />
@@ -94,7 +91,8 @@ function WelcomeScreen() {
               <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.3)' }} />
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 40, marginTop: 20 }}>
-              <RoundButton icon="person-add" label="New account" color="#0EA5E9" onPress={() => router.push('/sign-up')} />
+              {/* Phone is optional: one more way in, never required (owner, 20–21 Nov 2026: a round icon in place of New account). */}
+              <RoundButton icon="phone-portrait" label="Phone" color="#14B8A6" lastUsed={last === 'phone'} onPress={() => router.push('/phone')} />
               <RoundButton icon="key" label="Forgot password" color="#F59E0B" onPress={() => router.push('/forgot-password')} />
             </View>
           </FadeIn>
@@ -113,7 +111,7 @@ function WelcomeScreen() {
   );
 }
 
-/** Big rounded button: white for Google / email / Apple, Zynalive teal for phone (the reference's coloured pill). */
+/** Big rounded button: white for Google / Apple, Zynalive teal for email (the reference's coloured middle pill). */
 function PillButton({ label, icon, onPress, primary, lastUsed, loading }: {
   label: string; icon: ReactNode; onPress: () => void; primary?: boolean; lastUsed?: boolean; loading?: boolean;
 }) {
@@ -140,12 +138,17 @@ function PillButton({ label, icon, onPress, primary, lastUsed, loading }: {
   );
 }
 
-function RoundButton({ icon, label, color, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; color: string; onPress: () => void }) {
+function RoundButton({ icon, label, color, onPress, lastUsed }: { icon: keyof typeof Ionicons.glyphMap; label: string; color: string; onPress: () => void; lastUsed?: boolean }) {
   return (
-    <PressScale onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={{ alignItems: 'center', gap: 8 }}>
+    <PressScale onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}${lastUsed ? ', last used' : ''}`} style={{ alignItems: 'center', gap: 8 }}>
       <View style={{ width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', backgroundColor: color }}>
         <Ionicons name={icon} size={26} color="#FFFFFF" />
       </View>
+      {lastUsed && (
+        <View style={{ position: 'absolute', top: -10, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 8, backgroundColor: '#FBBF24', borderWidth: 1.5, borderColor: '#FFFFFF' }}>
+          <Text style={{ fontSize: 10, fontFamily: fonts.bold }} color="#3B2600">Last used</Text>
+        </View>
+      )}
       <Text color="rgba(255,255,255,0.8)" style={{ fontSize: 12 }}>{label}</Text>
     </PressScale>
   );

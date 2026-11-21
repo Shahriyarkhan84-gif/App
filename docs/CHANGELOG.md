@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.2 — Phone as a round icon
+
+- Owner, 21 Nov: on the start page, the **Sign in with Phone** pill is gone. A round teal **Phone** icon takes the place of "New account" (next to Forgot password) and shows "Last used" when phone was used last.
+- The pills are now Google (white), **Email** (teal) and Apple (white).
+- New accounts are still made from the email login ("Create account") or by entering a new number on the phone page.
+
 ## 0.32.1 — Separate sign-in pages again
 
 - Owner, 20 Nov: "more pages, not one page". Signing in is split into separate pages again:
