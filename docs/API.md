@@ -95,3 +95,9 @@ Errors: `not_a_reseller`, `insufficient_stock`, `cannot_send_to_self`, `recipien
 | `agency_balance_list()` | owner / platform admin | Every agency's balance |
 
 Errors: `forbidden`, `insufficient_balance`, `agency_inactive`, `cannot_send_to_self`, `recipient_restricted`, `invalid_amount`, `user_not_found`.
+
+### `id-sign-in` (no JWT)
+
+Body `{ id, password }` → `{ ticket }`, a 60-second Clerk sign-in token for `signIn.create({ strategy: 'ticket', ticket })`.
+
+Errors: `wrong_id_or_password` 401, `use_staff_sign_in` 403, `use_email_sign_in` 403, `account_restricted` 403, `rate_limited` 429, `auth_provider_error` 502.

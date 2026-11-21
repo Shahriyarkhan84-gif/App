@@ -2003,6 +2003,16 @@ select tests.ok((public.internal_staff_password_reset('owner', 'pw_super') ->> '
 select tests.ok((select count(*) from public.audit_logs where action = 'staff_password_reset' and target_id = 'pw_reseller' and actor_id = 'owner') = 1, 'pw reset: audited (without the password)');
 
 ---------------------------------------------------------------------------------------
+-- Sign in with ID: server only, never staff, never says whether an ID exists to clients
+---------------------------------------------------------------------------------------
+select tests.ok(not has_function_privilege('anon', 'public.internal_id_sign_in_lookup(bigint)', 'execute'), 'id sign-in: signed-out visitors cannot call the lookup');
+select tests.ok(not has_function_privilege('authenticated', 'public.internal_id_sign_in_lookup(bigint)', 'execute'), 'id sign-in: signed-in users cannot call the lookup');
+select tests.ok((public.internal_id_sign_in_lookup((select user_number from public.profiles where id = 'pw_user')) ->> 'user_id') = 'pw_user', 'id sign-in: an ordinary user is found by ID');
+select tests.ok((public.internal_id_sign_in_lookup((select user_number from public.profiles where id = 'pw_reseller')) ->> 'reason') = 'staff', 'id sign-in: resellers are refused (staff page only)');
+select tests.ok((public.internal_id_sign_in_lookup((select user_number from public.profiles where id = 'pw_super')) ->> 'reason') = 'staff', 'id sign-in: admins are refused (staff page only)');
+select tests.ok((public.internal_id_sign_in_lookup(-1) ->> 'ok')::boolean = false, 'id sign-in: an unknown ID is refused');
+
+---------------------------------------------------------------------------------------
 -- Wealth and host levels: own data only, curve from platform_settings.levels
 ---------------------------------------------------------------------------------------
 select tests.ok((private.level_on_curve(0, '{"base":50,"exp":2.5,"max":50}') ->> 'level')::int = 1, 'levels: nothing spent = Lv 1');

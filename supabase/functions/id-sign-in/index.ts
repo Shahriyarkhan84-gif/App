@@ -1,0 +1,55 @@
+// Sign in with Zynalive ID + password (owner, 21 Nov 2026; Figma "ID login" → I1).
+// Signed-out callers send { id, password }. The ID number is looked up in the database
+// (internal_id_sign_in_lookup: service role only), Clerk itself checks the password, and only then a
+// one-minute Clerk sign-in ticket is returned; the app redeems it with signIn.create({ strategy: 'ticket' }).
+// Never says whether an ID exists: unknown IDs and wrong passwords get the same answer. Staff accounts
+// and accounts with two-step verification are told to use their usual sign-in, because a ticket would
+// skip the second step. Rate-limited per caller and per ID so passwords can't be guessed.
+import { handler, HttpError, json, readJson, requireEnv } from '../_shared/cors.ts';
+import { rateLimit } from '../_shared/redis.ts';
+import { adminClient } from '../_shared/supabase.ts';
+
+const WRONG = new HttpError(401, 'wrong_id_or_password', 'That ID or password is not right.');
+
+Deno.serve(
+  handler(async (req) => {
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+    await rateLimit('id-sign-in-ip', `ip:${ip}`, 20, '15 m', { failClosed: true });
+    const { id, password } = await readJson<{ id: string; password: string }>(req);
+    const digits = typeof id === 'string' ? id.replace(/\D/g, '') : '';
+    if (!/^\d{4,15}$/.test(digits) || typeof password !== 'string' || password.length < 1 || password.length > 200) throw WRONG;
+    await rateLimit('id-sign-in-id', `id:${digits}`, 8, '15 m', { failClosed: true });
+    const clerkSecret = requireEnv('CLERK_SECRET_KEY');
+    const clerk = (path: string, init?: RequestInit) =>
+      fetch(`https://api.clerk.com/v1${path}`, { ...init, headers: { Authorization: `Bearer ${clerkSecret}`, 'Content-Type': 'application/json' } });
+
+    const { data, error } = await adminClient().rpc('internal_id_sign_in_lookup', { p_number: Number(digits) });
+    if (error) throw new HttpError(500, 'internal', 'Something went wrong');
+    const found = data as { ok: boolean; reason?: string; user_id?: string };
+    const userId = found.user_id ?? null;
+    if (!userId) throw WRONG;
+
+    // Clerk checks the password (a user without one, e.g. Google-only, simply fails here).
+    const check = await clerk(`/users/${encodeURIComponent(userId)}/verify_password`, { method: 'POST', body: JSON.stringify({ password }) });
+    if (check.status >= 500) throw new HttpError(502, 'auth_provider_error', 'Sign-in is not available right now. Please try again.');
+    const verified = check.ok && ((await check.json().catch(() => ({}))) as { verified?: boolean }).verified === true;
+    if (!verified) throw WRONG;
+    // Only someone with the right password learns why else they can't use ID sign-in.
+    if (found.reason === 'staff') throw new HttpError(403, 'use_staff_sign_in', 'Staff accounts sign in with email, password and their two-step code.');
+    if (found.reason === 'restricted') throw new HttpError(403, 'account_restricted', 'This account is restricted. Please contact support.');
+    const user = await clerk(`/users/${encodeURIComponent(userId)}`);
+    if (!user.ok) throw new HttpError(502, 'auth_provider_error', 'Sign-in is not available right now. Please try again.');
+    if ((await user.json() as { two_factor_enabled?: boolean }).two_factor_enabled) {
+      throw new HttpError(403, 'use_email_sign_in', 'This account uses two-step verification. Please sign in with email and password.');
+    }
+
+    const tokenRes = await clerk('/sign_in_tokens', { method: 'POST', body: JSON.stringify({ user_id: userId, expires_in_seconds: 60 }) });
+    if (!tokenRes.ok) {
+      console.error('clerk sign-in token failed', tokenRes.status, await tokenRes.text());
+      throw new HttpError(502, 'auth_provider_error', 'Sign-in is not available right now. Please try again.');
+    }
+    const { token } = (await tokenRes.json()) as { token: string };
+    return json({ ticket: token });
+  }),
+);
+

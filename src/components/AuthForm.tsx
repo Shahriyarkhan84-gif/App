@@ -174,7 +174,7 @@ export function FormError({ message }: { message: string | null }) {
 }
 
 /** Remembers how this device last signed in, for the "Last used" tag on Welcome. */
-export type AuthMethod = 'oauth_google' | 'oauth_apple' | 'email' | 'phone';
+export type AuthMethod = 'oauth_google' | 'oauth_apple' | 'email' | 'phone' | 'id';
 const LAST_METHOD_KEY = 'auth.lastMethod';
 export async function rememberAuthMethod(m: AuthMethod) {
   try { await AsyncStorage.setItem(LAST_METHOD_KEY, m); } catch { /* storage unavailable: no tag */ }
@@ -182,7 +182,7 @@ export async function rememberAuthMethod(m: AuthMethod) {
 export function useLastAuthMethod() {
   const [m, setM] = useState<AuthMethod | null>(null);
   useEffect(() => {
-    AsyncStorage.getItem(LAST_METHOD_KEY).then((v) => setM(v === 'oauth_google' || v === 'oauth_apple' || v === 'email' || v === 'phone' ? v : null)).catch(() => {});
+    AsyncStorage.getItem(LAST_METHOD_KEY).then((v) => setM(v === 'oauth_google' || v === 'oauth_apple' || v === 'email' || v === 'phone' || v === 'id' ? v : null)).catch(() => {});
   }, []);
   return m;
 }

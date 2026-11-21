@@ -175,3 +175,14 @@ Every withdrawal a host asks for needs an SMS code to their verified phone numbe
 ## Phone sign-in (optional)
 
 Since 20 Nov 2026, Clerk SMS codes (`/phone`) can be used to sign in or sign up. Phone is never a required field. Clerk sends and checks the codes; the app only passes the number and the code. The staff portals keep email and password plus two-step verification.
+
+## Sign in with ID (Zynalive ID + password)
+
+Since 21 Nov 2026 there is `/id-login` and the `id-sign-in` Edge Function. The function's steps:
+1. Rate-limit per IP (20 per 15 min) and per ID (8 per 15 min), failing closed.
+2. Look up the ID number with the service-role RPC `internal_id_sign_in_lookup`.
+3. Have Clerk verify the password (`POST /users/{id}/verify_password`).
+4. Refuse staff, restricted accounts and accounts with Clerk two-step verification (a sign-in ticket skips second factors).
+5. Return a 60-second Clerk sign-in token.
+
+Unknown IDs and wrong passwords get the same `wrong_id_or_password`. No password or ID is stored or logged by the function.

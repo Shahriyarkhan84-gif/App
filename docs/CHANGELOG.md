@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.33.0 — Sign in with Zynalive ID + password (owner's pick I1)
+
+- Owner, 21 Nov: a new page (`/id-login`, Figma "ID login" → I1 "Classic card", with the tip and the "No ID yet?" line removed). It has **Zynalive ID**, **ID password**, Forgot password and **Sign in**.
+- The start page has a blue round **ID** icon next to Phone and Forgot password.
+- How it works:
+  1. The `id-sign-in` Edge Function (no JWT; rate-limited to 20 tries per 15 minutes per caller and 8 per ID, failing closed) looks the ID up with `internal_id_sign_in_lookup` (service role only; migration `20261121010000_id_sign_in.sql`).
+  2. Clerk checks the password (`verify_password`).
+  3. Only then the function returns a one-minute Clerk sign-in ticket, which the app redeems.
+- Unknown IDs and wrong passwords get the same answer. Staff accounts, restricted accounts and accounts with two-step verification are refused, and are told why only after the right password. A ticket would skip the second step, so staff keep the staff sign-in.
+- People who signed up with Google, Apple or phone have no password yet. They can add one in Settings → Account management, then use their ID.
+- Tests: `10_must_pass.sql` (clients can't call the lookup; staff refused; unknown IDs refused).
+
 ## 0.32.2 — Phone as a round icon
 
 - Owner, 21 Nov: on the start page, the **Sign in with Phone** pill is gone. A round teal **Phone** icon takes the place of "New account" (next to Forgot password) and shows "Last used" when phone was used last.
