@@ -12,8 +12,8 @@ import { fonts } from '@/lib/theme';
 /**
  * VIP tab (owner's picks, 22 Nov 2026: "T1 benefits and T3 VIP animation"): header with VIP | SVIP,
  * your photo and level next to the VIP crown, a level carousel (the chosen level grows in the middle,
- * neighbours shrink to the sides; swipe or use the arrows), the benefits as small icons in one
- * horizontal line, and the gold button.
+ * neighbours shrink to the sides; swipe or use the arrows), a privilege preview over a row of small
+ * benefit icons (tap one to see it), and the gold button.
  * Pictures are cut from the owner's own VIP artwork.
  */
 const ART = {
@@ -22,18 +22,18 @@ const ART = {
   orbOn: require('../../assets/vip/orb_on.webp'),
   crown: require('../../assets/flags/crown.png'),
 };
-const BENEFITS: { title: string; icon: number }[] = [
-  { title: 'Premium Badge', icon: require('../../assets/vip/ic_premium_badge.webp') },
-  { title: 'Luxury Entrance', icon: require('../../assets/vip/ic_luxury_entrance.webp') },
-  { title: 'Profile Frames', icon: require('../../assets/vip/ic_profile_frames.webp') },
-  { title: 'Name Effects', icon: require('../../assets/vip/ic_name_effects.webp') },
-  { title: 'Chat Bubble', icon: require('../../assets/vip/ic_chat_bubble.webp') },
-  { title: 'Exclusive Gifts', icon: require('../../assets/vip/ic_exclusive_gifts.webp') },
-  { title: 'Lucky ID', icon: require('../../assets/vip/ic_lucky_id.webp') },
-  { title: 'Party Room Themes', icon: require('../../assets/vip/ic_party_themes.webp') },
-  { title: 'Priority Support', icon: require('../../assets/vip/ic_priority_support.webp') },
-  { title: 'VIP Badge', icon: require('../../assets/vip/ic_vip_badge.webp') },
-  { title: 'Exclusive Privileges', icon: require('../../assets/vip/ic_exclusive_privileges.webp') },
+const BENEFITS: { title: string; icon: number; about?: string }[] = [
+  { title: 'Premium Badge', icon: require('../../assets/vip/ic_premium_badge.webp'), about: 'A shining VIP badge next to your name' },
+  { title: 'Luxury Entrance', icon: require('../../assets/vip/ic_luxury_entrance.webp'), about: 'Arrive in style when you join a room' },
+  { title: 'Profile Frames', icon: require('../../assets/vip/ic_profile_frames.webp'), about: 'VIP frames around your profile photo' },
+  { title: 'Name Effects', icon: require('../../assets/vip/ic_name_effects.webp'), about: 'Your name glows in chat and on your profile' },
+  { title: 'Chat Bubble', icon: require('../../assets/vip/ic_chat_bubble.webp'), about: 'A VIP bubble for your chat messages' },
+  { title: 'Exclusive Gifts', icon: require('../../assets/vip/ic_exclusive_gifts.webp'), about: 'Gifts only VIP members can send' },
+  { title: 'Lucky ID', icon: require('../../assets/vip/ic_lucky_id.webp'), about: 'An easy-to-remember VIP ID number' },
+  { title: 'Party Room Themes', icon: require('../../assets/vip/ic_party_themes.webp'), about: 'Special themes for your party room' },
+  { title: 'Priority Support', icon: require('../../assets/vip/ic_priority_support.webp'), about: 'Your questions go to the front of the line' },
+  { title: 'VIP Badge', icon: require('../../assets/vip/ic_vip_badge.webp'), about: 'Your VIP level shown everywhere' },
+  { title: 'Exclusive Privileges', icon: require('../../assets/vip/ic_exclusive_privileges.webp'), about: 'More VIP perks as you level up' },
 ];
 const GOLD = '#FBBF24';
 const PANEL = { backgroundColor: 'rgba(46,16,101,0.6)', borderWidth: 1.5, borderColor: 'rgba(168,85,247,0.6)' } as const;
@@ -45,6 +45,8 @@ type Props = {
 };
 
 export function VipTab({ width, name, avatarUrl, frameId, level, daysLeft, levels, sel, onSel, onUpgrade, onBack, onSvip, onHelp, disabled }: Props) {
+  const [benIdx, setBenIdx] = useState(0);
+  const ben = BENEFITS[benIdx];
   return (
     <View style={{ width, paddingHorizontal: 16, gap: 16 }}>
       {/* Header */}
@@ -100,17 +102,27 @@ export function VipTab({ width, name, avatarUrl, frameId, level, daysLeft, level
         <Text accessibilityRole="header" color={GOLD} style={{ fontFamily: fonts.brand, fontSize: 21 }}>VIP Benefits</Text>
         <Image source={ART.crown} style={{ width: 24, height: 18 }} accessible={false} />
       </View>
-      {/* Small icons in one horizontal line (owner, 22 Nov); swipe for more */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 2 }}>
-        {BENEFITS.map((b) => (
-          <View key={b.title} accessible accessibilityLabel={b.title} style={{ width: 68, alignItems: 'center', gap: 5 }}>
-            <LinearGradient colors={['#3B0F6E', '#1A0533']}
-              style={{ width: 56, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(168,85,247,0.8)' }}>
-              <Image source={b.icon} style={{ width: 44, height: 26 }} contentFit="contain" accessible={false} />
-            </LinearGradient>
-            <Text color="#E9D5FF" numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 10, lineHeight: 12, textAlign: 'center' }}>{b.title}</Text>
-          </View>
-        ))}
+      {/* Privileges (owner's reference, 22 Nov): a big preview of the chosen benefit, its name and a line,
+          over a row of small icons; the chosen icon is gold, the rest dimmed. Swipe the row for more. */}
+      <View style={{ alignItems: 'center', gap: 6 }}>
+        <LinearGradient colors={['#4C1D95', '#2E1065', '#12021F']}
+          style={{ width: '100%', height: 150, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(251,191,36,0.55)' }}>
+          <Image key={ben.title} source={ben.icon} style={{ width: 190, height: 106 }} contentFit="contain" transition={180} accessible={false} />
+        </LinearGradient>
+        <Text accessibilityRole="header" color={GOLD} style={{ fontFamily: fonts.brand, fontSize: 22, marginTop: 6 }}>{`◆  ${ben.title}  ◆`}</Text>
+        {ben.about && <Text color="#D8B4FE" style={{ fontSize: 14, textAlign: 'center' }}>{ben.about}</Text>}
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingHorizontal: 4, alignItems: 'center' }}>
+        {BENEFITS.map((b, i) => {
+          const on = i === benIdx;
+          return (
+            <Pressable key={b.title} onPress={() => { setBenIdx(i); tapHaptic(); }} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={b.title} hitSlop={4}
+              style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', opacity: on ? 1 : 0.35,
+                backgroundColor: on ? 'rgba(245,158,11,0.18)' : 'transparent', borderWidth: on ? 1.5 : 0, borderColor: GOLD }}>
+              <Image source={b.icon} style={{ width: 38, height: 22 }} contentFit="contain" accessible={false} />
+            </Pressable>
+          );
+        })}
       </ScrollView>
 
       {/* Upgrade */}

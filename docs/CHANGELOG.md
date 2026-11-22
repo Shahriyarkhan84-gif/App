@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.42.2 — VIP privileges preview (owner's reference)
+
+- Owner, 22 Nov ("like this"): under VIP Benefits, a big preview card shows the chosen benefit's picture, its name between ◆ marks and one short line. Below it, a row of small icons: tap one to see it; the chosen icon is gold-ringed, the others dimmed. Swipe the row for more.
+
 ## 0.42.1 — VIP benefits as small icons in one line
 
 - Owner, 22 Nov: the VIP benefits are now small icons (56 px) with their names, in one horizontal line that you swipe sideways, instead of the 4-across grid.
