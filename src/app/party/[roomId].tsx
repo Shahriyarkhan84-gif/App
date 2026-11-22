@@ -6,8 +6,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GameCenterSheet } from '@/components/GameCenterSheet';
 import { JoinSeatButton } from '@/components/JoinSeatButton';
 import { Object3DButton } from '@/components/Object3DButton';
+import { XYZ_PANEL_HEIGHT, XyzGame } from '@/components/XyzGame';
 import { ChatPanel } from '@/components/ChatPanel';
 import { BigGiftBurst, GiftSheet, GiftToasts } from '@/components/GiftSheet';
 import type { PartyLayout, PartyMode, Seat } from '@/components/PartySeats';
@@ -50,6 +52,9 @@ export default function PartyRoomScreen() {
   const [busy, setBusy] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
   const [giftOpen, setGiftOpen] = useState(false);
+  // Games in audio rooms too, for the host and everyone watching (owner, 22 Nov 2026).
+  const [gameCenterOpen, setGameCenterOpen] = useState(false);
+  const [gameOpen, setGameOpen] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [noticeDraft, setNoticeDraft] = useState('');
 
@@ -251,7 +256,7 @@ export default function PartyRoomScreen() {
       <StatusBar style="light" />
       <StateView state={state}>
         {p && token.data && (
-          <View style={{ flex: 1, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12, paddingHorizontal: 12, gap: 12 }}>
+          <View style={{ flex: 1, paddingTop: insets.top + 8, paddingBottom: gameOpen ? XYZ_PANEL_HEIGHT + insets.bottom + 8 : insets.bottom + 12, paddingHorizontal: 12, gap: 12 }}>
             <Row gap={8}>
               <Avatar uri={p.room.host?.avatar_url} name={displayName(p.room.host)} size={36} />
               <View style={{ flex: 1 }}>
@@ -311,6 +316,9 @@ export default function PartyRoomScreen() {
                         <Ionicons name={micOn ? 'mic' : 'mic-off'} size={20} color={c.text} />
                       </Pressable>
                     )}
+                    <Pressable onPress={() => setGameCenterOpen(true)} accessibilityRole="button" accessibilityLabel="Games" style={round('rgba(255,255,255,0.12)')}>
+                      <Ionicons name="game-controller-outline" size={20} color={c.text} />
+                    </Pressable>
                     {/* Viewers: "✋ Join" asks for a seat (tap again to cancel). Once seated, the mic button above mutes / unmutes you (owner, 22 Nov 2026). */}
                     {role === 'viewer' && <JoinSeatButton requested={requested} busy={busy} onPress={requested ? leaveSeat : requestSeat} />}
                     {!isHost && (
@@ -364,6 +372,8 @@ export default function PartyRoomScreen() {
           </ScrollView>
         )}
       </Sheet>
+      {gameOpen && <XyzGame bottomInset={insets.bottom} onClose={() => setGameOpen(false)} />}
+      <GameCenterSheet visible={gameCenterOpen} onClose={() => setGameCenterOpen(false)} onPlayXyz={() => { setGameCenterOpen(false); setGameOpen(true); }} />
       <GiftSheet roomId={roomId} visible={giftOpen} onClose={() => setGiftOpen(false)} host={p ? { name: displayName(p.room.host), avatar: p.room.host?.avatar_url } : null} />
       <BigGiftBurst />
     </View>

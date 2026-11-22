@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.37.8 — Games in audio rooms
+
+- Owner, 22 Nov: "Games are also wiring in audio broad and video broad".
+  - **Video lives already had games:** the viewer's Games button and the host's dock.
+  - **Audio (party) rooms now have them too:** a Games button for everyone (host, people on seats and viewers). It opens the same Game center and the X·Y·Z game panel.
+- While the game is open, the room's chat moves up above it, as in live rooms.
+
 ## 0.37.7 — "✋ Join" seat button in party rooms
 
 - Owner, 22 Nov: party room viewers get a "✋ Join" button (`JoinSeatButton`) next to the 3D Gift. It has a waving hand and twinkling sparkles; the motion stops when the phone asks for reduced motion.
