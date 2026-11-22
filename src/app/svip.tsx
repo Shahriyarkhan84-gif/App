@@ -1,252 +1,239 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { useAuth } from '@clerk/clerk-expo';
-import { LinearGradient } from 'expo-linear-gradient';
-import * as Linking from 'expo-linking';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
-import { useState, type ComponentProps } from 'react';
-import { Platform, Pressable, ScrollView, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { tapHaptic } from '@/components/Motion';
 import { resolveState, StateView } from '@/components/StateView';
-import { Row, Sheet, Text } from '@/components/ui';
-import { Alert } from '@/lib/alert';
-import { invokeFn } from '@/lib/api';
-import { canPayOutsideStore } from '@/lib/env';
-import { friendlyError } from '@/lib/errors';
+import { Avatar, Sheet, Text } from '@/components/ui';
+import { U } from '@/lib/brand';
 import { useFocusedAsync, useOffline } from '@/lib/hooks';
-import { formatMoney } from '@/lib/types';
+import { useProfile } from '@/lib/profile';
 import { useSupabase } from '@/lib/supabase';
-import { fonts } from '@/lib/theme';
+import { fonts, ForceDark } from '@/lib/theme';
+import { displayName } from '@/lib/types';
 
-type Icon = ComponentProps<typeof Ionicons>['name'];
-type TierKey = 'vip' | 'super' | 'diamond';
+/**
+ * VIP & SVIP (owner's own page design, 22 Nov 2026: "I want this, don't make it again, remove the old one").
+ * The page IS the owner's two pictures (assets/vip/page_vip|svip.webp, with the sample name, photo and
+ * numbers cleaned out); the app writes the live photo, name, level, progress, level orbs and totals in
+ * the same places. All positions below are in the pictures' own pixels (852 wide).
+ * VIP levels come from coins recharged (my_vip_level), SVIP levels from coins sent in gifts (my_svip).
+ * The old monthly VIP membership page is gone.
+ */
 
-// Figma "SVIP & VIP" (renamed VIP, 7 Nov): three monthly tiers, each with its own colours, and 12 privileges
-// (VIP 6, Super VIP 9, Diamond VIP 12).
-const TIERS: { key: TierKey; name: string; tag: string; colors: [string, string]; glow: string; bg: string; count: number }[] = [
-  { key: 'vip', name: 'VIP', tag: 'Start here', colors: ['#38BDF8', '#2563EB'], glow: 'rgba(29,78,216,0.55)', bg: '#060B1F', count: 6 },
-  { key: 'super', name: 'Super VIP', tag: 'Most chosen', colors: ['#FBBF24', '#EA580C'], glow: 'rgba(180,83,9,0.5)', bg: '#140A05', count: 9 },
-  { key: 'diamond', name: 'Diamond VIP', tag: 'Everything', colors: ['#94A3B8', '#334155'], glow: 'rgba(148,163,184,0.4)', bg: '#0D1014', count: 12 },
-];
+const ART = {
+  vip: require('../../assets/vip/page_vip.webp'),
+  svip: require('../../assets/vip/page_svip.webp'),
+  orb: require('../../assets/vip/orb.webp'),
+  orbOn: require('../../assets/vip/orb_on.webp'),
+};
+const W0 = 852;
+const H0 = 1760;
+const GOLD = '#FBBF24';
 
-const PRIVILEGES: { icon: Icon; title: string; sub: string; about: string }[] = [
-  { icon: 'star-outline', title: 'VIP badge', sub: 'In chat & profile', about: 'A badge in your tier colour next to your name in chat, on your profile and in the viewer list.' },
-  { icon: 'text-outline', title: 'Coloured name', sub: 'Tier colour', about: 'Your name shows in your tier colour in live chat, so hosts notice you.' },
-  { icon: 'aperture-outline', title: 'VIP frame', sub: 'Profile photo', about: 'A VIP frame around your profile photo everywhere it shows.' },
-  { icon: 'chatbox-ellipses-outline', title: 'Chat bubble', sub: 'Exclusive style', about: 'Your live chat messages use an exclusive VIP bubble style.' },
-  { icon: 'language-outline', title: 'Live translation', sub: 'Any chat message', about: 'Translate any chat message into your language with one tap.' },
-  { icon: 'headset-outline', title: 'Priority support', sub: 'Front of the queue', about: 'Your support requests go to the front of the queue.' },
-  { icon: 'rocket-outline', title: 'Entrance effect', sub: 'When you join', about: 'A short effect plays in the room when you join a live.' },
-  { icon: 'gift-outline', title: 'VIP gifts', sub: 'Only VIPs send', about: 'Send special gifts that only VIP members can send.' },
-  { icon: 'ribbon-outline', title: 'Party crown seat', sub: 'Seat priority', about: 'Priority for seats in party rooms, marked with a crown.' },
-  { icon: 'eye-off-outline', title: 'Invisible visitor', sub: 'Watch quietly', about: 'Visit profiles and watch lives without showing up in visitor lists.' },
-  { icon: 'shield-outline', title: 'Hide spend level', sub: 'Your choice', about: 'Choose whether others can see how much you have spent.' },
-  { icon: 'card-outline', title: 'Profile card', sub: 'Exclusive design', about: 'An exclusive design for the card people see when they tap your name.' },
-];
+type Box = { x: number; y: number; w: number; h: number };
+type Layout = {
+  back: Box; tabVip: Box; tabSvip: Box; help: Box; photo: { cx: number; cy: number; r: number };
+  name: Box; pill: Box; member: Box; pct: Box; sent: Box; recharged: Box; bar: Box; need: Box;
+  orbs: Box; cta: Box; line1: Box; line2: Box; subVip?: Box; subSvip?: Box;
+};
+const b = (x0: number, y0: number, x1: number, y1: number): Box => ({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+const LAYOUT: Record<'vip' | 'svip', Layout> = {
+  svip: {
+    back: b(35, 4, 112, 84), tabVip: b(212, 9, 422, 79), tabSvip: b(424, 9, 652, 79), help: b(745, 4, 822, 84),
+    photo: { cx: 143, cy: 240, r: 90 },
+    name: b(28, 344, 292, 398), pill: b(112, 411, 236, 447), member: b(30, 460, 294, 506),
+    pct: b(100, 587, 260, 646), sent: b(360, 607, 540, 648), recharged: b(600, 607, 770, 648),
+    bar: b(96, 652, 750, 676), need: b(60, 680, 792, 718),
+    orbs: b(0, 742, 852, 962), cta: b(128, 1505, 724, 1605), line1: b(150, 1624, 702, 1668), line2: b(150, 1667, 702, 1716),
+    subVip: b(163, 973, 419, 1044), subSvip: b(426, 973, 682, 1044),
+  },
+  vip: {
+    back: b(28, 4, 106, 84), tabVip: b(188, 9, 416, 79), tabSvip: b(418, 9, 662, 79), help: b(746, 4, 824, 84),
+    photo: { cx: 148, cy: 240, r: 92 },
+    name: b(28, 350, 292, 404), pill: b(112, 416, 238, 452), member: b(30, 467, 294, 511),
+    pct: b(90, 590, 250, 646), sent: b(365, 609, 545, 648), recharged: b(610, 609, 785, 648),
+    bar: b(86, 652, 765, 676), need: b(60, 680, 792, 716),
+    orbs: b(0, 748, 852, 976), cta: b(114, 1460, 731, 1562), line1: b(150, 1584, 702, 1628), line2: b(150, 1632, 702, 1681),
+  },
+};
 
-type Plans = { currency: string } & Partial<Record<TierKey, number | null>>;
-type Membership = { tier: TierKey; status: string; current_period_end: string | null } | null;
+type Levels = { level: number; sent: number; recharged?: number; next_at: number | null; levels: number[] };
 
-/** VIP membership: monthly tiers bought through Stripe (Figma "VIP pages · 3 options", picked A · Tier tabs, 7 Nov): tier tabs, tier card with price, privileges grid (tap one for details), and a My VIP card for members. */
-export default function SvipMembershipScreen() {
+function short(n: number): string {
+  if (n >= 1_000_000_000) return `${+(n / 1_000_000_000).toFixed(1)}B`;
+  if (n >= 1_000_000) return `${+(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${+(n / 1_000).toFixed(1)}K`;
+  return String(n);
+}
+const norm = (x: unknown): Levels | null => {
+  if (!x || typeof x !== 'object') return null;
+  const v = x as Record<string, unknown>;
+  return { level: Number(v.level ?? 0), sent: Number(v.sent ?? 0), recharged: v.recharged == null ? undefined : Number(v.recharged),
+    next_at: v.next_at == null ? null : Number(v.next_at), levels: Array.isArray(v.levels) ? v.levels.map(Number) : [] };
+};
+
+export default function VipSvipScreen() {
+  return (
+    <ForceDark.Provider value>
+      <VipSvip />
+    </ForceDark.Provider>
+  );
+}
+
+function VipSvip() {
   const supabase = useSupabase();
-  const { userId } = useAuth();
+  const { profile } = useProfile();
   const offline = useOffline();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ tier?: string }>();
-  const [picked, setPicked] = useState<TierKey | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [about, setAbout] = useState<number | null>(null);
+  const { width } = useWindowDimensions();
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<'vip' | 'svip'>(params.tab === 'svip' ? 'svip' : 'vip');
+  const [help, setHelp] = useState(false);
 
   const { data, error, loading, reload } = useFocusedAsync(async () => {
-    const [plans, me] = await Promise.all([
-      supabase.from('platform_settings').select('value').eq('key', 'vip_plans').maybeSingle(),
-      supabase.from('vip_memberships').select('tier,status,current_period_end').eq('user_id', userId!).maybeSingle(),
-    ]);
-    if (plans.error) throw plans.error;
-    return { plans: ((plans.data?.value ?? { currency: 'pkr' }) as Plans), me: (me.data ?? null) as Membership };
-  }, [userId], 'vip');
+    const [vip, svip] = await Promise.all([supabase.rpc('my_vip_level'), supabase.rpc('my_svip')]);
+    if (vip.error && svip.error) throw vip.error;
+    return { vip: norm(vip.data), svip: norm(svip.data) };
+  }, [], 'vip-svip');
 
-  const me = data?.me ?? null;
-  const active = !!me && (me.status === 'active' || me.status === 'past_due') && (!me.current_period_end || new Date(me.current_period_end) > new Date());
-  const startKey: TierKey = (picked ?? (TIERS.some((t) => t.key === params.tier) ? (params.tier as TierKey) : null) ?? (active ? me!.tier : 'vip'));
-  const tier = TIERS.find((t) => t.key === startKey) ?? TIERS[0];
-  const price = data?.plans[tier.key];
-  const onSale = typeof price === 'number' && price > 0;
-  const mine = active && me!.tier === tier.key;
+  const W = Math.min(width, 560);
+  const k = W / W0;
+  const L = LAYOUT[tab];
+  const at = (bx: Box) => ({ position: 'absolute' as const, left: bx.x * k, top: bx.y * k, width: bx.w * k, height: bx.h * k });
+  const tag = tab === 'vip' ? 'VIP' : 'SVIP';
 
-  const open = async (body: Record<string, unknown>) => {
-    setBusy(true);
-    try {
-      const returnTo = Linking.createURL('/checkout-return');
-      const { url } = await invokeFn<{ url: string }>(supabase, 'vip', { ...body, returnTo });
-      if (Platform.OS === 'web') window.location.assign(url);
-      else {
-        await WebBrowser.openAuthSessionAsync(url, returnTo);
-        // Stripe tells the server by webhook; check again a few times so the screen catches up.
-        for (const wait of [0, 3000, 8000]) {
-          if (wait) await new Promise((r) => setTimeout(r, wait));
-          reload();
-        }
-      }
-    } catch (e) {
-      Alert.alert('VIP', friendlyError(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const lv = (tab === 'vip' ? data?.vip : data?.svip) ?? null;
+  const level = lv?.level ?? 0;
+  const levels = lv?.levels ?? [];
+  const amount = tab === 'vip' ? (lv?.recharged ?? 0) : (lv?.sent ?? 0);
+  const prevAt = level > 0 ? levels[level - 1] ?? 0 : 0;
+  const pct = !lv ? 0 : lv.next_at == null ? 100 : Math.max(0, Math.min(100, Math.floor(((amount - prevAt) / Math.max(1, lv.next_at - prevAt)) * 100)));
+  const toNext = lv && lv.next_at != null ? Math.max(0, lv.next_at - amount) : 0;
+  const sent = data?.svip?.sent ?? data?.vip?.sent ?? 0;
+  const recharged = data?.vip?.recharged ?? 0;
+  const name = profile ? displayName(profile) : '';
 
-  const cta = active
-    ? { label: 'Manage or cancel', onPress: () => void open({ action: 'portal' }), disabled: false }
-    : onSale && !canPayOutsideStore
-      ? { label: `${tier.name} · not available in this app yet`, onPress: () => {}, disabled: true }
-      : onSale
-      ? { label: `Get ${tier.name} · ${formatMoney(price as number, data?.plans.currency ?? 'pkr')}/month`, onPress: () => void open({ action: 'checkout', tier: tier.key }), disabled: false }
-      : { label: `${tier.name} · coming soon`, onPress: () => {}, disabled: true };
+  const go = (t: 'vip' | 'svip') => { if (t !== tab) { setTab(t); tapHaptic(); } };
+  const upgrade = () => (tab === 'vip' ? router.push('/wallet') : router.push('/'));
+  const txt = (size: number) => ({ fontSize: size * k, lineHeight: size * k * 1.25, textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4 });
 
   return (
-    <View style={{ flex: 1, backgroundColor: tier.bg }}>
+    <View style={{ flex: 1, backgroundColor: '#07010F' }}>
       <Stack.Screen options={{ headerShown: false }} />
-
-      {/* Header: back, tier tabs */}
-      <Row style={{ paddingTop: insets.top + 6, paddingHorizontal: 10, gap: 6 }}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} style={{ width: 36, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="chevron-back" size={26} color="#fff" />
-        </Pressable>
-        <View accessibilityRole="tablist" style={{ flex: 1, flexDirection: 'row', gap: 16 }}>
-          {TIERS.map((t) => {
-            const on = t.key === tier.key;
-            return (
-              <Pressable key={t.key} onPress={() => { setPicked(t.key); tapHaptic(); }} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ alignItems: 'center', gap: 5, paddingVertical: 6 }}>
-                <Text color="#fff" style={{ fontFamily: on ? fonts.brand : fonts.bold, fontSize: on ? 17 : 14, opacity: on ? 1 : 0.55 }}>{t.name}</Text>
-                <LinearGradient colors={on ? t.colors : ['transparent', 'transparent']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: 18, height: 3, borderRadius: 2 }} />
-              </Pressable>
-            );
-          })}
-        </View>
-      </Row>
-
+      <StatusBar style="light" />
       <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 100, gap: 16, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
-          {/* Tier card */}
-          <LinearGradient colors={tier.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-            style={{ borderRadius: 24, padding: 20, gap: 8, overflow: 'hidden', shadowColor: tier.colors[1], shadowOpacity: 0.5, shadowRadius: 20, shadowOffset: { width: 0, height: 8 } }}>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <Row gap={8}>
-                <Ionicons name="diamond-outline" size={26} color="#fff" />
-                <Text color="#fff" style={{ fontFamily: fonts.brand, fontSize: 26 }}>{tier.name}</Text>
-              </Row>
-              <Text variant="caption" color="#fff" style={{ fontFamily: fonts.bold, opacity: 0.9 }}>
-                {mine ? (me!.status === 'past_due' ? 'Payment due' : 'Active') : 'Not active'}
-              </Text>
-            </Row>
-            <View style={{ alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.25)' }}>
-              <Text variant="caption" color="#fff" style={{ fontFamily: fonts.bold, fontSize: 10 }}>{tier.tag}</Text>
+        <ScrollView contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom + 16, alignItems: 'center' }}>
+          <View style={{ width: W, height: H0 * k }}>
+            <Image source={ART[tab]} style={StyleSheet.absoluteFill} contentFit="fill" accessible={false} transition={120} />
+
+            {/* Header taps: back, VIP | SVIP, help */}
+            <Pressable style={at(L.back)} onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} accessibilityRole="button" accessibilityLabel="Back" />
+            <Pressable style={at(L.tabVip)} onPress={() => go('vip')} accessibilityRole="tab" accessibilityState={{ selected: tab === 'vip' }} accessibilityLabel="VIP" />
+            <Pressable style={at(L.tabSvip)} onPress={() => go('svip')} accessibilityRole="tab" accessibilityState={{ selected: tab === 'svip' }} accessibilityLabel="SVIP" />
+            <Pressable style={at(L.help)} onPress={() => setHelp(true)} accessibilityRole="button" accessibilityLabel="How VIP and SVIP work" />
+            {L.subVip && <Pressable style={at(L.subVip)} onPress={() => go('vip')} accessibilityRole="button" accessibilityLabel="VIP benefits" />}
+            {L.subSvip && <Pressable style={at(L.subSvip)} onPress={() => go('svip')} accessibilityRole="button" accessibilityLabel="SVIP benefits" />}
+
+            {/* Your photo inside the gold frame, your name, level and member line */}
+            <View style={{ position: 'absolute', left: (L.photo.cx - L.photo.r) * k, top: (L.photo.cy - L.photo.r) * k }}>
+              <Avatar uri={profile?.avatar_url} name={name} size={L.photo.r * 2 * k} />
             </View>
-            {onSale && <Text color="#fff" style={{ fontFamily: fonts.bold, fontSize: 16 }}>{`${formatMoney(price as number, data?.plans.currency ?? 'pkr')} / month`}</Text>}
-            <Text variant="caption" color="rgba(255,255,255,0.88)">
-              {mine && me!.current_period_end ? `Renews ${new Date(me!.current_period_end).toLocaleDateString()}` : 'Monthly membership · cancel any time'}
-            </Text>
-          </LinearGradient>
+            <View style={[at(L.name), { alignItems: 'center', justifyContent: 'center' }]}>
+              <Text color="#fff" numberOfLines={1} style={[{ fontFamily: fonts.bold }, txt(30)]}>{name}</Text>
+            </View>
+            <View style={[at(L.pill), { alignItems: 'center', justifyContent: 'center' }]}>
+              <Text color={GOLD} numberOfLines={1} style={[{ fontFamily: fonts.brand }, txt(level > 0 ? 28 : 20)]}>{level > 0 ? `${tag} ${level}` : `No ${tag} yet`}</Text>
+            </View>
+            {level > 0 && (
+              <View style={[at(L.member), { flexDirection: 'row', alignItems: 'center', gap: 6 * k }]}>
+                <View style={{ width: 28 * k, height: 28 * k, borderRadius: 14 * k, backgroundColor: '#A855F7', alignItems: 'center', justifyContent: 'center' }}>
+                  <Text color="#fff" style={[{ fontFamily: fonts.bold }, txt(18)]}>✓</Text>
+                </View>
+                <Text color="#fff" numberOfLines={1} style={txt(22)}>{`You are ${tag} member`}</Text>
+              </View>
+            )}
 
-          {/* My VIP (Figma "VIP pages", option A · 3): the member's plan, and where to change or cancel it. */}
-          {mine && (
-            <View style={{ borderRadius: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', paddingHorizontal: 16, paddingVertical: 4 }}>
-              {[
-                ['Plan', tier.name],
-                ['Status', me!.status === 'past_due' ? 'Payment due' : 'Active'],
-                ...(onSale ? [['Price', `${formatMoney(price as number, data?.plans.currency ?? 'pkr')} / month`]] : []),
-                ...(me!.current_period_end ? [['Next payment', new Date(me!.current_period_end).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })]] : []),
-              ].map(([k, v]) => (
-                <Row key={k} style={{ justifyContent: 'space-between', paddingVertical: 11 }}>
-                  <Text muted>{k}</Text>
-                  <Text color="#fff" style={{ fontFamily: fonts.bold }}>{v}</Text>
-                </Row>
-              ))}
-              <Pressable onPress={() => void open({ action: 'portal' })} disabled={busy || offline} accessibilityRole="button"
-                style={{ marginVertical: 10, height: 48, borderRadius: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}>
-                <Text color="#fff" style={{ fontFamily: fonts.bold }}>Change plan</Text>
-              </Pressable>
-              <Text variant="caption" muted style={{ textAlign: 'center', paddingBottom: 10 }}>
-                {`Cancel any time in Manage or cancel.${me!.current_period_end ? ` You keep VIP until ${new Date(me!.current_period_end).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}.` : ''}`}
+            {/* Progress card */}
+            <View style={[at(L.pct), { justifyContent: 'center' }]}>
+              <Text color="#fff" style={[{ fontFamily: fonts.brand }, txt(44)]}>{pct}%</Text>
+            </View>
+            <View style={[at(L.sent), { alignItems: 'center', justifyContent: 'center' }]}>
+              <Text color={GOLD} numberOfLines={1} style={[{ fontFamily: fonts.bold }, txt(30)]}>{sent.toLocaleString()}</Text>
+            </View>
+            <View style={[at(L.recharged), { alignItems: 'center', justifyContent: 'center' }]}>
+              <Text color="#fff" numberOfLines={1} style={[{ fontFamily: fonts.bold }, txt(30)]}>{recharged.toLocaleString()}</Text>
+            </View>
+            <View style={[at(L.bar), { borderRadius: 12 * k, backgroundColor: 'rgba(0,0,0,0.55)', borderWidth: 1, borderColor: 'rgba(168,85,247,0.5)', overflow: 'hidden', justifyContent: 'center' }]}
+              accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: pct }}>
+              <LinearGradient colors={['#FDE68A', '#F59E0B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: `${pct}%`, height: '100%', borderRadius: 12 * k }} />
+            </View>
+            <View style={[at(L.need), { alignItems: 'center', justifyContent: 'center' }]}>
+              <Text color="#fff" numberOfLines={1} style={txt(21)}>
+                {!lv ? `${tag} levels are coming soon` : lv.next_at == null ? `You have reached the top ${tag} level` : (
+                  <>You need <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(21)]}>{toNext.toLocaleString()}</Text> more {U.spend} to reach <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(21)]}>{`${tag} ${level + 1}`}</Text></>
+                )}
               </Text>
             </View>
-          )}
 
-          <Row gap={10} style={{ justifyContent: 'center' }}>
-            <LinearGradient colors={[tier.bg, tier.colors[0]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: 54, height: 1.5 }} />
-            <Text color={tier.colors[0]} style={{ fontFamily: fonts.brand, fontSize: 17 }}>Privileges {tier.count}/{PRIVILEGES.length}</Text>
-            <LinearGradient colors={[tier.colors[0], tier.bg]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: 54, height: 1.5 }} />
-          </Row>
-
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            {PRIVILEGES.map((pr, i) => {
-              const on = i < tier.count;
-              return (
-                <Pressable key={pr.title} onPress={() => { setAbout(i); tapHaptic(); }} accessibilityRole="button" accessibilityLabel={`${pr.title}, ${on ? pr.sub : 'in a higher tier'}`}
-                  style={{ width: '31.5%', flexGrow: 1, minHeight: 100, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 4, gap: 4, borderRadius: 18,
-                    backgroundColor: on ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.035)', borderWidth: 1, borderColor: on ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.05)' }}>
-                  {on ? (
-                    <LinearGradient colors={tier.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}>
-                      <Ionicons name={pr.icon} size={20} color="#fff" />
-                    </LinearGradient>
-                  ) : (
-                    <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' }}>
-                      <Ionicons name={pr.icon} size={20} color="#64748B" />
+            {/* Level orbs */}
+            <View style={at(L.orbs)}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center', paddingHorizontal: 18 * k, gap: 4 * k, minWidth: '100%', justifyContent: 'center' }}>
+                {levels.map((th, i) => {
+                  const n = i + 1;
+                  const on = n === level;
+                  const reached = level >= n;
+                  const ow = (on ? 156 : 124) * k;
+                  const oh = (on ? 177 : 157) * k;
+                  return (
+                    <View key={n} accessible accessibilityLabel={`${tag} ${n}, ${short(th)}${reached ? ', reached' : ''}`} style={{ alignItems: 'center', width: ow }}>
+                      <View style={{ width: ow, height: oh, opacity: reached || n === level + 1 ? 1 : 0.75 }}>
+                        <Image source={on ? ART.orbOn : ART.orb} style={StyleSheet.absoluteFill} accessible={false} />
+                        <View style={{ position: 'absolute', left: 0, right: 0, top: (on ? 96 : 88) * k, alignItems: 'center' }}>
+                          <Text color={on ? GOLD : '#fff'} style={[{ fontFamily: fonts.brand }, txt(on ? 30 : 26)]}>{`${tag}${n}`}</Text>
+                        </View>
+                      </View>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 * k, marginTop: 4 * k, paddingHorizontal: 14 * k, paddingVertical: 4 * k, borderRadius: 20 * k,
+                        backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.45)' }}>
+                        <View style={{ width: 20 * k, height: 20 * k, borderRadius: 10 * k, backgroundColor: GOLD }} />
+                        <Text color="#fff" style={[{ fontFamily: fonts.bold }, txt(24)]}>{short(th)}</Text>
+                      </View>
                     </View>
-                  )}
-                  <Text variant="label" color="#fff" numberOfLines={1} style={{ fontSize: 12, opacity: on ? 1 : 0.4 }}>{pr.title}</Text>
-                  <Text variant="caption" color={on ? '#CBD5E1' : '#64748B'} numberOfLines={1} style={{ fontSize: 10 }}>{on ? pr.sub : 'Higher tier'}</Text>
-                  {!on && <Ionicons name="lock-closed" size={11} color="#64748B" style={{ position: 'absolute', top: 8, right: 9 }} />}
-                </Pressable>
-              );
-            })}
-          </View>
+                  );
+                })}
+              </ScrollView>
+            </View>
 
-          <Text variant="caption" color={tier.colors[0]} style={{ textAlign: 'center', opacity: 0.85 }}>
-            One membership per person. Buying with extra accounts leads to a ban.
-          </Text>
-          {onSale && !active && canPayOutsideStore && (
-            // Subscription disclosure (docs/legal/15-payments-subscriptions.md): price, renewal, cancellation.
-            <Text variant="caption" muted style={{ textAlign: 'center' }}>
-              {`${formatMoney(price as number, data?.plans.currency ?? 'pkr')} a month, charged to your card now and every month after until you cancel. Cancel any time in Manage or cancel: you keep VIP until the end of the month you paid for, and there are no refunds for part of a month except where the law requires. `}
-              <Text variant="caption" color={tier.colors[0]} onPress={() => router.push('/terms')}>Terms</Text>
-            </Text>
-          )}
+            {/* Upgrade button (the picture's), and your totals under it */}
+            <Pressable style={at(L.cta)} onPress={upgrade} accessibilityRole="button"
+              accessibilityLabel={tab === 'vip' ? `Upgrade to VIP: recharge ${U.spend}` : 'Upgrade to SVIP: send gifts'} />
+            <View style={[at(L.line1), { alignItems: 'center', justifyContent: 'center' }]}>
+              <Text color="#fff" numberOfLines={1} style={txt(22)}>
+                {tab === 'vip' ? 'You have recharged ' : 'You have sent '}<Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(22)]}>{amount.toLocaleString()}</Text> {U.Spend}
+              </Text>
+            </View>
+            {lv?.next_at != null && (
+              <View style={[at(L.line2), { alignItems: 'center', justifyContent: 'center' }]}>
+                <Text color="#fff" numberOfLines={1} style={txt(22)}>
+                  <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(24)]}>{toNext.toLocaleString()}</Text> {U.Spend} remaining to reach <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(22)]}>{`${tag}${level + 1}`}</Text>
+                </Text>
+              </View>
+            )}
+          </View>
         </ScrollView>
       </StateView>
 
-      {/* Privilege detail (Figma "VIP pages", option A · 2): what it does and which tiers include it. */}
-      <Sheet visible={about !== null} onClose={() => setAbout(null)} title={about !== null ? PRIVILEGES[about].title : undefined}>
-        {about !== null && (
-          <View style={{ gap: 14 }}>
-            <LinearGradient colors={tier.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name={PRIVILEGES[about].icon} size={28} color="#fff" />
-            </LinearGradient>
-            <Text>{PRIVILEGES[about].about}</Text>
-            <Text variant="caption" muted>Included in</Text>
-            <Row gap={8} style={{ flexWrap: 'wrap' }}>
-              {TIERS.filter((t) => about < t.count).map((t) => (
-                <Pressable key={t.key} onPress={() => { setPicked(t.key); setAbout(null); }} accessibilityRole="button" accessibilityLabel={`See ${t.name}`}
-                  style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: t.colors[0] }}>
-                  <Text variant="caption" color={t.colors[0]} style={{ fontFamily: fonts.bold }}>{t.name}</Text>
-                </Pressable>
-              ))}
-            </Row>
-          </View>
-        )}
+      <Sheet visible={help} onClose={() => setHelp(false)} title="VIP and SVIP">
+        <View style={{ gap: 10 }}>
+          <Text><Text style={{ fontFamily: fonts.bold }}>VIP</Text> levels come from the {U.spend} you recharge.{data?.vip?.levels.length ? ` VIP 1 starts at ${data.vip.levels[0].toLocaleString()}.` : ''}</Text>
+          <Text><Text style={{ fontFamily: fonts.bold }}>SVIP</Text> levels come from the {U.spend} you send in gifts.{data?.svip?.levels.length ? ` SVIP 1 starts at ${data.svip.levels[0].toLocaleString()}.` : ''}</Text>
+          <Text variant="caption" muted>Refunded purchases and gifts don&apos;t count. Benefits are added level by level; some are still coming.</Text>
+        </View>
       </Sheet>
-
-      <View style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 16 }}>
-        <Pressable onPress={cta.onPress} disabled={cta.disabled || busy || offline} accessibilityRole="button" accessibilityLabel={cta.label} accessibilityState={{ disabled: cta.disabled || busy }}
-          style={{ borderRadius: 28, opacity: cta.disabled ? 0.55 : 1, shadowColor: tier.colors[1], shadowOpacity: 0.55, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
-          <LinearGradient colors={tier.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' }}>
-            <Text variant="label" color="#fff" style={{ fontSize: 16 }}>{busy ? 'Opening…' : cta.label}</Text>
-          </LinearGradient>
-        </Pressable>
-      </View>
     </View>
   );
 }

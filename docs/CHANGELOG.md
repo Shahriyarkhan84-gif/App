@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.40.0 — VIP & SVIP page: the owner's own design
+
+- Owner, 22 Nov: "I want this, don't make it again, and remove the old one." The VIP page is now the owner's two pictures (VIP and SVIP tabs), with the sample name, photo and numbers cleaned out. The app writes the live data in the same places: your photo in the gold frame, name, level, progress %, total sent and recharged, the progress bar, "you need … more", the level orbs (one per level, from the server) and your totals under the Upgrade button.
+- **VIP 1–7** now come from the coins you have recharged (bought in the app or from an official reseller, minus refunds and chargebacks). **SVIP 1–7** come from the coins you have sent in gifts. VIP uses the same thresholds as SVIP (20K–140K) until the owner sets its own.
+- Upgrade to VIP opens the Wallet; Upgrade to SVIP goes to the lives to send gifts.
+- The old monthly VIP membership page is removed. Its server side stays so the one existing member can still manage their subscription; it was never on sale.
+- The Me menu item now reads "VIP / SVIP".
+
 ## 0.39.1 — SVIP: 7 levels, 20,000 coins apart
 
 - Owner, 22 Nov: SVIP now has 7 levels instead of 10. They unlock at 20,000 · 40,000 · 60,000 · 80,000 · 100,000 · 120,000 · 140,000 coins sent in gifts. SVIP frames still need SVIP 1.

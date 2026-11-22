@@ -902,6 +902,15 @@ select tests.fails($$update public.frame_catalog set min_svip = 0 where id = 'pi
 reset role;
 update public.frame_catalog set active = false where id = 'pic_zynalive_gold';
 select tests.ok(tests.balance('framer') = 400, 'a locked frame charges nothing');
+-- VIP levels come from coins recharged (net of refunds), not from gifts or free coins
+select tests.ok(private.level_for(19999, 'vip_levels') = 0 and private.level_for(20000, 'vip_levels') = 1, 'VIP 1 starts at 20,000 recharged');
+select tests.ok(private.coins_recharged('framer') = (select greatest(0, coalesce(sum(delta), 0)) from public.coin_transactions
+  where user_id = 'framer' and kind in ('purchase', 'reseller', 'refund', 'chargeback')), 'recharged counts purchases and reseller top-ups only');
+select set_config('request.jwt.claims', '{"sub":"framer"}', false);
+set role authenticated;
+select tests.ok((public.my_vip_level() ->> 'level') is not null, 'my_vip_level answers for the signed-in user');
+select tests.fails($$select private.coins_recharged('framer')$$, '%permission denied%', 'clients cannot read others'' recharge totals');
+reset role;
 
 ---------------------------------------------------------------------------------------
 -- Gift tallies (hot-row fix): pending amounts are private and land exactly where it counts

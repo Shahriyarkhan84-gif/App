@@ -22,7 +22,7 @@ export const en = {
   'menu.rankings': 'Rankings',
   'menu.events': 'Events',
   'menu.support': 'Help & feedback',
-  'menu.svip': 'VIP',
+  'menu.svip': 'VIP / SVIP',
   'menu.tasks': 'Task center',
   'menu.fans': 'My fans',
   'menu.itemBag': 'Item bag',
