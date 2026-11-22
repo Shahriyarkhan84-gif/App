@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useMemo, useState } from 'react';
-import { Animated, Easing, PanResponder, Pressable, View } from 'react-native';
+import { Animated, Easing, PanResponder, Pressable, ScrollView, View } from 'react-native';
 
 import { FramedAvatar } from './FramedAvatar';
 import { tapHaptic, useReduceMotion } from './Motion';
@@ -12,7 +12,8 @@ import { fonts } from '@/lib/theme';
 /**
  * VIP tab (owner's picks, 22 Nov 2026: "T1 benefits and T3 VIP animation"): header with VIP | SVIP,
  * your photo and level next to the VIP crown, a level carousel (the chosen level grows in the middle,
- * neighbours shrink to the sides; swipe or use the arrows), the T1 benefits grid and the gold button.
+ * neighbours shrink to the sides; swipe or use the arrows), the benefits as small icons in one
+ * horizontal line, and the gold button.
  * Pictures are cut from the owner's own VIP artwork.
  */
 const ART = {
@@ -99,16 +100,18 @@ export function VipTab({ width, name, avatarUrl, frameId, level, daysLeft, level
         <Text accessibilityRole="header" color={GOLD} style={{ fontFamily: fonts.brand, fontSize: 21 }}>VIP Benefits</Text>
         <Image source={ART.crown} style={{ width: 24, height: 18 }} accessible={false} />
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
+      {/* Small icons in one horizontal line (owner, 22 Nov); swipe for more */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 2 }}>
         {BENEFITS.map((b) => (
-          <LinearGradient key={b.title} colors={['#3B0F6E', '#1A0533']} accessible accessibilityLabel={b.title}
-            style={{ width: (width - 32 - 24) / 4, minHeight: 92, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 8, paddingHorizontal: 4,
-              borderRadius: 14, borderWidth: 1.5, borderColor: 'rgba(168,85,247,0.8)' }}>
-            <Image source={b.icon} style={{ width: 60, height: 34 }} contentFit="contain" accessible={false} />
-            <Text color="#fff" numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 11, textAlign: 'center' }}>{b.title}</Text>
-          </LinearGradient>
+          <View key={b.title} accessible accessibilityLabel={b.title} style={{ width: 68, alignItems: 'center', gap: 5 }}>
+            <LinearGradient colors={['#3B0F6E', '#1A0533']}
+              style={{ width: 56, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(168,85,247,0.8)' }}>
+              <Image source={b.icon} style={{ width: 44, height: 26 }} contentFit="contain" accessible={false} />
+            </LinearGradient>
+            <Text color="#E9D5FF" numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 10, lineHeight: 12, textAlign: 'center' }}>{b.title}</Text>
+          </View>
         ))}
-      </View>
+      </ScrollView>
 
       {/* Upgrade */}
       <Pressable onPress={onUpgrade} disabled={disabled} accessibilityRole="button" accessibilityLabel={`Upgrade to VIP ${sel}`}

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.42.1 — VIP benefits as small icons in one line
+
+- Owner, 22 Nov: the VIP benefits are now small icons (56 px) with their names, in one horizontal line that you swipe sideways, instead of the 4-across grid.
+
 ## 0.42.0 — VIP tab remade (owner's picks: T1 benefits + T3 level animation)
 
 - Owner, 22 Nov: the VIP tab is now drawn by the app instead of a picture. It has the VIP | SVIP header, your photo, name and level next to the VIP crown, and a **level carousel**: the chosen level is big and gently pulsing in the middle with smaller levels at the sides, and swiping or the arrows slide to the next level with a spring. Dots show where you are. Below are the **T1 benefits grid** (4 across, the last 3 centred, using the owner's icons), **Upgrade to VIP n** (opens the Purchase VIP window for the chosen level) and "N days of VIP n left" for members.
