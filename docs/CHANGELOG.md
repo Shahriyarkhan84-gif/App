@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.39.1 — SVIP: 7 levels, 20,000 coins apart
+
+- Owner, 22 Nov: SVIP now has 7 levels instead of 10. They unlock at 20,000 · 40,000 · 60,000 · 80,000 · 100,000 · 120,000 · 140,000 coins sent in gifts. SVIP frames still need SVIP 1.
+
 ## 0.39.0 — SVIP levels 1–10; SVIP frames locked until SVIP
 
 - Owner, 22 Nov: SVIP is now earned by the coins you have sent in gifts, in 10 levels: SVIP 1 at 20,000 · 2 at 100,000 · 3 at 500,000 · 4 at 1,000,000 · 5 at 5,000,000 · 6 at 10,000,000 · 7 at 50,000,000 · 8 at 100,000,000 · 9 at 500,000,000 · 10 at 1,000,000,000. Gifts that were refunded or charged back don't count.

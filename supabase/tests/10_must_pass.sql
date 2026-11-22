@@ -889,8 +889,10 @@ select tests.ok(tests.balance('framer') = 400, 'a failed purchase charges nothin
 -- SVIP levels (owner's thresholds) and SVIP-locked frames
 select tests.ok(private.svip_level_for(19999) = 0, 'below 20,000 coins sent is no SVIP');
 select tests.ok(private.svip_level_for(20000) = 1, '20,000 coins sent is SVIP 1');
-select tests.ok(private.svip_level_for(5000000) = 5, '5,000,000 coins sent is SVIP 5');
-select tests.ok(private.svip_level_for(1000000000) = 10, '1,000,000,000 coins sent is SVIP 10');
+select tests.ok(private.svip_level_for(59999) = 2, '59,999 coins sent is SVIP 2');
+select tests.ok(private.svip_level_for(60000) = 3, '60,000 coins sent is SVIP 3');
+select tests.ok(private.svip_level_for(140000) = 7, '140,000 coins sent is SVIP 7, the top');
+select tests.ok(private.svip_level_for(1000000000) = 7, 'there is no level above SVIP 7');
 update public.frame_catalog set active = true where id = 'pic_zynalive_gold';
 select set_config('request.jwt.claims', '{"sub":"framer"}', false);
 set role authenticated;
