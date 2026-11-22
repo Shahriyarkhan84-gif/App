@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.42.0 — VIP tab remade (owner's picks: T1 benefits + T3 level animation)
+
+- Owner, 22 Nov: the VIP tab is now drawn by the app instead of a picture. It has the VIP | SVIP header, your photo, name and level next to the VIP crown, and a **level carousel**: the chosen level is big and gently pulsing in the middle with smaller levels at the sides, and swiping or the arrows slide to the next level with a spring. Dots show where you are. Below are the **T1 benefits grid** (4 across, the last 3 centred, using the owner's icons), **Upgrade to VIP n** (opens the Purchase VIP window for the chosen level) and "N days of VIP n left" for members.
+- Reduce Motion turns off the pulse and the spring. The SVIP tab is unchanged.
+
 ## 0.41.4 — VIP tab tidied (owner)
 
 - Owner, 22 Nov: removed from the VIP tab the progress card ("Your VIP Progress", %, Total Coins Sent / Recharged and its line), the "VIP 1 · from 300 diamonds a month" line, the "No Ads Forever" tile (VIP Badge and Exclusive Privileges moved one place left) and the price pills under the level orbs. Prices show in the Purchase VIP window. Members still see "N days of VIP n left". The SVIP tab is unchanged.

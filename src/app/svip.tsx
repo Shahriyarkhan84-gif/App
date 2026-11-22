@@ -7,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 're
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { tapHaptic } from '@/components/Motion';
+import { VipTab } from '@/components/VipTab';
 import { resolveState, StateView } from '@/components/StateView';
 import { Avatar, Sheet, Text } from '@/components/ui';
 import { Alert } from '@/lib/alert';
@@ -20,8 +21,8 @@ import { fonts, ForceDark } from '@/lib/theme';
 import { displayName } from '@/lib/types';
 
 /**
- * VIP & SVIP (owner's own page design, 22 Nov 2026: "I want this, don't make it again, remove the old one").
- * The page IS the owner's two pictures (assets/vip/page_vip|svip.webp, with the sample name, photo and
+ * VIP & SVIP (owner's own page design, 22 Nov 2026). The VIP tab is drawn by VipTab (owner's picks T1
+ * benefits + T3 level carousel); the SVIP tab IS the owner's picture (assets/vip/page_vip|svip.webp, with the sample name, photo and
  * numbers cleaned out); the app writes the live photo, name, level, progress, level orbs and totals in
  * the same places. All positions below are in the pictures' own pixels (852 wide).
  * VIP is bought with diamonds (my_vip / buy_vip; prices and days are the owner's, in vip_shop).
@@ -42,7 +43,6 @@ const VIP_BENEFITS: string[][] = [
 
 const ART = {
   crown: require('../../assets/flags/crown.png'),
-  vip: require('../../assets/vip/page_vip.webp'),
   svip: require('../../assets/vip/page_svip.webp'),
   orb: require('../../assets/vip/orb.webp'),
   orbOn: require('../../assets/vip/orb_on.webp'),
@@ -58,7 +58,7 @@ type Layout = {
   orbs: Box; cta: Box; line1: Box; line2: Box; subVip?: Box; subSvip?: Box;
 };
 const b = (x0: number, y0: number, x1: number, y1: number): Box => ({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
-const LAYOUT: Record<'vip' | 'svip', Layout> = {
+const LAYOUT: Record<'svip', Layout> = {
   svip: {
     h: 1760,
     back: b(35, 4, 112, 84), tabVip: b(212, 9, 422, 79), tabSvip: b(424, 9, 652, 79), help: b(745, 4, 822, 84),
@@ -68,17 +68,6 @@ const LAYOUT: Record<'vip' | 'svip', Layout> = {
     bar: b(96, 652, 750, 676), need: b(60, 680, 792, 718),
     orbs: b(0, 742, 852, 962), cta: b(128, 1505, 724, 1605), line1: b(150, 1624, 702, 1668), line2: b(150, 1667, 702, 1716),
     subVip: b(163, 973, 419, 1044), subSvip: b(426, 973, 682, 1044),
-  },
-  // The VIP picture has no progress card and no "No Ads Forever" tile (owner, 22 Nov): everything below
-  // the card moved up 224 px.
-  vip: {
-    h: 1536,
-    back: b(28, 4, 106, 84), tabVip: b(188, 9, 416, 79), tabSvip: b(418, 9, 662, 79), help: b(746, 4, 824, 84),
-    photo: { cx: 148, cy: 240, r: 92 },
-    name: b(28, 350, 292, 404), pill: b(112, 416, 238, 452), member: b(30, 467, 294, 511),
-    pct: b(90, 590, 250, 646), sent: b(365, 609, 545, 648), recharged: b(610, 609, 785, 648),
-    bar: b(86, 652, 765, 676), need: b(60, 680, 792, 716),
-    orbs: b(0, 524, 852, 752), cta: b(114, 1236, 731, 1338), line1: b(150, 1360, 702, 1404), line2: b(150, 1408, 702, 1457),
   },
 };
 
@@ -146,7 +135,7 @@ function VipSvip() {
 
   const W = Math.min(width, 560);
   const k = W / W0;
-  const L = LAYOUT[tab];
+  const L = LAYOUT.svip;
   const at = (bx: Box) => ({ position: 'absolute' as const, left: bx.x * k, top: bx.y * k, width: bx.w * k, height: bx.h * k });
   const tag = tab === 'vip' ? 'VIP' : 'SVIP';
 
@@ -161,7 +150,6 @@ function VipSvip() {
   const toNext = sv && sv.next_at != null ? Math.max(0, sv.next_at - amount) : 0;
   const pct = svPct;
   const sel = pick ?? Math.max(1, Math.min(7, (vip?.level ?? 0) || 1));
-  const selPrice = vip?.monthly[sel - 1] ?? null;
   const selLocked = !!vip && sel > vip.maxBuyable;
   const sent = sv?.sent ?? vip?.sent ?? 0;
   const recharged = sv?.recharged ?? vip?.recharged ?? 0;
@@ -196,15 +184,21 @@ function VipSvip() {
     <View style={{ flex: 1, backgroundColor: '#07010F' }}>
       <Stack.Screen options={{ headerShown: false }} />
       <StatusBar style="light" />
+      <LinearGradient colors={['#1F0640', '#0B0118', '#05000C']} style={StyleSheet.absoluteFill} pointerEvents="none" />
       <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
         <ScrollView contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom + 16, alignItems: 'center' }}>
+          {tab === 'vip' ? (
+            <VipTab width={W} name={name} avatarUrl={profile?.avatar_url} frameId={profile?.active_frame_id} level={vip?.level ?? 0} daysLeft={vip?.daysLeft ?? 0}
+              levels={7} sel={sel} onSel={setPick} onUpgrade={upgrade} disabled={busy || offline}
+              onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} onSvip={() => go('svip')} onHelp={() => setHelp(true)} />
+          ) : (
           <View style={{ width: W, height: L.h * k }}>
-            <Image source={ART[tab]} style={StyleSheet.absoluteFill} contentFit="fill" accessible={false} transition={120} />
+            <Image source={ART.svip} style={StyleSheet.absoluteFill} contentFit="fill" accessible={false} transition={120} />
 
             {/* Header taps: back, VIP | SVIP, help */}
             <Pressable style={at(L.back)} onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} accessibilityRole="button" accessibilityLabel="Back" />
-            <Pressable style={at(L.tabVip)} onPress={() => go('vip')} accessibilityRole="tab" accessibilityState={{ selected: tab === 'vip' }} accessibilityLabel="VIP" />
-            <Pressable style={at(L.tabSvip)} onPress={() => go('svip')} accessibilityRole="tab" accessibilityState={{ selected: tab === 'svip' }} accessibilityLabel="SVIP" />
+            <Pressable style={at(L.tabVip)} onPress={() => go('vip')} accessibilityRole="tab" accessibilityState={{ selected: false }} accessibilityLabel="VIP" />
+            <Pressable style={at(L.tabSvip)} onPress={() => go('svip')} accessibilityRole="tab" accessibilityState={{ selected: true }} accessibilityLabel="SVIP" />
             <Pressable style={at(L.help)} onPress={() => setHelp(true)} accessibilityRole="button" accessibilityLabel="How VIP and SVIP work" />
             {L.subVip && <Pressable style={at(L.subVip)} onPress={() => go('vip')} accessibilityRole="button" accessibilityLabel="VIP benefits" />}
             {L.subSvip && <Pressable style={at(L.subSvip)} onPress={() => go('svip')} accessibilityRole="button" accessibilityLabel="SVIP benefits" />}
@@ -228,8 +222,8 @@ function VipSvip() {
               </View>
             )}
 
-            {/* Progress card (SVIP only) */}
-            {tab === 'svip' && (<>
+            {/* Progress card */}
+            <>
             <View style={[at(L.pct), { justifyContent: 'center' }]}>
               <Text color="#fff" style={[{ fontFamily: fonts.brand }, txt(44)]}>{pct}%</Text>
             </View>
@@ -250,35 +244,31 @@ function VipSvip() {
                 )}
               </Text>
             </View>
-            </>)}
+            </>
 
             {/* Level orbs */}
             <View style={at(L.orbs)}>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center', paddingHorizontal: 18 * k, gap: 4 * k, minWidth: '100%', justifyContent: 'center' }}>
-                {(tab === 'vip' ? (vip?.monthly ?? Array(7).fill(null)) : levels).map((th: number | null, i: number) => {
+                {levels.map((th, i) => {
                   const n = i + 1;
-                  const on = tab === 'vip' ? n === sel : n === level;
+                  const on = n === level;
                   const reached = level >= n;
-                  const locked = tab === 'vip' && !!vip && n > vip.maxBuyable;
-                  const sub = tab === 'vip' ? (locked ? `Lv ${vip?.minWealth[i]}+` : th ? short(th) : 'Soon') : short(th ?? 0);
                   const ow = (on ? 156 : 124) * k;
                   const oh = (on ? 177 : 157) * k;
                   return (
-                    <Pressable key={n} disabled={tab !== 'vip'} onPress={() => { setPick(n); tapHaptic(); }} accessibilityRole={tab === 'vip' ? 'button' : undefined}
-                      accessibilityState={tab === 'vip' ? { selected: on } : undefined}
-                      accessibilityLabel={`${tag} ${n}, ${tab === 'vip' ? (th ? units(th) : 'not on sale yet') : short(th ?? 0)}${reached ? ', yours' : ''}`} style={{ alignItems: 'center', width: ow }}>
-                      <View style={{ width: ow, height: oh, opacity: on || reached || (tab === 'svip' && n === level + 1) ? 1 : 0.75 }}>
+                    <View key={n} accessible accessibilityLabel={`SVIP ${n}, ${short(th)}${reached ? ', yours' : ''}`} style={{ alignItems: 'center', width: ow }}>
+                      <View style={{ width: ow, height: oh, opacity: on || reached || n === level + 1 ? 1 : 0.75 }}>
                         <Image source={on ? ART.orbOn : ART.orb} style={StyleSheet.absoluteFill} accessible={false} />
                         <View style={{ position: 'absolute', left: 0, right: 0, top: (on ? 96 : 88) * k, alignItems: 'center' }}>
                           <Text color={on ? GOLD : '#fff'} style={[{ fontFamily: fonts.brand }, txt(on ? 30 : 26)]}>{`${tag}${n}`}</Text>
                         </View>
                       </View>
-                      {tab === 'svip' && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 * k, marginTop: 4 * k, paddingHorizontal: 14 * k, paddingVertical: 4 * k, borderRadius: 20 * k,
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 * k, marginTop: 4 * k, paddingHorizontal: 14 * k, paddingVertical: 4 * k, borderRadius: 20 * k,
                         backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.45)' }}>
-                        {!locked && <View style={{ width: 20 * k, height: 20 * k, borderRadius: 10 * k, backgroundColor: GOLD }} />}
-                        <Text color={locked ? '#C4B5FD' : '#fff'} numberOfLines={1} style={[{ fontFamily: fonts.bold }, txt(locked ? 20 : 24)]}>{locked ? `🔒 ${sub}` : sub}</Text>
-                      </View>}
-                    </Pressable>
+                        <View style={{ width: 20 * k, height: 20 * k, borderRadius: 10 * k, backgroundColor: GOLD }} />
+                        <Text color="#fff" numberOfLines={1} style={[{ fontFamily: fonts.bold }, txt(24)]}>{short(th)}</Text>
+                      </View>
+                    </View>
                   );
                 })}
               </ScrollView>
@@ -286,17 +276,13 @@ function VipSvip() {
 
             {/* Upgrade button (the picture's), and your totals under it */}
             <Pressable style={at(L.cta)} onPress={upgrade} disabled={busy || offline} accessibilityRole="button"
-              accessibilityLabel={tab === 'vip' ? (selPrice ? `Buy VIP ${sel} for ${units(selPrice)}` : `VIP ${sel} is not on sale yet`) : 'Upgrade to SVIP: recharge or send gifts'} />
+              accessibilityLabel="Upgrade to SVIP: recharge or send gifts" />
             <View style={[at(L.line1), { alignItems: 'center', justifyContent: 'center' }]}>
               <Text color="#fff" numberOfLines={1} style={txt(22)}>
-                {tab === 'vip' ? (
-                  vip && vip.level > 0 ? <><Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(24)]}>{vip.daysLeft}</Text>{` days of VIP ${vip.level} left`}</> : null
-                ) : (
-                  <>Sent <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(22)]}>{sent.toLocaleString()}</Text> · Recharged <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(22)]}>{recharged.toLocaleString()}</Text> {U.Spend}</>
-                )}
+                Sent <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(22)]}>{sent.toLocaleString()}</Text> · Recharged <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(22)]}>{recharged.toLocaleString()}</Text> {U.Spend}
               </Text>
             </View>
-            {tab === 'svip' && sv?.next_at != null && (
+            {sv?.next_at != null && (
               <View style={[at(L.line2), { alignItems: 'center', justifyContent: 'center' }]}>
                 <Text color="#fff" numberOfLines={1} style={txt(22)}>
                   <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(24)]}>{toNext.toLocaleString()}</Text> {U.Spend} remaining to reach <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(22)]}>{`SVIP${(sv?.level ?? 0) + 1}`}</Text>
@@ -304,6 +290,7 @@ function VipSvip() {
               </View>
             )}
           </View>
+          )}
         </ScrollView>
       </StateView>
 
