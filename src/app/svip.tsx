@@ -9,7 +9,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tapHaptic } from '@/components/Motion';
 import { resolveState, StateView } from '@/components/StateView';
 import { Avatar, Sheet, Text } from '@/components/ui';
-import { U } from '@/lib/brand';
+import { Alert, confirmAction } from '@/lib/alert';
+import { idempotencyKey, rpc } from '@/lib/api';
+import { U, units } from '@/lib/brand';
+import { friendlyError } from '@/lib/errors';
 import { useFocusedAsync, useOffline } from '@/lib/hooks';
 import { useProfile } from '@/lib/profile';
 import { useSupabase } from '@/lib/supabase';
@@ -21,7 +24,8 @@ import { displayName } from '@/lib/types';
  * The page IS the owner's two pictures (assets/vip/page_vip|svip.webp, with the sample name, photo and
  * numbers cleaned out); the app writes the live photo, name, level, progress, level orbs and totals in
  * the same places. All positions below are in the pictures' own pixels (852 wide).
- * VIP levels come from coins recharged (my_vip_level), SVIP levels from coins sent in gifts (my_svip).
+ * VIP is bought with diamonds (my_vip / buy_vip; prices and days are the owner's, in vip_shop).
+ * SVIP is reached by recharging OR by sending diamonds, whichever is further (my_svip).
  * The old monthly VIP membership page is gone.
  */
 
@@ -62,7 +66,8 @@ const LAYOUT: Record<'vip' | 'svip', Layout> = {
   },
 };
 
-type Levels = { level: number; sent: number; recharged?: number; next_at: number | null; levels: number[] };
+type Levels = { level: number; sent: number; recharged: number; progress: number; next_at: number | null; levels: number[] };
+type Vip = { level: number; expires_at: string | null; daysLeft: number; days: number; prices: (number | null)[]; sent: number; recharged: number };
 
 function short(n: number): string {
   if (n >= 1_000_000_000) return `${+(n / 1_000_000_000).toFixed(1)}B`;
@@ -73,9 +78,23 @@ function short(n: number): string {
 const norm = (x: unknown): Levels | null => {
   if (!x || typeof x !== 'object') return null;
   const v = x as Record<string, unknown>;
-  return { level: Number(v.level ?? 0), sent: Number(v.sent ?? 0), recharged: v.recharged == null ? undefined : Number(v.recharged),
+  const sent = Number(v.sent ?? 0);
+  const recharged = Number(v.recharged ?? 0);
+  return { level: Number(v.level ?? 0), sent, recharged, progress: Number(v.progress ?? Math.max(sent, recharged)),
     next_at: v.next_at == null ? null : Number(v.next_at), levels: Array.isArray(v.levels) ? v.levels.map(Number) : [] };
 };
+const normVip = (x: unknown): Vip | null => {
+  if (!x || typeof x !== 'object') return null;
+  const v = x as Record<string, unknown>;
+  const shop = (v.shop ?? {}) as { days?: number; prices?: unknown[] };
+  const expires = (v.expires_at as string | null) ?? null;
+  // Worked out when the data loads (not while drawing), so the page stays pure.
+  const daysLeft = expires ? Math.max(0, Math.ceil((new Date(expires).getTime() - Date.now()) / 86_400_000)) : 0;
+  return { level: Number(v.level ?? 0), expires_at: expires, daysLeft, days: Number(shop.days ?? 30),
+    prices: Array.from({ length: 7 }, (_, i) => { const p = shop.prices?.[i]; return p == null ? null : Number(p) || null; }),
+    sent: Number(v.sent ?? 0), recharged: Number(v.recharged ?? 0) };
+};
+const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
 export default function VipSvipScreen() {
   return (
@@ -94,11 +113,13 @@ function VipSvip() {
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<'vip' | 'svip'>(params.tab === 'svip' ? 'svip' : 'vip');
   const [help, setHelp] = useState(false);
+  const [pick, setPick] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const { data, error, loading, reload } = useFocusedAsync(async () => {
-    const [vip, svip] = await Promise.all([supabase.rpc('my_vip_level'), supabase.rpc('my_svip')]);
+    const [vip, svip] = await Promise.all([supabase.rpc('my_vip'), supabase.rpc('my_svip')]);
     if (vip.error && svip.error) throw vip.error;
-    return { vip: norm(vip.data), svip: norm(svip.data) };
+    return { vip: normVip(vip.data), svip: norm(svip.data) };
   }, [], 'vip-svip');
 
   const W = Math.min(width, 560);
@@ -107,19 +128,45 @@ function VipSvip() {
   const at = (bx: Box) => ({ position: 'absolute' as const, left: bx.x * k, top: bx.y * k, width: bx.w * k, height: bx.h * k });
   const tag = tab === 'vip' ? 'VIP' : 'SVIP';
 
-  const lv = (tab === 'vip' ? data?.vip : data?.svip) ?? null;
-  const level = lv?.level ?? 0;
-  const levels = lv?.levels ?? [];
-  const amount = tab === 'vip' ? (lv?.recharged ?? 0) : (lv?.sent ?? 0);
-  const prevAt = level > 0 ? levels[level - 1] ?? 0 : 0;
-  const pct = !lv ? 0 : lv.next_at == null ? 100 : Math.max(0, Math.min(100, Math.floor(((amount - prevAt) / Math.max(1, lv.next_at - prevAt)) * 100)));
-  const toNext = lv && lv.next_at != null ? Math.max(0, lv.next_at - amount) : 0;
-  const sent = data?.svip?.sent ?? data?.vip?.sent ?? 0;
-  const recharged = data?.vip?.recharged ?? 0;
+  const vip = data?.vip ?? null;
+  const sv = data?.svip ?? null;
+  const level = (tab === 'vip' ? vip?.level : sv?.level) ?? 0;
+  // SVIP: progress toward the next level (recharged or sent, whichever is further).
+  const levels = sv?.levels ?? [];
+  const amount = sv?.progress ?? 0;
+  const prevAt = (sv?.level ?? 0) > 0 ? levels[(sv?.level ?? 1) - 1] ?? 0 : 0;
+  const svPct = !sv ? 0 : sv.next_at == null ? 100 : Math.max(0, Math.min(100, Math.floor(((amount - prevAt) / Math.max(1, sv.next_at - prevAt)) * 100)));
+  const toNext = sv && sv.next_at != null ? Math.max(0, sv.next_at - amount) : 0;
+  // VIP: how much of the bought time is left.
+  const daysLeft = vip?.daysLeft ?? 0;
+  const vipPct = vip && vip.level > 0 ? Math.max(0, Math.min(100, Math.round((daysLeft / Math.max(1, vip.days)) * 100))) : 0;
+  const pct = tab === 'vip' ? vipPct : svPct;
+  const sel = pick ?? Math.max(1, Math.min(7, (vip?.level ?? 0) || 1));
+  const selPrice = vip?.prices[sel - 1] ?? null;
+  const sent = sv?.sent ?? vip?.sent ?? 0;
+  const recharged = sv?.recharged ?? vip?.recharged ?? 0;
   const name = profile ? displayName(profile) : '';
 
   const go = (t: 'vip' | 'svip') => { if (t !== tab) { setTab(t); tapHaptic(); } };
-  const upgrade = () => (tab === 'vip' ? router.push('/wallet') : router.push('/'));
+  const buy = () => {
+    if (!selPrice) { Alert.alert(`VIP ${sel}`, `VIP ${sel} is not on sale yet.`); return; }
+    confirmAction(`Buy VIP ${sel}?`, `${units(selPrice)} · ${vip?.days ?? 30} days.${vip && vip.level === sel ? ' The days are added to the time you have left.' : ''}`, `Pay ${units(selPrice)}`,
+      () => void (async () => {
+        setBusy(true);
+        try {
+          // One key per tap: a network retry of this same purchase can never charge twice.
+          await rpc(supabase, 'buy_vip', { p_level: sel, p_idempotency_key: idempotencyKey() });
+          reload();
+        } catch (e) {
+          const msg = friendlyError(e);
+          if (/enough/i.test(msg)) Alert.alert('Not enough ' + U.spend, msg, [{ text: 'Cancel', style: 'cancel' }, { text: 'Recharge', onPress: () => router.push('/wallet') }]);
+          else Alert.alert(`VIP ${sel}`, msg);
+        } finally {
+          setBusy(false);
+        }
+      })());
+  };
+  const upgrade = () => (tab === 'vip' ? buy() : router.push('/'));
   const txt = (size: number) => ({ fontSize: size * k, lineHeight: size * k * 1.25, textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4 });
 
   return (
@@ -174,8 +221,12 @@ function VipSvip() {
             </View>
             <View style={[at(L.need), { alignItems: 'center', justifyContent: 'center' }]}>
               <Text color="#fff" numberOfLines={1} style={txt(21)}>
-                {!lv ? `${tag} levels are coming soon` : lv.next_at == null ? `You have reached the top ${tag} level` : (
-                  <>You need <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(21)]}>{toNext.toLocaleString()}</Text> more {U.spend} to reach <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(21)]}>{`${tag} ${level + 1}`}</Text></>
+                {tab === 'vip' ? (
+                  vip && vip.level > 0 && vip.expires_at
+                    ? <>Your <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(21)]}>{`VIP ${vip.level}`}</Text> is active until <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(21)]}>{day(vip.expires_at)}</Text></>
+                    : 'Pick a VIP level below and buy it with ' + U.spend
+                ) : !sv ? 'SVIP levels are coming soon' : sv.next_at == null ? 'You have reached the top SVIP level' : (
+                  <>Recharge or send <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(21)]}>{toNext.toLocaleString()}</Text> more {U.spend} to reach <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(21)]}>{`SVIP ${sv.level + 1}`}</Text></>
                 )}
               </Text>
             </View>
@@ -183,15 +234,18 @@ function VipSvip() {
             {/* Level orbs */}
             <View style={at(L.orbs)}>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center', paddingHorizontal: 18 * k, gap: 4 * k, minWidth: '100%', justifyContent: 'center' }}>
-                {levels.map((th, i) => {
+                {(tab === 'vip' ? (vip?.prices ?? Array(7).fill(null)) : levels).map((th: number | null, i: number) => {
                   const n = i + 1;
-                  const on = n === level;
+                  const on = tab === 'vip' ? n === sel : n === level;
                   const reached = level >= n;
+                  const sub = tab === 'vip' ? (th ? short(th) : 'Soon') : short(th ?? 0);
                   const ow = (on ? 156 : 124) * k;
                   const oh = (on ? 177 : 157) * k;
                   return (
-                    <View key={n} accessible accessibilityLabel={`${tag} ${n}, ${short(th)}${reached ? ', reached' : ''}`} style={{ alignItems: 'center', width: ow }}>
-                      <View style={{ width: ow, height: oh, opacity: reached || n === level + 1 ? 1 : 0.75 }}>
+                    <Pressable key={n} disabled={tab !== 'vip'} onPress={() => { setPick(n); tapHaptic(); }} accessibilityRole={tab === 'vip' ? 'button' : undefined}
+                      accessibilityState={tab === 'vip' ? { selected: on } : undefined}
+                      accessibilityLabel={`${tag} ${n}, ${tab === 'vip' ? (th ? units(th) : 'not on sale yet') : short(th ?? 0)}${reached ? ', yours' : ''}`} style={{ alignItems: 'center', width: ow }}>
+                      <View style={{ width: ow, height: oh, opacity: on || reached || (tab === 'svip' && n === level + 1) ? 1 : 0.75 }}>
                         <Image source={on ? ART.orbOn : ART.orb} style={StyleSheet.absoluteFill} accessible={false} />
                         <View style={{ position: 'absolute', left: 0, right: 0, top: (on ? 96 : 88) * k, alignItems: 'center' }}>
                           <Text color={on ? GOLD : '#fff'} style={[{ fontFamily: fonts.brand }, txt(on ? 30 : 26)]}>{`${tag}${n}`}</Text>
@@ -200,26 +254,34 @@ function VipSvip() {
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 * k, marginTop: 4 * k, paddingHorizontal: 14 * k, paddingVertical: 4 * k, borderRadius: 20 * k,
                         backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.45)' }}>
                         <View style={{ width: 20 * k, height: 20 * k, borderRadius: 10 * k, backgroundColor: GOLD }} />
-                        <Text color="#fff" style={[{ fontFamily: fonts.bold }, txt(24)]}>{short(th)}</Text>
+                        <Text color="#fff" style={[{ fontFamily: fonts.bold }, txt(24)]}>{sub}</Text>
                       </View>
-                    </View>
+                    </Pressable>
                   );
                 })}
               </ScrollView>
             </View>
 
             {/* Upgrade button (the picture's), and your totals under it */}
-            <Pressable style={at(L.cta)} onPress={upgrade} accessibilityRole="button"
-              accessibilityLabel={tab === 'vip' ? `Upgrade to VIP: recharge ${U.spend}` : 'Upgrade to SVIP: send gifts'} />
+            <Pressable style={at(L.cta)} onPress={upgrade} disabled={busy || offline} accessibilityRole="button"
+              accessibilityLabel={tab === 'vip' ? (selPrice ? `Buy VIP ${sel} for ${units(selPrice)}` : `VIP ${sel} is not on sale yet`) : 'Upgrade to SVIP: recharge or send gifts'} />
             <View style={[at(L.line1), { alignItems: 'center', justifyContent: 'center' }]}>
               <Text color="#fff" numberOfLines={1} style={txt(22)}>
-                {tab === 'vip' ? 'You have recharged ' : 'You have sent '}<Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(22)]}>{amount.toLocaleString()}</Text> {U.Spend}
+                {tab === 'vip' ? (
+                  <><Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(22)]}>{`VIP ${sel}`}</Text>{selPrice ? ` · ${units(selPrice)} · ${vip?.days ?? 30} days` : ' · not on sale yet'}</>
+                ) : (
+                  <>Sent <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(22)]}>{sent.toLocaleString()}</Text> · Recharged <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(22)]}>{recharged.toLocaleString()}</Text> {U.Spend}</>
+                )}
               </Text>
             </View>
-            {lv?.next_at != null && (
+            {(tab === 'vip' ? !!(vip && vip.level > 0) : sv?.next_at != null) && (
               <View style={[at(L.line2), { alignItems: 'center', justifyContent: 'center' }]}>
                 <Text color="#fff" numberOfLines={1} style={txt(22)}>
-                  <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(24)]}>{toNext.toLocaleString()}</Text> {U.Spend} remaining to reach <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(22)]}>{`${tag}${level + 1}`}</Text>
+                  {tab === 'vip' ? (
+                    <><Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(24)]}>{daysLeft}</Text> days of VIP {vip?.level} left</>
+                  ) : (
+                    <><Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(24)]}>{toNext.toLocaleString()}</Text> {U.Spend} remaining to reach <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(22)]}>{`SVIP${(sv?.level ?? 0) + 1}`}</Text></>
+                  )}
                 </Text>
               </View>
             )}
@@ -229,8 +291,8 @@ function VipSvip() {
 
       <Sheet visible={help} onClose={() => setHelp(false)} title="VIP and SVIP">
         <View style={{ gap: 10 }}>
-          <Text><Text style={{ fontFamily: fonts.bold }}>VIP</Text> levels come from the {U.spend} you recharge.{data?.vip?.levels.length ? ` VIP 1 starts at ${data.vip.levels[0].toLocaleString()}.` : ''}</Text>
-          <Text><Text style={{ fontFamily: fonts.bold }}>SVIP</Text> levels come from the {U.spend} you send in gifts.{data?.svip?.levels.length ? ` SVIP 1 starts at ${data.svip.levels[0].toLocaleString()}.` : ''}</Text>
+          <Text><Text style={{ fontFamily: fonts.bold }}>VIP</Text> is bought: pick a level and pay with {U.spend}. It lasts {vip?.days ?? 30} days; buying the same level again adds days.</Text>
+          <Text><Text style={{ fontFamily: fonts.bold }}>SVIP</Text> is earned: recharge {U.spend} or send them in gifts, whichever is more counts.{sv?.levels.length ? ` SVIP 1 starts at ${sv.levels[0].toLocaleString()}.` : ''}</Text>
           <Text variant="caption" muted>Refunded purchases and gifts don&apos;t count. Benefits are added level by level; some are still coming.</Text>
         </View>
       </Sheet>

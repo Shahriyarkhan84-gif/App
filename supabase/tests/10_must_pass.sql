@@ -902,15 +902,32 @@ select tests.fails($$update public.frame_catalog set min_svip = 0 where id = 'pi
 reset role;
 update public.frame_catalog set active = false where id = 'pic_zynalive_gold';
 select tests.ok(tests.balance('framer') = 400, 'a locked frame charges nothing');
--- VIP levels come from coins recharged (net of refunds), not from gifts or free coins
-select tests.ok(private.level_for(19999, 'vip_levels') = 0 and private.level_for(20000, 'vip_levels') = 1, 'VIP 1 starts at 20,000 recharged');
-select tests.ok(private.coins_recharged('framer') = (select greatest(0, coalesce(sum(delta), 0)) from public.coin_transactions
-  where user_id = 'framer' and kind in ('purchase', 'reseller', 'refund', 'chargeback')), 'recharged counts purchases and reseller top-ups only');
+-- VIP is bought with diamonds (owner's prices); SVIP is reached by recharging OR sending
+select tests.ok(private.vip_level_of('framer') = 0, 'no VIP before buying');
 select set_config('request.jwt.claims', '{"sub":"framer"}', false);
 set role authenticated;
-select tests.ok((public.my_vip_level() ->> 'level') is not null, 'my_vip_level answers for the signed-in user');
-select tests.fails($$select private.coins_recharged('framer')$$, '%permission denied%', 'clients cannot read others'' recharge totals');
+select tests.fails($$select public.buy_vip(1, 'vip-key-0001')$$, '%not_on_sale%', 'VIP cannot be bought before the owner sets a price');
+select tests.fails($$insert into public.vip_purchases (user_id, level, coins, expires_at, idempotency_key) values ('framer', 7, 1, now() + interval '1 year', 'fake-vip')$$, '%permission denied%', 'no fake VIP purchases');
+select tests.fails($$update public.platform_settings set value = '{"days": 30, "prices": [1,1,1,1,1,1,1]}' where key = 'vip_shop'$$, '%permission denied%', 'clients cannot change VIP prices');
 reset role;
+update public.platform_settings set value = '{"days": 30, "prices": [100, 100000, null, null, null, null, null]}' where key = 'vip_shop';
+select set_config('request.jwt.claims', '{"sub":"framer"}', false);
+set role authenticated;
+select tests.fails($$select public.buy_vip(2, 'vip-key-0002')$$, '%insufficient_coins%', 'cannot buy VIP you cannot afford');
+select tests.fails($$select public.buy_vip(3, 'vip-key-0003')$$, '%not_on_sale%', 'a level with no price is not on sale');
+select public.buy_vip(1, 'vip-key-0004');
+select public.buy_vip(1, 'vip-key-0004');
+select tests.ok(tests.balance('framer') = 300, 'VIP charged once, at the owner''s price');
+select tests.ok((public.my_vip() ->> 'level')::int = 1, 'bought VIP 1 shows as VIP 1');
+select public.buy_vip(1, 'vip-key-0005');
+select tests.ok((select max(expires_at) from public.vip_purchases where user_id = 'framer') > now() + interval '59 days', 'buying the same level again adds the days');
+reset role;
+select tests.ok((select sum(amount) from public.platform_ledger where bucket = 'vip_sales'
+  and ref_id in (select id::text from public.vip_purchases where user_id = 'framer')) = 200, 'VIP diamonds booked to the platform ledger');
+update public.vip_purchases set expires_at = now() - interval '1 second' where user_id = 'framer';
+select tests.ok(private.vip_level_of('framer') = 0, 'expired VIP is no VIP');
+update public.platform_settings set value = '{"days": 30, "prices": [null, null, null, null, null, null, null]}' where key = 'vip_shop';
+select tests.ok(private.svip_level_of('framer') = greatest(private.svip_level_for(private.coins_sent('framer')), private.svip_level_for(private.coins_recharged('framer'))), 'SVIP counts recharged or sent, whichever is further');
 
 ---------------------------------------------------------------------------------------
 -- Gift tallies (hot-row fix): pending amounts are private and land exactly where it counts

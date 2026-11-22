@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.41.0 — VIP is bought; SVIP is earned by recharging or sending
+
+- Owner, 22 Nov: "user buy VIP, but SVIP they need to recharge diamonds or send diamonds".
+- **VIP 1–7 are bought with diamonds** from the wallet. On the VIP tab you tap a level orb (each shows its price, or "Soon"), then Upgrade to VIP. It lasts 30 days; buying the same level again adds the days. Prices and days are the owner's (`platform_settings.vip_shop`), and every level starts **not on sale** until the owner sets a price. Purchases are charged once per tap, even if the network retries, and the diamonds are booked to the platform ledger.
+- **SVIP 1–7** come from diamonds recharged **or** sent in gifts, whichever is higher, on the 20K–140K steps. SVIP frames use the same rule.
+- VIP no longer comes from recharging.
+
 ## 0.40.0 — VIP & SVIP page: the owner's own design
 
 - Owner, 22 Nov: "I want this, don't make it again, and remove the old one." The VIP page is now the owner's two pictures (VIP and SVIP tabs), with the sample name, photo and numbers cleaned out. The app writes the live data in the same places: your photo in the gold frame, name, level, progress %, total sent and recharged, the progress bar, "you need … more", the level orbs (one per level, from the server) and your totals under the Upgrade button.
