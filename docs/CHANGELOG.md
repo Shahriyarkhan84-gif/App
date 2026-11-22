@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.38.1 — Seven more picture frames (owner's second sheet)
+
+- Owner, 22 Nov: the seven frames from the second sheet are now frames too: VIP Gold Wings, VIP Violet, SVIP Gold Wings, SVIP Roses, VIP Fire Wings, SVIP Headphones and Zynalive Gold. Like the first five, they are off sale at a placeholder price of 1 until the owner sets a price in Admin → Frames.
+- The rest of that sheet is saved in `assets/owner-kit/`: VIP/SVIP emblems, entry cards (cars, city, yacht, helicopter, jet, throne), VIP/SVIP gift boxes and crowns, Mysterious Man badges, the Party Room, Live Legend, Top Host, Super Star, Royal Member, Dream Big and Lucky ID badges, VIP/SVIP Member badges, two cars, and the dragon, phoenix and castle.
+
 ## 0.38.0 — Picture frames from the owner's artwork
 
 - Owner, 22 Nov: "install these, not any other". The five frames from the owner's sheet (VIP Rose, Butterfly, Golden Wings, Hearts & Rose, Headphones) are now real profile frames. They show around the photo everywhere frames show: profile, mini profile, live and party rooms, and the frame shop. The crown sits above the photo and the ZYNALIVE ribbon below it.
