@@ -902,31 +902,33 @@ select tests.fails($$update public.frame_catalog set min_svip = 0 where id = 'pi
 reset role;
 update public.frame_catalog set active = false where id = 'pic_zynalive_gold';
 select tests.ok(tests.balance('framer') = 400, 'a locked frame charges nothing');
--- VIP is bought with diamonds (owner's prices); SVIP is reached by recharging OR sending
+-- VIP is bought with diamonds for 1 / 3 / 12 months (owner's prices); Wealth level decides which VIP; SVIP is reached by recharging OR sending
 select tests.ok(private.vip_level_of('framer') = 0, 'no VIP before buying');
 select set_config('request.jwt.claims', '{"sub":"framer"}', false);
 set role authenticated;
-select tests.fails($$select public.buy_vip(1, 'vip-key-0001')$$, '%not_on_sale%', 'VIP cannot be bought before the owner sets a price');
+select tests.fails($$select public.buy_vip(1, 1, 'vip-key-0001')$$, '%not_on_sale%', 'VIP cannot be bought before the owner sets a price');
 select tests.fails($$insert into public.vip_purchases (user_id, level, coins, expires_at, idempotency_key) values ('framer', 7, 1, now() + interval '1 year', 'fake-vip')$$, '%permission denied%', 'no fake VIP purchases');
-select tests.fails($$update public.platform_settings set value = '{"days": 30, "prices": [1,1,1,1,1,1,1]}' where key = 'vip_shop'$$, '%permission denied%', 'clients cannot change VIP prices');
+select tests.fails($$update public.platform_settings set value = '{}' where key = 'vip_shop'$$, '%permission denied%', 'clients cannot change VIP prices');
 reset role;
-update public.platform_settings set value = '{"days": 30, "prices": [100, 100000, null, null, null, null, null]}' where key = 'vip_shop';
+update public.platform_settings set value = jsonb_set(jsonb_set(value, '{prices,1}', '[100, 100, null, null, null, null, null]'), '{prices,12}', '[100000, null, null, null, null, null, null]') where key = 'vip_shop';
 select set_config('request.jwt.claims', '{"sub":"framer"}', false);
 set role authenticated;
-select tests.fails($$select public.buy_vip(2, 'vip-key-0002')$$, '%insufficient_coins%', 'cannot buy VIP you cannot afford');
-select tests.fails($$select public.buy_vip(3, 'vip-key-0003')$$, '%not_on_sale%', 'a level with no price is not on sale');
-select public.buy_vip(1, 'vip-key-0004');
-select public.buy_vip(1, 'vip-key-0004');
+select tests.fails($$select public.buy_vip(1, 12, 'vip-key-0002')$$, '%insufficient_coins%', 'cannot buy VIP you cannot afford');
+select tests.fails($$select public.buy_vip(1, 3, 'vip-key-0003')$$, '%not_on_sale%', 'a length with no price is not on sale');
+select tests.fails($$select public.buy_vip(1, 2, 'vip-key-0006')$$, '%not_on_sale%', 'only the owner''s lengths can be bought');
+select tests.fails($$select public.buy_vip(2, 1, 'vip-key-0007')$$, '%wealth_level_required%', 'Wealth level 1-9 can only buy VIP 1');
+select public.buy_vip(1, 1, 'vip-key-0004');
+select public.buy_vip(1, 1, 'vip-key-0004');
 select tests.ok(tests.balance('framer') = 300, 'VIP charged once, at the owner''s price');
-select tests.ok((public.my_vip() ->> 'level')::int = 1, 'bought VIP 1 shows as VIP 1');
-select public.buy_vip(1, 'vip-key-0005');
+select tests.ok((public.my_vip() ->> 'level')::int = 1 and (public.my_vip() ->> 'max_buyable')::int = 1, 'bought VIP 1 shows as VIP 1; only VIP 1 is buyable at Wealth level 1');
+select public.buy_vip(1, 1, 'vip-key-0005');
 select tests.ok((select max(expires_at) from public.vip_purchases where user_id = 'framer') > now() + interval '59 days', 'buying the same level again adds the days');
 reset role;
 select tests.ok((select sum(amount) from public.platform_ledger where bucket = 'vip_sales'
   and ref_id in (select id::text from public.vip_purchases where user_id = 'framer')) = 200, 'VIP diamonds booked to the platform ledger');
 update public.vip_purchases set expires_at = now() - interval '1 second' where user_id = 'framer';
 select tests.ok(private.vip_level_of('framer') = 0, 'expired VIP is no VIP');
-update public.platform_settings set value = '{"days": 30, "prices": [null, null, null, null, null, null, null]}' where key = 'vip_shop';
+update public.platform_settings set value = jsonb_set(jsonb_set(value, '{prices,1}', '[null, null, null, null, null, null, null]'), '{prices,12}', '[null, null, null, null, null, null, null]') where key = 'vip_shop';
 select tests.ok(private.svip_level_of('framer') = greatest(private.svip_level_for(private.coins_sent('framer')), private.svip_level_for(private.coins_recharged('framer'))), 'SVIP counts recharged or sent, whichever is further');
 
 ---------------------------------------------------------------------------------------

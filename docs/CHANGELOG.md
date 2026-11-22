@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.41.1 — VIP: 1, 3 or 12 months; Wealth level decides which VIP
+
+- Owner, 22 Nov: VIP prices are in diamonds and sold for **1 month, 3 months or 12 months**. Tapping Upgrade to VIP opens the three choices for the chosen level, with the saving for longer plans.
+- **Wealth level decides which VIP you can buy:** Wealth level 1–9 can buy VIP 1, level 10+ VIP 2, 20+ VIP 3, 30+ VIP 4, 40+ VIP 5, 45+ VIP 6 and 50 VIP 7. Higher orbs show a lock and the level needed, and the server refuses the purchase too.
+- Prices and the Wealth steps are the owner's (`vip_shop`); every price starts empty, so nothing is on sale until the owner sets it.
+
 ## 0.41.0 — VIP is bought; SVIP is earned by recharging or sending
 
 - Owner, 22 Nov: "user buy VIP, but SVIP they need to recharge diamonds or send diamonds".

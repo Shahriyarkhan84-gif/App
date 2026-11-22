@@ -67,7 +67,9 @@ const LAYOUT: Record<'vip' | 'svip', Layout> = {
 };
 
 type Levels = { level: number; sent: number; recharged: number; progress: number; next_at: number | null; levels: number[] };
-type Vip = { level: number; expires_at: string | null; daysLeft: number; days: number; prices: (number | null)[]; sent: number; recharged: number };
+type Plan = { months: number; days: number; prices: (number | null)[] };
+type Vip = { level: number; expires_at: string | null; daysLeft: number; plans: Plan[]; minWealth: number[]; wealth: number; maxBuyable: number;
+  monthly: (number | null)[]; sent: number; recharged: number };
 
 function short(n: number): string {
   if (n >= 1_000_000_000) return `${+(n / 1_000_000_000).toFixed(1)}B`;
@@ -86,13 +88,16 @@ const norm = (x: unknown): Levels | null => {
 const normVip = (x: unknown): Vip | null => {
   if (!x || typeof x !== 'object') return null;
   const v = x as Record<string, unknown>;
-  const shop = (v.shop ?? {}) as { days?: number; prices?: unknown[] };
+  const shop = (v.shop ?? {}) as { plans?: { months?: number; days?: number }[]; prices?: Record<string, unknown[]>; min_wealth?: unknown[] };
+  const seven = (a?: unknown[]) => Array.from({ length: 7 }, (_, i) => { const p = a?.[i]; return p == null ? null : Number(p) || null; });
+  const plans: Plan[] = (shop.plans ?? []).map((p) => ({ months: Number(p.months), days: Number(p.days), prices: seven(shop.prices?.[String(p.months)]) }))
+    .filter((p) => p.months > 0 && p.days > 0);
   const expires = (v.expires_at as string | null) ?? null;
   // Worked out when the data loads (not while drawing), so the page stays pure.
   const daysLeft = expires ? Math.max(0, Math.ceil((new Date(expires).getTime() - Date.now()) / 86_400_000)) : 0;
-  return { level: Number(v.level ?? 0), expires_at: expires, daysLeft, days: Number(shop.days ?? 30),
-    prices: Array.from({ length: 7 }, (_, i) => { const p = shop.prices?.[i]; return p == null ? null : Number(p) || null; }),
-    sent: Number(v.sent ?? 0), recharged: Number(v.recharged ?? 0) };
+  return { level: Number(v.level ?? 0), expires_at: expires, daysLeft, plans,
+    minWealth: Array.from({ length: 7 }, (_, i) => Number(shop.min_wealth?.[i] ?? 1)), wealth: Number(v.wealth_level ?? 1), maxBuyable: Number(v.max_buyable ?? 0),
+    monthly: plans.find((p) => p.months === 1)?.prices ?? seven(), sent: Number(v.sent ?? 0), recharged: Number(v.recharged ?? 0) };
 };
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -115,6 +120,7 @@ function VipSvip() {
   const [help, setHelp] = useState(false);
   const [pick, setPick] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [plansOpen, setPlansOpen] = useState(false);
 
   const { data, error, loading, reload } = useFocusedAsync(async () => {
     const [vip, svip] = await Promise.all([supabase.rpc('my_vip'), supabase.rpc('my_svip')]);
@@ -139,23 +145,27 @@ function VipSvip() {
   const toNext = sv && sv.next_at != null ? Math.max(0, sv.next_at - amount) : 0;
   // VIP: how much of the bought time is left.
   const daysLeft = vip?.daysLeft ?? 0;
-  const vipPct = vip && vip.level > 0 ? Math.max(0, Math.min(100, Math.round((daysLeft / Math.max(1, vip.days)) * 100))) : 0;
+  const vipPct = vip && vip.level > 0 ? Math.max(0, Math.min(100, Math.round((daysLeft / 30) * 100))) : 0;
   const pct = tab === 'vip' ? vipPct : svPct;
   const sel = pick ?? Math.max(1, Math.min(7, (vip?.level ?? 0) || 1));
-  const selPrice = vip?.prices[sel - 1] ?? null;
+  const selPrice = vip?.monthly[sel - 1] ?? null;
+  const selLocked = !!vip && sel > vip.maxBuyable;
   const sent = sv?.sent ?? vip?.sent ?? 0;
   const recharged = sv?.recharged ?? vip?.recharged ?? 0;
   const name = profile ? displayName(profile) : '';
 
   const go = (t: 'vip' | 'svip') => { if (t !== tab) { setTab(t); tapHaptic(); } };
-  const buy = () => {
-    if (!selPrice) { Alert.alert(`VIP ${sel}`, `VIP ${sel} is not on sale yet.`); return; }
-    confirmAction(`Buy VIP ${sel}?`, `${units(selPrice)} · ${vip?.days ?? 30} days.${vip && vip.level === sel ? ' The days are added to the time you have left.' : ''}`, `Pay ${units(selPrice)}`,
+  const buy = (plan: Plan) => {
+    const price = plan.prices[sel - 1];
+    if (!price) return;
+    setPlansOpen(false);
+    const len = plan.months === 1 ? '1 month' : `${plan.months} months`;
+    confirmAction(`Buy VIP ${sel} for ${len}?`, `${units(price)} · ${plan.days} days.${vip && vip.level === sel ? ' The days are added to the time you have left.' : ''}`, `Pay ${units(price)}`,
       () => void (async () => {
         setBusy(true);
         try {
           // One key per tap: a network retry of this same purchase can never charge twice.
-          await rpc(supabase, 'buy_vip', { p_level: sel, p_idempotency_key: idempotencyKey() });
+          await rpc(supabase, 'buy_vip', { p_level: sel, p_months: plan.months, p_idempotency_key: idempotencyKey() });
           reload();
         } catch (e) {
           const msg = friendlyError(e);
@@ -166,7 +176,7 @@ function VipSvip() {
         }
       })());
   };
-  const upgrade = () => (tab === 'vip' ? buy() : router.push('/'));
+  const upgrade = () => (tab === 'vip' ? setPlansOpen(true) : router.push('/'));
   const txt = (size: number) => ({ fontSize: size * k, lineHeight: size * k * 1.25, textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4 });
 
   return (
@@ -234,11 +244,12 @@ function VipSvip() {
             {/* Level orbs */}
             <View style={at(L.orbs)}>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center', paddingHorizontal: 18 * k, gap: 4 * k, minWidth: '100%', justifyContent: 'center' }}>
-                {(tab === 'vip' ? (vip?.prices ?? Array(7).fill(null)) : levels).map((th: number | null, i: number) => {
+                {(tab === 'vip' ? (vip?.monthly ?? Array(7).fill(null)) : levels).map((th: number | null, i: number) => {
                   const n = i + 1;
                   const on = tab === 'vip' ? n === sel : n === level;
                   const reached = level >= n;
-                  const sub = tab === 'vip' ? (th ? short(th) : 'Soon') : short(th ?? 0);
+                  const locked = tab === 'vip' && !!vip && n > vip.maxBuyable;
+                  const sub = tab === 'vip' ? (locked ? `Lv ${vip?.minWealth[i]}+` : th ? short(th) : 'Soon') : short(th ?? 0);
                   const ow = (on ? 156 : 124) * k;
                   const oh = (on ? 177 : 157) * k;
                   return (
@@ -253,8 +264,8 @@ function VipSvip() {
                       </View>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 * k, marginTop: 4 * k, paddingHorizontal: 14 * k, paddingVertical: 4 * k, borderRadius: 20 * k,
                         backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.45)' }}>
-                        <View style={{ width: 20 * k, height: 20 * k, borderRadius: 10 * k, backgroundColor: GOLD }} />
-                        <Text color="#fff" style={[{ fontFamily: fonts.bold }, txt(24)]}>{sub}</Text>
+                        {!locked && <View style={{ width: 20 * k, height: 20 * k, borderRadius: 10 * k, backgroundColor: GOLD }} />}
+                        <Text color={locked ? '#C4B5FD' : '#fff'} numberOfLines={1} style={[{ fontFamily: fonts.bold }, txt(locked ? 20 : 24)]}>{locked ? `🔒 ${sub}` : sub}</Text>
                       </View>
                     </Pressable>
                   );
@@ -268,7 +279,7 @@ function VipSvip() {
             <View style={[at(L.line1), { alignItems: 'center', justifyContent: 'center' }]}>
               <Text color="#fff" numberOfLines={1} style={txt(22)}>
                 {tab === 'vip' ? (
-                  <><Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(22)]}>{`VIP ${sel}`}</Text>{selPrice ? ` · ${units(selPrice)} · ${vip?.days ?? 30} days` : ' · not on sale yet'}</>
+                  <><Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(22)]}>{`VIP ${sel}`}</Text>{selLocked ? ` · needs Wealth level ${vip?.minWealth[sel - 1]}` : selPrice ? ` · from ${units(selPrice)} a month` : ' · not on sale yet'}</>
                 ) : (
                   <>Sent <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(22)]}>{sent.toLocaleString()}</Text> · Recharged <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(22)]}>{recharged.toLocaleString()}</Text> {U.Spend}</>
                 )}
@@ -289,9 +300,35 @@ function VipSvip() {
         </ScrollView>
       </StateView>
 
+      {/* Buy VIP: 1 / 3 / 12 months (owner, 22 Nov) */}
+      <Sheet visible={plansOpen} onClose={() => setPlansOpen(false)} title={`VIP ${sel}`}>
+        <View style={{ gap: 10 }}>
+          {selLocked ? (
+            <Text>{`VIP ${sel} needs Wealth level ${vip?.minWealth[sel - 1]}. You are Wealth level ${vip?.wealth}. Send gifts to level up, or pick VIP ${vip?.maxBuyable || 1}.`}</Text>
+          ) : (vip?.plans ?? []).map((pl) => {
+            const price = pl.prices[sel - 1];
+            const base = vip?.monthly[sel - 1];
+            const save = price && base && pl.months > 1 ? Math.round((1 - price / (base * pl.months)) * 100) : 0;
+            return (
+              <Pressable key={pl.months} disabled={!price || busy || offline} onPress={() => buy(pl)} accessibilityRole="button"
+                accessibilityLabel={`${pl.months === 1 ? '1 month' : `${pl.months} months`}, ${price ? units(price) : 'not on sale yet'}`}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderRadius: 18, opacity: price ? 1 : 0.5,
+                  backgroundColor: pressed ? 'rgba(245,158,11,0.25)' : 'rgba(76,29,149,0.35)', borderWidth: 1.5, borderColor: price ? GOLD : 'rgba(168,85,247,0.4)' })}>
+                <View>
+                  <Text color="#fff" style={{ fontFamily: fonts.brand, fontSize: 18 }}>{pl.months === 1 ? '1 month' : `${pl.months} months`}</Text>
+                  {save > 0 && <Text color="#86EFAC" style={{ fontSize: 12, fontFamily: fonts.bold }}>{`Save ${save}%`}</Text>}
+                </View>
+                <Text color={GOLD} style={{ fontFamily: fonts.bold, fontSize: 16 }}>{price ? units(price) : 'Soon'}</Text>
+              </Pressable>
+            );
+          })}
+          {!selLocked && !(vip?.plans ?? []).some((pl) => pl.prices[sel - 1]) && <Text variant="caption" muted>{`VIP ${sel} is not on sale yet.`}</Text>}
+        </View>
+      </Sheet>
+
       <Sheet visible={help} onClose={() => setHelp(false)} title="VIP and SVIP">
         <View style={{ gap: 10 }}>
-          <Text><Text style={{ fontFamily: fonts.bold }}>VIP</Text> is bought: pick a level and pay with {U.spend}. It lasts {vip?.days ?? 30} days; buying the same level again adds days.</Text>
+          <Text><Text style={{ fontFamily: fonts.bold }}>VIP</Text> is bought with {U.spend} for 1, 3 or 12 months. Your Wealth level decides which VIP you can buy (Wealth level 1–9: VIP 1, 10+: VIP 2, and so on). Buying the same level again adds the time.</Text>
           <Text><Text style={{ fontFamily: fonts.bold }}>SVIP</Text> is earned: recharge {U.spend} or send them in gifts, whichever is more counts.{sv?.levels.length ? ` SVIP 1 starts at ${sv.levels[0].toLocaleString()}.` : ''}</Text>
           <Text variant="caption" muted>Refunded purchases and gifts don&apos;t count. Benefits are added level by level; some are still coming.</Text>
         </View>
