@@ -36,7 +36,8 @@ const PILL = 'rgba(5,11,20,0.55)';
 
 export function PartySeats({ mode, layout = 'spotlight', seats, speaking, renderVideo, onSeatPress }: Props) {
   const talking = (s: Seat) => !!s.user && speaking.has(s.user.id);
-  if (mode === 'video') return <VideoStage seats={seats} talking={talking} renderVideo={renderVideo} onSeatPress={onSeatPress} />;
+  // Zoomed out (owner, 22 Nov 2026): the camera grid uses 80% of the width, centred, so the room feels less crowded.
+  if (mode === 'video') return <View style={{ width: '80%', maxWidth: 420, alignSelf: 'center' }}><VideoStage seats={seats} talking={talking} renderVideo={renderVideo} onSeatPress={onSeatPress} /></View>;
   return layout === 'round'
     ? <RoundTable seats={seats} talking={talking} onSeatPress={onSeatPress} />
     : <Spotlight seats={seats} talking={talking} onSeatPress={onSeatPress} />;

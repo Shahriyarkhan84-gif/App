@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.37.10 — Multi-guest room zoomed out
+
+- Owner, 22 Nov: "I like old one but resize it zoom out". The video party's camera grid now takes 80% of the screen width (at most 420 px), centred, with the same layout.
+- The video-or-audio choice options (V1–V3) were not built; the room stays video for everyone on a seat.
+
 ## 0.37.9 — Multi-guest rooms: 5 seats; empty (+) seats always on screen
 
 - Owner, 22 Nov:
