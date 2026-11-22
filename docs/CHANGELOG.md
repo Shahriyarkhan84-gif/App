@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.37.13 — Party host: no Requests / End party buttons
+
+- Owner, 22 Nov: the big "Requests" and "End party" buttons under the chat are removed.
+  - **Seat requests:** a people icon next to the mic, with a red count of people waiting. Tapping it opens the same list.
+  - **Ending the party:** the X at the top, as before. If the room can't connect, a separate End party button still appears so the host can always end it.
+- People on a seat still have "Leave seat".
+
 ## 0.37.12 — Party header and host tile cleaned up
 
 - Owner, 22 Nov:

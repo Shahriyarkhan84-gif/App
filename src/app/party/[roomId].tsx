@@ -317,6 +317,17 @@ export default function PartyRoomScreen() {
                         <Ionicons name={micOn ? 'mic' : 'mic-off'} size={20} color={c.text} />
                       </Pressable>
                     )}
+                    {/* Seat requests (host and room admins): an icon with a count, instead of the big Requests button (owner, 22 Nov 2026). The X at the top ends the party. */}
+                    {canManage && (
+                      <Pressable onPress={() => setQueueOpen(true)} accessibilityRole="button" accessibilityLabel={`Seat requests${queue.length ? `, ${queue.length} waiting` : ''}`} style={round('rgba(255,255,255,0.12)')}>
+                        <Ionicons name="people-outline" size={20} color={c.text} />
+                        {queue.length > 0 && (
+                          <View style={{ position: 'absolute', top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EF4444', borderWidth: 1.5, borderColor: '#0B0F19' }}>
+                            <Text style={{ fontSize: 10, fontWeight: '800' }} color="#FFFFFF">{queue.length}</Text>
+                          </View>
+                        )}
+                      </Pressable>
+                    )}
                     <Pressable onPress={() => setGameCenterOpen(true)} accessibilityRole="button" accessibilityLabel="Games" style={round('rgba(255,255,255,0.12)')}>
                       <Ionicons name="game-controller-outline" size={20} color={c.text} />
                     </Pressable>
@@ -330,10 +341,6 @@ export default function PartyRoomScreen() {
               />
               <Row gap={8}>
                 {role === 'guest' && <Button title="Leave seat" variant="secondary" loading={busy} onPress={leaveSeat} style={{ flex: 1 }} />}
-                {canManage && (
-                  <Button title={`Requests${queue.length ? ` (${queue.length})` : ''}`} variant="secondary" onPress={() => setQueueOpen(true)} style={{ flex: 1 }} />
-                )}
-                {isHost && <Button title="End party" variant="danger" loading={busy} onPress={endParty} style={{ flex: 1 }} />}
               </Row>
             </View>
           </View>
