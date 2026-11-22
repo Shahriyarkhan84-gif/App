@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.37.11 — Multi-guest camera grid edge to edge
+
+- Owner, 22 Nov: the video party's camera grid now uses 100% of the screen width, edge to edge with no side gaps. The 80% zoom-out was undone.
+
 ## 0.37.9 — Multi-guest rooms: 5 seats; empty (+) seats always on screen
 
 - Owner, 22 Nov:

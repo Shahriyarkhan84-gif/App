@@ -286,7 +286,8 @@ export default function PartyRoomScreen() {
               </Pressable>
             )}
             {/* Seats are never cut off, so every empty (+) seat is always on screen (owner, 22 Nov 2026); the chat below takes what's left. */}
-            <ScrollView style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingVertical: 8 }}>
+            {/* Video parties: the camera grid goes edge to edge, past the page's side padding (owner, 22 Nov 2026). */}
+            <ScrollView style={{ flexGrow: 0, flexShrink: 0, marginHorizontal: p.mode === 'video' ? -12 : 0 }} contentContainerStyle={{ paddingVertical: 8 }}>
               <PartyStage
                 key={token.data.token}
                 token={token.data.token}
