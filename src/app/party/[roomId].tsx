@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { JoinSeatButton } from '@/components/JoinSeatButton';
 import { Object3DButton } from '@/components/Object3DButton';
 import { ChatPanel } from '@/components/ChatPanel';
 import { BigGiftBurst, GiftSheet, GiftToasts } from '@/components/GiftSheet';
@@ -310,6 +311,8 @@ export default function PartyRoomScreen() {
                         <Ionicons name={micOn ? 'mic' : 'mic-off'} size={20} color={c.text} />
                       </Pressable>
                     )}
+                    {/* Viewers: "✋ Join" asks for a seat (tap again to cancel). Once seated, the mic button above mutes / unmutes you (owner, 22 Nov 2026). */}
+                    {role === 'viewer' && <JoinSeatButton requested={requested} busy={busy} onPress={requested ? leaveSeat : requestSeat} />}
                     {!isHost && (
                       <Object3DButton kind="gift" size={42} accessibilityLabel="Send a gift" onPress={() => setGiftOpen(true)} />
                     )}
@@ -317,15 +320,6 @@ export default function PartyRoomScreen() {
                 }
               />
               <Row gap={8}>
-                {role === 'viewer' && (
-                  <Button
-                    title={requested ? 'Requested · Cancel' : 'Ask for a seat'}
-                    variant={requested ? 'secondary' : 'primary'}
-                    loading={busy}
-                    onPress={requested ? leaveSeat : requestSeat}
-                    style={{ flex: 1 }}
-                  />
-                )}
                 {role === 'guest' && <Button title="Leave seat" variant="secondary" loading={busy} onPress={leaveSeat} style={{ flex: 1 }} />}
                 {canManage && (
                   <Button title={`Requests${queue.length ? ` (${queue.length})` : ''}`} variant="secondary" onPress={() => setQueueOpen(true)} style={{ flex: 1 }} />

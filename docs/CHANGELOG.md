@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.37.7 — "✋ Join" seat button in party rooms
+
+- Owner, 22 Nov: party room viewers get a "✋ Join" button (`JoinSeatButton`) next to the 3D Gift. It has a waving hand and twinkling sparkles; the motion stops when the phone asks for reduced motion.
+- Tapping it asks for a seat; the button turns gold with "Asked", and tapping again cancels.
+- Once you're on a seat, the button goes away and your mic button shows instead, to mute and unmute yourself.
+- It replaces the full-width "Ask for a seat" button. Solo live rooms are unchanged.
+
 ## 0.37.6 — The 3D present everywhere, and a matching 3D Chat bubble
 
 - Owner, 21 Nov: "Change chat button same like gift button" and "I want to see this gift button everywhere".
