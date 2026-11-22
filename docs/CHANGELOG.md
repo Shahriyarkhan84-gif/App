@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.39.0 — SVIP levels 1–10; SVIP frames locked until SVIP
+
+- Owner, 22 Nov: SVIP is now earned by the coins you have sent in gifts, in 10 levels: SVIP 1 at 20,000 · 2 at 100,000 · 3 at 500,000 · 4 at 1,000,000 · 5 at 5,000,000 · 6 at 10,000,000 · 7 at 50,000,000 · 8 at 100,000,000 · 9 at 500,000,000 · 10 at 1,000,000,000. Gifts that were refunded or charged back don't count.
+- The seven frames from the owner's second sheet need SVIP 1. The frame shop shows a lock with "SVIP 1", and the server refuses the purchase until the buyer reaches it.
+- The monthly VIP membership is unchanged.
+
 ## 0.38.1 — Seven more picture frames (owner's second sheet)
 
 - Owner, 22 Nov: the seven frames from the second sheet are now frames too: VIP Gold Wings, VIP Violet, SVIP Gold Wings, SVIP Roses, VIP Fire Wings, SVIP Headphones and Zynalive Gold. Like the first five, they are off sale at a placeholder price of 1 until the owner sets a price in Admin → Frames.

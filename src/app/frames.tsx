@@ -34,13 +34,16 @@ export default function FramesScreen() {
   const catalog = useFrameCatalog();
   const mine = useAsync(async () => {
     if (!profile) return null;
-    const [owned, wallet] = await Promise.all([
+    const [owned, wallet, svip] = await Promise.all([
       supabase.from('user_frames').select('frame_id,expires_at').eq('user_id', profile.id),
       supabase.from('wallets').select('coin_balance').eq('user_id', profile.id).maybeSingle(),
+      supabase.rpc('my_svip'),
     ]);
     if (owned.error) throw owned.error;
     if (wallet.error) throw wallet.error;
-    return { owned: (owned.data ?? []) as Owned[], balance: Number(wallet.data?.coin_balance ?? 0) };
+    // An older server without SVIP levels: treat everyone as level 0 (nothing on sale is locked there).
+    const level = svip.error ? 0 : Number((svip.data as { level?: number } | null)?.level ?? 0);
+    return { owned: (owned.data ?? []) as Owned[], balance: Number(wallet.data?.coin_balance ?? 0), svipLevel: level };
   }, [profile?.id]);
   const [picked, setPicked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -98,6 +101,9 @@ export default function FramesScreen() {
   const sel = selected;
   const selOwned = sel ? ownedRow(sel.id) : undefined;
   const short = sel ? Math.max(0, sel.coin_price - balance) : 0;
+  const svipLevel = mine.data?.svipLevel ?? 0;
+  const lockedAt = (f: Frame) => ((f.min_svip ?? 0) > svipLevel ? f.min_svip ?? 0 : 0);
+  const selLocked = sel && !selOwned ? lockedAt(sel) : 0;
 
   return (
     <Screen edges={['bottom']}>
@@ -129,12 +135,14 @@ export default function FramesScreen() {
               const owned = ownedRow(f.id);
               return (
                 <Pressable key={f.id} onPress={() => setPicked(f.id)} accessibilityRole="button" accessibilityState={{ selected: on }}
-                  accessibilityLabel={`${f.name}, ${units(f.coin_price)}, ${frameDuration(f)}${owned ? ', owned' : ''}${wearing === f.id ? ', wearing' : ''}`}
+                  accessibilityLabel={`${f.name}, ${units(f.coin_price)}, ${frameDuration(f)}${!owned && lockedAt(f) > 0 ? `, locked until SVIP ${lockedAt(f)}` : ''}${owned ? ', owned' : ''}${wearing === f.id ? ', wearing' : ''}`}
                   style={{ flexBasis: '47%', flexGrow: 1, alignItems: 'center', gap: 8, padding: 14, borderRadius: 18, backgroundColor: c.surface, ...glassShadow, borderWidth: 2, borderColor: on ? c.primary : c.glassBorder }}>
                   <FramedAvatar uri={profile?.avatar_url} name={profile ? displayName(profile) : ''} size={64} frame={f} />
                   <Text variant="label" numberOfLines={1}>{f.name}</Text>
                   {wearing === f.id ? (
                     <Text variant="caption" color={c.primary} style={{ fontWeight: '700' }}>Wearing</Text>
+                  ) : !owned && lockedAt(f) > 0 ? (
+                    <Row gap={4}><Ionicons name="lock-closed" size={12} color="#F59E0B" /><Text variant="caption" color="#F59E0B" style={{ fontWeight: '700' }}>SVIP {lockedAt(f)}</Text></Row>
                   ) : owned ? (
                     <Text variant="caption" color={c.success} style={{ fontWeight: '700' }}>Owned</Text>
                   ) : (
@@ -156,6 +164,8 @@ export default function FramesScreen() {
               </Row>
             ) : selOwned ? (
               <Button title={`Wear ${sel.name}`} loading={busy} disabled={offline} onPress={() => void wear(sel.id)} />
+            ) : selLocked > 0 ? (
+              <Button title={`Locked · reach SVIP ${selLocked} to unlock`} variant="secondary" disabled icon={<Ionicons name="lock-closed" size={16} color={c.textMuted} />} onPress={() => {}} />
             ) : short > 0 ? (
               <Button title={`Need ${short.toLocaleString()} more ${U.spend} · Recharge`} variant="gold" onPress={() => router.push('/wallet')} icon={<Ionicons name="add-circle" size={18} color={c.onGold} />} />
             ) : (

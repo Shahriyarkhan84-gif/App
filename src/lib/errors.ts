@@ -155,6 +155,7 @@ const MESSAGES: Record<string, string> = {
   invalid_gift: 'That gift is not available.',
   invalid_frame: 'That frame is not available.',
   already_owned: 'You already own this frame.',
+  svip_required: 'This is an SVIP item. Send more gifts to reach SVIP and unlock it.',
   frame_not_owned: 'Buy this frame first, or it has expired.',
   invalid_schedule: 'The event must end after it starts, in the future.',
   event_locked: 'Running or finished events cannot be edited.',

@@ -8,6 +8,8 @@ export type Frame = {
   /** `image`: a picture frame (keys in frameArt.ts); colours and glow are the fallback ring. */
   style: { colors: string[]; glow: string; icon: string | null; image?: string };
   coin_price: number;
+  /** SVIP level needed to buy it (0 = anyone). Checked again on the server. */
+  min_svip?: number;
   /** null = permanent; otherwise each purchase adds this many days. */
   duration_days: number | null;
 };
@@ -17,7 +19,7 @@ export function useFrameCatalog(enabled = true) {
   const supabase = useSupabase();
   return useAsync(async () => {
     if (!enabled) return [] as Frame[];
-    const { data, error } = await supabase.from('frame_catalog').select('id,name,style,coin_price,duration_days').eq('active', true).order('sort');
+    const { data, error } = await supabase.from('frame_catalog').select('id,name,style,coin_price,duration_days,min_svip').eq('active', true).order('sort');
     if (error) throw error;
     return data as Frame[];
   }, [enabled], enabled ? 'frame-catalog' : undefined);

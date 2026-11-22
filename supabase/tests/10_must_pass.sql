@@ -886,6 +886,20 @@ select tests.fails($$select public.equip_frame('rose_gold')$$, '%frame_not_owned
 select tests.fails($$select public.buy_frame('royal_crown', 'frame-key-0005')$$, '%insufficient_coins%', 'permanent frame needs enough coins');
 reset role;
 select tests.ok(tests.balance('framer') = 400, 'a failed purchase charges nothing');
+-- SVIP levels (owner's thresholds) and SVIP-locked frames
+select tests.ok(private.svip_level_for(19999) = 0, 'below 20,000 coins sent is no SVIP');
+select tests.ok(private.svip_level_for(20000) = 1, '20,000 coins sent is SVIP 1');
+select tests.ok(private.svip_level_for(5000000) = 5, '5,000,000 coins sent is SVIP 5');
+select tests.ok(private.svip_level_for(1000000000) = 10, '1,000,000,000 coins sent is SVIP 10');
+update public.frame_catalog set active = true where id = 'pic_zynalive_gold';
+select set_config('request.jwt.claims', '{"sub":"framer"}', false);
+set role authenticated;
+select tests.fails($$select public.buy_frame('pic_zynalive_gold', 'frame-key-0006')$$, '%svip_required%', 'an SVIP frame is locked before SVIP 1');
+select tests.ok((public.my_svip() ->> 'level')::int = 0 and (public.my_svip() ->> 'next_at')::bigint = 20000, 'my_svip shows level 0 and the next threshold');
+select tests.fails($$update public.frame_catalog set min_svip = 0 where id = 'pic_zynalive_gold'$$, '%permission denied%', 'clients cannot unlock SVIP frames');
+reset role;
+update public.frame_catalog set active = false where id = 'pic_zynalive_gold';
+select tests.ok(tests.balance('framer') = 400, 'a locked frame charges nothing');
 
 ---------------------------------------------------------------------------------------
 -- Gift tallies (hot-row fix): pending amounts are private and land exactly where it counts
