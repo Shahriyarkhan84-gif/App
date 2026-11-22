@@ -114,12 +114,6 @@ function VideoTile({ seat, host, index = 0, talking, width, height, video, onPre
           <Text variant="caption" color="#fff" numberOfLines={1} style={{ fontSize: 11, fontWeight: '700', flexShrink: 1 }}>{u.name}</Text>
         </View>
       )}
-      {host && u && (
-        <View style={{ position: 'absolute', right: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: '#E11D48' }}>
-          <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: '#fff' }} />
-          <Text variant="caption" color="#fff" style={{ fontSize: 10, fontWeight: '700', letterSpacing: 0.5 }}>LIVE</Text>
-        </View>
-      )}
     </Pressable>
   );
 }

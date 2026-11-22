@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.37.12 — Party header and host tile cleaned up
+
+- Owner, 22 Nov:
+  - the "Video party · 3/5 seats" line under the room title is removed, in voice parties too;
+  - the red LIVE badge on the host's video tile is removed.
+
 ## 0.37.11 — Multi-guest camera grid edge to edge
 
 - Owner, 22 Nov: the video party's camera grid now uses 100% of the screen width, edge to edge with no side gaps. The 80% zoom-out was undone.

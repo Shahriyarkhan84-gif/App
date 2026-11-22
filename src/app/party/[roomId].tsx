@@ -261,7 +261,6 @@ export default function PartyRoomScreen() {
               <Avatar uri={p.room.host?.avatar_url} name={displayName(p.room.host)} size={36} />
               <View style={{ flex: 1 }}>
                 <Text variant="label" color={c.text} numberOfLines={1}>{p.room.title}</Text>
-                <Text variant="caption" color={c.textMuted}>{p.mode === 'video' ? 'Video party' : 'Voice party'} · {p.seats.length}/{CAPACITY[p.mode]} seats</Text>
               </View>
               <ViewerCount count={viewers ?? p.room.viewer_count ?? 0} />
               {isHost && p.mode === 'voice' && (
