@@ -904,6 +904,7 @@ update public.frame_catalog set active = false where id = 'pic_zynalive_gold';
 select tests.ok(tests.balance('framer') = 400, 'a locked frame charges nothing');
 -- VIP is bought with diamonds for 1 / 3 / 12 months (owner's prices); Wealth level decides which VIP; SVIP is reached by recharging OR sending
 select tests.ok(private.vip_level_of('framer') = 0, 'no VIP before buying');
+update public.platform_settings set value = jsonb_set(value, '{prices}', '{"1": [null, null, null, null, null, null, null], "3": [null, null, null, null, null, null, null], "12": [null, null, null, null, null, null, null]}') where key = 'vip_shop';
 select set_config('request.jwt.claims', '{"sub":"framer"}', false);
 set role authenticated;
 select tests.fails($$select public.buy_vip(1, 1, 'vip-key-0001')$$, '%not_on_sale%', 'VIP cannot be bought before the owner sets a price');

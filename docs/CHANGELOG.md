@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.41.3 — VIP prices (owner)
+
+- Owner, 22 Nov: VIP prices in diamonds. 1 month / 3 months / 12 months: VIP 1 300 / 810 / 3,000 · VIP 2 700 / 1,890 / 7,000 · VIP 3 1,500 / 4,050 / 15,000 · VIP 4 3,000 / 8,100 / 30,000 · VIP 5 6,000 / 16,200 / 60,000 · VIP 6 12,000 / 32,400 / 120,000 · VIP 7 25,000 / 67,500 / 250,000.
+
 ## 0.41.2 — Purchase VIP: owner's pick V1
 
 - Owner picked V1 "plan cards in a row" (22 Nov). Upgrade to VIP opens **Purchase VIP n**: 1 month · 3 months · 12 months cards side by side, each with its diamond price, the price per month and a green "Save %" tag. The chosen card glows gold (3 months by default). Below are the level's benefits and a gold **Purchase · price** button, which is the confirmation.
