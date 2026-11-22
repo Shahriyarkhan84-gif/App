@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.41.2 — Purchase VIP: owner's pick V1
+
+- Owner picked V1 "plan cards in a row" (22 Nov). Upgrade to VIP opens **Purchase VIP n**: 1 month · 3 months · 12 months cards side by side, each with its diamond price, the price per month and a green "Save %" tag. The chosen card glows gold (3 months by default). Below are the level's benefits and a gold **Purchase · price** button, which is the confirmation.
+- Lengths with no price are hidden; a level above your Wealth level explains what's needed instead.
+
 ## 0.41.1 — VIP: 1, 3 or 12 months; Wealth level decides which VIP
 
 - Owner, 22 Nov: VIP prices are in diamonds and sold for **1 month, 3 months or 12 months**. Tapping Upgrade to VIP opens the three choices for the chosen level, with the saving for longer plans.

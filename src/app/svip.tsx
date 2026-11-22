@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tapHaptic } from '@/components/Motion';
 import { resolveState, StateView } from '@/components/StateView';
 import { Avatar, Sheet, Text } from '@/components/ui';
-import { Alert, confirmAction } from '@/lib/alert';
+import { Alert } from '@/lib/alert';
 import { idempotencyKey, rpc } from '@/lib/api';
 import { U, units } from '@/lib/brand';
 import { friendlyError } from '@/lib/errors';
@@ -29,7 +29,19 @@ import { displayName } from '@/lib/types';
  * The old monthly VIP membership page is gone.
  */
 
+// What each VIP level adds (owner's VIP list, spread over 7 levels on 22 Nov); a level includes those below it.
+const VIP_BENEFITS: string[][] = [
+  ['VIP badge', 'VIP frame', 'Standard entrance'],
+  ['5% gift discount', 'Name colour'],
+  ['Chat bubble', 'Exclusive emojis', 'Profile theme'],
+  ['Profile visitors', 'Fan badge', 'Special gifts'],
+  ['Room seat', 'VIP stickers', 'Premium theme'],
+  ['Birthday rewards', 'Premium support'],
+  ['Priority entry', 'Exclusive badge'],
+];
+
 const ART = {
+  crown: require('../../assets/flags/crown.png'),
   vip: require('../../assets/vip/page_vip.webp'),
   svip: require('../../assets/vip/page_svip.webp'),
   orb: require('../../assets/vip/orb.webp'),
@@ -121,6 +133,7 @@ function VipSvip() {
   const [pick, setPick] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [plansOpen, setPlansOpen] = useState(false);
+  const [planM, setPlanM] = useState<number | null>(null);
 
   const { data, error, loading, reload } = useFocusedAsync(async () => {
     const [vip, svip] = await Promise.all([supabase.rpc('my_vip'), supabase.rpc('my_svip')]);
@@ -155,26 +168,26 @@ function VipSvip() {
   const name = profile ? displayName(profile) : '';
 
   const go = (t: 'vip' | 'svip') => { if (t !== tab) { setTab(t); tapHaptic(); } };
-  const buy = (plan: Plan) => {
-    const price = plan.prices[sel - 1];
-    if (!price) return;
-    setPlansOpen(false);
-    const len = plan.months === 1 ? '1 month' : `${plan.months} months`;
-    confirmAction(`Buy VIP ${sel} for ${len}?`, `${units(price)} · ${plan.days} days.${vip && vip.level === sel ? ' The days are added to the time you have left.' : ''}`, `Pay ${units(price)}`,
-      () => void (async () => {
-        setBusy(true);
-        try {
-          // One key per tap: a network retry of this same purchase can never charge twice.
-          await rpc(supabase, 'buy_vip', { p_level: sel, p_months: plan.months, p_idempotency_key: idempotencyKey() });
-          reload();
-        } catch (e) {
-          const msg = friendlyError(e);
-          if (/enough/i.test(msg)) Alert.alert('Not enough ' + U.spend, msg, [{ text: 'Cancel', style: 'cancel' }, { text: 'Recharge', onPress: () => router.push('/wallet') }]);
-          else Alert.alert(`VIP ${sel}`, msg);
-        } finally {
-          setBusy(false);
-        }
-      })());
+  // V1 purchase sheet (owner's pick, 22 Nov): the plan card tapped is the one bought; the Purchase
+  // button shows the price, so it is the confirmation.
+  const priced = (vip?.plans ?? []).filter((pl) => pl.prices[sel - 1]);
+  const plan = priced.find((pl) => pl.months === planM) ?? priced.find((pl) => pl.months === 3) ?? priced[0];
+  const buy = async () => {
+    const price = plan?.prices[sel - 1];
+    if (!plan || !price || busy) return;
+    setBusy(true);
+    try {
+      // One key per tap: a network retry of this same purchase can never charge twice.
+      await rpc(supabase, 'buy_vip', { p_level: sel, p_months: plan.months, p_idempotency_key: idempotencyKey() });
+      setPlansOpen(false);
+      reload();
+    } catch (e) {
+      const msg = friendlyError(e);
+      if (/enough/i.test(msg)) Alert.alert('Not enough ' + U.spend, msg, [{ text: 'Cancel', style: 'cancel' }, { text: 'Recharge', onPress: () => { setPlansOpen(false); router.push('/wallet'); } }]);
+      else Alert.alert(`VIP ${sel}`, msg);
+    } finally {
+      setBusy(false);
+    }
   };
   const upgrade = () => (tab === 'vip' ? setPlansOpen(true) : router.push('/'));
   const txt = (size: number) => ({ fontSize: size * k, lineHeight: size * k * 1.25, textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4 });
@@ -300,29 +313,70 @@ function VipSvip() {
         </ScrollView>
       </StateView>
 
-      {/* Buy VIP: 1 / 3 / 12 months (owner, 22 Nov) */}
-      <Sheet visible={plansOpen} onClose={() => setPlansOpen(false)} title={`VIP ${sel}`}>
-        <View style={{ gap: 10 }}>
+      {/* Purchase VIP: owner's pick V1 "plan cards in a row" (22 Nov) */}
+      <Sheet visible={plansOpen} onClose={() => setPlansOpen(false)} title={`Purchase VIP ${sel}`}>
+        <View style={{ gap: 16 }}>
           {selLocked ? (
             <Text>{`VIP ${sel} needs Wealth level ${vip?.minWealth[sel - 1]}. You are Wealth level ${vip?.wealth}. Send gifts to level up, or pick VIP ${vip?.maxBuyable || 1}.`}</Text>
-          ) : (vip?.plans ?? []).map((pl) => {
-            const price = pl.prices[sel - 1];
-            const base = vip?.monthly[sel - 1];
-            const save = price && base && pl.months > 1 ? Math.round((1 - price / (base * pl.months)) * 100) : 0;
-            return (
-              <Pressable key={pl.months} disabled={!price || busy || offline} onPress={() => buy(pl)} accessibilityRole="button"
-                accessibilityLabel={`${pl.months === 1 ? '1 month' : `${pl.months} months`}, ${price ? units(price) : 'not on sale yet'}`}
-                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderRadius: 18, opacity: price ? 1 : 0.5,
-                  backgroundColor: pressed ? 'rgba(245,158,11,0.25)' : 'rgba(76,29,149,0.35)', borderWidth: 1.5, borderColor: price ? GOLD : 'rgba(168,85,247,0.4)' })}>
-                <View>
-                  <Text color="#fff" style={{ fontFamily: fonts.brand, fontSize: 18 }}>{pl.months === 1 ? '1 month' : `${pl.months} months`}</Text>
-                  {save > 0 && <Text color="#86EFAC" style={{ fontSize: 12, fontFamily: fonts.bold }}>{`Save ${save}%`}</Text>}
-                </View>
-                <Text color={GOLD} style={{ fontFamily: fonts.bold, fontSize: 16 }}>{price ? units(price) : 'Soon'}</Text>
+          ) : priced.length === 0 ? (
+            <Text muted>{`VIP ${sel} is not on sale yet.`}</Text>
+          ) : (
+            <>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                {priced.map((pl) => {
+                  const price = pl.prices[sel - 1] as number;
+                  const base = vip?.monthly[sel - 1];
+                  const save = base && pl.months > 1 ? Math.round((1 - price / (base * pl.months)) * 100) : 0;
+                  const on = pl.months === plan?.months;
+                  const len = pl.months === 1 ? '1 month' : `${pl.months} months`;
+                  return (
+                    <Pressable key={pl.months} onPress={() => { setPlanM(pl.months); tapHaptic(); }} accessibilityRole="radio" accessibilityState={{ selected: on }}
+                      accessibilityLabel={`${len}, ${units(price)}${save > 0 ? `, save ${save}%` : ''}`}
+                      style={{ flex: 1, borderRadius: 18, borderWidth: on ? 2.5 : 1.5, borderColor: on ? GOLD : 'rgba(109,40,217,0.7)', backgroundColor: on ? '#2E1065' : '#1A0B2E',
+                        shadowColor: '#F59E0B', shadowOpacity: on ? 0.5 : 0, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: on ? 6 : 0 }}>
+                      <View style={{ alignItems: 'center', gap: 8, paddingTop: 18, paddingBottom: 14, paddingHorizontal: 4 }}>
+                        <Text color={on ? '#fff' : '#C4B5FD'} style={{ fontFamily: fonts.bold, fontSize: 14 }}>{len}</Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                          <Text style={{ fontSize: 13 }}>💎</Text>
+                          <Text color={on ? GOLD : '#fff'} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fonts.brand, fontSize: 19 }}>{price.toLocaleString()}</Text>
+                        </View>
+                      </View>
+                      <LinearGradient colors={on ? ['#FDE68A', '#F59E0B'] : ['rgba(255,255,255,0.08)', 'rgba(255,255,255,0.08)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+                        style={{ paddingVertical: 7, alignItems: 'center', borderBottomLeftRadius: 16, borderBottomRightRadius: 16 }}>
+                        <Text color={on ? '#3B0764' : '#C4B5FD'} numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 11 }}>{`${Math.round(price / pl.months).toLocaleString()}/month`}</Text>
+                      </LinearGradient>
+                      {save > 0 && (
+                        <View style={{ position: 'absolute', top: -9, alignSelf: 'center', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: '#22C55E' }}>
+                          <Text color="#052E16" style={{ fontFamily: fonts.bold, fontSize: 10 }}>{`Save ${save}%`}</Text>
+                        </View>
+                      )}
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <View style={{ gap: 6, padding: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(168,85,247,0.35)' }}>
+                <Text color={GOLD} style={{ fontFamily: fonts.bold, fontSize: 13 }}>{`VIP ${sel} benefits`}</Text>
+                <Text color="#E9D5FF" style={{ fontSize: 13 }}>{VIP_BENEFITS.slice(0, sel).flat().join(' · ')}</Text>
+                <Text color="#A78BFA" style={{ fontSize: 11 }}>Benefits are being added step by step; some are coming soon.</Text>
+              </View>
+
+              <Pressable onPress={() => void buy()} disabled={busy || offline || !plan} accessibilityRole="button"
+                accessibilityLabel={plan ? `Purchase VIP ${sel} for ${plan.months === 1 ? '1 month' : `${plan.months} months`}, ${units(plan.prices[sel - 1] as number)}` : 'Purchase'}
+                style={({ pressed }) => ({ borderRadius: 30, transform: [{ scale: pressed ? 0.98 : 1 }], opacity: busy || offline ? 0.6 : 1,
+                  shadowColor: '#F59E0B', shadowOpacity: 0.6, shadowRadius: 16, shadowOffset: { width: 0, height: 4 }, elevation: 8 })}>
+                <LinearGradient colors={['#FDE68A', '#F59E0B']} style={{ height: 56, borderRadius: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderWidth: 2, borderColor: '#FEF3C7' }}>
+                  <Image source={ART.crown} style={{ width: 28, height: 21 }} accessible={false} />
+                  <Text color="#3B0764" style={{ fontFamily: fonts.brand, fontSize: 18 }}>
+                    {busy ? 'Buying…' : `Purchase · ${(plan?.prices[sel - 1] ?? 0).toLocaleString()}`}
+                  </Text>
+                </LinearGradient>
               </Pressable>
-            );
-          })}
-          {!selLocked && !(vip?.plans ?? []).some((pl) => pl.prices[sel - 1]) && <Text variant="caption" muted>{`VIP ${sel} is not on sale yet.`}</Text>}
+              <Text variant="caption" color="#A78BFA" style={{ textAlign: 'center' }}>
+                {`Paid from your ${U.spendOne} balance.${vip && vip.level === sel ? ' Buying again adds the time to what you have left.' : ''}`}
+              </Text>
+            </>
+          )}
         </View>
       </Sheet>
 
