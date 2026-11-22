@@ -1,7 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { View } from 'react-native';
 
+import { FRAME_ART } from '@/lib/frameArt';
 import { useFrameCatalog, type Frame } from '@/lib/frames';
 
 import { Avatar, type IconName } from './ui';
@@ -17,6 +19,21 @@ export function FramedAvatar({ uri, name, size = 40, frame, frameId, ring }: {
   const catalog = useFrameCatalog(!frame && !!frameId);
   const f = frame ?? (frameId ? catalog.data?.find((x) => x.id === frameId) : undefined);
   if (!f) return <Avatar uri={uri} name={name} size={size} ring={ring} />;
+
+  // Picture frame: the artwork sits around the photo and spills outside it (crown above, ribbon
+  // below) without changing the avatar's place in the layout.
+  const art = f.style.image ? FRAME_ART[f.style.image] : undefined;
+  if (art) {
+    const w = size / (2 * art.r);
+    const h = w * art.aspect;
+    return (
+      <View style={{ width: size, height: size }}>
+        <Avatar uri={uri} name={name} size={size} />
+        <Image testID="frame-art" source={art.src} accessible={false} pointerEvents="none" contentFit="contain"
+          style={{ position: 'absolute', width: w, height: h, left: size / 2 - art.cx * w, top: size / 2 - art.cy * h }} />
+      </View>
+    );
+  }
 
   const band = Math.max(3, Math.round(size / 14));
   const outer = size + band * 2;

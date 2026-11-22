@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.38.0 — Picture frames from the owner's artwork
+
+- Owner, 22 Nov: "install these, not any other". The five frames from the owner's sheet (VIP Rose, Butterfly, Golden Wings, Hearts & Rose, Headphones) are now real profile frames. They show around the photo everywhere frames show: profile, mini profile, live and party rooms, and the frame shop. The crown sits above the photo and the ZYNALIVE ribbon below it.
+- They start **off sale** with a placeholder price of 1. The owner sets each price in Admin → Frames and turns it on.
+- The owner's other artwork (cars, party cards, VIP/SVIP cards, badges, Follow Me / Join Now) is saved in `assets/owner-kit/` for the next steps.
+
 ## 0.37.13 — Party host: no Requests / End party buttons
 
 - Owner, 22 Nov: the big "Requests" and "End party" buttons under the chat are removed.

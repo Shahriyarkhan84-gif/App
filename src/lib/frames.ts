@@ -5,7 +5,8 @@ import { useSupabase } from './supabase';
 export type Frame = {
   id: string;
   name: string;
-  style: { colors: string[]; glow: string; icon: string | null };
+  /** `image`: a picture frame (keys in frameArt.ts); colours and glow are the fallback ring. */
+  style: { colors: string[]; glow: string; icon: string | null; image?: string };
   coin_price: number;
   /** null = permanent; otherwise each purchase adds this many days. */
   duration_days: number | null;
