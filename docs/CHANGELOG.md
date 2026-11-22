@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.37.9 — Multi-guest rooms: 5 seats; empty (+) seats always on screen
+
+- Owner, 22 Nov:
+  - Video (multi-guest) parties now have **5 guest seats** instead of 6, so the host's big tile and the seats fill a neat 3 × 3 grid. This is set in `private.party_capacity`, `20261122010000_video_party_5_seats.sql` (applied live), and the party tab now says "you + up to 5 guests".
+  - Anyone already on a 6th seat keeps it until they leave.
+- The seat area is never cut off any more, so every empty "+ Tap to join" seat is always fully on screen, even on small phones. The chat takes the space that's left.
+- Test `97_party_rooms.sql` now checks 5 seats.
+
 ## 0.37.8 — Games in audio rooms
 
 - Owner, 22 Nov: "Games are also wiring in audio broad and video broad".

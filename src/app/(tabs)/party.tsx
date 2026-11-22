@@ -191,7 +191,7 @@ export default function PartyScreen() {
       <Sheet visible={starting} onClose={() => setStarting(false)} title="Start a party">
         {([
           { mode: 'voice', icon: 'mic', title: 'Voice party', body: 'Audio only · you + up to 8 guests on seats' },
-          { mode: 'video', icon: 'videocam', title: 'Video party', body: 'Cameras on · you + up to 6 guests' },
+          { mode: 'video', icon: 'videocam', title: 'Video party', body: 'Cameras on · you + up to 5 guests' },
           { mode: 'live', icon: 'radio', title: 'Solo live', body: 'Just you on camera' },
         ] as const).map((o) => (
           <PressScale key={o.mode} scaleTo={0.98} haptic onPress={() => startParty(o.mode)} accessibilityRole="button" accessibilityLabel={o.title}>

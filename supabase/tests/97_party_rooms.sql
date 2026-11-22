@@ -71,7 +71,7 @@ select tests.ok(public.approve_seat((select id from party), 'pt_g1') = 1, 'first
 select tests.fails($$select public.approve_seat((select id from party), 'pt_g2')$$, '%no_request%', 'cannot seat someone who did not ask');
 reset role;
 
--- A room admin can approve while live; video caps at 6 guests.
+-- A room admin can approve while live; video caps at 5 guests (owner, 22 Nov 2026).
 do $$
 declare g text;
 begin
@@ -84,16 +84,16 @@ begin
 end $$;
 select set_config('request.jwt.claims', '{"sub":"pt_admin"}', false);
 set role authenticated;
-select public.approve_seat((select id from party), u) from unnest(array['pt_g2', 'pt_g3', 'pt_g4', 'pt_g5', 'pt_g6']) u;
-select tests.fails($$select public.approve_seat((select id from party), 'pt_g7')$$, '%seats_full%', 'video party holds 6 guests');
+select public.approve_seat((select id from party), u) from unnest(array['pt_g2', 'pt_g3', 'pt_g4', 'pt_g5']) u;
+select tests.fails($$select public.approve_seat((select id from party), 'pt_g6')$$, '%seats_full%', 'video party holds 5 guests');
 reset role;
-select tests.ok((select count(*) from public.room_seats where room_id = (select id from party)) = 6, '6 seats taken');
+select tests.ok((select count(*) from public.room_seats where room_id = (select id from party)) = 5, '5 seats taken');
 -- Kicking a seated guest also frees their seat.
 select set_config('request.jwt.claims', '{"sub":"pt_host"}', false);
 set role authenticated;
-select public.room_moderate((select id from party), 'pt_g6', 'kick', 10);
+select public.room_moderate((select id from party), 'pt_g5', 'kick', 10);
 reset role;
-select tests.ok(not exists (select 1 from public.room_seats where user_id = 'pt_g6'), 'kicked guest loses their seat');
+select tests.ok(not exists (select 1 from public.room_seats where user_id = 'pt_g5'), 'kicked guest loses their seat');
 
 -- Guests mute/leave only themselves; a viewer cannot remove a guest.
 select set_config('request.jwt.claims', '{"sub":"pt_g1"}', false);

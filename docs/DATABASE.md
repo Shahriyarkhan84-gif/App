@@ -151,3 +151,4 @@ Architecture table names map 1:1 except: `users` → Clerk + `profiles`;
 - `rooms.notice` (`20261113060000`): host's room notice (≤ 80 chars, filtered), set only via `set_room_notice(text)`.
 - `messages.kind` (`20261113070000`): `chat` | `system`. System lines come only from triggers: `viewers` (joined, at most once per 5 min) and `room_bans` (muted / kicked by).
 - `pk_settings` (`20261114010000`): per-host PK Setting — `duration_seconds` 180/300/600 (used by `respond_pk_battle` for battles the host starts), `random_region` any/country, `recommend`. Select for authenticated; writes only via `set_pk_settings(int, text, boolean)` (hosts only).
+- `20261122010000_video_party_5_seats.sql`: video (multi-guest) parties hold 5 guests (`private.party_capacity`); voice stays 8, solo live 1.

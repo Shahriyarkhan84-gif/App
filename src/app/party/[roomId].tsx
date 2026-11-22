@@ -24,7 +24,7 @@ import { useSupabase } from '@/lib/supabase';
 import { liveColors as c } from '@/lib/theme';
 import { displayName, normalizeRoom, ROOM_SELECT, type Profile, type Room } from '@/lib/types';
 
-const CAPACITY: Record<PartyMode, number> = { voice: 8, video: 6 };
+const CAPACITY: Record<PartyMode, number> = { voice: 8, video: 5 };
 
 type Person = Pick<Profile, 'id' | 'display_name' | 'username' | 'avatar_url'>;
 type SeatRow = { seat: number; user_id: string; muted: boolean };
@@ -285,7 +285,8 @@ export default function PartyRoomScreen() {
                 {isHost && <Ionicons name="create-outline" size={14} color={c.textMuted} />}
               </Pressable>
             )}
-            <ScrollView style={{ flexGrow: 0, maxHeight: p.mode === 'video' || layout === 'round' ? '58%' : '50%' }} contentContainerStyle={{ paddingVertical: 8 }}>
+            {/* Seats are never cut off, so every empty (+) seat is always on screen (owner, 22 Nov 2026); the chat below takes what's left. */}
+            <ScrollView style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ paddingVertical: 8 }}>
               <PartyStage
                 key={token.data.token}
                 token={token.data.token}
