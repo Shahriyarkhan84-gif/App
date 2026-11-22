@@ -48,11 +48,11 @@ const ART = {
   orbOn: require('../../assets/vip/orb_on.webp'),
 };
 const W0 = 852;
-const H0 = 1760;
 const GOLD = '#FBBF24';
 
 type Box = { x: number; y: number; w: number; h: number };
 type Layout = {
+  h: number;
   back: Box; tabVip: Box; tabSvip: Box; help: Box; photo: { cx: number; cy: number; r: number };
   name: Box; pill: Box; member: Box; pct: Box; sent: Box; recharged: Box; bar: Box; need: Box;
   orbs: Box; cta: Box; line1: Box; line2: Box; subVip?: Box; subSvip?: Box;
@@ -60,6 +60,7 @@ type Layout = {
 const b = (x0: number, y0: number, x1: number, y1: number): Box => ({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
 const LAYOUT: Record<'vip' | 'svip', Layout> = {
   svip: {
+    h: 1760,
     back: b(35, 4, 112, 84), tabVip: b(212, 9, 422, 79), tabSvip: b(424, 9, 652, 79), help: b(745, 4, 822, 84),
     photo: { cx: 143, cy: 240, r: 90 },
     name: b(28, 344, 292, 398), pill: b(112, 411, 236, 447), member: b(30, 460, 294, 506),
@@ -68,13 +69,16 @@ const LAYOUT: Record<'vip' | 'svip', Layout> = {
     orbs: b(0, 742, 852, 962), cta: b(128, 1505, 724, 1605), line1: b(150, 1624, 702, 1668), line2: b(150, 1667, 702, 1716),
     subVip: b(163, 973, 419, 1044), subSvip: b(426, 973, 682, 1044),
   },
+  // The VIP picture has no progress card and no "No Ads Forever" tile (owner, 22 Nov): everything below
+  // the card moved up 224 px.
   vip: {
+    h: 1536,
     back: b(28, 4, 106, 84), tabVip: b(188, 9, 416, 79), tabSvip: b(418, 9, 662, 79), help: b(746, 4, 824, 84),
     photo: { cx: 148, cy: 240, r: 92 },
     name: b(28, 350, 292, 404), pill: b(112, 416, 238, 452), member: b(30, 467, 294, 511),
     pct: b(90, 590, 250, 646), sent: b(365, 609, 545, 648), recharged: b(610, 609, 785, 648),
     bar: b(86, 652, 765, 676), need: b(60, 680, 792, 716),
-    orbs: b(0, 748, 852, 976), cta: b(114, 1460, 731, 1562), line1: b(150, 1584, 702, 1628), line2: b(150, 1632, 702, 1681),
+    orbs: b(0, 524, 852, 752), cta: b(114, 1236, 731, 1338), line1: b(150, 1360, 702, 1404), line2: b(150, 1408, 702, 1457),
   },
 };
 
@@ -111,7 +115,6 @@ const normVip = (x: unknown): Vip | null => {
     minWealth: Array.from({ length: 7 }, (_, i) => Number(shop.min_wealth?.[i] ?? 1)), wealth: Number(v.wealth_level ?? 1), maxBuyable: Number(v.max_buyable ?? 0),
     monthly: plans.find((p) => p.months === 1)?.prices ?? seven(), sent: Number(v.sent ?? 0), recharged: Number(v.recharged ?? 0) };
 };
-const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
 export default function VipSvipScreen() {
   return (
@@ -156,10 +159,7 @@ function VipSvip() {
   const prevAt = (sv?.level ?? 0) > 0 ? levels[(sv?.level ?? 1) - 1] ?? 0 : 0;
   const svPct = !sv ? 0 : sv.next_at == null ? 100 : Math.max(0, Math.min(100, Math.floor(((amount - prevAt) / Math.max(1, sv.next_at - prevAt)) * 100)));
   const toNext = sv && sv.next_at != null ? Math.max(0, sv.next_at - amount) : 0;
-  // VIP: how much of the bought time is left.
-  const daysLeft = vip?.daysLeft ?? 0;
-  const vipPct = vip && vip.level > 0 ? Math.max(0, Math.min(100, Math.round((daysLeft / 30) * 100))) : 0;
-  const pct = tab === 'vip' ? vipPct : svPct;
+  const pct = svPct;
   const sel = pick ?? Math.max(1, Math.min(7, (vip?.level ?? 0) || 1));
   const selPrice = vip?.monthly[sel - 1] ?? null;
   const selLocked = !!vip && sel > vip.maxBuyable;
@@ -198,7 +198,7 @@ function VipSvip() {
       <StatusBar style="light" />
       <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
         <ScrollView contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom + 16, alignItems: 'center' }}>
-          <View style={{ width: W, height: H0 * k }}>
+          <View style={{ width: W, height: L.h * k }}>
             <Image source={ART[tab]} style={StyleSheet.absoluteFill} contentFit="fill" accessible={false} transition={120} />
 
             {/* Header taps: back, VIP | SVIP, help */}
@@ -228,7 +228,8 @@ function VipSvip() {
               </View>
             )}
 
-            {/* Progress card */}
+            {/* Progress card (SVIP only) */}
+            {tab === 'svip' && (<>
             <View style={[at(L.pct), { justifyContent: 'center' }]}>
               <Text color="#fff" style={[{ fontFamily: fonts.brand }, txt(44)]}>{pct}%</Text>
             </View>
@@ -244,15 +245,12 @@ function VipSvip() {
             </View>
             <View style={[at(L.need), { alignItems: 'center', justifyContent: 'center' }]}>
               <Text color="#fff" numberOfLines={1} style={txt(21)}>
-                {tab === 'vip' ? (
-                  vip && vip.level > 0 && vip.expires_at
-                    ? <>Your <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(21)]}>{`VIP ${vip.level}`}</Text> is active until <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(21)]}>{day(vip.expires_at)}</Text></>
-                    : 'Pick a VIP level below and buy it with ' + U.spend
-                ) : !sv ? 'SVIP levels are coming soon' : sv.next_at == null ? 'You have reached the top SVIP level' : (
+                {!sv ? 'SVIP levels are coming soon' : sv.next_at == null ? 'You have reached the top SVIP level' : (
                   <>Recharge or send <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(21)]}>{toNext.toLocaleString()}</Text> more {U.spend} to reach <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(21)]}>{`SVIP ${sv.level + 1}`}</Text></>
                 )}
               </Text>
             </View>
+            </>)}
 
             {/* Level orbs */}
             <View style={at(L.orbs)}>
@@ -275,11 +273,11 @@ function VipSvip() {
                           <Text color={on ? GOLD : '#fff'} style={[{ fontFamily: fonts.brand }, txt(on ? 30 : 26)]}>{`${tag}${n}`}</Text>
                         </View>
                       </View>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 * k, marginTop: 4 * k, paddingHorizontal: 14 * k, paddingVertical: 4 * k, borderRadius: 20 * k,
+                      {tab === 'svip' && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 * k, marginTop: 4 * k, paddingHorizontal: 14 * k, paddingVertical: 4 * k, borderRadius: 20 * k,
                         backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.45)' }}>
                         {!locked && <View style={{ width: 20 * k, height: 20 * k, borderRadius: 10 * k, backgroundColor: GOLD }} />}
                         <Text color={locked ? '#C4B5FD' : '#fff'} numberOfLines={1} style={[{ fontFamily: fonts.bold }, txt(locked ? 20 : 24)]}>{locked ? `🔒 ${sub}` : sub}</Text>
-                      </View>
+                      </View>}
                     </Pressable>
                   );
                 })}
@@ -292,20 +290,16 @@ function VipSvip() {
             <View style={[at(L.line1), { alignItems: 'center', justifyContent: 'center' }]}>
               <Text color="#fff" numberOfLines={1} style={txt(22)}>
                 {tab === 'vip' ? (
-                  <><Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(22)]}>{`VIP ${sel}`}</Text>{selLocked ? ` · needs Wealth level ${vip?.minWealth[sel - 1]}` : selPrice ? ` · from ${units(selPrice)} a month` : ' · not on sale yet'}</>
+                  vip && vip.level > 0 ? <><Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(24)]}>{vip.daysLeft}</Text>{` days of VIP ${vip.level} left`}</> : null
                 ) : (
                   <>Sent <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(22)]}>{sent.toLocaleString()}</Text> · Recharged <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(22)]}>{recharged.toLocaleString()}</Text> {U.Spend}</>
                 )}
               </Text>
             </View>
-            {(tab === 'vip' ? !!(vip && vip.level > 0) : sv?.next_at != null) && (
+            {tab === 'svip' && sv?.next_at != null && (
               <View style={[at(L.line2), { alignItems: 'center', justifyContent: 'center' }]}>
                 <Text color="#fff" numberOfLines={1} style={txt(22)}>
-                  {tab === 'vip' ? (
-                    <><Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(24)]}>{daysLeft}</Text> days of VIP {vip?.level} left</>
-                  ) : (
-                    <><Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(24)]}>{toNext.toLocaleString()}</Text> {U.Spend} remaining to reach <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(22)]}>{`SVIP${(sv?.level ?? 0) + 1}`}</Text></>
-                  )}
+                  <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(24)]}>{toNext.toLocaleString()}</Text> {U.Spend} remaining to reach <Text color={GOLD} style={[{ fontFamily: fonts.bold }, txt(22)]}>{`SVIP${(sv?.level ?? 0) + 1}`}</Text>
                 </Text>
               </View>
             )}

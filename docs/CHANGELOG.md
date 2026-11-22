@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.41.4 — VIP tab tidied (owner)
+
+- Owner, 22 Nov: removed from the VIP tab the progress card ("Your VIP Progress", %, Total Coins Sent / Recharged and its line), the "VIP 1 · from 300 diamonds a month" line, the "No Ads Forever" tile (VIP Badge and Exclusive Privileges moved one place left) and the price pills under the level orbs. Prices show in the Purchase VIP window. Members still see "N days of VIP n left". The SVIP tab is unchanged.
+
 ## 0.41.3 — VIP prices (owner)
 
 - Owner, 22 Nov: VIP prices in diamonds. 1 month / 3 months / 12 months: VIP 1 300 / 810 / 3,000 · VIP 2 700 / 1,890 / 7,000 · VIP 3 1,500 / 4,050 / 15,000 · VIP 4 3,000 / 8,100 / 30,000 · VIP 5 6,000 / 16,200 / 60,000 · VIP 6 12,000 / 32,400 / 120,000 · VIP 7 25,000 / 67,500 / 250,000.
