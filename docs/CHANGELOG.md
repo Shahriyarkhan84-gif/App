@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.42.3 — Sign-up page removed
+
+- Owner, 9 Dec: the email sign-up page is gone. New people join from the welcome page with Google, Apple or phone. The sign-in page no longer shows "New to Zynalive? Create account". Old links to /sign-up open the welcome page.
+- Existing accounts are untouched; email sign-in and Forgot password still work.
+
 ## 0.42.2 — VIP privileges preview (owner's reference)
 
 - Owner, 22 Nov ("like this"): under VIP Benefits, a big preview card shows the chosen benefit's picture, its name between ◆ marks and one short line. Below it, a row of small icons: tap one to see it; the chosen icon is gold-ringed, the others dimmed. Swipe the row for more.

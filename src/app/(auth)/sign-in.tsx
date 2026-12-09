@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { AuthShell, clerkErrorMessage, Field, FormError, PENDING_TASK_MESSAGE, pendingTaskMessage, rememberAuthMethod, useRedirectWhenSignedIn } from '@/components/AuthForm';
 import { SecondFactorStep } from '@/components/SecondFactorStep';
 import { StaffSignIn } from '@/components/StaffSignIn';
-import { Button, Text } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { fonts, useTheme } from '@/lib/theme';
 import { usePortalHost } from '@/lib/usePortalHost';
 
@@ -67,12 +67,6 @@ export default function SignInScreen() {
       </Link>
       <FormError message={error} />
       <Button title="Sign in" loading={loading} disabled={!email || !password} onPress={onSubmit} />
-      <Text muted style={{ textAlign: 'center' }}>
-        New to Zynalive?{' '}
-        <Link href="/sign-up" style={{ color: c.accent, fontFamily: fonts.bold }}>
-          Create account
-        </Link>
-      </Text>
     </AuthShell>
   );
 }
