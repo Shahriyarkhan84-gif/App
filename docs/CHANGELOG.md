@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.44.7 — Clearer two-step message
+
+- Two-step verification showed Clerk's raw "This feature is not enabled on this instance" when the authenticator-app option is off in the Clerk dashboard. It now says two-step verification is not switched on yet. The owner turns it on in Clerk (Multi-factor → Authenticator application).
+
 ## 0.44.6 — Second floor stays open; slides away on return
 
 - Owner, 9 Dec: pulling Home down past the line and letting go now keeps the event banner open on screen ("Tap to open · Swipe up to close") instead of jumping straight to the event page. Tapping the banner opens the event. Coming back from the event page, the banner slides up out of sight instead of vanishing. On the website, letting go of the pull no longer counts as a tap on the banner (the web has no drag-end events, so Home now watches touches and waits for scrolling to stop).

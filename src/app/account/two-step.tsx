@@ -40,7 +40,9 @@ export default function TwoStepScreen() {
       await fn();
     } catch (e) {
       const msg = clerkErrorMessage(e);
-      if (!/cancel/i.test(msg)) setError(msg);
+      // Clerk answers this when the authenticator-app option is off in its dashboard.
+      if (/not enabled on this instance/i.test(msg)) setError('Two-step verification is not switched on for Zynalive yet. Please try again later.');
+      else if (!/cancel/i.test(msg)) setError(msg);
     } finally {
       setBusy(false);
     }
