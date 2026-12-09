@@ -1,10 +1,10 @@
 // Clerk webhook (user.created / user.updated / user.deleted / email.created), verified with Svix.
-// Mirrors identity fields into public.profiles — never roles — sends a Resend welcome email on
-// sign-up, and sends Clerk's code emails through Resend when Clerk delivery is off for them.
+// Mirrors identity fields into public.profiles — never roles — and sends Clerk's one-time codes
+// through Resend when Clerk delivery is off for them. No other emails are sent.
 import { Webhook } from 'npm:svix@1';
 
 import { json, requireEnv } from '../_shared/cors.ts';
-import { emails, resendFromClerkEmail, sendEmail, sendEmailOrFail, type ClerkEmail } from '../_shared/email.ts';
+import { resendFromClerkEmail, sendEmailOrFail, type ClerkEmail } from '../_shared/email.ts';
 import { adminClient } from '../_shared/supabase.ts';
 
 type ClerkUser = {
@@ -29,7 +29,7 @@ Deno.serve(async (req) => {
     return json({ error: { code: 'invalid_signature', message: 'Invalid signature' } }, 400);
   }
 
-  // Code emails (sign-up, sign-in, password reset) that Clerk hands to us instead of sending.
+  // One-time codes (sign-up, sign-in, password reset) that Clerk hands to us instead of sending.
   if (event.type === 'email.created') {
     const msg = resendFromClerkEmail(event.data as unknown as ClerkEmail);
     if (!msg) return json({ ok: true, skipped: true });
@@ -70,8 +70,7 @@ Deno.serve(async (req) => {
       return json({ error: { code: 'internal', message: 'Upsert failed' } }, 500);
     }
     await db.from('wallets').upsert({ user_id: user.id }, { onConflict: 'user_id', ignoreDuplicates: true });
-
-    if (event.type === 'user.created' && email) await sendEmail({ to: email, ...emails.welcome(user.first_name ?? '') });
+    // No welcome email: Resend sends one-time codes only (owner, 9 Dec 2026).
   }
 
   return json({ ok: true });

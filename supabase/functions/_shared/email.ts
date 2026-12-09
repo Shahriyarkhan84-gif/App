@@ -15,14 +15,17 @@ export async function sendEmail({ to, subject, html }: { to: string; subject: st
 }
 
 /**
- * Clerk's own emails (verification codes, sign-in codes, password reset) sent through Resend
- * (owner, 9 Dec 2026: "for OTP sending use Resend"). When a Clerk email template has
+ * Clerk's one-time codes (verification, sign-in and password-reset codes) sent through Resend
+ * (owner, 9 Dec 2026: "for OTP sending use Resend … not emails, only OTP"). Only emails that carry a
+ * code are sent; every other Clerk email is skipped. When a Clerk email template has
  * "Delivered by Clerk" turned off, Clerk sends an `email.created` webhook with the finished email
  * instead of sending it; we pass it to Resend unchanged. Templates Clerk still delivers itself are
  * skipped, so nobody gets the code twice.
  */
 export type ClerkEmail = {
   to_email_address?: string;
+  /** Template data; code emails carry the one-time code here. */
+  data?: { otp_code?: string | null } | null;
   subject?: string;
   body?: string;
   body_plain?: string;
@@ -32,6 +35,8 @@ export type ClerkEmail = {
 
 export function resendFromClerkEmail(e: ClerkEmail | null | undefined): { to: string; subject: string; html: string; text?: string } | null {
   if (!e || e.delivered_by_clerk !== false) return null;
+  // Only one-time codes go through Resend (owner: "not emails, only OTP"); any other Clerk email is skipped.
+  if (!e.data?.otp_code) return null;
   if (!e.to_email_address || !e.subject || !(e.body || e.body_plain)) return null;
   const html = e.body || `<pre style="font-family:inherit;white-space:pre-wrap">${escapeHtml(e.body_plain ?? '')}</pre>`;
   return { to: e.to_email_address, subject: e.subject, html, ...(e.body_plain ? { text: e.body_plain } : {}) };

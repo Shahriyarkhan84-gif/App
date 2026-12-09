@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.42.6 — Resend sends one-time codes only
+
+- Owner, 9 Dec ("not emails, only OTP"): Resend now sends only emails that carry a one-time code (sign-up, sign-in and password-reset codes). Any other Clerk email is skipped, and the welcome email on sign-up is switched off.
+
 ## 0.42.5 — Code emails sent through Resend
 
 - Owner, 9 Dec ("for OTP sending use Resend"): the `clerk-webhook` Edge Function now handles Clerk's `email.created` event. For every Clerk email template with **Delivered by Clerk** turned off (verification code, sign-in code, password reset), it sends Clerk's finished email through Resend instead. Templates Clerk still delivers are skipped, so nobody gets a code twice; a failed send returns 500 so Clerk retries, and the Svix delivery id is sent to Resend as the idempotency key so a retry never sends twice.
