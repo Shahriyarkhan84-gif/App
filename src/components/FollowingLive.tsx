@@ -65,7 +65,7 @@ export function FollowingLive({ rooms, header = true, onOpen, inset = 20, leadin
 }
 
 /** Home bell: a pulsing count of followed hosts who are live; opens their live rings. */
-export function LiveBell({ rooms }: { rooms: Room[] }) {
+export function LiveBell({ rooms, color }: { rooms: Room[]; color?: string }) {
   const { c } = useTheme();
   const [open, setOpen] = useState(false);
   const count = rooms.length;
@@ -78,7 +78,7 @@ export function LiveBell({ rooms }: { rooms: Room[] }) {
         accessibilityLabel={count > 0 ? `Notifications. ${count} people you follow are live` : 'Notifications'}
         style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Ionicons name="notifications-outline" size={24} color={c.text} />
+        <Ionicons name="notifications-outline" size={24} color={color ?? c.text} />
         {count > 0 && (
           // Re-keyed on count so the badge pops each time another host goes live.
           <Pop key={count} from={0.3} style={{ position: 'absolute', top: 2, right: 0 }}>

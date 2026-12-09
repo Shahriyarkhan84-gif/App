@@ -1,6 +1,8 @@
 import { useAuth } from '@clerk/clerk-expo';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable, ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -48,6 +50,7 @@ type HomeData = { all: Room[]; live: Room[]; followingLive: Room[]; newest: Room
 
 export default function HomeScreen() {
   const tabSpace = useTabBarSpace();
+  const insets = useSafeAreaInsets();
   const supabase = useSupabase();
   const { userId } = useAuth();
   const { profile } = useProfile();
@@ -168,6 +171,18 @@ export default function HomeScreen() {
   }, [], 'home-floor-event');
   const scrollRef = useRef<ScrollView>(null);
   const placed = useRef(false);
+  const contentHeight = useRef(0);
+  const [floorHidden, setFloorHidden] = useState(false);
+  // Tuck the second floor away once the screen and content heights are known (a phone measures the
+  // content before the screen, so trying earlier could only scroll part of the way).
+  const placeFloor = () => {
+    if (placed.current || viewHeight.current <= 0 || contentHeight.current < viewHeight.current + FLOOR_HIDE) return;
+    placed.current = true;
+    scrollRef.current?.scrollTo({ y: FLOOR_HIDE, animated: false });
+    requestAnimationFrame(() => setFloorHidden(true));
+  };
+  // Never leave Home blank if measuring fails for any reason.
+  useEffect(() => { const t = setTimeout(() => setFloorHidden(true), 1500); return () => clearTimeout(t); }, []);
   const opening = useRef(false);
   const [viewH, setViewH] = useState(0);
   const [floorReady, setFloorReady] = useState(false);
@@ -235,13 +250,16 @@ export default function HomeScreen() {
 
 
   return (
-    <Screen>
-      <View style={{ paddingHorizontal: GRID_PAD + 4, paddingTop: 4, maxWidth: 1100, width: '100%', alignSelf: 'center' }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Text style={{ fontFamily: fonts.brand, fontSize: 26, lineHeight: 32 }}>Zynalive</Text>
-          <Row gap={8}>
-            {hasFeature('partyRooms') && <IconButton icon="search" label="Search" bg="#38BDF8" color="#FFFFFF" onPress={() => router.push('/party')} />}
-            <LiveBell rooms={data ? data.followingLive : []} />
+    <Screen edges={[]}>
+      {/* Bigo style (owner, 9 Dec): the header is a thin strip of the hidden event banner's colour, with
+          a curved gold edge; the banner itself stays fully hidden until you pull down. */}
+      <View style={{ borderBottomLeftRadius: 36, borderBottomRightRadius: 36, overflow: 'hidden', borderBottomWidth: 3, borderColor: '#FFC24B' }}>
+        <LinearGradient colors={['#0C4A6E', '#0369A1', '#0284C7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', inset: 0 }} />
+        <Row style={{ justifyContent: 'space-between', paddingTop: insets.top + 4, paddingBottom: 10, paddingHorizontal: GRID_PAD + 8, maxWidth: 1100, width: '100%', alignSelf: 'center' }}>
+          <Text color="#FFFFFF" style={{ fontFamily: fonts.brand, fontSize: 26, lineHeight: 32 }}>Zynalive</Text>
+          <Row gap={4}>
+            {hasFeature('partyRooms') && <IconButton icon="search" label="Search" bg="transparent" color="#FFC24B" onPress={() => router.push('/party')} />}
+            <LiveBell rooms={data ? data.followingLive : []} color="#FFC24B" />
           </Row>
         </Row>
       </View>
@@ -255,10 +273,13 @@ export default function HomeScreen() {
           scrollEventThrottle={32}
           onScrollEndDrag={onEndDrag}
           onMomentumScrollEnd={onSettle}
-          onLayout={(e) => { viewHeight.current = e.nativeEvent.layout.height; setViewH(e.nativeEvent.layout.height); }}
+          // Hidden until the banner is tucked away, so it never flashes or stays half visible.
+          style={{ opacity: floorHidden ? 1 : 0 }}
+          onLayout={(e) => { viewHeight.current = e.nativeEvent.layout.height; setViewH(e.nativeEvent.layout.height); placeFloor(); }}
           // A tall screen (tablet, web) may show a whole page without scrolling: fill it.
           onContentSizeChange={(_w, h) => {
-            if (!placed.current && h >= FLOOR_HIDE + viewHeight.current) { placed.current = true; scrollRef.current?.scrollTo({ y: FLOOR_HIDE, animated: false }); }
+            contentHeight.current = h;
+            placeFloor();
             nearEnd(viewHeight.current, h);
           }}
         >

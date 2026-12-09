@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.44.4 — Second floor fully hidden; Bigo-style header
+
+- Owner, 9 Dec ("full hide it like this"): on phones the event banner could stay partly visible, because the page tried to tuck it away before it knew the screen height. It now waits until both heights are known, and the feed stays invisible until the banner is tucked away, so it never flashes or peeks. Pulling down still reveals it.
+- Home's header is now a thin strip in the banner's blue with a curved gold bottom edge (white "Zynalive", gold search and bell), reaching up under the status bar, like Bigo.
+
 ## 0.44.3 — Second floor shows events
 
 - Owner, 9 Dec ("banners for events, not for the host live grid"): the pull-down second floor on Home is now an event poster: the event running now (else the next one coming up) with its type, name and countdown over a gold trophy (a lightning bolt for PK leagues). Releasing opens that event; with no event it says "Zynalive Events" and opens the events list. The `/spotlight` page is removed, and the event card no longer repeats in the feed.
