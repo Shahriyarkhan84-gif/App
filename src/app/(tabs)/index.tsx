@@ -7,6 +7,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { LiveEventBanner } from '@/components/EventRow';
 import { FeaturedGrid } from '@/components/PinnedProfiles';
+import { HomeHero, TopHosts } from '@/components/HomeHero';
 import { RoomCard } from '@/components/RoomCard';
 import { LiveBell } from '@/components/FollowingLive';
 import { useTabBarSpace } from '@/components/Menus';
@@ -160,13 +161,12 @@ export default function HomeScreen() {
     <Screen>
       <View style={{ paddingHorizontal: GRID_PAD + 4, paddingTop: 4, maxWidth: 1100, width: '100%', alignSelf: 'center' }}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Text style={{ fontFamily: fonts.bold, fontSize: 22, lineHeight: 28 }}>zynalive</Text>
-          <Row gap={0}>
-            {hasFeature('partyRooms') && <IconButton icon="search" label="Search" bg="transparent" onPress={() => router.push('/party')} />}
+          <Text style={{ fontFamily: fonts.brand, fontSize: 26, lineHeight: 32 }}>Zynalive</Text>
+          <Row gap={8}>
+            {hasFeature('partyRooms') && <IconButton icon="search" label="Search" bg="#38BDF8" color="#FFFFFF" onPress={() => router.push('/party')} />}
             <LiveBell rooms={data ? data.followingLive : []} />
           </Row>
         </Row>
-        <FeedTabs value={feed} onChange={setFeed} />
       </View>
       <StateView state={state}>
         <ScrollView
@@ -178,7 +178,15 @@ export default function HomeScreen() {
           // A tall screen (tablet, web) may show a whole page without scrolling: fill it.
           onContentSizeChange={(_w, h) => nearEnd(viewHeight.current, h)}
         >
-          {/* The event and PK banners lead the page, right under the chips. */}
+          {/* Home S3 (owner's Canva pick, 9 Dec): hero banner and Top hosts, then the feed tabs. */}
+          {feed === 'popular' && data && (
+            <View style={{ gap: 14, paddingHorizontal: 4, paddingTop: 4, marginBottom: 4 }}>
+              <HomeHero room={data.live[0] ?? null} />
+              <TopHosts rooms={data.live} />
+            </View>
+          )}
+          <View style={{ paddingHorizontal: 4 }}><FeedTabs value={feed} onChange={setFeed} /></View>
+          {/* The event and PK banners lead the feed, right under the tabs. */}
           {showBanners && (
             <>
               {hasFeature('events') && <FadeIn><LiveEventBanner /></FadeIn>}
@@ -257,17 +265,18 @@ function pickFeed(data: HomeData, feed: Feed, country: string | null): Room[] {
   }
 }
 
-/** Feed tabs (Home design A): the active tab is white with a short blue underline. Party opens the Party tab. */
+/** Feed tabs (Home S3, owner's Canva pick): rounded pills; the chosen one is solid blue. Party opens the Party tab. */
 function FeedTabs({ value, onChange }: { value: Feed; onChange: (f: Feed) => void }) {
   const { c } = useTheme();
   const tab = (key: string, label: string, on: boolean, onPress: () => void) => (
-    <PressScale key={key} onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: on }} scaleTo={0.95} style={{ minHeight: 40, justifyContent: 'center', gap: 4 }}>
-      <Text style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 15, lineHeight: 20 }} color={on ? c.text : c.textFaint}>{label}</Text>
-      <View style={{ height: 3, width: 18, borderRadius: 2, backgroundColor: on ? c.primary : 'transparent' }} />
+    <PressScale key={key} onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: on }} scaleTo={0.95}
+      style={{ minHeight: 40, minWidth: 86, paddingHorizontal: 16, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: on ? c.primary : '#E0F2FE', borderWidth: 1, borderColor: on ? c.primary : '#BAE6FD' }}>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20 }} color={on ? c.primaryText : c.text}>{label}</Text>
     </PressScale>
   );
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ gap: 18, paddingRight: 8, paddingBottom: 6 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ gap: 8, paddingRight: 8, paddingVertical: 4 }}>
       {FEEDS.map((f) => tab(f.id, f.label, f.id === value, () => onChange(f.id)))}
       {hasFeature('partyRooms') && tab('party', 'Party', false, () => router.push('/party'))}
     </ScrollView>

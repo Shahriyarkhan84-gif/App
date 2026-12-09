@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.44.0 — Home: "Bold and lively" (owner's Canva pick S3)
+
+- Owner, 9 Dec: picked S3 from three Canva options that keep the current sky-blue look. Home now has the bold "Zynalive" wordmark, a big blue **Live Brighter Together** banner showing the most-watched live host (tap to watch; with nobody live it opens Go live), a **Top hosts** row of round photos with pink, gold and blue rings (tap to watch), and pill-shaped feed tabs (Popular · Following · Nearby · New · Party; the chosen one is solid blue). The event and PK banners and the live grid follow.
+- The tab bar's centre button is now a **Go live +** pill instead of a round camera button.
+
 ## 0.43.0 — Phone sign-in codes sent by Didit
 
 - Owner, 9 Dec ("use Didit for phone OTP"): the phone sign-in code is now sent and checked by Didit, not Clerk. New Edge Function `phone-otp`: `send` asks Didit to text a code (SMS, sender name "Zynalive"); `verify` checks it with Didit, and only "Approved" for the same number continues. The server then finds the Clerk account with that number, or creates one for a new number (with a random `zl…` username if Clerk requires one), and returns a one-minute sign-in ticket, the same way ID login works.

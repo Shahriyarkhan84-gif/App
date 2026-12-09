@@ -10,7 +10,7 @@ import { Button, GlassBlur, GlassSheen, Sheet, Text, Wordmark, type IconName } f
 import { brand, U } from '@/lib/brand';
 import { SIDEBAR_WIDTH, useIsDesktop } from '@/lib/layout';
 import { useI18n } from '@/lib/i18n';
-import { useTheme } from '@/lib/theme';
+import { fonts, useTheme } from '@/lib/theme';
 
 // Menu kit — the eight mobile menu styles (Grid, Side menu, Tab bar, FAB,
 // Sheet, Three dots, Rectangular rail, Rudder) in Zynalive's theme. All take
@@ -159,14 +159,16 @@ function noBadge() {
 export function TabBarCenterButton({ icon = 'add', label, onPress }: { icon?: IconName; label: string; onPress?: (e: GestureResponderEvent) => void }) {
   const { c } = useTheme();
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <PressScale onPress={onPress} haptic scaleTo={0.9} accessibilityRole="button" accessibilityLabel={label}
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'visible', zIndex: 1 }}>
+      {/* Home S3 (owner's Canva pick, 9 Dec): a "Go Live +" pill instead of a round icon. */}
+      <PressScale onPress={onPress} haptic scaleTo={0.93} accessibilityRole="button" accessibilityLabel={label}
         style={{
-          width: 50, height: 50, borderRadius: 25, overflow: 'hidden',
+          width: 92, height: 42, borderRadius: 21, overflow: 'hidden',
           shadowColor: c.glow, shadowOpacity: 1, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6,
         }}>
-        <LinearGradient colors={c.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name={icon} size={icon === 'add' ? 28 : 25} color={c.primaryText} />
+        <LinearGradient colors={c.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+          <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 13, color: c.primaryText }}>{label}</Text>
+          <Ionicons name="add" size={16} color={c.primaryText} />
         </LinearGradient>
       </PressScale>
     </View>
