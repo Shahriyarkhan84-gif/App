@@ -78,6 +78,10 @@ const MESSAGES: Record<string, string> = {
   // Sign in with ID (id-sign-in Edge Function).
   wrong_id_or_password: 'That ID or password is not right. No password yet? Sign in another way, then add one in Settings → Account management.',
   use_staff_sign_in: 'Staff accounts sign in with email, password and their two-step code.',
+  wrong_authenticator_code: 'That code is not right. Check your authenticator app and try again.',
+  too_many_attempts: 'Too many wrong codes. Wait 15 minutes and try again.',
+  already_on: 'Two-step verification is already on.',
+  not_started: 'Set up two-step verification first.',
   wrong_code: 'That code is not right. Check the SMS and try again.',
   code_expired: 'That code has expired. Tap Resend code for a new one.',
   code_declined: 'Too many wrong tries, or this number can’t be used. Tap Resend code or use another way to sign in.',

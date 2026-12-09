@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.45.0 — Free two-step verification on our own server
+
+- Owner, 10 Dec ("own authenticator check"): Clerk's authenticator-app option needs a paid Clerk plan and Didit codes cost money, so two-step verification now runs on our own database, free. Staff set it up in Account management → Two-step verification with any authenticator app (Google Authenticator, Microsoft Authenticator, Authy) and get 10 backup codes. The admin console, agency portal and reseller center then ask for the code once per sign-in (valid 12 hours). Wrong codes are limited (10, then a 15-minute wait), codes can't be reused, and turning it off needs a code. Migration `20261210010000_staff_totp.sql`.
+
 ## 0.44.7 — Clearer two-step message
 
 - Two-step verification showed Clerk's raw "This feature is not enabled on this instance" when the authenticator-app option is off in the Clerk dashboard. It now says two-step verification is not switched on yet. The owner turns it on in Clerk (Multi-factor → Authenticator application).

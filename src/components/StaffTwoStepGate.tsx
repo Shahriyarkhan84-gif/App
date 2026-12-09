@@ -1,23 +1,35 @@
 import { useUser } from '@clerk/clerk-expo';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { Button, Screen, Text } from '@/components/ui';
+import { StateView } from '@/components/StateView';
+import { Button, Input, Screen, Text } from '@/components/ui';
+import { friendlyError } from '@/lib/errors';
+import { useSupabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
+import { twoStep, useTwoStepStatus } from '@/lib/twoStep';
 
 /**
  * Staff screens (admin console, agency portal, reseller center) open only for accounts with a
- * password AND two-step verification (owner, 20 Nov 2026). The database checks the same thing
- * once the owner switches on `staff_two_step` (migration 20261120010000).
+ * password AND two-step verification (owner, 20 Nov 2026), and only after this sign-in entered a
+ * code from the authenticator app (checked by our server, valid 12 hours; owner, 10 Dec 2026).
+ * The database checks the same thing once the owner switches on `staff_two_step`.
  */
 export function StaffTwoStepGate({ portal, children }: { portal: string; children: ReactNode }) {
   const { user, isLoaded } = useUser();
+  const status = useTwoStepStatus(!!user);
   const { c } = useTheme();
   if (!isLoaded) return <Screen edges={['bottom']}><View /></Screen>;
-  if (!user || (user.passwordEnabled && user.twoFactorEnabled)) return <>{children}</>;
+  if (!user) return <>{children}</>;
+  if (!status.data) {
+    return <Screen edges={['bottom']}><StateView state={status.error ? { kind: 'error', error: status.error, onRetry: status.reload } : { kind: 'loading' }} /></Screen>;
+  }
   const needPassword = !user.passwordEnabled;
+  const { enabled, verified } = status.data;
+  if (!needPassword && enabled && verified) return <>{children}</>;
+  if (!needPassword && enabled) return <EnterCode portal={portal} onDone={status.reload} />;
   return (
     <Screen edges={['bottom']}>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
@@ -30,10 +42,51 @@ export function StaffTwoStepGate({ portal, children }: { portal: string; childre
         </Text>
         <View style={{ gap: 6, alignSelf: 'stretch' }}>
           <Step done={!needPassword} label="Password" c={c} />
-          <Step done={user.twoFactorEnabled} label="Two-step verification" c={c} />
+          <Step done={enabled} label="Two-step verification" c={c} />
         </View>
         <Button title={needPassword ? 'Create a password' : 'Set up two-step verification'} style={{ alignSelf: 'stretch' }}
           onPress={() => router.push(needPassword ? '/account/password' : '/account/two-step')} />
+      </View>
+    </Screen>
+  );
+}
+
+/** The sign-in step: a code from the authenticator app (or a backup code) opens the portal. */
+function EnterCode({ portal, onDone }: { portal: string; onDone: () => void }) {
+  const supabase = useSupabase();
+  const { c } = useTheme();
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async () => {
+    if (code.trim().length < 6 || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await twoStep.verify(supabase, code);
+      onDone();
+    } catch (e) {
+      setError(friendlyError(e));
+      setCode('');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Screen edges={['bottom']}>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12, maxWidth: 480, width: '100%', alignSelf: 'center' }}>
+        <View style={{ width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2F7FE42E' }}>
+          <Ionicons name="shield-checkmark-outline" size={32} color="#5AA2F0" />
+        </View>
+        <Text variant="h2" style={{ textAlign: 'center' }}>Enter your code</Text>
+        <Text muted style={{ textAlign: 'center' }}>
+          To open the {portal}, enter the 6-digit code from your authenticator app, or one of your backup codes.
+        </Text>
+        <Input value={code} onChangeText={setCode} autoCapitalize="none" autoCorrect={false} placeholder="123456" maxLength={9}
+          accessibilityLabel="Authenticator code" onSubmitEditing={() => void submit()} style={{ alignSelf: 'stretch', textAlign: 'center', letterSpacing: 4 }} />
+        {error && <Text variant="caption" color={c.danger} accessibilityRole="alert">{error}</Text>}
+        <Button title="Continue" style={{ alignSelf: 'stretch' }} onPress={() => void submit()} loading={busy} disabled={code.trim().length < 6} />
+        <Text variant="caption" muted style={{ textAlign: 'center' }}>We never ask for these codes by message, call or chat.</Text>
       </View>
     </Screen>
   );
@@ -58,8 +111,10 @@ function Step({ done, label, c }: { done: boolean; label: string; c: ReturnType<
 export function StaffSecurityCard({ role }: { role: string }) {
   const { user } = useUser();
   const { c } = useTheme();
-  if (!user) return null;
-  const done = user.passwordEnabled && user.twoFactorEnabled;
+  const status = useTwoStepStatus(!!user);
+  if (!user || !status.data) return null;
+  const twoStepOn = status.data.enabled;
+  const done = user.passwordEnabled && twoStepOn;
   if (done) return null;
   return (
     <View style={{ padding: 14, borderRadius: 14, gap: 10, borderWidth: 1, borderColor: done ? c.success : c.warning, backgroundColor: c.glassFill }}>
@@ -69,7 +124,7 @@ export function StaffSecurityCard({ role }: { role: string }) {
       </View>
       {!done && <Text variant="caption" muted>Your {role.toLowerCase()} tools need a password and two-step verification (a code from an authenticator app).</Text>}
       <SecurityRow done={user.passwordEnabled} label="Password" action={user.passwordEnabled ? 'Change' : 'Create'} onPress={() => router.push('/account/password')} c={c} />
-      <SecurityRow done={user.twoFactorEnabled} label="Two-step verification" action={user.twoFactorEnabled ? 'Manage' : 'Set up'} onPress={() => router.push('/account/two-step')} c={c} />
+      <SecurityRow done={twoStepOn} label="Two-step verification" action={twoStepOn ? 'Manage' : 'Set up'} onPress={() => router.push('/account/two-step')} c={c} />
     </View>
   );
 }

@@ -1,37 +1,38 @@
-import { useReverification, useUser } from '@clerk/clerk-expo';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 
-import { clerkErrorMessage } from '@/components/AuthForm';
 import { OtpInput } from '@/components/OtpInput';
-import { useReverifySheet } from '@/components/ReverifySheet';
-import { Button, Card, Row, Screen, Text } from '@/components/ui';
+import { StateView } from '@/components/StateView';
+import { Button, Card, Input, Row, Screen, Text } from '@/components/ui';
 import { Alert, confirmAction } from '@/lib/alert';
+import { friendlyError } from '@/lib/errors';
+import { useSupabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
+import { twoStep, useTwoStepStatus } from '@/lib/twoStep';
 
-type Step = { kind: 'idle' } | { kind: 'scan'; secret: string; uri: string } | { kind: 'codes'; codes: string[] };
+type Step = { kind: 'idle' } | { kind: 'scan'; secret: string; uri: string } | { kind: 'codes'; codes: string[] }
+  | { kind: 'code'; then: 'off' | 'newCodes' };
 
 /**
  * Account management → Two-step verification (owner, 20 Nov 2026): a code from an authenticator app
  * (Google Authenticator, Microsoft Authenticator, Authy…) after the password. Required for the admin
  * console, agency portal and reseller center (StaffTwoStepGate). Backup codes are shown once.
+ * Since 10 Dec 2026 the codes are checked by our own server (src/lib/twoStep.ts), not Clerk.
  */
 export default function TwoStepScreen() {
-  const { user } = useUser();
+  const supabase = useSupabase();
   const { c } = useTheme();
-  const reverify = useReverifySheet();
+  const status = useTwoStepStatus();
   const [step, setStep] = useState<Step>({ kind: 'idle' });
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const opts = { onNeedsReverification: reverify.onNeedsReverification };
-  const createTOTP = useReverification(() => user!.createTOTP(), opts);
-  const createBackupCode = useReverification(() => user!.createBackupCode(), opts);
-  const disableTOTP = useReverification(() => user!.disableTOTP(), opts);
-  if (!user) return <Screen edges={['bottom']}><View /></Screen>;
-  const on = user.totpEnabled;
+  if (!status.data) {
+    return <Screen edges={['bottom']}><StateView state={status.error ? { kind: 'error', error: status.error, onRetry: status.reload } : { kind: 'loading' }} /></Screen>;
+  }
+  const on = status.data.enabled;
 
   const run = async (fn: () => Promise<void>) => {
     setError(null);
@@ -39,38 +40,37 @@ export default function TwoStepScreen() {
     try {
       await fn();
     } catch (e) {
-      const msg = clerkErrorMessage(e);
-      // Clerk answers this when the authenticator-app option is off in its dashboard.
-      if (/not enabled on this instance/i.test(msg)) setError('Two-step verification is not switched on for Zynalive yet. Please try again later.');
-      else if (!/cancel/i.test(msg)) setError(msg);
+      setError(friendlyError(e));
+      setCode('');
     } finally {
       setBusy(false);
     }
   };
   const start = () => run(async () => {
-    const t = await createTOTP();
-    if (!t?.secret || !t.uri) throw new Error('Two-step verification is not available right now. Try again later.');
+    const t = await twoStep.begin(supabase);
     setCode('');
     setStep({ kind: 'scan', secret: t.secret, uri: t.uri });
   });
   const confirm = (value: string) => run(async () => {
-    await user.verifyTOTP({ code: value });
-    const b = await createBackupCode();
-    await user.reload();
-    setStep({ kind: 'codes', codes: b?.codes ?? [] });
+    const codes = await twoStep.confirm(supabase, value);
+    status.reload();
+    setStep({ kind: 'codes', codes });
   });
-  const newCodes = () => run(async () => {
-    const b = await createBackupCode();
-    setStep({ kind: 'codes', codes: b?.codes ?? [] });
-  });
-  const turnOff = () => confirmAction('Turn off two-step verification?',
-    'Your account will be easier to break into, and the admin console, agency portal and reseller center will stay closed until you turn it on again.',
-    'Turn off', () => run(async () => {
-      await disableTOTP();
-      await user.reload();
-      setStep({ kind: 'idle' });
-      Alert.alert('Two-step verification is off');
-    }));
+  const askCode = (then: 'off' | 'newCodes') => { setCode(''); setError(null); setStep({ kind: 'code', then }); };
+  const withCode = (value: string, then: 'off' | 'newCodes') => {
+    if (then === 'newCodes') {
+      void run(async () => setStep({ kind: 'codes', codes: await twoStep.newBackupCodes(supabase, value) }));
+      return;
+    }
+    confirmAction('Turn off two-step verification?',
+      'Your account will be easier to break into, and the admin console, agency portal and reseller center will stay closed until you turn it on again.',
+      'Turn off', () => run(async () => {
+        await twoStep.disable(supabase, value);
+        status.reload();
+        setStep({ kind: 'idle' });
+        Alert.alert('Two-step verification is off');
+      }));
+  };
 
   const header = (
     <View style={{ alignItems: 'center', gap: 6, paddingVertical: 8 }}>
@@ -110,14 +110,24 @@ export default function TwoStepScreen() {
                 <Text key={k} selectable variant="label" style={{ width: '47%', textAlign: 'center', paddingVertical: 8, borderRadius: 10, backgroundColor: c.surfaceRaised, fontVariant: ['tabular-nums'] }}>{k}</Text>
               ))}
             </View>
-            <Button title="I saved them" onPress={() => { setStep({ kind: 'idle' }); router.back(); }} />
+            <Button title="I saved them" onPress={() => { setStep({ kind: 'idle' }); if (router.canGoBack()) router.back(); }} />
+          </Card>
+        )}
+        {step.kind === 'code' && (
+          <Card style={{ gap: 12 }}>
+            <Text variant="label">{step.then === 'off' ? 'Enter a code to turn it off' : 'Enter a code to get new backup codes'}</Text>
+            <Text variant="caption" muted>The 6-digit code from your authenticator app{step.then === 'off' ? ', or one of your backup codes' : ''}.</Text>
+            <Input value={code} onChangeText={setCode} autoCapitalize="none" autoCorrect={false} placeholder="123456"
+              accessibilityLabel="Authenticator code" maxLength={9} onSubmitEditing={() => withCode(code, step.then)} />
+            <Button title="Continue" onPress={() => withCode(code, step.then)} loading={busy} disabled={code.trim().length < 6} />
+            <Button title="Cancel" variant="secondary" onPress={() => { setStep({ kind: 'idle' }); setError(null); }} />
           </Card>
         )}
         {step.kind === 'idle' && on && (
           <Card style={{ gap: 10 }}>
             <Row gap={8}><Ionicons name="checkmark-circle" size={18} color={c.success} /><Text variant="label">Authenticator app is on</Text></Row>
-            <Button title="Get new backup codes" variant="secondary" onPress={() => void newCodes()} loading={busy} />
-            <Button title="Turn off" variant="secondary" onPress={turnOff} disabled={busy} />
+            <Button title="Get new backup codes" variant="secondary" onPress={() => askCode('newCodes')} />
+            <Button title="Turn off" variant="secondary" onPress={() => askCode('off')} />
           </Card>
         )}
         {error && <Text variant="caption" color={c.danger} accessibilityRole="alert">{error}</Text>}
@@ -125,7 +135,6 @@ export default function TwoStepScreen() {
         {step.kind === 'idle' && !on && <Button title="Set up authenticator app" onPress={() => void start()} loading={busy} />}
         <Text variant="caption" muted style={{ textAlign: 'center' }}>{'We never ask for these codes by message, call or chat.'}</Text>
       </ScrollView>
-      {reverify.sheet}
     </Screen>
   );
 }

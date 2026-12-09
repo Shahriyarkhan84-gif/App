@@ -108,3 +108,17 @@ Phone sign-in with codes sent by Didit. `{ action: 'send', phone }` (E.164) → 
 Body `{ id, password }` → `{ ticket }`, a 60-second Clerk sign-in token for `signIn.create({ strategy: 'ticket', ticket })`.
 
 Errors: `wrong_id_or_password` 401, `use_staff_sign_in` 403, `use_email_sign_in` 403, `account_restricted` 403, `rate_limited` 429, `auth_provider_error` 502.
+
+## Staff two-step RPCs (0.45.0)
+
+All need a signed-in user. Code checks return `{ ok: true, … }` or `{ ok: false, error: 'wrong_authenticator_code' | 'too_many_attempts' }`.
+
+| RPC | Does |
+| --- | --- |
+| `staff_totp_status()` | `{ enabled, verified }`: two-step on for this account; this sign-in passed it |
+| `staff_totp_begin()` | New authenticator key: `{ secret, uri }` (`otpauth://`). Raises `already_on` when on |
+| `staff_totp_confirm(p_code)` | First code turns it on, verifies this sign-in, returns `codes` (10 backup codes, shown once) |
+| `staff_totp_verify(p_code)` | Authenticator or backup code verifies this sign-in for 12 hours |
+| `staff_totp_new_backup_codes(p_code)` | Replaces the backup codes |
+| `staff_totp_disable(p_code)` | Turns it off (authenticator or backup code) |
+

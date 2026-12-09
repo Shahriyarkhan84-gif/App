@@ -161,3 +161,11 @@ Architecture table names map 1:1 except: `users` → Clerk + `profiles`;
 - `messages.kind` (`20261113070000`): `chat` | `system`. System lines come only from triggers: `viewers` (joined, at most once per 5 min) and `room_bans` (muted / kicked by).
 - `pk_settings` (`20261114010000`): per-host PK Setting — `duration_seconds` 180/300/600 (used by `respond_pk_battle` for battles the host starts), `random_region` any/country, `recommend`. Select for authenticated; writes only via `set_pk_settings(int, text, boolean)` (hosts only).
 - `20261122010000_video_party_5_seats.sql`: video (multi-guest) parties hold 5 guests (`private.party_capacity`); voice stays 8, solo live 1.
+
+## Staff authenticator codes (`20261210010000_staff_totp.sql`)
+
+- `staff_totp`: one row per account with two-step on (or being set up): the authenticator key, `confirmed_at`, `last_step` (no replays), backup-code hashes and the wrong-code counter. RLS on, no grants.
+- `staff_step_ups`: Clerk sessions (`sid`) that passed the code, valid 12 hours. RLS on, no grants.
+- RPCs for signed-in users: `staff_totp_status()`, `staff_totp_begin()`, `staff_totp_confirm(code)`, `staff_totp_verify(code)`, `staff_totp_new_backup_codes(code)`, `staff_totp_disable(code)`. Internal only: `totp_code`, `base32_encode`, `staff_totp_check`, `staff_step_up_record`, `staff_totp_make_backup_codes`.
+- `staff_second_factor_ok()` and `set_staff_two_step()` now also accept a session verified here.
+

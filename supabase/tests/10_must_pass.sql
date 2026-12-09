@@ -2337,4 +2337,69 @@ select tests.fails($$select public.reseller_send_needs_two_step()$$, '%', 'two-s
 select set_config('request.jwt.claims', '', false);
 
 
+---------------------------------------------------------------------------------------
+-- Staff two-step on our own server (authenticator codes, RFC 6238)
+---------------------------------------------------------------------------------------
+reset role;
+select set_config('request.jwt.claims', '', false);
+select tests.ok(public.totp_code(convert_to('12345678901234567890', 'UTF8'), 1) = '287082', 'totp: RFC 6238 vector at T=59');
+select tests.ok(public.totp_code(convert_to('12345678901234567890', 'UTF8'), 37037036) = '081804', 'totp: RFC 6238 vector at T=1111111109');
+select tests.ok(public.base32_encode(convert_to('12345678901234567890', 'UTF8')) = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 'totp: base32 key');
+select set_config('request.jwt.claims', '{"sub":"owner","sid":"sess_1","fva":[0,-1]}', false);
+set role authenticated;
+select tests.fails($$select * from public.staff_totp$$, '%permission denied%', 'totp: secrets table is not readable');
+select tests.fails($$select * from public.staff_step_ups$$, '%permission denied%', 'totp: step-up table is not readable');
+select tests.fails($$select public.staff_totp_check('owner', '000000', true)$$, '%permission denied%', 'totp: the internal check is not callable');
+select tests.fails($$select public.totp_code('\x00'::bytea, 1)$$, '%permission denied%', 'totp: code maker is not callable');
+select tests.fails($$select public.staff_totp_verify('123456')$$, '%not_started%', 'totp: verify before setup is refused');
+select tests.ok((public.staff_totp_begin() ->> 'uri') like 'otpauth://totp/Zynalive:%', 'totp: setup returns an authenticator link');
+select tests.ok(not (public.staff_totp_status() ->> 'enabled')::boolean, 'totp: not on until the first code is confirmed');
+select tests.ok(not (public.staff_totp_confirm('000000') ->> 'ok')::boolean, 'totp: a wrong first code is refused');
+reset role;
+select set_config('tests.cur', floor(extract(epoch from now()) / 30)::bigint::text, false);
+select set_config('tests.code', public.totp_code(secret, current_setting('tests.cur')::bigint), false) from public.staff_totp where user_id = 'owner';
+select set_config('tests.next', public.totp_code(secret, current_setting('tests.cur')::bigint + 1), false) from public.staff_totp where user_id = 'owner';
+select tests.ok((select failed_count from public.staff_totp where user_id = 'owner') = 1, 'totp: a wrong code is counted (not rolled back)');
+set role authenticated;
+select set_config('tests.backup', (public.staff_totp_confirm(current_setting('tests.code')) -> 'codes' ->> 0), false);
+select tests.ok(length(current_setting('tests.backup')) = 9, 'totp: confirming returns backup codes');
+select tests.ok((public.staff_totp_status() ->> 'enabled')::boolean and (public.staff_totp_status() ->> 'verified')::boolean, 'totp: on, and this session is verified');
+select tests.fails($$select public.staff_totp_begin()$$, '%already_on%', 'totp: setup cannot be restarted while on (no silent key swap)');
+select tests.ok(not (public.staff_totp_verify(current_setting('tests.code')) ->> 'ok')::boolean, 'totp: a used code cannot be replayed');
+select tests.ok(public.set_staff_two_step(true), 'totp: a session verified here can switch staff two-step on');
+select tests.ok(public.is_platform_admin(), 'totp: switch on, the verified session keeps admin rights');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"owner","sid":"sess_2","fva":[0,-1]}', false);
+set role authenticated;
+select tests.ok(not public.is_platform_admin(), 'totp: switch on, another session of the same account has no admin rights');
+select tests.ok(not (public.staff_totp_status() ->> 'verified')::boolean, 'totp: the other session is not verified');
+select tests.ok((public.staff_totp_verify(current_setting('tests.next')) ->> 'ok')::boolean, 'totp: the next code verifies the other session');
+select tests.ok(public.is_platform_admin(), 'totp: the other session now has admin rights');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"owner","sid":"sess_3","fva":[0,-1]}', false);
+set role authenticated;
+select tests.ok((public.staff_totp_verify(current_setting('tests.backup')) ->> 'ok')::boolean, 'totp: a backup code verifies a session');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"owner","sid":"sess_4","fva":[0,-1]}', false);
+set role authenticated;
+select tests.ok(not (public.staff_totp_verify(current_setting('tests.backup')) ->> 'ok')::boolean, 'totp: a backup code works only once');
+select count(public.staff_totp_verify('111111')) from generate_series(1, 10);
+select tests.ok(public.staff_totp_verify(current_setting('tests.next')) ->> 'error' = 'too_many_attempts', 'totp: locked after 10 wrong codes');
+select tests.ok(not public.is_platform_admin(), 'totp: still no admin rights while locked');
+reset role;
+update public.staff_totp set failed_count = 0, failed_since = null where user_id = 'owner';
+select set_config('request.jwt.claims', '{"sub":"alice","sid":"sess_a","fva":[0,-1]}', false);
+set role authenticated;
+select tests.fails($$select public.staff_totp_verify('123456')$$, '%not_started%', 'totp: another user cannot use the owner''s authenticator');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"owner","sid":"sess_1","fva":[0,-1]}', false);
+set role authenticated;
+select tests.ok(not public.set_staff_two_step(false), 'totp: switched staff two-step back off');
+select tests.ok(not (public.staff_totp_disable('000000') ->> 'ok')::boolean, 'totp: turning off needs a correct code');
+reset role;
+select set_config('request.jwt.claims', '', false);
+delete from public.staff_totp where user_id = 'owner';
+delete from public.staff_step_ups where user_id = 'owner';
+
+
 drop schema tests cascade;
