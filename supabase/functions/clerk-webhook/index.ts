@@ -1,10 +1,10 @@
-// Clerk webhook (user.created / user.updated / user.deleted), verified with Svix.
-// Mirrors identity fields into public.profiles — never roles — and sends a
-// Resend welcome email on sign-up.
+// Clerk webhook (user.created / user.updated / user.deleted / email.created), verified with Svix.
+// Mirrors identity fields into public.profiles — never roles — sends a Resend welcome email on
+// sign-up, and sends Clerk's code emails through Resend when Clerk delivery is off for them.
 import { Webhook } from 'npm:svix@1';
 
 import { json, requireEnv } from '../_shared/cors.ts';
-import { emails, sendEmail } from '../_shared/email.ts';
+import { emails, resendFromClerkEmail, sendEmail, sendEmailOrFail, type ClerkEmail } from '../_shared/email.ts';
 import { adminClient } from '../_shared/supabase.ts';
 
 type ClerkUser = {
@@ -27,6 +27,15 @@ Deno.serve(async (req) => {
     }) as typeof event;
   } catch {
     return json({ error: { code: 'invalid_signature', message: 'Invalid signature' } }, 400);
+  }
+
+  // Code emails (sign-up, sign-in, password reset) that Clerk hands to us instead of sending.
+  if (event.type === 'email.created') {
+    const msg = resendFromClerkEmail(event.data as unknown as ClerkEmail);
+    if (!msg) return json({ ok: true, skipped: true });
+    const sent = await sendEmailOrFail(msg, req.headers.get('svix-id') ?? crypto.randomUUID());
+    // A failure returns 500 so Clerk retries; the idempotency key keeps a retry from sending twice.
+    return sent ? json({ ok: true }) : json({ error: { code: 'email_failed', message: 'Email not sent' } }, 500);
   }
 
   const db = adminClient();

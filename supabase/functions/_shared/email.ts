@@ -14,6 +14,49 @@ export async function sendEmail({ to, subject, html }: { to: string; subject: st
   if (!res.ok) console.error('Resend failed', res.status);
 }
 
+/**
+ * Clerk's own emails (verification codes, sign-in codes, password reset) sent through Resend
+ * (owner, 9 Dec 2026: "for OTP sending use Resend"). When a Clerk email template has
+ * "Delivered by Clerk" turned off, Clerk sends an `email.created` webhook with the finished email
+ * instead of sending it; we pass it to Resend unchanged. Templates Clerk still delivers itself are
+ * skipped, so nobody gets the code twice.
+ */
+export type ClerkEmail = {
+  to_email_address?: string;
+  subject?: string;
+  body?: string;
+  body_plain?: string;
+  delivered_by_clerk?: boolean;
+  slug?: string;
+};
+
+export function resendFromClerkEmail(e: ClerkEmail | null | undefined): { to: string; subject: string; html: string; text?: string } | null {
+  if (!e || e.delivered_by_clerk !== false) return null;
+  if (!e.to_email_address || !e.subject || !(e.body || e.body_plain)) return null;
+  const html = e.body || `<pre style="font-family:inherit;white-space:pre-wrap">${escapeHtml(e.body_plain ?? '')}</pre>`;
+  return { to: e.to_email_address, subject: e.subject, html, ...(e.body_plain ? { text: e.body_plain } : {}) };
+}
+
+/**
+ * Like sendEmail, but reports failure so the caller can ask the sender to retry. The idempotency key
+ * (the webhook's delivery id) stops a retried webhook from sending the same code twice.
+ */
+export async function sendEmailOrFail(msg: { to: string; subject: string; html: string; text?: string }, idempotencyKey: string): Promise<boolean> {
+  const apiKey = Deno.env.get('RESEND_API_KEY');
+  const from = Deno.env.get('EMAIL_FROM') ?? 'Zynalive <hello@zynalive.example>';
+  if (!apiKey) {
+    console.error('RESEND_API_KEY not set; cannot send Clerk email', msg.subject);
+    return false;
+  }
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey.slice(0, 256) },
+    body: JSON.stringify({ from, ...msg }),
+  });
+  if (!res.ok) console.error('Resend failed', res.status);
+  return res.ok;
+}
+
 const layout = (body: string) => `
 <div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:520px;margin:auto;padding:24px;color:#111">
   <div style="font-weight:800;color:#D81E45;font-size:20px;margin-bottom:24px">Zynalive</div>
