@@ -1,14 +1,14 @@
 import { useAuth } from '@clerk/clerk-expo';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { RefreshControl, ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Pressable, ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { LiveEventBanner } from '@/components/EventRow';
 import { FeaturedGrid } from '@/components/PinnedProfiles';
 import { GiftBoost } from '@/components/GiftBoost';
-import { HomeHero } from '@/components/HomeHero';
+import { SECOND_FLOOR_HEIGHT, SecondFloor } from '@/components/HomeHero';
 import { RoomCard } from '@/components/RoomCard';
 import { LiveBell } from '@/components/FollowingLive';
 import { useTabBarSpace } from '@/components/Menus';
@@ -38,6 +38,9 @@ const PAGE = 24;
 /** Bigo-style dense grid: thin outer padding and gaps. */
 const GRID_PAD = 8;
 const GRID_GAP = 6;
+/** Scroll position that hides the second floor, and how far it must be pulled to open on release. */
+const FLOOR_HIDE = SECOND_FLOOR_HEIGHT + GRID_GAP;
+const FLOOR_OPEN_AT = FLOOR_HIDE * 0.5;
 
 // live: top 60 by viewers (Popular). Following and New load their own lists, so smaller and newer
 // rooms still show once more than 60 rooms are live.
@@ -153,6 +156,35 @@ export default function HomeScreen() {
     const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent;
     nearEnd(layoutMeasurement.height + contentOffset.y, contentSize.height);
   };
+
+  // Second floor: pulled more than halfway down, releasing opens the banner page; less, it tucks away.
+  const scrollRef = useRef<ScrollView>(null);
+  const placed = useRef(false);
+  const opening = useRef(false);
+  const [viewH, setViewH] = useState(0);
+  const [floorReady, setFloorReady] = useState(false);
+  const openFloor = () => {
+    if (opening.current) return;
+    opening.current = true;
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+    setTimeout(() => {
+      router.push('/spotlight');
+      setTimeout(() => { scrollRef.current?.scrollTo({ y: FLOOR_HIDE, animated: false }); setFloorReady(false); opening.current = false; }, 500);
+    }, 220);
+  };
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const ready = e.nativeEvent.contentOffset.y < FLOOR_OPEN_AT;
+    if (ready !== floorReady) setFloorReady(ready);
+    showMore(e);
+  };
+  const onEndDrag = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = e.nativeEvent.contentOffset.y;
+    if (y < FLOOR_OPEN_AT) openFloor();
+    else if (y < FLOOR_HIDE) scrollRef.current?.scrollTo({ y: FLOOR_HIDE, animated: true });
+  };
+  const onSettle = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (!opening.current && e.nativeEvent.contentOffset.y < FLOOR_HIDE) scrollRef.current?.scrollTo({ y: FLOOR_HIDE, animated: true });
+  };
   // TOP 1–4 follow real viewer order (data.live is sorted by viewers), not AI picks.
   const topRank = (id: string) => {
     const i = data ? data.live.findIndex((r) => r.id === id) : -1;
@@ -207,20 +239,25 @@ export default function HomeScreen() {
       </View>
       <StateView state={state}>
         <ScrollView
-          contentContainerStyle={{ paddingHorizontal: GRID_PAD, paddingBottom: tabSpace + 32, gap: GRID_GAP, maxWidth: 1100, width: '100%', alignSelf: 'center' }}
-          refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={reload} tintColor={c.text} />}
-          onScroll={showMore}
-          scrollEventThrottle={200}
-          onLayout={(e) => { viewHeight.current = e.nativeEvent.layout.height; }}
+          ref={scrollRef}
+          contentContainerStyle={{ paddingHorizontal: GRID_PAD, paddingBottom: tabSpace + 32, gap: GRID_GAP, maxWidth: 1100, width: '100%', alignSelf: 'center',
+            // Always tall enough to hide the second floor above the top of the screen.
+            minHeight: viewH + FLOOR_HIDE }}
+          onScroll={onScroll}
+          scrollEventThrottle={32}
+          onScrollEndDrag={onEndDrag}
+          onMomentumScrollEnd={onSettle}
+          onLayout={(e) => { viewHeight.current = e.nativeEvent.layout.height; setViewH(e.nativeEvent.layout.height); }}
           // A tall screen (tablet, web) may show a whole page without scrolling: fill it.
-          onContentSizeChange={(_w, h) => nearEnd(viewHeight.current, h)}
+          onContentSizeChange={(_w, h) => {
+            if (!placed.current && h >= FLOOR_HIDE + viewHeight.current) { placed.current = true; scrollRef.current?.scrollTo({ y: FLOOR_HIDE, animated: false }); }
+            nearEnd(viewHeight.current, h);
+          }}
         >
-          {/* Home S3 (owner's Canva pick, 9 Dec): hero banner, then the feed tabs. */}
-          {feed === 'popular' && data && (
-            <View style={{ gap: 14, paddingHorizontal: 4, paddingTop: 4, marginBottom: 4 }}>
-              <HomeHero room={data.live[0] ?? null} />
-            </View>
-          )}
+          {/* The "second floor" (owner, 9 Dec, Bigo style): hidden above the feed; pull down to reveal, release to open. */}
+          <Pressable onPress={openFloor} accessibilityRole="button" accessibilityLabel="Open Live Brighter Together" style={{ marginHorizontal: -GRID_PAD }}>
+            <SecondFloor room={data?.live[0] ?? null} ready={floorReady} />
+          </Pressable>
           <View style={{ paddingHorizontal: 4 }}><FeedTabs value={feed} onChange={setFeed} /></View>
           {/* The event and PK banners lead the feed, right under the tabs. */}
           {showBanners && (

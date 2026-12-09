@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.44.2 — Home banner becomes a pull-down "second floor"
+
+- Owner, 9 Dec (Bigo style): the "Live Brighter Together" banner is hidden above Home's feed. Pull Home down to reveal it; a bobbing arrow says "Pull down to open", and past halfway it turns into "Release to open". Letting go there opens the full banner page (`/spotlight`): a big poster of the most-watched live host with **Watch** and the next top lives. Letting go earlier tucks the banner away again. Tapping the revealed banner also opens it.
+- Home's pull-to-refresh is replaced by this; Home still refreshes on its own when you return to it and when lives start or end.
+
 ## 0.44.1 — Home: gifted hosts move up; floating Go live
 
 - Owner, 9 Dec: the "Top hosts" row is removed.
