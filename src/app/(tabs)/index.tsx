@@ -1,16 +1,16 @@
 import { useAuth } from '@clerk/clerk-expo';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Pressable, ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Platform, Pressable, ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { eventPhase, fetchEvents, fetchMyRegion } from '@/lib/events';
 import { FeaturedGrid } from '@/components/PinnedProfiles';
 import { GiftBoost } from '@/components/GiftBoost';
-import { SECOND_FLOOR_HEIGHT, SecondFloor } from '@/components/HomeHero';
+import { type FloorHint, SECOND_FLOOR_HEIGHT, SecondFloor } from '@/components/HomeHero';
 import { RoomCard } from '@/components/RoomCard';
 import { LiveBell } from '@/components/FollowingLive';
 import { useTabBarSpace } from '@/components/Menus';
@@ -160,7 +160,8 @@ export default function HomeScreen() {
     nearEnd(layoutMeasurement.height + contentOffset.y, contentSize.height);
   };
 
-  // Second floor: pulled more than halfway down, releasing opens the banner page; less, it tucks away.
+  // Second floor: pulled more than halfway down, releasing keeps the banner open (tap opens the event,
+  // swipe up closes it); less, it tucks away.
   // The event shown on the second floor: the one running now, else the next one coming up.
   const { data: floorEvent } = useFocusedAsync(async () => {
     if (!hasFeature('events')) return null;
@@ -183,31 +184,81 @@ export default function HomeScreen() {
   };
   // Never leave Home blank if measuring fails for any reason.
   useEffect(() => { const t = setTimeout(() => setFloorHidden(true), 1500); return () => clearTimeout(t); }, []);
-  const opening = useRef(false);
   const [viewH, setViewH] = useState(0);
-  const [floorReady, setFloorReady] = useState(false);
-  const openFloor = () => {
-    if (opening.current) return;
-    opening.current = true;
+  // 'pull' while hidden or being pulled, 'release' past the line, 'open' once it stays on screen.
+  const [floorHint, setFloorHint] = useState<FloorHint>('pull');
+  const floorOpen = useRef(false);
+  const dragging = useRef(false);
+  const showFloor = () => {
+    floorOpen.current = true;
+    setFloorHint('open');
     scrollRef.current?.scrollTo({ y: 0, animated: true });
-    setTimeout(() => {
-      router.push(floorEvent ? `/events/${floorEvent.id}` : '/events');
-      setTimeout(() => { scrollRef.current?.scrollTo({ y: FLOOR_HIDE, animated: false }); setFloorReady(false); opening.current = false; }, 500);
-    }, 220);
   };
+  const hideFloor = () => {
+    floorOpen.current = false;
+    setFloorHint('pull');
+    scrollRef.current?.scrollTo({ y: FLOOR_HIDE, animated: true });
+  };
+  // A drag that ends on the banner is not a tap (the web would otherwise open the page on release).
+  const openFloor = () => {
+    if (moved.current) { moved.current = false; return; }
+    router.push(floorEvent ? `/events/${floorEvent.id}` : '/events');
+  };
+  // Coming back from the event page, the banner slides up out of sight instead of vanishing.
+  useFocusEffect(useCallback(() => {
+    if (!floorOpen.current) return;
+    const t = setTimeout(hideFloor, 350);
+    return () => clearTimeout(t);
+  }, []));
+  // The web has no drag-end or momentum-end events, so it watches touches and waits for scrolling to stop.
+  const lastY = useRef(0);
+  const startY = useRef(0);
+  const moved = useRef(false);
+  const touched = useRef(false);
+  const idle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (idle.current) clearTimeout(idle.current); }, []);
+  const settleWhenIdle = () => {
+    if (Platform.OS !== 'web') return;
+    if (idle.current) clearTimeout(idle.current);
+    idle.current = setTimeout(() => {
+      if (dragging.current) return;
+      if (touched.current) { touched.current = false; settleFloor(lastY.current); }
+      else onSettleAt(lastY.current);
+    }, 160);
+  };
+  const webTouch = Platform.OS === 'web' ? {
+    onTouchStart: () => { dragging.current = true; touched.current = true; moved.current = false; startY.current = lastY.current; },
+    onTouchEnd: () => { dragging.current = false; settleWhenIdle(); },
+    onTouchCancel: () => { dragging.current = false; settleWhenIdle(); },
+  } : {};
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const ready = e.nativeEvent.contentOffset.y < FLOOR_OPEN_AT;
-    if (ready !== floorReady) setFloorReady(ready);
+    const y = e.nativeEvent.contentOffset.y;
+    lastY.current = y;
+    if (Platform.OS === 'web' && dragging.current && Math.abs(y - startY.current) > 6) moved.current = true;
+    settleWhenIdle();
+    if (dragging.current && !floorOpen.current) {
+      const hint: FloorHint = y < FLOOR_OPEN_AT ? 'release' : 'pull';
+      if (hint !== floorHint) setFloorHint(hint);
+    }
+    // Scrolled the feed past the banner: it is closed.
+    if (floorOpen.current && y >= FLOOR_HIDE) { floorOpen.current = false; setFloorHint('pull'); }
     showMore(e);
   };
+  // Let go past the line: the banner stays open. Otherwise it slides back up.
+  const settleFloor = (y: number) => {
+    if (y >= FLOOR_HIDE) return;
+    if (y < FLOOR_OPEN_AT) showFloor(); else hideFloor();
+  };
   const onEndDrag = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const y = e.nativeEvent.contentOffset.y;
-    if (y < FLOOR_OPEN_AT) openFloor();
-    else if (y < FLOOR_HIDE) scrollRef.current?.scrollTo({ y: FLOOR_HIDE, animated: true });
+    dragging.current = false;
+    settleFloor(e.nativeEvent.contentOffset.y);
   };
-  const onSettle = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    if (!opening.current && e.nativeEvent.contentOffset.y < FLOOR_HIDE) scrollRef.current?.scrollTo({ y: FLOOR_HIDE, animated: true });
-  };
+  const onSettle = (e: NativeSyntheticEvent<NativeScrollEvent>) => onSettleAt(e.nativeEvent.contentOffset.y);
+  function onSettleAt(y: number) {
+    if (y >= FLOOR_HIDE) return;
+    // A fling up the feed must not open the banner by itself; an open banner settles fully open.
+    if (floorOpen.current && y < FLOOR_OPEN_AT) { if (y > 1) showFloor(); } else hideFloor();
+  }
   // TOP 1–4 follow real viewer order (data.live is sorted by viewers), not AI picks.
   const topRank = (id: string) => {
     const i = data ? data.live.findIndex((r) => r.id === id) : -1;
@@ -271,6 +322,8 @@ export default function HomeScreen() {
             minHeight: viewH + FLOOR_HIDE }}
           onScroll={onScroll}
           scrollEventThrottle={32}
+          {...webTouch}
+          onScrollBeginDrag={() => { dragging.current = true; }}
           onScrollEndDrag={onEndDrag}
           onMomentumScrollEnd={onSettle}
           // Hidden until the banner is tucked away, so it never flashes or stays half visible.
@@ -285,7 +338,7 @@ export default function HomeScreen() {
         >
           {/* The "second floor" (owner, 9 Dec, Bigo style): hidden above the feed; pull down to reveal, release to open. */}
           <Pressable onPress={openFloor} accessibilityRole="button" accessibilityLabel={floorEvent ? `Open ${floorEvent.title}` : 'Open events'} style={{ marginHorizontal: -GRID_PAD }}>
-            <SecondFloor event={floorEvent ?? null} ready={floorReady} />
+            <SecondFloor event={floorEvent ?? null} hint={floorHint} />
           </Pressable>
           <View style={{ paddingHorizontal: 4 }}><FeedTabs value={feed} onChange={setFeed} /></View>
           {/* The event and PK banners lead the feed, right under the tabs. */}

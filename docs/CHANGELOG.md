@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.44.6 — Second floor stays open; slides away on return
+
+- Owner, 9 Dec: pulling Home down past the line and letting go now keeps the event banner open on screen ("Tap to open · Swipe up to close") instead of jumping straight to the event page. Tapping the banner opens the event. Coming back from the event page, the banner slides up out of sight instead of vanishing. On the website, letting go of the pull no longer counts as a tap on the banner (the web has no drag-end events, so Home now watches touches and waits for scrolling to stop).
+
 ## 0.44.5 — Go live button on Home only
 
 - Owner, 9 Dec: the floating "Go live +" button shows on Home only, not on Party, Messages or Me.

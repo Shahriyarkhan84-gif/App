@@ -14,10 +14,14 @@ export const SECOND_FLOOR_HEIGHT = 360;
 /**
  * Home's "second floor" (owner, 9 Dec 2026, Bigo style): an event banner sits hidden above the feed
  * ("banners for events, not for the host live grid"). Pulling Home down reveals it; past the line the
- * hint turns to "Release to open", and letting go opens the event (or the events list when there is
- * none). Letting go earlier tucks it away. Shows the event running now, else the next one coming up.
+ * hint turns to "Release to show", and letting go keeps the banner open on screen. Tapping it opens the
+ * event (or the events list when there is none); swiping up slides it away. Letting go earlier tucks it
+ * away. Shows the event running now, else the next one coming up.
  */
-export function SecondFloor({ event, ready }: { event: AppEvent | null; ready: boolean }) {
+export type FloorHint = 'pull' | 'release' | 'open';
+const HINT_TEXT: Record<FloorHint, string> = { pull: 'Pull down to see events', release: 'Release to show', open: 'Tap to open · Swipe up to close' };
+
+export function SecondFloor({ event, hint }: { event: AppEvent | null; hint: FloorHint }) {
   const { t } = useI18n();
   const phase = event ? eventPhase(event) : null;
   const when = !event ? 'Gifting races and PK battle leagues'
@@ -38,7 +42,7 @@ export function SecondFloor({ event, ready }: { event: AppEvent | null; ready: b
   const arrowY = bob.interpolate({ inputRange: [0, 1], outputRange: [0, 6] });
 
   return (
-    <View accessible accessibilityLabel={ready ? 'Release to open' : `Pull down to open ${event ? event.title : 'events'}`}
+    <View accessible accessibilityLabel={`${event ? event.title : 'Zynalive Events'}. ${HINT_TEXT[hint]}`}
       style={{ height: SECOND_FLOOR_HEIGHT, overflow: 'hidden', borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
       <LinearGradient colors={['#0C4A6E', '#0369A1', '#0284C7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', inset: 0 }} />
       {/* Poster art: soft light rays, gold sparkles and a big glowing trophy. */}
@@ -69,9 +73,9 @@ export function SecondFloor({ event, ready }: { event: AppEvent | null; ready: b
       {/* The pull hint, Bigo style: gold edge, words and a bobbing arrow. */}
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 14, alignItems: 'center', gap: 2 }}>
         <Text color="#FFFFFF" style={{ fontFamily: fonts.bold, fontSize: 15, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4 }}>
-          {ready ? 'Release to open' : 'Pull down to open'}
+          {HINT_TEXT[hint]}
         </Text>
-        <Animated.View style={{ transform: [{ translateY: arrowY }, { rotate: ready ? '180deg' : '0deg' }] }}>
+        <Animated.View style={{ transform: [{ translateY: arrowY }, { rotate: hint === 'pull' ? '0deg' : '180deg' }] }}>
           <Ionicons name="chevron-down" size={20} color="#FFC24B" />
         </Animated.View>
       </View>
