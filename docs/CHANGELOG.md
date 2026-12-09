@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.44.3 — Second floor shows events
+
+- Owner, 9 Dec ("banners for events, not for the host live grid"): the pull-down second floor on Home is now an event poster: the event running now (else the next one coming up) with its type, name and countdown over a gold trophy (a lightning bolt for PK leagues). Releasing opens that event; with no event it says "Zynalive Events" and opens the events list. The `/spotlight` page is removed, and the event card no longer repeats in the feed.
+
 ## 0.44.2 — Home banner becomes a pull-down "second floor"
 
 - Owner, 9 Dec (Bigo style): the "Live Brighter Together" banner is hidden above Home's feed. Pull Home down to reveal it; a bobbing arrow says "Pull down to open", and past halfway it turns into "Release to open". Letting go there opens the full banner page (`/spotlight`): a big poster of the most-watched live host with **Watch** and the next top lives. Letting go earlier tucks the banner away again. Tapping the revealed banner also opens it.

@@ -5,7 +5,7 @@ import { Pressable, ScrollView, View, type NativeScrollEvent, type NativeSynthet
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 
-import { LiveEventBanner } from '@/components/EventRow';
+import { eventPhase, fetchEvents, fetchMyRegion } from '@/lib/events';
 import { FeaturedGrid } from '@/components/PinnedProfiles';
 import { GiftBoost } from '@/components/GiftBoost';
 import { SECOND_FLOOR_HEIGHT, SecondFloor } from '@/components/HomeHero';
@@ -158,6 +158,14 @@ export default function HomeScreen() {
   };
 
   // Second floor: pulled more than halfway down, releasing opens the banner page; less, it tucks away.
+  // The event shown on the second floor: the one running now, else the next one coming up.
+  const { data: floorEvent } = useFocusedAsync(async () => {
+    if (!hasFeature('events')) return null;
+    const region = await fetchMyRegion(supabase).catch(() => null);
+    const events = await fetchEvents(supabase, region?.code ?? null);
+    return events.find((e) => eventPhase(e) === 'live')
+      ?? events.filter((e) => eventPhase(e) === 'upcoming').sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0] ?? null;
+  }, [], 'home-floor-event');
   const scrollRef = useRef<ScrollView>(null);
   const placed = useRef(false);
   const opening = useRef(false);
@@ -168,7 +176,7 @@ export default function HomeScreen() {
     opening.current = true;
     scrollRef.current?.scrollTo({ y: 0, animated: true });
     setTimeout(() => {
-      router.push('/spotlight');
+      router.push(floorEvent ? `/events/${floorEvent.id}` : '/events');
       setTimeout(() => { scrollRef.current?.scrollTo({ y: FLOOR_HIDE, animated: false }); setFloorReady(false); opening.current = false; }, 500);
     }, 220);
   };
@@ -255,14 +263,13 @@ export default function HomeScreen() {
           }}
         >
           {/* The "second floor" (owner, 9 Dec, Bigo style): hidden above the feed; pull down to reveal, release to open. */}
-          <Pressable onPress={openFloor} accessibilityRole="button" accessibilityLabel="Open Live Brighter Together" style={{ marginHorizontal: -GRID_PAD }}>
-            <SecondFloor room={data?.live[0] ?? null} ready={floorReady} />
+          <Pressable onPress={openFloor} accessibilityRole="button" accessibilityLabel={floorEvent ? `Open ${floorEvent.title}` : 'Open events'} style={{ marginHorizontal: -GRID_PAD }}>
+            <SecondFloor event={floorEvent ?? null} ready={floorReady} />
           </Pressable>
           <View style={{ paddingHorizontal: 4 }}><FeedTabs value={feed} onChange={setFeed} /></View>
           {/* The event and PK banners lead the feed, right under the tabs. */}
           {showBanners && (
             <>
-              {hasFeature('events') && <FadeIn><LiveEventBanner /></FadeIn>}
               {hasFeature('pkBattles') && <FadeIn><PkBattleBanner room={battleRoom} /></FadeIn>}
             </>
           )}
