@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.42.4 — Pakistani phone numbers accepted however they're typed
+
+- Owner, 9 Dec: Pakistani users who typed their number with the country code again (+92 0300…, 0092 300…, 92 300… in the number box) or without the leading 0 (300 1234567) got a wrong number sent to Clerk, so the code never arrived or sign-up failed. Phone sign-in and the "complete sign-up" phone field now turn all of these into +923001234567. Tests cover each format.
+
 ## 0.42.3 — Sign-up page removed
 
 - Owner, 9 Dec: the email sign-up page is gone. New people join from the welcome page with Google, Apple or phone. The sign-in page no longer shows "New to Zynalive? Create account". Old links to /sign-up open the welcome page.

@@ -11,4 +11,14 @@ describe('toE164', () => {
   it('is empty without a number', () => {
     expect(toE164('+92', '')).toBe('');
   });
+  it('accepts every way Pakistani users type their number', () => {
+    for (const typed of ['0300 1234567', '300 1234567', '3001234567', '+92 300 1234567', '+92 0300 1234567', '+92-300-1234567',
+      '0092 300 1234567', '0092 0300 1234567', '92 300 1234567', '923001234567']) {
+      expect(toE164('+92', typed)).toBe('+923001234567');
+    }
+  });
+  it('keeps another country typed with +', () => {
+    expect(toE164('+92', '+44 7918 100831')).toBe('+447918100831');
+    expect(toE164('+92', '+880 01712 345678')).toBe('+8801712345678');
+  });
 });

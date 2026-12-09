@@ -8,6 +8,7 @@ import { StateView } from '@/components/StateView';
 import { OtpInput } from '@/components/OtpInput';
 import { Button, Text } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
+import { toE164 } from '@/lib/phone';
 
 type Step = 'details' | 'phone_code' | 'email_code';
 
@@ -145,12 +146,7 @@ export default function CompleteSignUpScreen() {
   );
 }
 
-/** Pakistani numbers are often typed locally (0300 1234567); Clerk needs E.164 (+923001234567). */
+/** Pakistani numbers are typed many ways (0300…, 300…, +92 0300…); Clerk needs E.164 (+923001234567). */
 function normalizePhone(raw: string): string {
-  const digits = raw.replace(/[^\d+]/g, '');
-  if (digits.startsWith('+')) return digits;
-  if (digits.startsWith('00')) return `+${digits.slice(2)}`;
-  if (digits.startsWith('0')) return `+92${digits.slice(1)}`;
-  if (digits.startsWith('92')) return `+${digits}`;
-  return digits;
+  return toE164('+92', raw);
 }
