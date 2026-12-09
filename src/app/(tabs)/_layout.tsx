@@ -9,7 +9,7 @@ import { useHasUnread } from '@/lib/unread';
 import { useTheme } from '@/lib/theme';
 
 // User app navigation: Home · Party · Messages · Me, with a floating round "Go live +" button above the
-// dock on the right (owner, 9 Dec 2026). Phones get the floating dock at the bottom; computers (web,
+// dock on the right, on Home only (owner, 9 Dec 2026). Phones get the floating dock at the bottom; computers (web,
 // 1024px+) get the same tabs as a left sidebar, with Go live in it.
 export default function TabsLayout() {
   const { c } = useTheme();
@@ -46,7 +46,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="messages" options={{ title: t('tab.messages'), tabBarButton: tabButton('chatbox-outline', 'chatbox', t('tab.messages'), useHasUnread) }} />
       <Tabs.Screen name="profile" options={{ title: t('tab.me'), tabBarButton: tabButton('person-outline', 'person', t('tab.me')) }} />
     </Tabs>
-    {path !== '/create' && <GoLiveFab label={t('tab.golive')} onPress={() => router.push('/create')} />}
+    {/* Home only (owner, 9 Dec 2026): not on Party, Messages or Me. */}
+    {path === '/' && <GoLiveFab label={t('tab.golive')} onPress={() => router.push('/create')} />}
     </View>
   );
 }

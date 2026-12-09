@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.44.5 — Go live button on Home only
+
+- Owner, 9 Dec: the floating "Go live +" button shows on Home only, not on Party, Messages or Me.
+
 ## 0.44.4 — Second floor fully hidden; Bigo-style header
 
 - Owner, 9 Dec ("full hide it like this"): on phones the event banner could stay partly visible, because the page tried to tuck it away before it knew the screen height. It now waits until both heights are known, and the feed stays invisible until the banner is tucked away, so it never flashes or peeks. Pulling down still reveals it.
