@@ -30,5 +30,5 @@ export const twoStep = {
 /** Whether two-step is on for this account and whether this sign-in has passed it. */
 export function useTwoStepStatus(enabled = true) {
   const supabase = useSupabase();
-  return useAsync(() => (enabled ? twoStep.status(supabase) : Promise.resolve(null)), [supabase, enabled]);
+  return useAsync(() => (enabled ? twoStep.status(supabase) : Promise.resolve(null)), [enabled]);
 }

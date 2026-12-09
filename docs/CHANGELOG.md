@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.45.1 — Fix: Me page crashed
+
+- The Me page (and the staff portals) showed "Something went wrong … accessing supabase.auth.toJSON is not possible" after 0.45.0. The two-step status hook put the database client in its cache key, which can't be turned into text. Fixed.
+
 ## 0.45.0 — Free two-step verification on our own server
 
 - Owner, 10 Dec ("own authenticator check"): Clerk's authenticator-app option needs a paid Clerk plan and Didit codes cost money, so two-step verification now runs on our own database, free. Staff set it up in Account management → Two-step verification with any authenticator app (Google Authenticator, Microsoft Authenticator, Authy) and get 10 backup codes. The admin console, agency portal and reseller center then ask for the code once per sign-in (valid 12 hours). Wrong codes are limited (10, then a 15-minute wait), codes can't be reused, and turning it off needs a code. Migration `20261210010000_staff_totp.sql`.
