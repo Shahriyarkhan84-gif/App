@@ -1,17 +1,17 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { PressScale } from './Motion';
-import { Avatar, Text } from './ui';
-import { fonts, useTheme } from '@/lib/theme';
+import { Text } from './ui';
+import { fonts } from '@/lib/theme';
 import { displayName, type Room, roomHref } from '@/lib/types';
 
 /**
  * Home "Bold and lively" (owner's pick S3 from Canva, 9 Dec 2026): a big blue hero banner with the
- * most-watched live host on the right, then a "Top hosts" row of round photos. Both use real live
- * rooms; with nobody live the banner opens Go live instead.
+ * most-watched live host on the right (owner removed the "Top hosts" row, 9 Dec). With nobody live the
+ * banner opens Go live instead.
  */
 export function HomeHero({ room }: { room: Room | null }) {
   const photo = room ? room.cover_url ?? room.host?.avatar_url ?? null : null;
@@ -43,30 +43,5 @@ export function HomeHero({ room }: { room: Room | null }) {
         </Text>
       </View>
     </PressScale>
-  );
-}
-
-const RINGS = ['#F472B6', '#FFC24B', '#0369A1'];
-
-/** "Top hosts": the most-watched live hosts, round photos with coloured rings; tap to watch. */
-export function TopHosts({ rooms }: { rooms: Room[] }) {
-  const { c } = useTheme();
-  const seen = new Set<string>();
-  const hosts = rooms.filter((r) => r.host && !seen.has(r.host_id) && !!seen.add(r.host_id)).slice(0, 12);
-  if (hosts.length === 0) return null;
-  return (
-    <View style={{ gap: 10 }}>
-      <View style={{ alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, backgroundColor: '#BAE6FD' }}>
-        <Text accessibilityRole="header" color={c.text} style={{ fontFamily: fonts.brand, fontSize: 17 }}>Top hosts</Text>
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 8 }}>
-        {hosts.map((r, i) => (
-          <PressScale key={r.id} onPress={() => router.push(roomHref(r))} scaleTo={0.92} accessibilityRole="button"
-            accessibilityLabel={`${displayName(r.host!)}, live`}>
-            <Avatar uri={r.host?.avatar_url} name={displayName(r.host!)} size={62} ring={RINGS[i % RINGS.length]} />
-          </PressScale>
-        ))}
-      </ScrollView>
-    </View>
   );
 }

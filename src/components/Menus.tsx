@@ -156,19 +156,41 @@ function noBadge() {
 }
 
 /** Round Go live button in the middle of the dock. */
-export function TabBarCenterButton({ icon = 'add', label, onPress }: { icon?: IconName; label: string; onPress?: (e: GestureResponderEvent) => void }) {
+/**
+ * Floating "Go live +" button (owner, 9 Dec 2026): round, bottom-right, just above the tab bar.
+ * It replaced the centre button of the bar, which now has four tabs. Phones only: computers have
+ * Go live in the left sidebar.
+ */
+export function GoLiveFab({ label, onPress }: { label: string; onPress: () => void }) {
+  const { c } = useTheme();
+  const bottom = useTabBarSpace();
+  if (useIsDesktop()) return null;
+  return (
+    <PressScale onPress={onPress} haptic scaleTo={0.9} accessibilityRole="button" accessibilityLabel={label}
+      style={{
+        position: 'absolute', right: 16, bottom: bottom + 4, width: 64, height: 64, borderRadius: 32, overflow: 'hidden',
+        shadowColor: c.glow, shadowOpacity: 1, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8,
+      }}>
+      <LinearGradient colors={c.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Ionicons name="videocam" size={22} color={c.primaryText} />
+          <Ionicons name="add" size={14} color={c.primaryText} style={{ marginLeft: -1, marginTop: -10 }} />
+        </View>
+        <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 10, color: c.primaryText, marginTop: 1 }}>{label}</Text>
+      </LinearGradient>
+    </PressScale>
+  );
+}
+
+/** Round centre button, kept for the static preview tab bar (TabBar) only. */
+function TabBarCenterButton({ icon = 'add', label, onPress }: { icon?: IconName; label: string; onPress?: (e: GestureResponderEvent) => void }) {
   const { c } = useTheme();
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'visible', zIndex: 1 }}>
-      {/* Home S3 (owner's Canva pick, 9 Dec): a "Go Live +" pill instead of a round icon. */}
-      <PressScale onPress={onPress} haptic scaleTo={0.93} accessibilityRole="button" accessibilityLabel={label}
-        style={{
-          width: 92, height: 42, borderRadius: 21, overflow: 'hidden',
-          shadowColor: c.glow, shadowOpacity: 1, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6,
-        }}>
-        <LinearGradient colors={c.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-          <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 13, color: c.primaryText }}>{label}</Text>
-          <Ionicons name="add" size={16} color={c.primaryText} />
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+      <PressScale onPress={onPress} haptic scaleTo={0.9} accessibilityRole="button" accessibilityLabel={label}
+        style={{ width: 50, height: 50, borderRadius: 25, overflow: 'hidden' }}>
+        <LinearGradient colors={c.gradient} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name={icon} size={26} color={c.primaryText} />
         </LinearGradient>
       </PressScale>
     </View>

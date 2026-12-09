@@ -7,7 +7,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { LiveEventBanner } from '@/components/EventRow';
 import { FeaturedGrid } from '@/components/PinnedProfiles';
-import { HomeHero, TopHosts } from '@/components/HomeHero';
+import { GiftBoost } from '@/components/GiftBoost';
+import { HomeHero } from '@/components/HomeHero';
 import { RoomCard } from '@/components/RoomCard';
 import { LiveBell } from '@/components/FollowingLive';
 import { useTabBarSpace } from '@/components/Menus';
@@ -108,7 +109,37 @@ export default function HomeScreen() {
     if (roomId && !liveIds.current.has(roomId) && liveIds.current.size < LIVE_LIMIT) refetchSoon();
   }, true, 'INSERT');
 
-  const allRooms = data ? pickFeed(data, feed, profile?.country ?? null).filter((r) => category === 'all' || r.category === category) : [];
+  // A host who just got a gift moves to first place on Popular with an animation (owner, 9 Dec 2026).
+  // Every gift arrives by realtime; changes are gathered and applied at most every 2 s so a busy room
+  // can't make the grid jump on every single gift. A boost lasts 3 minutes.
+  const [boosts, setBoosts] = useState<Map<string, number>>(() => new Map());
+  const pendingBoosts = useRef<Map<string, number>>(new Map());
+  const boostTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (boostTimer.current) clearTimeout(boostTimer.current); }, []);
+  useRealtime('gifts', undefined, (p) => {
+    const roomId = (p.new as { room_id?: string }).room_id;
+    if (!roomId || !liveIds.current.has(roomId)) return;
+    pendingBoosts.current.set(roomId, Date.now());
+    if (boostTimer.current) return;
+    boostTimer.current = setTimeout(() => {
+      boostTimer.current = null;
+      const fresh = pendingBoosts.current;
+      pendingBoosts.current = new Map();
+      setBoosts((old) => {
+        const next = new Map<string, number>();
+        const cutoff = Date.now() - 180_000;
+        for (const [id, at] of old) if (at > cutoff) next.set(id, at);
+        for (const [id, at] of fresh) next.set(id, at);
+        return next;
+      });
+    }, 2000);
+  }, feed === 'popular', 'INSERT');
+
+  const picked = data ? pickFeed(data, feed, profile?.country ?? null) : [];
+  const boosted = feed === 'popular' && boosts.size > 0
+    ? [...picked].sort((a, b) => (boosts.get(b.id) ?? 0) - (boosts.get(a.id) ?? 0))
+    : picked;
+  const allRooms = data ? boosted.filter((r) => category === 'all' || r.category === category) : [];
   // How many cards are drawn; starts again at one page when the feed or category changes.
   const listKey = `${feed}:${category}`;
   const [shown, setShown] = useState({ key: listKey, n: PAGE });
@@ -143,16 +174,22 @@ export default function HomeScreen() {
   const showBanners = feed === 'popular' && category === 'all';
   const grid = (list: Room[], offset: number) => (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP }}>
-      {list.map((r, j) => (
-        <FadeIn key={`${feed}-${category}-${r.id}`} delay={stagger(offset + j, 30, 150)} duration={250} from={12}>
+      {list.map((r, j) => {
+        const card = (
           <RoomCard
             room={r}
             width={cardWidth}
             reason={feed === 'popular' ? data?.recommended.get(r.id)?.reason : null}
             rank={feed === 'popular' && category === 'all' ? topRank(r.id) : undefined}
           />
-        </FadeIn>
-      ))}
+        );
+        const at = feed === 'popular' ? boosts.get(r.id) : undefined;
+        return (
+          <FadeIn key={`${feed}-${category}-${r.id}`} delay={stagger(offset + j, 30, 150)} duration={250} from={12}>
+            {at ? <GiftBoost at={at}>{card}</GiftBoost> : card}
+          </FadeIn>
+        );
+      })}
     </View>
   );
 
@@ -178,11 +215,10 @@ export default function HomeScreen() {
           // A tall screen (tablet, web) may show a whole page without scrolling: fill it.
           onContentSizeChange={(_w, h) => nearEnd(viewHeight.current, h)}
         >
-          {/* Home S3 (owner's Canva pick, 9 Dec): hero banner and Top hosts, then the feed tabs. */}
+          {/* Home S3 (owner's Canva pick, 9 Dec): hero banner, then the feed tabs. */}
           {feed === 'popular' && data && (
             <View style={{ gap: 14, paddingHorizontal: 4, paddingTop: 4, marginBottom: 4 }}>
               <HomeHero room={data.live[0] ?? null} />
-              <TopHosts rooms={data.live} />
             </View>
           )}
           <View style={{ paddingHorizontal: 4 }}><FeedTabs value={feed} onChange={setFeed} /></View>

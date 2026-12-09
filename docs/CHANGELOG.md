@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.44.1 — Home: gifted hosts move up; floating Go live
+
+- Owner, 9 Dec: the "Top hosts" row is removed.
+- **Gifted hosts move up:** on Popular, when a host receives a gift (realtime), their card slides to first place with a pop, a gold glow and a "🎁 Gift" tag that fade out. The most recent gift goes first; a boost lasts 3 minutes, and changes are applied at most every 2 seconds so busy rooms can't make the grid jump on every gift. Reduce Motion skips the movement.
+- **Go live** is now a round floating button at the bottom-right, above the tab bar, on every tab. The tab bar has four tabs: Home · Party · Messages · Me. Computers keep Go live in the left sidebar.
+
 ## 0.44.0 — Home: "Bold and lively" (owner's Canva pick S3)
 
 - Owner, 9 Dec: picked S3 from three Canva options that keep the current sky-blue look. Home now has the bold "Zynalive" wordmark, a big blue **Live Brighter Together** banner showing the most-watched live host (tap to watch; with nobody live it opens Go live), a **Top hosts** row of round photos with pink, gold and blue rings (tap to watch), and pill-shaped feed tabs (Popular · Following · Nearby · New · Party; the chosen one is solid blue). The event and PK banners and the live grid follow.

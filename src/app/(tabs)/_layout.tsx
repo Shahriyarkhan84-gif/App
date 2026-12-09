@@ -1,19 +1,22 @@
-import { Tabs } from 'expo-router';
+import { router, Tabs, usePathname } from 'expo-router';
+import { View } from 'react-native';
 
-import { DesktopSidebar, TabBarCenterButton, TabBarGlass, tabButton, useTabBarStyle, type SidebarTab } from '@/components/Menus';
+import { DesktopSidebar, GoLiveFab, TabBarGlass, tabButton, useTabBarStyle, type SidebarTab } from '@/components/Menus';
 import { hasFeature } from '@/lib/brand';
 import { useI18n } from '@/lib/i18n';
 import { useIsDesktop } from '@/lib/layout';
 import { useHasUnread } from '@/lib/unread';
 import { useTheme } from '@/lib/theme';
 
-// User app navigation: Home · Party · [+ Go live] · Messages · Me. Phones get the floating dock at
-// the bottom; computers (web, 1024px+) get the same tabs as a left sidebar.
+// User app navigation: Home · Party · Messages · Me, with a floating round "Go live +" button above the
+// dock on the right (owner, 9 Dec 2026). Phones get the floating dock at the bottom; computers (web,
+// 1024px+) get the same tabs as a left sidebar, with Go live in it.
 export default function TabsLayout() {
   const { c } = useTheme();
   const { t } = useI18n();
   const tabBarStyle = useTabBarStyle();
   const desktop = useIsDesktop();
+  const path = usePathname();
   const sidebarTabs: SidebarTab[] = [
     { name: 'index', icon: 'home-outline', activeIcon: 'home', label: t('tab.home') },
     ...(hasFeature('partyRooms') ? [{ name: 'party', icon: 'people-outline', activeIcon: 'people', label: t('tab.party') } as SidebarTab] : []),
@@ -21,6 +24,7 @@ export default function TabsLayout() {
     { name: 'profile', icon: 'person-outline', activeIcon: 'person', label: t('tab.me') },
   ];
   return (
+    <View style={{ flex: 1 }}>
     <Tabs
       tabBar={desktop ? (props) => <DesktopSidebar {...props} tabs={sidebarTabs} goLive={{ name: 'create', label: t('tab.golive') }} /> : undefined}
       screenOptions={{
@@ -34,11 +38,15 @@ export default function TabsLayout() {
         options={{
           title: t('tab.golive'),
           tabBarAccessibilityLabel: t('tab.golive'),
-          tabBarButton: ({ onPress }) => <TabBarCenterButton icon="videocam" label={t('tab.golive')} onPress={onPress} />,
+          // Not in the bar any more (no empty gap either): the floating button below opens it.
+          tabBarButton: () => null,
+          tabBarItemStyle: { display: 'none' },
         }}
       />
       <Tabs.Screen name="messages" options={{ title: t('tab.messages'), tabBarButton: tabButton('chatbox-outline', 'chatbox', t('tab.messages'), useHasUnread) }} />
       <Tabs.Screen name="profile" options={{ title: t('tab.me'), tabBarButton: tabButton('person-outline', 'person', t('tab.me')) }} />
     </Tabs>
+    {path !== '/create' && <GoLiveFab label={t('tab.golive')} onPress={() => router.push('/create')} />}
+    </View>
   );
 }
