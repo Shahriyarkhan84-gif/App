@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.43.0 — Phone sign-in codes sent by Didit
+
+- Owner, 9 Dec ("use Didit for phone OTP"): the phone sign-in code is now sent and checked by Didit, not Clerk. New Edge Function `phone-otp`: `send` asks Didit to text a code (SMS, sender name "Zynalive"); `verify` checks it with Didit, and only "Approved" for the same number continues. The server then finds the Clerk account with that number, or creates one for a new number (with a random `zl…` username if Clerk requires one), and returns a one-minute sign-in ticket, the same way ID login works.
+- Same safety rules as ID login: staff, restricted and two-step accounts are refused; never says whether a number has an account; rate-limited per caller and per number on top of Didit's own limits.
+- New service-role-only check `internal_user_sign_in_check(user)` (must-pass tests added).
+- Needs: Didit phone verification turned on and credit in the Didit account (Didit refuses sends until the first top-up); `DIDIT_API_KEY` and `CLERK_SECRET_KEY` are already in Supabase secrets.
+
 ## 0.42.6 — Resend sends one-time codes only
 
 - Owner, 9 Dec ("not emails, only OTP"): Resend now sends only emails that carry a one-time code (sign-up, sign-in and password-reset codes). Any other Clerk email is skipped, and the welcome email on sign-up is switched off.

@@ -78,6 +78,11 @@ const MESSAGES: Record<string, string> = {
   // Sign in with ID (id-sign-in Edge Function).
   wrong_id_or_password: 'That ID or password is not right. No password yet? Sign in another way, then add one in Settings → Account management.',
   use_staff_sign_in: 'Staff accounts sign in with email, password and their two-step code.',
+  wrong_code: 'That code is not right. Check the SMS and try again.',
+  code_expired: 'That code has expired. Tap Resend code for a new one.',
+  code_declined: 'Too many wrong tries, or this number can’t be used. Tap Resend code or use another way to sign in.',
+  phone_blocked: 'We can’t send a code to this number. Please use Google, Apple or email.',
+  phone_unavailable: 'Phone codes are not available right now. Please try again in a moment, or use Google.',
   use_email_sign_in: 'This account uses two-step verification. Please sign in with email and password.',
   blocked: "You can't message this person.",
   messages_off: "This person isn't accepting messages.",

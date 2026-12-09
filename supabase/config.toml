@@ -11,6 +11,9 @@ domain = "env(CLERK_DOMAIN)"
 # webhooks are verified with their provider's signing secret.
 [functions.livekit-token]
 verify_jwt = false
+[functions.phone-otp]
+verify_jwt = false
+
 [functions.id-sign-in]
 verify_jwt = false
 [functions.livekit-webhook]

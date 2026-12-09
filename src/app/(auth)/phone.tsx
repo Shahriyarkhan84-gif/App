@@ -1,4 +1,4 @@
-import { isClerkAPIResponseError, useClerk, useSignIn, useSignUp } from '@clerk/clerk-expo';
+import { useClerk, useSignIn } from '@clerk/clerk-expo';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -6,7 +6,10 @@ import { View } from 'react-native';
 import { AuthShell, clerkErrorMessage, Field, FormError, pendingTaskMessage, rememberAuthMethod, useRedirectWhenSignedIn } from '@/components/AuthForm';
 import { OtpInput } from '@/components/OtpInput';
 import { Button, Text } from '@/components/ui';
+import { invokeFn } from '@/lib/api';
+import { errorCode, friendlyError } from '@/lib/errors';
 import { toE164 } from '@/lib/phone';
+import { useSupabase } from '@/lib/supabase';
 import { usePortalHost } from '@/lib/usePortalHost';
 
 // Most Zynalive users are in Pakistan; the code can be changed for any country.
@@ -15,8 +18,8 @@ const DEFAULT_COUNTRY = '+92';
 /**
  * Sign in or sign up with a phone number and an SMS code (owner, 20 Nov 2026: "user can sign up
  * with number but not required"). Phone is one more way in, never a required field. A known number
- * signs in; a new one creates the account (Clerk may then ask for anything else it requires on
- * /complete-sign-up). Needs phone sign-in turned on in Clerk (User & authentication → Phone).
+ * signs in; a new one creates the account. The code is sent and checked by Didit (owner, 9 Dec 2026),
+ * through the phone-otp Edge Function, which then hands back a one-minute Clerk sign-in ticket.
  */
 export default function PhoneScreenGate() {
   const portal = usePortalHost();
@@ -26,15 +29,15 @@ export default function PhoneScreenGate() {
 }
 
 function PhoneScreen() {
-  const { signIn, setActive: setSignInActive, isLoaded: signInLoaded } = useSignIn();
-  const { signUp, setActive: setSignUpActive, isLoaded: signUpLoaded } = useSignUp();
+  const { signIn, setActive, isLoaded } = useSignIn();
   const clerk = useClerk();
+  const supabase = useSupabase();
   useRedirectWhenSignedIn();
   const [country, setCountry] = useState(DEFAULT_COUNTRY);
   const [number, setNumber] = useState('');
   const [code, setCode] = useState('');
-  // Which flow the code belongs to: an existing account (sign-in) or a new one (sign-up).
-  const [mode, setMode] = useState<'signIn' | 'signUp' | null>(null);
+  // Set once Didit has sent a code; ties the check to that exact code.
+  const [sent, setSent] = useState<{ verificationId: string | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [resent, setResent] = useState(false);
@@ -43,81 +46,59 @@ function PhoneScreen() {
   const phone = toE164(country, number);
 
   const run = async (fn: () => Promise<void>) => {
-    if (!signInLoaded || !signUpLoaded) return;
+    if (!isLoaded) return;
     setError(null);
     setLoading(true);
     try {
       await fn();
     } catch (err) {
-      setError(clerkErrorMessage(err));
+      // Codes from the server (wrong_code, rate_limited, …) get friendly text; Clerk errors keep theirs.
+      setError(errorCode(err) !== 'unknown' ? friendlyError(err) : clerkErrorMessage(err));
     } finally {
       setLoading(false);
     }
   };
 
-  const sendSignInCode = async () => {
-    const factor = signIn!.supportedFirstFactors?.find((f) => f.strategy === 'phone_code');
-    if (!factor || !('phoneNumberId' in factor)) throw new Error('Phone codes are not turned on for this account. Use Google, Apple or email instead.');
-    await signIn!.prepareFirstFactor({ strategy: 'phone_code', phoneNumberId: factor.phoneNumberId });
+  // Didit texts the code (owner, 9 Dec 2026: "use Didit for phone OTP").
+  const sendCode = async () => {
+    const res = await invokeFn<{ verification_id: string | null }>(supabase, 'phone-otp', { action: 'send', phone });
+    setSent({ verificationId: res.verification_id ?? null });
   };
 
-  const onSend = () =>
-    run(async () => {
-      try {
-        await signIn!.create({ identifier: phone });
-        await sendSignInCode();
-        setMode('signIn');
-      } catch (err) {
-        // No account with this number yet: create one with it.
-        const notFound = isClerkAPIResponseError(err) && err.errors.some((e) => e.code === 'form_identifier_not_found');
-        if (!notFound) throw err;
-        await signUp!.create({ phoneNumber: phone });
-        await signUp!.preparePhoneNumberVerification({ strategy: 'phone_code' });
-        setMode('signUp');
-      }
-    });
-
-  const finish = async (sessionId: string | null, set: (p: { session: string | null }) => Promise<void>) => {
-    await set({ session: sessionId });
-    void rememberAuthMethod('phone');
-    if (clerk.session?.currentTask) return setError(pendingTaskMessage(clerk.session.currentTask));
-    router.replace('/');
-  };
+  const onSend = () => run(sendCode);
 
   // `entered` comes from the code boxes' auto-submit, before the `code` state has updated.
   const onVerify = (entered?: string) =>
     run(async () => {
       const value = (entered ?? code).trim();
-      if (mode === 'signIn') {
-        const attempt = await signIn!.attemptFirstFactor({ strategy: 'phone_code', code: value });
-        if (attempt.status === 'complete') return finish(attempt.createdSessionId, setSignInActive!);
-        if (attempt.status === 'needs_second_factor') return setError('This account also needs its two-step code. Please sign in with email and password.');
-        return setError('Verification incomplete. Please try again.');
-      }
-      const attempt = await signUp!.attemptPhoneNumberVerification({ code: value });
-      if (attempt.status === 'complete') return finish(attempt.createdSessionId, setSignUpActive!);
-      // Clerk wants more (e.g. a username or email): collect it there. replace: Back must not return here.
-      if (attempt.status === 'missing_requirements') return router.replace('/complete-sign-up');
-      setError('Verification incomplete. Please try again.');
+      // The server checks the code with Didit, then finds (or creates) the account for this number and
+      // returns a one-minute sign-in ticket, as ID login does.
+      const { ticket } = await invokeFn<{ ticket: string }>(supabase, 'phone-otp', { action: 'verify', phone, code: value, verification_id: sent?.verificationId ?? undefined });
+      const attempt = await signIn!.create({ strategy: 'ticket', ticket });
+      if (attempt.status !== 'complete') return setError('Sign-in didn’t finish. Please try again.');
+      await setActive!({ session: attempt.createdSessionId });
+      void rememberAuthMethod('phone');
+      if (clerk.session?.currentTask) return setError(pendingTaskMessage(clerk.session.currentTask));
+      router.replace('/');
     });
 
   const onResend = () =>
     run(async () => {
-      if (mode === 'signIn') await sendSignInCode();
-      else await signUp!.preparePhoneNumberVerification({ strategy: 'phone_code' });
+      await sendCode();
+      setCode('');
       setResent(true);
       clearTimeout(resendTimer.current);
       resendTimer.current = setTimeout(() => setResent(false), 30000);
     });
 
-  if (mode) {
+  if (sent) {
     return (
-      <AuthShell title="Enter the code" subtitle={`We sent a 6-digit code by SMS to ${phone}.`}>
+      <AuthShell title="Enter the code" subtitle={`We sent a code by SMS to ${phone}.`}>
         <OtpInput value={code} onChange={(v) => { setCode(v); setError(null); }} onComplete={(v) => void onVerify(v)} error={!!error} disabled={loading} />
         <FormError message={error} />
         <Button title="Verify & continue" loading={loading} disabled={code.length < 6} onPress={() => void onVerify()} />
         <Button title={resent ? 'Code sent again' : 'Resend code'} variant="ghost" disabled={loading || resent} onPress={onResend} />
-        <Button title="Change number" variant="ghost" disabled={loading} onPress={() => { setMode(null); setCode(''); setError(null); setResent(false); clearTimeout(resendTimer.current); }} />
+        <Button title="Change number" variant="ghost" disabled={loading} onPress={() => { setSent(null); setCode(''); setError(null); setResent(false); clearTimeout(resendTimer.current); }} />
       </AuthShell>
     );
   }

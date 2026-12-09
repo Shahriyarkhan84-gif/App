@@ -902,6 +902,14 @@ select tests.fails($$update public.frame_catalog set min_svip = 0 where id = 'pi
 reset role;
 update public.frame_catalog set active = false where id = 'pic_zynalive_gold';
 select tests.ok(tests.balance('framer') = 400, 'a locked frame charges nothing');
+-- Phone sign-in check (Didit codes): service role only; staff refused like ID login
+select set_config('request.jwt.claims', '{"sub":"framer"}', false);
+set role authenticated;
+select tests.fails($$select public.internal_user_sign_in_check('framer')$$, '%permission denied%', 'clients cannot call the phone sign-in check');
+reset role;
+select tests.ok((public.internal_user_sign_in_check('framer') ->> 'ok')::boolean, 'an ordinary active user may sign in by phone');
+select tests.ok((public.internal_user_sign_in_check('no_such_user') ->> 'ok')::boolean, 'a brand-new number (no profile yet) may sign in');
+select tests.ok((public.internal_user_sign_in_check('owner') ->> 'reason') = 'staff', 'staff cannot sign in by phone ticket');
 -- VIP is bought with diamonds for 1 / 3 / 12 months (owner's prices); Wealth level decides which VIP; SVIP is reached by recharging OR sending
 select tests.ok(private.vip_level_of('framer') = 0, 'no VIP before buying');
 update public.platform_settings set value = jsonb_set(value, '{prices}', '{"1": [null, null, null, null, null, null, null], "3": [null, null, null, null, null, null, null], "12": [null, null, null, null, null, null, null]}') where key = 'vip_shop';
