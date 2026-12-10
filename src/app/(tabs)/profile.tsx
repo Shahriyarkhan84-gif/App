@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Children, isValidElement, type ReactNode } from 'react';
 import * as WebBrowser from 'expo-web-browser';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,13 +10,14 @@ import { useTabBarSpace } from '@/components/Menus';
 import { StaffSecurityCard } from '@/components/StaffTwoStepGate';
 import { StateView } from '@/components/StateView';
 import { FadeIn, PressScale } from '@/components/Motion';
+import { useLevelsOf } from '@/components/LevelBadge';
 import { FramedAvatar } from '@/components/FramedAvatar';
 import { CountryOwnerTag } from '@/components/CountryOwnerTag';
-import { AgencyOwnerBadge, compactNumber, Row, Screen, SkyBackground, Text, type IconName } from '@/components/ui';
+import { AgencyOwnerBadge, compactNumber, Row, Screen, Text, type IconName } from '@/components/ui';
 import { hasFeature, U } from '@/lib/brand';
 import { Alert } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
-import { CONNECTION_TABS, splitConnections } from '@/lib/connections';
+import { splitConnections } from '@/lib/connections';
 import { env } from '@/lib/env';
 import { useFocusedAsync, useOffline, useRealtime } from '@/lib/hooks';
 import { useI18n } from '@/lib/i18n';
@@ -24,30 +25,31 @@ import { openPortal, portalsInApp } from '@/lib/portals';
 import { useProfile } from '@/lib/profile';
 import { useAgencyMember } from '@/lib/useAgencyMember';
 import { useSupabase } from '@/lib/supabase';
-import { useIsDark, useTheme } from '@/lib/theme';
+
 import { displayName } from '@/lib/types';
 
 export default function ProfileScreen() {
   const tabSpace = useTabBarSpace();
-  const isDark = useIsDark();
   const supabase = useSupabase();
   const { t } = useI18n();
   const track = useAnalytics();
   const { profile, host, isHost, isPlatformAdmin, error, reload } = useProfile();
   const offline = useOffline();
   const focused = useIsFocused();
-  const { c: d } = useTheme();
   const agencyMember = useAgencyMember();
 
   // Balances shown beside Wallet and Earnings.
   const stats = useFocusedAsync(async () => {
     if (!profile) return null;
-    const [wallet, earnings, reseller] = await Promise.all([
+    const [wallet, earnings, reseller, svip, card] = await Promise.all([
       supabase.from('wallets').select('coin_balance').eq('user_id', profile.id).maybeSingle(),
       // Hosts, agency owners and the owner (commission beans) all have an Earnings row.
       supabase.from('creator_earnings').select('balance').eq('host_id', profile.id).maybeSingle(),
       // Official resellers get a Reseller center row; anyone else gets null (ignored if it fails).
       supabase.rpc('my_reseller_stock'),
+      // SVIP level and profile visitors for the badges and counts (each ignored if it fails).
+      supabase.rpc('my_svip'),
+      supabase.rpc('profile_card', { p_user: profile.id }),
     ]);
     for (const r of [wallet, earnings]) if (r.error) throw r.error;
     return {
@@ -55,6 +57,8 @@ export default function ProfileScreen() {
       earnings: (earnings.data as { balance: number } | null)?.balance ?? 0,
       hasEarnings: !!earnings.data,
       resellerStock: reseller.error || !reseller.data ? null : Number((reseller.data as { stock: number }).stock),
+      svip: svip.error || !svip.data ? 0 : Number((svip.data as { level?: number }).level ?? 0),
+      visitors: card.error || !card.data ? null : Number((card.data as { visitors?: number }).visitors ?? 0),
     };
   }, [profile?.id, !!host], profile ? `me:${profile.id}` : undefined);
   useRealtime('wallets', profile ? `user_id=eq.${profile.id}` : undefined, () => stats.reload(), !!profile);
@@ -73,6 +77,8 @@ export default function ProfileScreen() {
   }, [profile?.id], profile ? `me-social:${profile.id}` : undefined);
 
 
+  const levels = useLevelsOf(profile ? [profile.id] : []);
+
   const openFeedback = async () => {
     if (!env.productBridgeUrl) return Alert.alert('Feedback', 'Set EXPO_PUBLIC_PRODUCTBRIDGE_URL to your ProductBridge board.');
     track('feedback_opened', {});
@@ -85,145 +91,181 @@ export default function ProfileScreen() {
   const isAgencyOwner = profile?.role === 'AGENCY_ADMIN';
   const isAgencyStaff = isAgencyOwner || profile?.role === 'AGENCY_MEMBER' || agencyMember;
 
-  // Me (owner's reference, 13 Nov): settings and edit at the top right, a big centred photo and name,
-  // Friends · Followers · Following, four shortcut cards, then plain rows with round colour icons,
-  // groups split by a darker band. Zynalive's own colours and icons; no purple or pink.
-  // Four buttons under the counts (owner, 13 Nov): Level, VIP, Agency, Referral.
+  // Me, design B3 · Neon dark (owner's pick, 10 Dec 2026; Canva "Me" options B1–B3, the common
+  // live-app layout): photo on the left with name, ID and Lv / SVIP badges; Friends · Following · Fans ·
+  // Visitors; Diamonds and Beans cards; an SVIP banner; a 4-column grid of every Me shortcut; then
+  // Support and Settings. Always dark, in the neon purple-to-cyan of the logo.
   const openAgency = () => (isAgencyStaff ? (portalsInApp ? router.push('/agency') : void openPortal('agency')) : router.push('/agency-hub'));
-  const shortcuts: { key: string; icon: IconName; label: string; tint: string; detail?: string; onPress: () => void }[] = [
-    { key: 'level', icon: 'ribbon', label: 'Level', tint: '#2F7FE4', onPress: () => router.push('/level') },
-    { key: 'vip', icon: 'star', label: t('menu.svip'), tint: '#F2B33D', onPress: () => router.push('/svip') },
-    ...(hasFeature('agencies') ? [{ key: 'agency', icon: 'business' as IconName, label: 'Agency', tint: '#14B8A6', onPress: openAgency }] : []),
-    { key: 'referral', icon: 'gift', label: 'Referral', tint: '#22C55E', onPress: () => router.push('/referral') },
+  const openProfile = () => router.push({ pathname: '/user/[id]', params: { id: profile.id } });
+  const wealth = levels.get(profile.id)?.wealth ?? 0;
+  const svip = stats.data?.svip ?? 0;
+  const showBeans = !!(host || stats.data?.hasEarnings);
+  const tiles: { key: string; icon: IconName; label: string; onPress: () => void }[] = [
+    { key: 'level', icon: 'star-outline', label: 'Level', onPress: () => router.push('/level') },
+    { key: 'svip', icon: 'diamond-outline', label: t('menu.svip'), onPress: () => router.push('/svip') },
+    ...(hasFeature('agencies') ? [{ key: 'agency', icon: 'people-outline' as IconName, label: 'Agency', onPress: openAgency }] : []),
+    { key: 'referral', icon: 'person-add-outline', label: 'Referral', onPress: () => router.push('/referral') },
+    // Until a host is approved, Creator Center opens the verification steps (owner, 7 Nov).
+    { key: 'creator', icon: 'videocam-outline', label: 'Creator Center', onPress: () => router.push(isHost && verified ? '/host/dashboard' : '/hosting') },
+    ...(hasFeature('events') ? [{ key: 'events', icon: 'calendar-outline' as IconName, label: 'Event Center', onPress: () => router.push('/events') }] : []),
+    ...(hasFeature('frames') ? [{ key: 'bag', icon: 'bag-handle-outline' as IconName, label: t('menu.itemBag'), onPress: () => router.push('/item-bag') }] : []),
+    { key: 'tasks', icon: 'checkbox-outline', label: t('menu.tasks'), onPress: () => router.push('/tasks') },
+    { key: 'fans', icon: 'heart-outline', label: 'Fans group', onPress: () => router.push('/fans') },
+    ...(hasFeature('rankings') ? [{ key: 'rankings', icon: 'podium-outline' as IconName, label: t('menu.rankings'), onPress: () => router.push('/rankings') }] : []),
+    ...(hasFeature('videos') ? [
+      { key: 'videos', icon: 'play-circle-outline' as IconName, label: t('menu.videos'), onPress: () => router.push('/videos') },
+      { key: 'post', icon: 'create-outline' as IconName, label: 'Post', onPress: () => router.push('/videos/upload') },
+    ] : []),
+    ...(stats.data?.resellerStock != null ? [{ key: 'reseller', icon: 'storefront-outline' as IconName, label: 'Reseller',
+      onPress: () => (portalsInApp ? router.push('/reseller-center') : void openPortal('reseller')) }] : []),
   ];
-  const counts = CONNECTION_TABS; // Friends · Followers · Following (owner, 20 Nov).
+  const counts: { key: string; label: string; value: number | null | undefined; onPress: () => void }[] = [
+    { key: 'friends', label: 'Friends', value: social.data?.friends, onPress: () => router.push({ pathname: '/connections', params: { tab: 'friends' } }) },
+    { key: 'following', label: 'Following', value: social.data?.following, onPress: () => router.push({ pathname: '/connections', params: { tab: 'following' } }) },
+    { key: 'fans', label: 'Fans', value: social.data?.followers, onPress: () => router.push({ pathname: '/connections', params: { tab: 'followers' } }) },
+    // Who visited opens on your own profile (only you see it).
+    { key: 'visitors', label: 'Visitors', value: stats.data?.visitors, onPress: openProfile },
+  ];
 
   return (
-    <SkyBackground>
-      {focused && <StatusBar style={isDark ? 'light' : 'dark'} />}
+    <View style={{ flex: 1, backgroundColor: N.bg }}>
+      {focused && <StatusBar style="light" />}
+      {/* A soft purple-to-blue glow at the top, fading into the near-black page, like the logo. */}
+      <LinearGradient pointerEvents="none" colors={['#1B1240', '#0B0A24', N.bg]} locations={[0, 0.35, 0.7]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 520 }} />
       <SafeAreaView edges={['top']} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ paddingBottom: tabSpace + 16, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-          <Row gap={18} style={{ justifyContent: 'flex-end', paddingHorizontal: 16, paddingTop: 8 }}>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: tabSpace + 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
+          <Row style={{ justifyContent: 'space-between', paddingTop: 8 }}>
+            <Text color={N.text} style={{ fontSize: 26, fontWeight: '800' }} accessibilityRole="header">Me</Text>
             <Pressable onPress={() => router.push('/settings')} accessibilityRole="button" accessibilityLabel="Settings" hitSlop={10}>
-              <Ionicons name="settings-outline" size={26} color={d.text} />
-            </Pressable>
-            {/* Opens your social profile (owner, 13 Nov); Edit is on that page's top-right pencil. */}
-            <Pressable onPress={() => profile && router.push({ pathname: '/user/[id]', params: { id: profile.id } })} accessibilityRole="button" accessibilityLabel="View your profile" hitSlop={10}>
-              <Ionicons name="person-circle-outline" size={28} color={d.text} />
+              <Ionicons name="settings-outline" size={26} color={N.text} />
             </Pressable>
           </Row>
 
-          <FadeIn style={{ alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 8 }}>
-            <View>
-              <Pressable onPress={() => router.push({ pathname: '/user/[id]', params: { id: profile.id } })} accessibilityRole="button" accessibilityLabel="View your profile">
-                <FramedAvatar uri={profile.avatar_url} name={displayName(profile)} size={88} ring={d.gold} frameId={profile.active_frame_id} />
-              </Pressable>
-            </View>
-            <Row gap={6} style={{ justifyContent: 'center', maxWidth: '100%' }}>
-              <Text variant="h2" color={d.text} numberOfLines={1} style={{ flexShrink: 1 }}>{displayName(profile)}</Text>
-              {isAgencyOwner && profile && <CountryOwnerTag userId={profile.id} small fallback={<AgencyOwnerBadge small />} />}
-            </Row>
-            <Text variant="caption" color={d.textMuted} selectable accessibilityLabel={`Your ID ${String(profile.user_number).split('').join(' ')}`}>ID {profile.user_number}</Text>
+          <FadeIn>
+            <Pressable onPress={openProfile} accessibilityRole="button" accessibilityLabel={`${displayName(profile)}, ID ${profile.user_number}. View your profile`}>
+              <Row gap={14}>
+                {/* The photo in a glowing purple-to-cyan ring. */}
+                <LinearGradient colors={[N.purple, N.cyan]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+                  style={{ padding: 3, borderRadius: 52, shadowColor: N.purple, shadowOpacity: 0.7, shadowRadius: 16, shadowOffset: { width: 0, height: 0 } }}>
+                  <View style={{ padding: 3, borderRadius: 49, backgroundColor: N.bg }}>
+                    <FramedAvatar uri={profile.avatar_url} name={displayName(profile)} size={86} frameId={profile.active_frame_id} />
+                  </View>
+                </LinearGradient>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Row gap={6}>
+                    <Text color={N.text} numberOfLines={1} style={{ flexShrink: 1, fontSize: 22, fontWeight: '800' }}>{displayName(profile)}</Text>
+                    {isAgencyOwner && <CountryOwnerTag userId={profile.id} small fallback={<AgencyOwnerBadge small />} />}
+                  </Row>
+                  <Text color={N.muted} selectable style={{ fontSize: 13 }}>ID: {profile.user_number}</Text>
+                  <Row gap={6} style={{ flexWrap: 'wrap' }}>
+                    <Badge icon="star" label={`Lv ${wealth}`} color={N.purple} />
+                    {svip > 0 && <Badge icon="diamond" label={`SVIP ${svip}`} color={N.gold} />}
+                  </Row>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color={N.muted} />
+              </Row>
+            </Pressable>
           </FadeIn>
 
-          <Row gap={0} style={{ paddingHorizontal: 16, paddingTop: 18 }}>
-            {counts.map((tb) => (
-              <Pressable key={tb.id} onPress={() => router.push({ pathname: '/connections', params: { tab: tb.id } })} accessibilityRole="button"
-                accessibilityLabel={`${social.data ? social.data[tb.id] : ''} ${tb.label}`} style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-                <Text color={d.text} style={{ fontWeight: '800', fontSize: 22 }}>{social.data ? compactNumber(social.data[tb.id]) : '–'}</Text>
-                <Text color={d.textMuted} style={{ fontSize: 14 }}>{tb.label}</Text>
+          <Row gap={0}>
+            {counts.map((ct, i) => (
+              <Pressable key={ct.key} onPress={ct.onPress} accessibilityRole="button" accessibilityLabel={`${ct.value ?? ''} ${ct.label}`}
+                style={{ flex: 1, alignItems: 'center', gap: 2, borderLeftWidth: i ? 1 : 0, borderLeftColor: N.line }}>
+                <Text color={N.cyan} style={{ fontSize: 20, fontWeight: '800' }}>{ct.value == null ? '–' : compactNumber(ct.value)}</Text>
+                <Text color={N.muted} style={{ fontSize: 13 }}>{ct.label}</Text>
               </Pressable>
             ))}
           </Row>
 
-          <Row gap={10} style={{ paddingHorizontal: 16, paddingTop: 18, alignItems: 'stretch' }}>
-            {shortcuts.map((sc) => (
-              <PressScale key={sc.key} onPress={sc.onPress} scaleTo={0.96} accessibilityRole="button" accessibilityLabel={sc.detail ? `${sc.label}, ${sc.detail}` : sc.label}
-                style={{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 12, paddingHorizontal: 4, borderRadius: 12, backgroundColor: `${sc.tint}26`, borderWidth: 1, borderColor: `${sc.tint}55` }}>
-                <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: sc.tint }}>
-                  <Ionicons name={sc.icon} size={19} color="#FFFFFF" />
-                </View>
-                <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '800' }}>{sc.label}</Text>
-                {sc.detail && <Text numberOfLines={1} adjustsFontSizeToFit color={sc.tint} style={{ fontSize: 11, fontWeight: '700' }}>{sc.detail}</Text>}
-              </PressScale>
-            ))}
+          <Row gap={10} style={{ alignItems: 'stretch' }}>
+            <WalletCard icon="diamond" label={U.Spend} value={stats.data?.coins} color={N.purple} onPress={() => router.push('/wallet')} />
+            {showBeans && <WalletCard icon="ellipse" label={U.Earn} value={stats.data?.earnings} color={N.gold} onPress={() => router.push('/earnings')} />}
           </Row>
 
+          <PressScale onPress={() => router.push('/svip')} scaleTo={0.98} accessibilityRole="button" accessibilityLabel="SVIP, exclusive frames and badges">
+            <LinearGradient colors={['rgba(255,194,75,0.22)', 'rgba(139,92,246,0.22)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 13, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,194,75,0.45)' }}>
+              <Ionicons name="diamond" size={20} color={N.gold} />
+              <Text color={N.text} style={{ flex: 1, fontWeight: '700' }} numberOfLines={1}>{'SVIP · Exclusive frames & badges'}</Text>
+              <Ionicons name="chevron-forward" size={18} color={N.muted} />
+            </LinearGradient>
+          </PressScale>
+
           {profile.status !== 'active' && (
-            <View style={{ margin: 16, marginBottom: 0, padding: 14, borderRadius: 8, borderWidth: 1, borderColor: d.warning, gap: 4, backgroundColor: d.glassFill }}>
-              <Text variant="label" color={d.warning}>Account {profile.status}</Text>
-              <Text color={d.textMuted}>{profile.status_until ? `Until ${new Date(profile.status_until).toLocaleString()}` : 'Contact support for details.'}</Text>
+            <View style={{ padding: 14, borderRadius: 14, borderWidth: 1, borderColor: N.gold, gap: 4, backgroundColor: N.glass }}>
+              <Text variant="label" color={N.gold}>Account {profile.status}</Text>
+              <Text color={N.muted}>{profile.status_until ? `Until ${new Date(profile.status_until).toLocaleString()}` : 'Contact support for details.'}</Text>
             </View>
           )}
 
           {/* Staff (agency, reseller, admin) set up password + two-step here (owner, 20 Nov). */}
           {(isAgencyStaff || stats.data?.resellerStock != null || isPlatformAdmin) && (
-            <View style={{ marginHorizontal: 16, marginTop: 16 }}>
-              <StaffSecurityCard role={isPlatformAdmin ? 'Admin' : isAgencyStaff ? 'Agency' : 'Reseller'} />
-            </View>
+            <StaffSecurityCard role={isPlatformAdmin ? 'Admin' : isAgencyStaff ? 'Agency' : 'Reseller'} />
           )}
-          <View style={{ height: 16 }} />
-          <Group>
-            {/* Verification first, then Creator Center (owner, 7 Nov): until approved, Creator Center opens the verification steps. */}
-            {isHost && verified
-              ? <MenuRow icon="trending-up" tint="#14B8A6" label="Creator Center" onPress={() => router.push('/host/dashboard')} />
-              : <MenuRow icon="trending-up" tint="#14B8A6" label="Creator Center" detail={host ? 'Verify first' : 'Become a host'} onPress={() => router.push('/hosting')} />}
-            {hasFeature('events') && <MenuRow icon="megaphone" tint="#06B6D4" label="Event Center" onPress={() => router.push('/events')} />}
-          </Group>
 
-          <Group>
-            <MenuRow icon="wallet" tint="#2F7FE4" label="Wallet" detail={stats.data ? `${compactNumber(stats.data.coins)} ${U.spend}` : undefined} onPress={() => router.push('/wallet')} />
-            {(host || stats.data?.hasEarnings) && <MenuRow icon="cash" tint="#22C55E" label="Earnings" detail={stats.data ? `${compactNumber(stats.data.earnings)} ${U.earn}` : undefined} onPress={() => router.push('/earnings')} />}
-            {stats.data?.resellerStock != null && <MenuRow icon="storefront" tint="#0EA5E9" label="Reseller center" detail={`${compactNumber(stats.data.resellerStock)} in stock`} onPress={() => (portalsInApp ? router.push('/reseller-center') : void openPortal('reseller'))} />}
-            {hasFeature('frames') && <MenuRow icon="briefcase" tint="#F59E0B" label={t('menu.itemBag')} onPress={() => router.push('/item-bag')} />}
-          </Group>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingVertical: 8, borderRadius: 16, backgroundColor: N.glass, borderWidth: 1, borderColor: N.line }}>
+            {tiles.map((tl) => (
+              <PressScale key={tl.key} onPress={tl.onPress} scaleTo={0.94} accessibilityRole="button" accessibilityLabel={tl.label}
+                style={{ width: '25%', alignItems: 'center', gap: 6, paddingVertical: 12, paddingHorizontal: 2 }}>
+                <Ionicons name={tl.icon} size={26} color={N.violet} />
+                <Text color={N.text} numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 12, fontWeight: '600' }}>{tl.label}</Text>
+              </PressScale>
+            ))}
+          </View>
 
-          <Group>
-            <MenuRow icon="checkbox" tint="#22C55E" label={t('menu.tasks')} onPress={() => router.push('/tasks')} />
-            <MenuRow icon="heart" tint="#EF4444" label="Fans group" onPress={() => router.push('/fans')} />
-            {hasFeature('rankings') && <MenuRow icon="podium" tint="#F2B33D" label={t('menu.rankings')} onPress={() => router.push('/rankings')} />}
-            {hasFeature('videos') && <MenuRow icon="play-circle" tint="#0EA5E9" label={t('menu.videos')} onPress={() => router.push('/videos')} />}
-            {hasFeature('videos') && <MenuRow icon="create" tint="#14B8A6" label="Post" detail="Share a video" onPress={() => router.push('/videos/upload')} />}
-          </Group>
-
-          <Group>
-            <MenuRow icon="help-buoy" tint="#2F7FE4" label={t('menu.support')} onPress={() => router.push('/support')} />
+          <View style={{ borderRadius: 16, backgroundColor: N.glass, borderWidth: 1, borderColor: N.line, overflow: 'hidden' }}>
+            <ListRow icon="headset-outline" label={t('menu.support')} onPress={() => router.push('/support')} />
             {/* Only when a feedback board is configured; otherwise the row would just show a setup message. */}
-            {!!env.productBridgeUrl && <MenuRow icon="chatbubble-ellipses" tint="#06B6D4" label={t('menu.feedback')} onPress={openFeedback} />}
-            {/* "Owner command center" row hidden (owner, 8 Nov); the console stays at admin.zynalive.com and /admin. */}
-          </Group>
+            {!!env.productBridgeUrl && <ListRow icon="chatbubble-ellipses-outline" label={t('menu.feedback')} onPress={openFeedback} />}
+            <ListRow icon="settings-outline" label="Settings" onPress={() => router.push('/settings')} last />
+          </View>
         </ScrollView>
       </SafeAreaView>
-    </SkyBackground>
-  );
-}
-
-/** A group of Me rows: no box or lines, a darker band above it separates it from the last group. */
-function Group({ children }: { children: ReactNode }) {
-  const { c } = useTheme();
-  const rows = Children.toArray(children).filter(isValidElement);
-  if (rows.length === 0) return null;
-  return (
-    <View style={{ borderTopWidth: 10, borderTopColor: c.surface, paddingVertical: 4 }}>
-      {rows}
     </View>
   );
 }
 
-/** Menu row: round colour icon, label, optional value, arrow. */
-function MenuRow({ icon, tint, label, detail, onPress }: { icon: IconName; tint: string; label: string; detail?: string; onPress: () => void }) {
-  const { c: d } = useTheme();
+/** B3 · Neon dark colours (the logo's purple-to-cyan glow on near-black navy). */
+const N = {
+  bg: '#03020C', glass: 'rgba(255,255,255,0.05)', line: 'rgba(167,139,250,0.28)', text: '#FFFFFF', muted: '#94A3B8',
+  purple: '#8B5CF6', violet: '#A78BFA', cyan: '#38BDF8', gold: '#FFC24B',
+};
+
+function Badge({ icon, label, color }: { icon: IconName; label: string; color: string }) {
   return (
-    <PressScale onPress={onPress} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={detail ? `${label}, ${detail}` : label}>
-      <Row gap={14} style={{ minHeight: 60, paddingHorizontal: 16 }}>
-        <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: tint }}>
-          <Ionicons name={icon} size={19} color="#FFFFFF" />
-        </View>
-        <Text style={{ flex: 1, fontSize: 17, fontWeight: '500' }} color={d.text} numberOfLines={1}>{label}</Text>
-        {detail && <Text variant="bodySmall" color={d.textMuted} numberOfLines={1}>{detail}</Text>}
-        <Ionicons name="chevron-forward" size={18} color={d.textFaint} />
-      </Row>
+    <Row gap={4} style={{ paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, borderWidth: 1, borderColor: color, backgroundColor: `${color}26` }}>
+      <Ionicons name={icon} size={11} color={color} />
+      <Text color={color} style={{ fontSize: 12, fontWeight: '800' }}>{label}</Text>
+    </Row>
+  );
+}
+
+/** Diamonds or Beans: a glass card with a glowing border, the balance, and an arrow. */
+function WalletCard({ icon, label, value, color, onPress }: { icon: IconName; label: string; value: number | undefined; color: string; onPress: () => void }) {
+  return (
+    <PressScale onPress={onPress} scaleTo={0.97} accessibilityRole="button" accessibilityLabel={`${label}, ${value ?? ''}`}
+      style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: `${color}99`,
+        backgroundColor: `${color}1F`, shadowColor: color, shadowOpacity: 0.45, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } }}>
+      <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: `${color}33` }}>
+        <Ionicons name={icon} size={20} color={color} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text color={N.muted} style={{ fontSize: 12 }}>{label}</Text>
+        <Text color={N.text} numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 19, fontWeight: '800' }}>{value == null ? '–' : value.toLocaleString()}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={16} color={N.muted} />
     </PressScale>
   );
 }
 
+function ListRow({ icon, label, onPress, last }: { icon: IconName; label: string; onPress: () => void; last?: boolean }) {
+  return (
+    <PressScale onPress={onPress} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={label}>
+      <Row gap={14} style={{ minHeight: 54, paddingHorizontal: 16, borderBottomWidth: last ? 0 : 1, borderBottomColor: 'rgba(255,255,255,0.06)' }}>
+        <Ionicons name={icon} size={22} color={N.violet} />
+        <Text color={N.text} style={{ flex: 1, fontSize: 16, fontWeight: '500' }} numberOfLines={1}>{label}</Text>
+        <Ionicons name="chevron-forward" size={18} color={N.muted} />
+      </Row>
+    </PressScale>
+  );
+}

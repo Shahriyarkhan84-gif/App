@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.47.0 — Me page redesign (B3 · Neon dark)
+
+- Owner, 10 Dec (picked B3 from Canva "Me" options B1–B3, the common live-app layout): Me is now dark with the logo's purple-to-cyan glow. Photo on the left in a glowing ring with name, ID, Lv and SVIP badges (opens your profile); Friends · Following · Fans · Visitors; Diamonds and Beans cards (Beans only for hosts and anyone with earnings); an SVIP banner; one 4-column grid with every Me shortcut (Level, SVIP, Agency, Referral, Creator Center, Event Center, Item bag, Tasks, Fans group, Rankings, Videos, Post, Reseller for resellers); then Support, Feedback and Settings. The staff security card and the account-status notice stay. Nothing was removed.
+
 ## 0.46.2 — Fix: live updates joined before the login was ready
 
 - Bug check, 10 Dec: the database logged "invalid column for filter user_id" about 100 times every 6 hours. Live updates (wallet balance, notifications, seat invites, room bans) joined the realtime connection before the login token was loaded, so the server saw a signed-out visitor and refused them; the app retried after 2 seconds, so they worked but started late. `useRealtime` now loads the token first, then joins.
