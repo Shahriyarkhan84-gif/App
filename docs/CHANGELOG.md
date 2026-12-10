@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.47.1 — APK build: free disk space first
+
+- Bug check, 10 Dec: APK build 32 failed with "No space left on device" during the Android compile, so no new APK came out. The workflow now removes the runner's unused toolchains (.NET, Haskell, CodeQL, Boost, Swift, PyPy) before building.
+
 ## 0.47.0 — Me page redesign (B3 · Neon dark)
 
 - Owner, 10 Dec (picked B3 from Canva "Me" options B1–B3, the common live-app layout): Me is now dark with the logo's purple-to-cyan glow. Photo on the left in a glowing ring with name, ID, Lv and SVIP badges (opens your profile); Friends · Following · Fans · Visitors; Diamonds and Beans cards (Beans only for hosts and anyone with earnings); an SVIP banner; one 4-column grid with every Me shortcut (Level, SVIP, Agency, Referral, Creator Center, Event Center, Item bag, Tasks, Fans group, Rankings, Videos, Post, Reseller for resellers); then Support, Feedback and Settings. The staff security card and the account-status notice stay. Nothing was removed.

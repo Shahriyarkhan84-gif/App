@@ -19,6 +19,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
+      # Run 32 (10 Dec 2026) failed with "No space left on device" during the Gradle build: the runner
+      # image's preinstalled toolchains leave too little room. Remove the ones this build never uses
+      # (.NET, Haskell, CodeQL, Boost, Swift, PyPy); the Android SDK and Java stay.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift "$AGENT_TOOLSDIRECTORY/PyPy" || true
+          df -h /
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
