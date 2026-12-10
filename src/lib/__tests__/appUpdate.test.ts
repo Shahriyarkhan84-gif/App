@@ -18,5 +18,8 @@ describe('app update reminder', () => {
   it('links to the setting, else the download page', () => {
     expect(updateUrl({ latest_build: 2, url: 'https://x.test/a.apk' })).toBe('https://x.test/a.apk');
     expect(updateUrl({ latest_build: 2 })).toBe('https://zynalive.com/download');
+    // A non-https link is never opened; the download page is used instead.
+    expect(updateUrl({ latest_build: 2, url: 'javascript:alert(1)' })).toBe('https://zynalive.com/download');
+    expect(updateUrl({ latest_build: 2, url: 'http://x.test/a.apk' })).toBe('https://zynalive.com/download');
   });
 });

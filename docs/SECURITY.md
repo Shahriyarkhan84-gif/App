@@ -187,3 +187,17 @@ Since 21 Nov 2026 there is `/id-login` and the `id-sign-in` Edge Function. The f
 5. Return a 60-second Clerk sign-in token.
 
 Unknown IDs and wrong passwords get the same `wrong_id_or_password`. No password or ID is stored or logged by the function.
+
+## Website security headers (`vercel.json`, 10 Dec 2026)
+
+Every page is sent with:
+- `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`: no other site can show Zynalive inside a frame (stops click-jacking).
+- `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`.
+- `Strict-Transport-Security: max-age=63072000`: browsers only use https for two years (subdomains not included, so any non-https subdomain keeps working).
+- `Permissions-Policy`: only camera, microphone, fullscreen and picture-in-picture, and only for Zynalive itself; location, payment, USB, serial, Bluetooth and screen capture are off.
+- `Cross-Origin-Opener-Policy: same-origin-allow-popups`: other pages can't reach into the app window; sign-in popups still work.
+
+A full script `Content-Security-Policy` is not set yet: Clerk, LiveKit, PostHog, Sentry and the face check load from several hosts, so it needs testing in report-only mode first.
+
+Frontend review (10 Dec 2026): no secrets in the app (only `EXPO_PUBLIC_*` values); no `dangerouslySetInnerHTML`; return links from Stripe and Didit only bounce to `zynalive://` / `exp://` (`ReturnBounce`, and `returnUrl` on the server); the update banner only opens `https://` links.
+

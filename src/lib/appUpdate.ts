@@ -21,6 +21,7 @@ export function updateAvailable(release: Partial<AppRelease> | null | undefined,
 
 /** Where the Update button goes: the link in the setting, else the website's download page. */
 export function updateUrl(release: Partial<AppRelease> | null | undefined): string | null {
-  if (release?.url) return release.url;
+  // Only a plain https link opens from the update banner (not javascript:, intent: or other schemes).
+  if (release?.url && /^https:\/\//i.test(release.url)) return release.url;
   return env.siteUrl ? `${env.siteUrl.replace(/\/$/, '')}/download` : null;
 }

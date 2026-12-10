@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.45.2 — Frontend security headers
+
+- Owner, 10 Dec ("frontend security"): the website now tells browsers to always use https, allows only camera, microphone, fullscreen and picture-in-picture (location, payment, USB, Bluetooth and screen capture off), and keeps other pages from reaching into the app window. The update banner only opens https links. See SECURITY.md → "Website security headers".
+
 ## 0.45.1 — Fix: Me page crashed
 
 - The Me page (and the staff portals) showed "Something went wrong … accessing supabase.auth.toJSON is not possible" after 0.45.0. The two-step status hook put the database client in its cache key, which can't be turned into text. Fixed.
