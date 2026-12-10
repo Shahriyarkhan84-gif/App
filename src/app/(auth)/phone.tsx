@@ -37,7 +37,7 @@ function PhoneScreen() {
   const [number, setNumber] = useState('');
   const [code, setCode] = useState('');
   // Set once Didit has sent a code; ties the check to that exact code.
-  const [sent, setSent] = useState<{ verificationId: string | null } | null>(null);
+  const [sent, setSent] = useState<{ verificationId: string | null; channel: 'whatsapp' | 'sms' } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [resent, setResent] = useState(false);
@@ -59,10 +59,11 @@ function PhoneScreen() {
     }
   };
 
-  // Didit texts the code (owner, 9 Dec 2026: "use Didit for phone OTP").
-  const sendCode = async () => {
-    const res = await invokeFn<{ verification_id: string | null }>(supabase, 'phone-otp', { action: 'send', phone });
-    setSent({ verificationId: res.verification_id ?? null });
+  // Didit sends the code (owner, 9 Dec 2026: "use Didit for phone OTP"): WhatsApp first, SMS when
+  // WhatsApp can't deliver (owner, 10 Dec 2026), or SMS only when the person asks for it.
+  const sendCode = async (channel?: 'sms') => {
+    const res = await invokeFn<{ verification_id: string | null; channel?: 'whatsapp' | 'sms' | null }>(supabase, 'phone-otp', { action: 'send', phone, ...(channel ? { channel } : {}) });
+    setSent({ verificationId: res.verification_id ?? null, channel: res.channel === 'whatsapp' ? 'whatsapp' : 'sms' });
   };
 
   const onSend = () => run(sendCode);
@@ -82,9 +83,9 @@ function PhoneScreen() {
       router.replace('/');
     });
 
-  const onResend = () =>
+  const onResend = (channel?: 'sms') =>
     run(async () => {
-      await sendCode();
+      await sendCode(channel);
       setCode('');
       setResent(true);
       clearTimeout(resendTimer.current);
@@ -93,11 +94,12 @@ function PhoneScreen() {
 
   if (sent) {
     return (
-      <AuthShell title="Enter the code" subtitle={`We sent a code by SMS to ${phone}.`}>
+      <AuthShell title="Enter the code" subtitle={sent.channel === 'whatsapp' ? `We sent a code on WhatsApp to ${phone}.` : `We sent a code by SMS to ${phone}.`}>
         <OtpInput value={code} onChange={(v) => { setCode(v); setError(null); }} onComplete={(v) => void onVerify(v)} error={!!error} disabled={loading} />
         <FormError message={error} />
         <Button title="Verify & continue" loading={loading} disabled={code.length < 6} onPress={() => void onVerify()} />
-        <Button title={resent ? 'Code sent again' : 'Resend code'} variant="ghost" disabled={loading || resent} onPress={onResend} />
+        <Button title={resent ? 'Code sent again' : 'Resend code'} variant="ghost" disabled={loading || resent} onPress={() => onResend()} />
+        {sent.channel === 'whatsapp' && <Button title="No WhatsApp? Send by SMS instead" variant="ghost" disabled={loading || resent} onPress={() => onResend('sms')} />}
         <Button title="Change number" variant="ghost" disabled={loading} onPress={() => { setSent(null); setCode(''); setError(null); setResent(false); clearTimeout(resendTimer.current); }} />
       </AuthShell>
     );

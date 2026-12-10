@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.48.2 — Phone codes by WhatsApp first
+
+- Owner, 10 Dec ("use WhatsApp first"): sign-in codes for phone numbers (Pakistan included) go by WhatsApp first and by SMS when WhatsApp can't deliver (`phone-otp` send tries `whatsapp`, then `sms`; a blocked number or too many codes stop at once). The code screen says "on WhatsApp" or "by SMS" and offers "No WhatsApp? Send by SMS instead". Codes still need a Didit balance above $0.
+
 ## 0.48.1 — Firebase Cloud Messaging for Android push
 
 - Owner, 10 Dec: Firebase project `zynalive-514818` added. `google-services.json` (public identifiers only) is in the repo and `android.googleServicesFile` points to it, so Android builds register with FCM and get push tokens. Pushes still go through Expo's push service (`push-send`), which needs the FCM V1 service account key uploaded on expo.dev (owner); that private key is never committed (`.gitignore`). No Firebase SDK is added: `expo-notifications` already uses FCM.

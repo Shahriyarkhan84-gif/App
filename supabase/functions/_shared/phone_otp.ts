@@ -27,3 +27,24 @@ export function phoneUsername(rand: () => number = Math.random): string {
   for (let i = 0; i < 9; i++) s += Math.floor(rand() * 10);
   return s;
 }
+
+export type Channel = 'whatsapp' | 'sms';
+
+/**
+ * Which channels to try, in order (owner, 10 Dec 2026: "use WhatsApp first"). WhatsApp first, SMS
+ * when WhatsApp can't deliver; a person who asks for SMS ("Send by SMS instead") gets SMS only.
+ */
+export function sendPlan(requested: unknown): Channel[] {
+  return requested === 'sms' ? ['sms'] : ['whatsapp', 'sms'];
+}
+
+/**
+ * Reads Didit's POST /v3/phone/send/ answer: "Success" = sent; "Blocked" = never send to this number;
+ * anything else ("Retry", missing) = this channel didn't deliver, so the next channel is tried.
+ */
+export function sendResult(data: unknown): 'sent' | 'blocked' | 'try_next' {
+  const status = (data as { status?: string } | null)?.status;
+  if (status === 'Success') return 'sent';
+  if (status === 'Blocked') return 'blocked';
+  return 'try_next';
+}

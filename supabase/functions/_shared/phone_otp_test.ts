@@ -1,6 +1,6 @@
 import { assert, assertEquals } from 'jsr:@std/assert@1';
 
-import { checkOutcome, isE164, phoneUsername } from './phone_otp.ts';
+import { checkOutcome, isE164, phoneUsername, sendPlan, sendResult } from './phone_otp.ts';
 
 Deno.test('accepts E.164 numbers only', () => {
   assert(isE164('+923001234567'));
@@ -24,4 +24,18 @@ Deno.test('maps the other Didit answers', () => {
 Deno.test('new-account usernames are zl + 9 digits', () => {
   assertEquals(phoneUsername(() => 0.5), 'zl555555555');
   assert(/^zl\d{9}$/.test(phoneUsername()));
+});
+
+Deno.test('WhatsApp first, SMS as the fallback; SMS only when asked', () => {
+  assertEquals(sendPlan(undefined), ['whatsapp', 'sms']);
+  assertEquals(sendPlan('whatsapp'), ['whatsapp', 'sms']);
+  assertEquals(sendPlan('sms'), ['sms']);
+  assertEquals(sendPlan('voice'), ['whatsapp', 'sms']);
+});
+
+Deno.test('send answers: sent, blocked, or try the next channel', () => {
+  assertEquals(sendResult({ status: 'Success' }), 'sent');
+  assertEquals(sendResult({ status: 'Blocked' }), 'blocked');
+  assertEquals(sendResult({ status: 'Retry' }), 'try_next');
+  assertEquals(sendResult(null), 'try_next');
 });

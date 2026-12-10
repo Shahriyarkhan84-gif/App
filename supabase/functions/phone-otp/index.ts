@@ -1,6 +1,7 @@
 // Phone sign-in with codes sent by Didit (owner, 9 Dec 2026: "use Didit for phone OTP").
 // Signed-out callers:
-//   { action: 'send',   phone }                         → Didit texts a code (POST /v3/phone/send/)
+//   { action: 'send',   phone, channel? }               → Didit sends a code (POST /v3/phone/send/):
+//     WhatsApp first, SMS if WhatsApp can't deliver; channel 'sms' = SMS only (owner, 10 Dec 2026)
 //   { action: 'verify', phone, code, verification_id? } → Didit checks it (POST /v3/phone/check/);
 //     only "Approved" for the same number continues. The Clerk account with that phone number is
 //     found, or created when the number is new, and a one-minute Clerk sign-in ticket is returned;
@@ -9,7 +10,7 @@
 // two-step verification are refused (a ticket would skip their second step), as in id-sign-in.
 // Rate-limited per caller and per number; Didit also caps tries per code and per number.
 import { handler, HttpError, json, readJson, requireEnv } from '../_shared/cors.ts';
-import { checkOutcome, isE164, phoneUsername } from '../_shared/phone_otp.ts';
+import { type Channel, checkOutcome, isE164, phoneUsername, sendPlan, sendResult } from '../_shared/phone_otp.ts';
 import { rateLimit } from '../_shared/redis.ts';
 import { adminClient } from '../_shared/supabase.ts';
 
@@ -39,14 +40,28 @@ Deno.serve(
   handler(async (req) => {
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
     await rateLimit('phone-otp-ip', `ip:${ip}`, 30, '15 m', { failClosed: true });
-    const { action, phone, code, verification_id } = await readJson<{ action: string; phone: string; code: string; verification_id: string }>(req);
+    const { action, phone, code, verification_id, channel } = await readJson<{ action: string; phone: string; code: string; verification_id: string; channel: string }>(req);
     if (!isE164(phone)) throw new HttpError(400, 'invalid_phone', 'Please enter a valid phone number.');
 
     if (action === 'send') {
       await rateLimit('phone-otp-send', `phone:${phone}`, 5, '1 h', { failClosed: true });
-      const sent = await didit('/phone/send/', { phone_number: phone, options: { preferred_channel: 'sms', sms_sender_name: 'Zynalive' } });
-      if (sent.status === 'Blocked') throw new HttpError(403, 'phone_blocked', 'We can’t send a code to this number.');
-      return json({ ok: true, verification_id: typeof sent.verification_id === 'string' ? sent.verification_id : null });
+      const plan = sendPlan(channel);
+      let last: Record<string, unknown> | null = null;
+      let used: Channel | null = null;
+      for (const ch of plan) {
+        try {
+          last = await didit('/phone/send/', { phone_number: phone, options: ch === 'sms' ? { preferred_channel: 'sms', sms_sender_name: 'Zynalive' } : { preferred_channel: 'whatsapp' } });
+        } catch (e) {
+          // Only a channel that couldn't deliver moves on; a bad number or too many codes stop here.
+          if (e === UNAVAILABLE && ch !== plan.at(-1)) continue;
+          throw e;
+        }
+        const result = sendResult(last);
+        if (result === 'blocked') throw new HttpError(403, 'phone_blocked', 'We can’t send a code to this number.');
+        used = ch;
+        if (result === 'sent' || ch === plan.at(-1)) break;
+      }
+      return json({ ok: true, channel: used, verification_id: typeof last?.verification_id === 'string' ? last.verification_id : null });
     }
 
     if (action !== 'verify') throw new HttpError(400, 'invalid_action', 'Unknown action');
