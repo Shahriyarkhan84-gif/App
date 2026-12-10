@@ -99,7 +99,7 @@ describe('saved cache on the phone', () => {
 
 
 describe('useRealtime', () => {
-  it('joins again with a fresh login token when the server refuses the subscription', async () => {
+  it('loads the login token before joining, and joins again with a fresh one when refused', async () => {
     jest.useFakeTimers();
     const callbacks: ((status: string) => void)[] = [];
     const channel = () => {
@@ -110,13 +110,17 @@ describe('useRealtime', () => {
     const client = { channel: jest.fn(channel), removeChannel: jest.fn(async () => 'ok'), realtime: { setAuth } };
     (useSupabase as jest.Mock).mockReturnValue(client);
     const { unmount } = await renderHook(() => useRealtime('notifications', 'user_id=eq.u1', () => {}));
+    await act(async () => { await Promise.resolve(); });
+    // The login token is loaded before the first join, so the server doesn't see "anon".
+    expect(setAuth).toHaveBeenCalledTimes(1);
+    expect(setAuth.mock.invocationCallOrder[0]).toBeLessThan(client.channel.mock.invocationCallOrder[0]);
     expect(client.channel).toHaveBeenCalledTimes(1);
-    // Joined before the login token was ready: the server answers with an error.
+    // The server still refuses (e.g. the token expired): it fetches a fresh token and joins again.
     await act(async () => callbacks[0]('CHANNEL_ERROR'));
     expect(client.removeChannel).toHaveBeenCalledTimes(1);
     await act(async () => { jest.advanceTimersByTime(2_000); });
     await act(async () => { await Promise.resolve(); });
-    expect(setAuth).toHaveBeenCalledTimes(1);
+    expect(setAuth).toHaveBeenCalledTimes(2);
     expect(client.channel).toHaveBeenCalledTimes(2);
     await act(async () => callbacks[1]('SUBSCRIBED'));
     await unmount();

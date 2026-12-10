@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.46.2 — Fix: live updates joined before the login was ready
+
+- Bug check, 10 Dec: the database logged "invalid column for filter user_id" about 100 times every 6 hours. Live updates (wallet balance, notifications, seat invites, room bans) joined the realtime connection before the login token was loaded, so the server saw a signed-out visitor and refused them; the app retried after 2 seconds, so they worked but started late. `useRealtime` now loads the token first, then joins.
+
 ## 0.46.1 — Loading screen from Canva
 
 - Owner, 10 Dec ("use the loading screen from Canva too"): the loading screen is now the owner's Canva design (page 2 of "Zynalive logo and loading screen"): the glowing ring with the Z on black, "Z Y N A L I V E" and a cyan "Loading...", with a soft glow pulse. The same screen shows on the phone splash (the ring at the same size on black), in the app (`LaunchScreen`) and instantly on the website (`scripts/web-landing.mjs`). The old gift-sparkle loading screen and its pictures are removed. Images come from `scripts/logo-from-canva.py` (`assets/loading-ring.webp`, `assets/web-splash/loading-ring.webp`, `assets/splash-icon.png`).

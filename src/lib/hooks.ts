@@ -223,7 +223,14 @@ export function useRealtime(
     let retry: ReturnType<typeof setTimeout> | undefined;
     let attempt = 0;
     let stopped = false;
+    // Load the login token into the realtime connection BEFORE joining. Joining first made the
+    // server see "anon" and refuse every filtered subscription once ("invalid column for filter
+    // user_id", ~100 database errors every 6 hours), so live updates started late (bug check, 10 Dec).
     const open = () => {
+      if (stopped) return;
+      void supabase.realtime.setAuth().catch(() => {}).finally(join);
+    };
+    const join = () => {
       if (stopped) return;
       const ch = supabase
         .channel(`${table}:${event}:${filter ?? 'all'}:${Math.random().toString(36).slice(2)}`)
@@ -237,17 +244,15 @@ export function useRealtime(
           attempt = 0;
           return;
         }
-        // Joined before the login token was ready (the server sees "anon" and refuses the filter:
-        // "invalid column for filter"), or the connection dropped: fetch a fresh token and join again,
-        // waiting 2 s, 4 s, 8 s … up to a minute. Without this, live updates stopped until a restart.
+        // Refused (the token expired or wasn't ready yet), or the connection dropped: fetch a fresh
+        // token and join again, waiting 2 s, 4 s, 8 s … up to a minute. Without this, live updates
+        // stopped until a restart.
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
           channel = null;
           void supabase.removeChannel(ch);
           clearTimeout(retry);
           const wait = Math.min(60_000, 2_000 * 2 ** attempt++);
-          retry = setTimeout(() => {
-            void supabase.realtime.setAuth().catch(() => {}).finally(open);
-          }, wait);
+          retry = setTimeout(open, wait);
         }
       });
     };
