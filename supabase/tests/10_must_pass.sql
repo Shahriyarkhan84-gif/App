@@ -2402,4 +2402,27 @@ delete from public.staff_totp where user_id = 'owner';
 delete from public.staff_step_ups where user_id = 'owner';
 
 
+---------------------------------------------------------------------------------------
+-- Health checks (5-minute monitoring)
+---------------------------------------------------------------------------------------
+reset role;
+select set_config('request.jwt.claims', '', false);
+insert into public.health_runs (ok, checks) values (true, '[]');
+select set_config('request.jwt.claims', '{"sub":"alice"}', false);
+set role authenticated;
+select tests.ok((select count(*) from public.health_runs) = 0, 'health: a normal user sees no health runs');
+select tests.fails($$insert into public.health_runs (ok) values (false)$$, '%permission denied%', 'health: users cannot write health runs');
+select tests.fails($$select public.internal_health_snapshot()$$, '%permission denied%', 'health: snapshot is server-only');
+select tests.fails($$select public.internal_health_key_ok('x')$$, '%permission denied%', 'health: key check is server-only');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"owner"}', false);
+set role authenticated;
+select tests.ok((select count(*) from public.health_runs) >= 1, 'health: the owner can read health runs');
+reset role;
+select set_config('request.jwt.claims', '', false);
+select tests.ok(not public.internal_health_key_ok('short'), 'health: a short or missing key is refused');
+select tests.ok(not public.internal_health_key_ok(repeat('a', 40)), 'health: a key is refused when Vault has none');
+select tests.ok(public.internal_health_snapshot() ? 'stuck_payments', 'health: snapshot returns the numbers');
+
+
 drop schema tests cascade;

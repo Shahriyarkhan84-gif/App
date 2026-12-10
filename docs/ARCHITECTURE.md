@@ -66,6 +66,7 @@ with `BRAND=<id>` at build time. See [WHITE_LABEL.md](WHITE_LABEL.md).
 | Localization | typed catalogs + provider, expo-localization (RTL) | `src/lib/i18n/` |
 | Regions & events | `regions`, regional `coin_packages`, `events` + scoring triggers | `…25030000_regions_events.sql`, `src/app/events/` |
 | GraphQL | Supabase `pg_graphql` at `/graphql/v1`, same token, grants and RLS as REST | `src/lib/graphql.ts`, `docs/GRAPHQL_N8N.md` |
+| Health checks | Every 5 min (pg_cron → `health-check`): login (Clerk), live (LiveKit), wallet, API, chat, storage, payments (Stripe). Safe fixes only (payments Stripe confirms, rooms LiveKit closed); riskier items become `ai_actions` proposals; alerts + weekly report by email (and WhatsApp/Slack through `ALERT_WEBHOOK_URL`) | `supabase/functions/health-check`, `_shared/health.ts`, `20261210020000_health_checks.sql` |
 | Automations | n8n on Render: owner alerts, daily report, queue reminders; read-only `automation` views; signed DB → n8n events | `render.yaml`, `automation/n8n/`, `docs/GRAPHQL_N8N.md` |
 | Code splitting | Expo Router async routes on web (one chunk per screen); LiveKit behind one on-demand import | `app.json`, `src/components/LiveLazy.tsx`, `LiveKitParts.ts` |
 | Portals | Agency portal and reseller center are web-only on their own subdomains; the phone app links out | `vercel.json`, `src/lib/portals.ts`, `src/lib/subdomain.ts` |

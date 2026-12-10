@@ -169,3 +169,9 @@ Architecture table names map 1:1 except: `users` → Clerk + `profiles`;
 - RPCs for signed-in users: `staff_totp_status()`, `staff_totp_begin()`, `staff_totp_confirm(code)`, `staff_totp_verify(code)`, `staff_totp_new_backup_codes(code)`, `staff_totp_disable(code)`. Internal only: `totp_code`, `base32_encode`, `staff_totp_check`, `staff_step_up_record`, `staff_totp_make_backup_codes`.
 - `staff_second_factor_ok()` and `set_staff_two_step()` now also accept a session verified here.
 
+## Health checks (`20261210020000_health_checks.sql`)
+
+- `health_runs`: one row per 5-minute check (ok, each check's result and time, fixes made). RLS: only platform admins can read; nobody can write except the service role.
+- `internal_health_key_ok(key)`: compares the caller's key with the Vault secret `health_check_key` (service role only).
+- `internal_health_snapshot()`: stuck payments, live rooms, messages in the last hour, new users and paid recharges this week, database size (service role only).
+- pg_cron jobs `health-check-5min` (every 5 min) and `health-check-weekly` (Mondays 04:07 UTC) call the function through pg_net, reading `project_url` and `health_check_key` from Vault at run time.

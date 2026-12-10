@@ -90,3 +90,13 @@ It is **unsigned**, so iOS shows it as "Not Verified" (it still installs). To sh
 it after the build with a code-signing or TLS certificate for the brand's domain (owner action):
 `openssl smime -sign -signer cert.pem -inkey key.pem -certfile chain.pem -nodetach -outform der -in dist/ios.mobileconfig -out dist/ios.mobileconfig.signed && mv dist/ios.mobileconfig.signed dist/ios.mobileconfig`.
 Keep the key out of the repo (a CI secret).
+
+## Health check alerts (Edge Function secrets)
+
+| Name | What |
+| --- | --- |
+| `OWNER_EMAIL` | Where alerts and the weekly report go (needs `RESEND_API_KEY`). |
+| `ALERT_WEBHOOK_URL` | Optional. Gets the same alerts as JSON, e.g. an n8n webhook that forwards to WhatsApp or Slack. |
+
+The cron job's key and the project URL are in Supabase Vault (`health_check_key`, `project_url`), created once in the database, never in code.
+

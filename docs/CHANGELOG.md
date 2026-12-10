@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.48.0 — Health checks every 5 minutes (safe self-healing)
+
+- Owner, 10 Dec (monitoring diagram, option 1): a `health-check` function now runs every 5 minutes from the database's scheduler and tests login, live video, wallet, API, chat, storage and payments. It fixes only what is safe: card payments Stripe has already decided (credited or closed through the same functions as the Stripe webhook) and live rooms LiveKit has already closed. Anything riskier (payments Stripe can't settle after 2 hours, database over 400 MB) becomes a proposal for the owner. Each run is stored in `health_runs` (admins only). Alerts go by email when something breaks or recovers (and hourly while it stays broken), plus a weekly report on Mondays at 9:07 am Pakistan time; WhatsApp or Slack through an n8n webhook when `ALERT_WEBHOOK_URL` is set. First live run: all 7 checks passed in about 1 second, and one expired card payment was closed as Stripe reported.
+
 ## 0.47.1 — APK build: free disk space first
 
 - Bug check, 10 Dec: APK build 32 failed with "No space left on device" during the Android compile, so no new APK came out. The workflow now removes the runner's unused toolchains (.NET, Haskell, CodeQL, Boost, Swift, PyPy) before building. Build 33 then ran out of memory while bundling the app's JavaScript; the workflow now adds 8 GB of swap, caps the bundler at 4 GB and runs 2 Gradle workers instead of 3.

@@ -16,6 +16,8 @@ const NEEDED: Record<string, string[]> = {
   rate_limits_upstash: ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'],
   cnic_duplicate_check: ['CNIC_HASH_KEY'],
   emails: ['RESEND_API_KEY'],
+  // Health check alerts and weekly report (ALERT_WEBHOOK_URL for WhatsApp/Slack via n8n is optional).
+  health_alerts: ['OWNER_EMAIL', 'RESEND_API_KEY'],
 };
 
 Deno.serve((req) => {

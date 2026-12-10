@@ -122,3 +122,6 @@ All need a signed-in user. Code checks return `{ ok: true, … }` or `{ ok: fals
 | `staff_totp_new_backup_codes(p_code)` | Replaces the backup codes |
 | `staff_totp_disable(p_code)` | Turns it off (authenticator or backup code) |
 
+### `health-check` (no JWT; key header)
+
+`POST /functions/v1/health-check` with `x-health-key` (Vault `health_check_key`). Called by pg_cron every 5 minutes; `?report=weekly` sends the weekly report. Returns `{ ok, checks[], fixes, alert }`. Checks: api, login, live, wallet, chat, storage, payments. Safe fixes: pending card payments older than 15 minutes are settled with what Stripe returns (`internal_credit_payment` / `internal_fail_payment`), and rooms LiveKit already closed are ended (`internal_end_stream_by_livekit_room`). Payments still pending after 2 hours and a database over 400 MB become `ai_actions` proposals (agent `ops`).
