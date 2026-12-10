@@ -296,7 +296,7 @@ function RootLayout() {
     if (fontsReady) SplashScreen.hide();
   }, [fontsReady]);
   // Same dark as the splash and the loading page, so nothing flashes light in between.
-  if (!fontsReady) return <View style={{ flex: 1, backgroundColor: '#0B1E4A' }} />;
+  if (!fontsReady) return <View style={{ flex: 1, backgroundColor: '#03020C' }} />;
   if (missingRequiredEnv.length > 0) return <MissingConfig />;
   return (
     <ClerkProvider publishableKey={env.clerkPublishableKey} tokenCache={tokenCache} __experimental_resourceCache={Platform.OS === 'web' ? undefined : resourceCache}>

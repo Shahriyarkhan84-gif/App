@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.46.0 — New logo from Canva
+
+- Owner, 10 Dec ("update new zynalive logo that I made with canva"): every logo is now the owner's neon purple-to-blue Z in a glowing ring (Canva design "Zynalive logo and loading screen"): app icon, Android adaptive icon (foreground, background, monochrome), splash screen, favicon, the in-app and sign-in logo, the website's `logo.png` and the link-preview image (`og-image.png`, the ring with ZYNALIVE). The splash background is the logo's near-black navy (`#03020C`). Files are made by `python3 -I scripts/logo-from-canva.py <page1.png> <page2.png>` from the Canva PNG export; the master is `assets/logo-source.png`. The old "Ring Z" script (`scripts/make-logo.mjs`) and `assets/logo-mark.svg` are removed. Phones get the new icon with the next APK.
+
 ## 0.45.2 — Frontend security headers
 
 - Owner, 10 Dec ("frontend security"): the website now tells browsers to always use https, allows only camera, microphone, fullscreen and picture-in-picture (location, payment, USB, Bluetooth and screen capture off), and keeps other pages from reaching into the app window. The update banner only opens https links. See SECURITY.md → "Website security headers".

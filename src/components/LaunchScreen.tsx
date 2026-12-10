@@ -60,7 +60,7 @@ function MascotLogo({ size, v }: { size: number; v: Steps }) {
         ],
       }}
     >
-      <Image source={require('../../assets/icon.png')} style={{ width: size, height: size, borderRadius: size * 0.24 }} contentFit="cover" />
+      <Image source={require('../../assets/logo.png')} style={{ width: size, height: size, borderRadius: size * 0.24 }} contentFit="cover" />
     </Animated.View>
   );
 }
@@ -95,7 +95,7 @@ function restartApp() {
 
 // LP5 layout (Figma "Loading page — 3 more options"), the same as the instant HTML screen in
 // scripts/web-landing.mjs: [gift picture, size, left %, top %, tilt°] and [left %, top %, size] sparkles.
-const SPLASH_BG = '#0B1E4A';
+const SPLASH_BG = '#03020C';
 const GOLD = '#FDE68A';
 const GIFTS: [string, number, number, number, number][] = [['g01', 84, 9, 20, -14], ['g12', 100, 64, 18, 12], ['g10', 64, 14, 45, 8], ['g05', 74, 72, 40, -8], ['g03', 84, 8, 64, -10], ['g09', 74, 74, 62, 10], ['g14', 92, 38, 76, 0]];
 const SPARKS: [number, number, number][] = [[12, 8, 14], [70, 6, 10], [26, 33, 12], [88, 28, 9], [50, 14, 8], [6, 52, 10], [92, 52, 12], [46, 68, 8], [64, 72, 14], [16, 86, 10], [84, 86, 12], [52, 92, 9]];

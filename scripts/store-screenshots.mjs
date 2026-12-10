@@ -18,8 +18,7 @@ const spend = brand.units.spend[1];
 const earn = brand.units.earn[1];
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const font = (p) => pathToFileURL(join(root, 'node_modules/@expo-google-fonts', p)).href;
-const logo = readFileSync(join(root, 'assets/logo-mark.svg'), 'utf8').replace(/<\?xml[^>]*>/, '');
-const logoUri = `data:image/svg+xml;base64,${Buffer.from(logo).toString('base64')}`;
+const logoUri = `data:image/png;base64,${readFileSync(join(root, 'assets/logo.png')).toString('base64')}`;
 
 const NAVY = '#0C2340';
 const LIVE_RED = '#E11D48';
