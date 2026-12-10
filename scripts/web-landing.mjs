@@ -49,29 +49,19 @@ renameSync(at('index.html'), at('app.html'));
     writeFileSync(at('app.html'), html.replace('<head>', `<head>${hints}`));
   }
 }
-// Instant loading screen (owner's pick LP5 "Gift sparkle", 21 Nov 2026; Figma "Loading page — 3 more
-// options"): plain HTML and CSS inside #root, so it shows at once while the app's code downloads. Navy to
-// teal, the 3D gifts floating around the logo, sparkles, "Unwrapping the fun…". React replaces it with the
-// same design (LaunchScreen) when the app starts. Pictures are small inlined copies (assets/web-splash).
+// Instant loading screen (the owner's Canva loading screen, 10 Dec 2026): plain HTML and CSS inside
+// #root, so it shows at once while the app's code downloads. The glowing ring with the Z on black,
+// "ZYNALIVE" and a cyan "Loading...". React replaces it with the same design (LaunchScreen) when the app
+// starts. The picture is a small inlined copy (assets/web-splash/loading-ring.webp).
 {
-  const img = (n) => `data:image/webp;base64,${readFileSync(new URL(`../assets/web-splash/${n}.webp`, import.meta.url)).toString('base64')}`;
-  // [picture, size (px at 390 wide), left %, top %, tilt°] — the same layout as LaunchScreen.
-  const GIFTS = [['rose', 84, 9, 20, -14], ['crown', 100, 64, 18, 12], ['ring', 64, 14, 45, 8], ['teddy', 74, 72, 40, -8], ['heart', 84, 8, 64, -10], ['diamond', 74, 74, 62, 10], ['chest', 92, 38, 76, 0]];
-  const SPARKS = [[12, 8, 14], [70, 6, 10], [26, 33, 12], [88, 28, 9], [50, 14, 8], [6, 52, 10], [92, 52, 12], [46, 68, 8], [64, 72, 14], [16, 86, 10], [84, 86, 12], [52, 92, 9]];
-  const star = (c) => `<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12z" fill="${c}"/></svg>`;
-  const gifts = GIFTS.map(([n, size, x, y, r], i) =>
-    `<img src="${img(n)}" alt="" style="position:absolute;left:${x}%;top:${y}%;width:${size}px;height:${size}px;object-fit:contain;--r:${r}deg;transform:rotate(var(--r));filter:drop-shadow(0 10px 14px rgba(0,0,0,.35));animation:zlf 3.${i}s ease-in-out infinite alternate" />`).join('');
-  const sparks = SPARKS.map(([x, y, size], i) =>
-    `<span style="position:absolute;left:${x}%;top:${y}%;width:${size}px;height:${size}px;opacity:.85;animation:zlt 1.${4 + (i % 5)}s ease-in-out infinite alternate">${star(i % 2 ? '#FDE68A' : '#FFFFFF')}</span>`).join('');
+  const ring = `data:image/webp;base64,${readFileSync(new URL('../assets/web-splash/loading-ring.webp', import.meta.url)).toString('base64')}`;
   const splash =
-    '<div id="zl-splash" style="position:fixed;inset:0;overflow:hidden;background:linear-gradient(135deg,#0B1E4A 0%,#0E4F6B 60%,#0F766E 100%);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif">' +
-    sparks + gifts +
-    '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px">' +
-    `<img src="${img('logo')}" width="110" height="110" alt="" style="border-radius:26px;box-shadow:0 0 40px rgba(253,230,138,.4)" />` +
-    '<div style="font-size:36px;font-weight:800;letter-spacing:-.5px;color:#fff">zyna<span style="color:#FDE68A">live</span></div>' +
-    '<div style="font-size:15px;font-weight:700;color:#FDE68A">Unwrapping the fun…</div></div>' +
-    '<style>@keyframes zlf{to{transform:rotate(var(--r)) translateY(-10px)}}@keyframes zlt{to{opacity:.25;transform:scale(.7)}}' +
-    '@media (prefers-reduced-motion:reduce){#zl-splash *{animation:none!important}}html,body{background:#0B1E4A}</style></div>';
+    '<div id="zl-splash" style="position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif">' +
+    `<img src="${ring}" width="220" height="220" alt="" style="animation:zlp 1.1s ease-in-out infinite alternate" />` +
+    '<div style="margin-top:18px;padding-left:9px;font-size:22px;font-weight:500;letter-spacing:9px;color:#fff">ZYNALIVE</div>' +
+    '<div style="margin-top:14px;font-size:13px;letter-spacing:2px;color:#5EEAD4;animation:zlb 1.1s ease-in-out infinite alternate">Loading...</div>' +
+    '<style>@keyframes zlp{to{transform:scale(1.035)}}@keyframes zlb{from{opacity:.45}}' +
+    '@media (prefers-reduced-motion:reduce){#zl-splash *{animation:none!important}}html,body{background:#000}</style></div>';
   const html = readFileSync(at('app.html'), 'utf8');
   const out = html.replace('<div id="root"></div>', `<div id="root">${splash}</div>`);
   if (out === html) throw new Error('app.html: root element not found for the instant loading screen');

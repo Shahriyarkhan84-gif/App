@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.46.1 — Loading screen from Canva
+
+- Owner, 10 Dec ("use the loading screen from Canva too"): the loading screen is now the owner's Canva design (page 2 of "Zynalive logo and loading screen"): the glowing ring with the Z on black, "Z Y N A L I V E" and a cyan "Loading...", with a soft glow pulse. The same screen shows on the phone splash (the ring at the same size on black), in the app (`LaunchScreen`) and instantly on the website (`scripts/web-landing.mjs`). The old gift-sparkle loading screen and its pictures are removed. Images come from `scripts/logo-from-canva.py` (`assets/loading-ring.webp`, `assets/web-splash/loading-ring.webp`, `assets/splash-icon.png`).
+
 ## 0.46.0 — New logo from Canva
 
 - Owner, 10 Dec ("update new zynalive logo that I made with canva"): every logo is now the owner's neon purple-to-blue Z in a glowing ring (Canva design "Zynalive logo and loading screen"): app icon, Android adaptive icon (foreground, background, monochrome), splash screen, favicon, the in-app and sign-in logo, the website's `logo.png` and the link-preview image (`og-image.png`, the ring with ZYNALIVE). The splash background is the logo's near-black navy (`#03020C`). Files are made by `python3 -I scripts/logo-from-canva.py <page1.png> <page2.png>` from the Canva PNG export; the master is `assets/logo-source.png`. The old "Ring Z" script (`scripts/make-logo.mjs`) and `assets/logo-mark.svg` are removed. Phones get the new icon with the next APK.
