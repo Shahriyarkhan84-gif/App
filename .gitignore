@@ -44,3 +44,7 @@ yarn-error.*
 supabase/.temp/
 supabase/.branches/
 .vercel
+
+# Firebase service account keys (FCM V1): upload to expo.dev, never commit
+*-firebase-adminsdk-*.json
+*service-account*.json
