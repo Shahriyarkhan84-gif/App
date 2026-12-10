@@ -2,7 +2,7 @@
 
 ## 0.47.1 — APK build: free disk space first
 
-- Bug check, 10 Dec: APK build 32 failed with "No space left on device" during the Android compile, so no new APK came out. The workflow now removes the runner's unused toolchains (.NET, Haskell, CodeQL, Boost, Swift, PyPy) before building.
+- Bug check, 10 Dec: APK build 32 failed with "No space left on device" during the Android compile, so no new APK came out. The workflow now removes the runner's unused toolchains (.NET, Haskell, CodeQL, Boost, Swift, PyPy) before building. Build 33 then ran out of memory while bundling the app's JavaScript; the workflow now adds 8 GB of swap, caps the bundler at 4 GB and runs 2 Gradle workers instead of 3.
 
 ## 0.47.0 — Me page redesign (B3 · Neon dark)
 

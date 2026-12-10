@@ -26,6 +26,12 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift "$AGENT_TOOLSDIRECTORY/PyPy" || true
           df -h /
+      # Run 33 was shut down by the runner while Gradle bundled the JavaScript (out of memory: Gradle
+      # workers and the bundler at once). 8 GB of swap gives headroom; fewer workers lower the peak.
+      - name: Add swap
+        run: |
+          sudo fallocate -l 8G /swapfile_apk && sudo chmod 600 /swapfile_apk && sudo mkswap /swapfile_apk && sudo swapon /swapfile_apk
+          free -h
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -51,9 +57,10 @@ jobs:
       # and skip the release lint (the app is linted by `npm run lint` in CI).
       - name: Build release APK
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=3 -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+        run: ./gradlew assembleRelease --no-daemon "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8" -Dorg.gradle.workers.max=2 -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
         env:
           NODE_ENV: production
+          NODE_OPTIONS: --max-old-space-size=4096
           SENTRY_DISABLE_AUTO_UPLOAD: 'true'
       - name: Name the APK
         run: |
