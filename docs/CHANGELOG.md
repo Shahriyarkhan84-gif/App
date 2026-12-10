@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.49.1 — Phone codes back on Clerk SMS
+
+- Owner, 10 Dec ("Clerk for sign up and sign in", Clerk SMS plus email and Google): phone sign-in and sign-up use Clerk's SMS codes again, as before 0.43 (`/phone`: a known number signs in, a new number creates the account). Didit is no longer needed for sign-in; the `phone-otp` function stays deployed but the app doesn't call it. Google and email sign-in are unchanged. Needs Clerk → User & authentication → Phone turned on, with Pakistan (+92) allowed for SMS.
+
 ## 0.49.0 — Security audit and nightly backups
 
 - Owner, 10 Dec (monitoring: security audits, database backups): the 5-minute health check now has an 8th check, `security` (`internal_security_audit`): every public table must have row level security, no unexpected security definer function may be open to signed-out users, no unexpected storage bucket may be public. A finding fails the check and alerts the owner. First live run: all clean.
