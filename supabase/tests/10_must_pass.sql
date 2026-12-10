@@ -2425,4 +2425,14 @@ select tests.ok(not public.internal_health_key_ok(repeat('a', 40)), 'health: a k
 select tests.ok(public.internal_health_snapshot() ? 'stuck_payments', 'health: snapshot returns the numbers');
 
 
+-- Security audit
+select set_config('request.jwt.claims', '{"sub":"alice"}', false);
+set role authenticated;
+select tests.fails($$select public.internal_security_audit()$$, '%permission denied%', 'audit: server-only');
+reset role;
+select set_config('request.jwt.claims', '', false);
+select tests.ok(public.internal_security_audit()->'tables_without_rls' = '[]'::jsonb, 'audit: every public table has row level security');
+select tests.ok(public.internal_security_audit()->'anon_definer_functions' = '[]'::jsonb, 'audit: no unexpected security definer function is open to signed-out users');
+
+
 drop schema tests cascade;

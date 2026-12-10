@@ -1,0 +1,72 @@
+# Nightly encrypted database backup (owner, 10 Dec 2026: monitoring "Database backups"). The Supabase
+# project is on the free plan, which keeps no backups, so this keeps 30 days of them on GitHub.
+#
+# Needs two repository secrets (GitHub → Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL     Supabase → Connect → Session pooler connection string (with the password)
+#   BACKUP_PASSPHRASE   any long random passphrase; keep a copy somewhere safe, it is needed to restore
+#
+# Each run dumps the app's schemas (public, private, automation), checks the dump can be read back by
+# pg_restore, encrypts it with the passphrase and keeps it as a 30-day artifact. A failed run emails
+# the repository owner (GitHub's default), and the 6-hourly bug check reports it.
+# Restore: download the artifact, `gpg -d backup.dump.gpg > backup.dump`, then
+# `pg_restore --clean --if-exists --no-owner -d "<connection string>" backup.dump`.
+name: Database backup
+
+on:
+  schedule:
+    - cron: '13 21 * * *' # 02:13 in Pakistan
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check secrets
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Add the SUPABASE_DB_URL and BACKUP_PASSPHRASE repository secrets (see this file's header)."
+            exit 1
+          fi
+      # pg_dump must be at least the server's version (Postgres 17).
+      - name: Install Postgres 17 client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+      - name: Dump the database
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          /usr/lib/postgresql/17/bin/pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-privileges \
+            --schema=public --schema=private --schema=automation --file=backup.dump
+          ls -lh backup.dump
+      - name: Check the backup can be restored
+        run: |
+          ITEMS=$(/usr/lib/postgresql/17/bin/pg_restore --list backup.dump | grep -c ' TABLE ')
+          echo "Tables in backup: $ITEMS"
+          if [ "$ITEMS" -lt 20 ]; then echo "::error::Backup looks incomplete ($ITEMS tables)"; exit 1; fi
+      - name: Encrypt
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" \
+            --symmetric --cipher-algo AES256 --output backup.dump.gpg backup.dump
+          rm backup.dump
+          echo "NAME=zynalive-db-$(date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: backup.dump.gpg
+          retention-days: 30

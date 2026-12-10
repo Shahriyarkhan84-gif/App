@@ -2,7 +2,8 @@
 // layer", safe parts). POST /functions/v1/health-check with header x-health-key (Vault secret
 // `health_check_key`); `?report=weekly` sends the weekly report instead.
 //
-// Checks: api (database), login (Clerk), live (LiveKit), wallet, chat, storage, payments (Stripe).
+// Checks: api (database), login (Clerk), live (LiveKit), wallet, chat, storage, payments (Stripe),
+// security (internal_security_audit: row security, functions open to signed-out users, public storage).
 // Safe fixes, done automatically:
 //   - pending card payments older than 15 min: ask Stripe and apply what Stripe says, through the
 //     same internal_credit_payment / internal_fail_payment as the webhook (coins only for paid);
@@ -62,6 +63,14 @@ async function runChecks(db: Db) {
     timed('chat', async () => { const { error } = await db.from('direct_messages').select('id', { head: true, count: 'estimated' }).limit(1); if (error) throw error; }),
     timed('storage', async () => { const { error } = await db.storage.listBuckets(); if (error) throw error; }),
     timed('payments', async () => { await getStripe().checkout.sessions.list({ limit: 1 }); }),
+    // Security audit: no public table without row security, no unexpected function open to signed-out
+    // users, no unexpected public storage (owner, 10 Dec 2026: "Security audits").
+    timed('security', async () => {
+      const { data, error } = await db.rpc('internal_security_audit');
+      if (error) throw error;
+      const found = Object.entries((data ?? {}) as Record<string, string[]>).filter(([, v]) => v.length).map(([k, v]) => `${k}: ${v.join(', ')}`);
+      if (found.length) throw new Error(found.join(' · '));
+    }),
   ]);
 
   // Fix 1: pending card payments Stripe has already decided.

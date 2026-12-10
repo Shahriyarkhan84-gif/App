@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.49.0 — Security audit and nightly backups
+
+- Owner, 10 Dec (monitoring: security audits, database backups): the 5-minute health check now has an 8th check, `security` (`internal_security_audit`): every public table must have row level security, no unexpected security definer function may be open to signed-out users, no unexpected storage bucket may be public. A finding fails the check and alerts the owner. First live run: all clean.
+- The Supabase project is on the free plan, which keeps no backups. New GitHub workflow **Database backup** dumps the app's schemas every night at 02:13 Pakistan time, checks the dump can be restored, encrypts it and keeps 30 days. Needs the `SUPABASE_DB_URL` and `BACKUP_PASSPHRASE` repository secrets (owner).
+
 ## 0.48.2 — Phone codes by WhatsApp first
 
 - Owner, 10 Dec ("use WhatsApp first"): sign-in codes for phone numbers (Pakistan included) go by WhatsApp first and by SMS when WhatsApp can't deliver (`phone-otp` send tries `whatsapp`, then `sms`; a blocked number or too many codes stop at once). The code screen says "on WhatsApp" or "by SMS" and offers "No WhatsApp? Send by SMS instead". Codes still need a Didit balance above $0.

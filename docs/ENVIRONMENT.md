@@ -105,3 +105,12 @@ The cron job's key and the project URL are in Supabase Vault (`health_check_key`
 - `google-services.json` (repo root, Firebase project `zynalive-514818`): public identifiers, referenced by `app.json` → `android.googleServicesFile`.
 - FCM V1 service account key (private): uploaded on expo.dev → project → Credentials → Android → FCM V1 service account key. Never committed.
 
+## Nightly database backup (GitHub Actions secrets)
+
+| Name | What |
+| --- | --- |
+| `SUPABASE_DB_URL` | Supabase → Connect → Session pooler connection string, with the database password. |
+| `BACKUP_PASSPHRASE` | Long random passphrase that encrypts each backup; keep a copy, restores need it. |
+
+Restore steps are in `.github/workflows/db-backup.yml`.
+
