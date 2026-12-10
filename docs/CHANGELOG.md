@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.48.1 — Firebase Cloud Messaging for Android push
+
+- Owner, 10 Dec: Firebase project `zynalive-514818` added. `google-services.json` (public identifiers only) is in the repo and `android.googleServicesFile` points to it, so Android builds register with FCM and get push tokens. Pushes still go through Expo's push service (`push-send`), which needs the FCM V1 service account key uploaded on expo.dev (owner); that private key is never committed (`.gitignore`). No Firebase SDK is added: `expo-notifications` already uses FCM.
+
 ## 0.48.0 — Health checks every 5 minutes (safe self-healing)
 
 - Owner, 10 Dec (monitoring diagram, option 1): a `health-check` function now runs every 5 minutes from the database's scheduler and tests login, live video, wallet, API, chat, storage and payments. It fixes only what is safe: card payments Stripe has already decided (credited or closed through the same functions as the Stripe webhook) and live rooms LiveKit has already closed. Anything riskier (payments Stripe can't settle after 2 hours, database over 400 MB) becomes a proposal for the owner. Each run is stored in `health_runs` (admins only). Alerts go by email when something breaks or recovers (and hourly while it stays broken), plus a weekly report on Mondays at 9:07 am Pakistan time; WhatsApp or Slack through an n8n webhook when `ALERT_WEBHOOK_URL` is set. First live run: all 7 checks passed in about 1 second, and one expired card payment was closed as Stripe reported.

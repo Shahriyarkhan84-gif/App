@@ -100,3 +100,8 @@ Keep the key out of the repo (a CI secret).
 
 The cron job's key and the project URL are in Supabase Vault (`health_check_key`, `project_url`), created once in the database, never in code.
 
+## Android push (Firebase Cloud Messaging)
+
+- `google-services.json` (repo root, Firebase project `zynalive-514818`): public identifiers, referenced by `app.json` → `android.googleServicesFile`.
+- FCM V1 service account key (private): uploaded on expo.dev → project → Credentials → Android → FCM V1 service account key. Never committed.
+
