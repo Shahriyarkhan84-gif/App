@@ -30,8 +30,8 @@ from .graphs.recommendations import build_recommendations_graph
 from .graphs.support import build_support_graph
 from .graphs.translation import build_translation_graph
 from .llm import LLM, ClaudeLLM, LLMRefusal
-from .media.pipeline import FFmpegTools, MediaTools, process_media
-from .media.storage import Storage, SupabaseStorage
+from .media.pipeline import OUTPUT_BUCKET, FFmpegTools, MediaTools, process_media
+from .media.storage import R2Storage, RoutedStorage, Storage, SupabaseStorage
 from .media.subtitles import Transcriber, generate_subtitles
 from .search_sync import PineconeIndex, SearchIndex, sync_live_rooms
 
@@ -238,13 +238,23 @@ def load_transcriber(model_size: str) -> Transcriber | None:
         return None
 
 
+def media_storage(settings: Settings) -> Storage:
+    """Supabase Storage for everything, or, with the R2 keys set, R2 for the `media` bucket."""
+    supabase = SupabaseStorage(settings.supabase_url, settings.supabase_service_key)
+    if settings.r2_account_id and settings.r2_access_key_id and settings.r2_secret_access_key:
+        log.info("media output goes to Cloudflare R2 bucket %s", settings.r2_bucket)
+        r2 = R2Storage(settings.r2_account_id, settings.r2_access_key_id, settings.r2_secret_access_key, settings.r2_bucket)
+        return RoutedStorage(supabase, {OUTPUT_BUCKET: r2})
+    return supabase
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     settings = Settings()
     db = Database(settings.database_url, max_size=settings.concurrency + 2)
     media = None
     if settings.queues in ("all", "media") and settings.supabase_url and settings.supabase_service_key:
-        media = MediaContext(SupabaseStorage(settings.supabase_url, settings.supabase_service_key), FFmpegTools(), settings.media_preset,
+        media = MediaContext(media_storage(settings), FFmpegTools(), settings.media_preset,
                              load_transcriber(settings.subtitles_model))
     elif settings.queues == "media":
         raise SystemExit("WORKER_QUEUES=media needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY")

@@ -61,6 +61,8 @@ Template: `supabase/functions/.env.example`. Copy it to `supabase/functions/.env
 | `AI_CEO_EVERY_MIN` / `AI_FRAUD_EVERY_MIN` / `AI_RECS_EVERY_MIN` | 60 / 30 / 15 | Schedules |
 | `WORKER_QUEUES` | `all` | `ai` (Dockerfile) · `media` (Dockerfile.media) · `all`. A replica never claims a job kind it has no handler for. |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | — | Media worker only: downloads sources from `uploads`, writes HLS to `media`. Server-side only. |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | — | Media worker only, optional: with all three, the viewer-facing `media` files (HLS, thumbnails, subtitles) go to Cloudflare R2 instead of Supabase Storage. Same values as the Supabase secrets. Server-side only. |
+| `R2_BUCKET` | `zynalive-media` | R2 bucket for those files |
 | `MEDIA_PRESET` | `medium` | x264/x265 preset (`faster` to save CPU, `slow` for quality) |
 | `SUBTITLES_MODEL` | `small` | Whisper model size for subtitles (needs `pip install '.[subtitles]'`) |
 | `PINECONE_API_KEY` | — | Smart search: the AI worker syncs live rooms to Pinecone every minute (off when empty). Server-side only. |

@@ -2,7 +2,8 @@
 
 ## 0.49.2 — Cloudflare R2 storage connected
 
-- Owner, 11 Dec: R2 is on. Bucket `zynalive-media` created (eastern North America, beside the database). The owner saved `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` as Supabase secrets; `config-status` now reports them as `r2_storage` (ready). Nothing reads or writes R2 yet: media still lives in Supabase Storage until the move is built.
+- Owner, 11 Dec: R2 is on. Bucket `zynalive-media` created (eastern North America, beside the database). The owner saved `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` as Supabase secrets; `config-status` now reports them as `r2_storage` (ready). - The video worker can now write finished videos (HLS renditions, thumbnails, subtitles: the files viewers download) to R2, which charges nothing for downloads. It switches on when `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` are set on the worker (`render.yaml` lists them); sources stay in Supabase's private `uploads` bucket. Requests are signed with AWS Signature V4, tested against AWS's published example. Nothing to copy: the live database has no videos yet (only 7 small avatar and cover images, which stay in Supabase).
+- Still to do: a public address for the bucket (`media.zynalive.com`, needs zynalive.com on Cloudflare), then `platform_settings.media.media_base` points there.
 
 ## 0.49.1 — Phone codes back on Clerk SMS
 

@@ -47,6 +47,13 @@ services:
         sync: false
       - key: ANTHROPIC_API_KEY
         sync: false
+      # Cloudflare R2 (optional): with all three, finished videos go to the zynalive-media bucket.
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
 
   # n8n automations (docs/GRAPHQL_N8N.md): owner alerts, daily report, queue reminders. Reads only the
   # `automation` views through its own read-only database role; never holds a Supabase service key.

@@ -62,7 +62,7 @@ with `BRAND=<id>` at build time. See [WHITE_LABEL.md](WHITE_LABEL.md).
 | Feedback | ProductBridge board link | Profile → Share feedback |
 | Web hosting | Vercel (static Expo web export) | `vercel.json` |
 | Workers hosting | Render Blueprint: AI agents + media worker (Docker, us-east next to the database) | `render.yaml`, `docs/HOSTING.md` |
-| Media pipeline | Supabase Storage (`uploads` private, `media` public) + media worker (ffmpeg: libx264/libx265/zscale; Whisper) | `supabase/migrations/…25010000_media_pipeline.sql`, `agents/zynalive_agents/media/`, `src/app/videos/` |
+| Media pipeline | Supabase Storage (`uploads` private, `media` public; `media` moves to Cloudflare R2 bucket `zynalive-media` when the worker has the R2 keys) + media worker (ffmpeg: libx264/libx265/zscale; Whisper) | `supabase/migrations/…25010000_media_pipeline.sql`, `agents/zynalive_agents/media/`, `src/app/videos/` |
 | Localization | typed catalogs + provider, expo-localization (RTL) | `src/lib/i18n/` |
 | Regions & events | `regions`, regional `coin_packages`, `events` + scoring triggers | `…25030000_regions_events.sql`, `src/app/events/` |
 | GraphQL | Supabase `pg_graphql` at `/graphql/v1`, same token, grants and RLS as REST | `src/lib/graphql.ts`, `docs/GRAPHQL_N8N.md` |

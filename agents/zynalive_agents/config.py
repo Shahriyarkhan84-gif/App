@@ -29,6 +29,13 @@ class Settings:
     # Media worker: Supabase Storage access (service role) + encoder preset.
     supabase_url: str | None = field(default_factory=lambda: os.environ.get("SUPABASE_URL"))
     supabase_service_key: str | None = field(default_factory=lambda: os.environ.get("SUPABASE_SERVICE_ROLE_KEY"))
+    # Cloudflare R2 (optional): with all three keys, viewer-facing media (the `media` bucket) goes
+    # to this R2 bucket instead of Supabase Storage. Point platform_settings.media.media_base at
+    # the bucket's public address at the same time.
+    r2_account_id: str | None = field(default_factory=lambda: os.environ.get("R2_ACCOUNT_ID"))
+    r2_access_key_id: str | None = field(default_factory=lambda: os.environ.get("R2_ACCESS_KEY_ID"))
+    r2_secret_access_key: str | None = field(default_factory=lambda: os.environ.get("R2_SECRET_ACCESS_KEY"))
+    r2_bucket: str = field(default_factory=lambda: os.environ.get("R2_BUCKET", "zynalive-media"))
     media_preset: str = field(default_factory=lambda: os.environ.get("MEDIA_PRESET", "medium"))
     # Smart search (Pinecone): the AI worker keeps an index of live rooms in sync every minute.
     pinecone_api_key: str | None = field(default_factory=lambda: os.environ.get("PINECONE_API_KEY"))
