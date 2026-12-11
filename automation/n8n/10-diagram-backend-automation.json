@@ -1,0 +1,731 @@
+{
+ "name": "Zynalive · Backend automation map",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## Triggers\nWhat starts work: timers, webhooks, the job queue",
+    "height": 1440,
+    "width": 280,
+    "color": 4
+   },
+   "id": "14f0ca11-f8d8-560f-8633-1c0523549715",
+   "name": "Zone · Triggers",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -40,
+    -120
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## Supabase Edge Functions\nServer code; checks secrets and signatures",
+    "height": 1440,
+    "width": 620,
+    "color": 5
+   },
+   "id": "05b50261-274e-58f4-9e9c-564b4a197e24",
+   "name": "Zone · Supabase Edge Functions",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    260,
+    -120
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## Database (Postgres)\nRLS + security definer RPCs; money only via RPCs",
+    "height": 1440,
+    "width": 300,
+    "color": 3
+   },
+   "id": "7b2b4824-d1e3-5ca8-990d-ebcebd70b6e8",
+   "name": "Zone · Database (Postgres)",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    900,
+    -120
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## Workers & n8n\nRender: AI agents, media worker, n8n",
+    "height": 1440,
+    "width": 300,
+    "color": 1
+   },
+   "id": "842f38a7-6f0a-5206-8747-a2ae68675c92",
+   "name": "Zone · Workers & n8n",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    1220,
+    -120
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## Results\nWhat people and systems get",
+    "height": 1440,
+    "width": 300,
+    "color": 2
+   },
+   "id": "468c4ea6-d9b8-5049-b085-8c901d2ab33e",
+   "name": "Zone · Results",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    1540,
+    -120
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## Diagram only\nEvery step here is a 'No operation' node: importing or running this changes nothing.\nLeft to right: what starts work → server code → database → workers → results.\nMoney is credited only by internal_credit_payment() with data Stripe returned.",
+    "height": 210,
+    "width": 560,
+    "color": 7
+   },
+   "id": "205c3374-f584-5eff-92c1-4584776633cd",
+   "name": "Read me",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -40,
+    -340
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "0c2ecd5d-ce08-5d14-af0f-2585df0289bf",
+   "name": "pg_cron every 5 min",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    0,
+    40
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "e01e1c2d-976d-5109-a3a4-f13a10bf3163",
+   "name": "pg_cron every minute",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    0,
+    200
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "075584d8-2bb3-5fc1-8ea6-8141e0824840",
+   "name": "Stripe webhook",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    0,
+    360
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "e7a68c32-b8fa-5c2b-90ec-7c1160a95945",
+   "name": "Clerk webhook",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    0,
+    520
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "e734cb78-2849-5942-b32e-0fb1238983d2",
+   "name": "LiveKit webhook",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    0,
+    680
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "daa668eb-c02f-5f32-9245-8ac101021907",
+   "name": "Didit webhook",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    0,
+    840
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "251ed22f-7a6c-5036-86fc-22881800a986",
+   "name": "GitHub nightly backup",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    0,
+    1000
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "f5a108ab-899d-5e1b-8005-78ce60680e33",
+   "name": "health-check",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    320,
+    40
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "ddef28d7-4987-5319-a142-6cb9fa9729c8",
+   "name": "edge-cache-sync",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    320,
+    200
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "e0d137c1-5f6e-5c27-807b-33c81f4536ea",
+   "name": "stripe-webhook",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    320,
+    360
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "e6f953c3-098f-51ed-8132-9b1d36127ec7",
+   "name": "payments-reconcile",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    600,
+    360
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "e905dc53-8dee-5d5d-9945-59014d8d3f8d",
+   "name": "clerk-webhook",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    320,
+    520
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "a42bebb1-5497-5a82-8b90-3df617125626",
+   "name": "livekit-webhook",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    320,
+    680
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "6a71ebc8-ea82-5dba-87b6-0db103fff234",
+   "name": "didit-webhook",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    320,
+    840
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "742f86a1-c8e3-594d-869b-ea96266e25e7",
+   "name": "push-send",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    600,
+    680
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "cc5303a3-035e-5149-8f8b-837947919df0",
+   "name": "internal_credit_payment()",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    960,
+    360
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "5dcc5c5a-875e-526b-b7f6-63a9fd7b1891",
+   "name": "profiles & roles",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    960,
+    520
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "e43cf67a-b8da-5a09-b850-eb789c4282e1",
+   "name": "rooms & streams",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    960,
+    680
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "922597a6-4ec7-5f59-a3c6-11d0ecddf6be",
+   "name": "ai_jobs queue",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    960,
+    840
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "3438f426-a0a7-5613-931a-b4a776d33424",
+   "name": "automation views (read-only)",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    960,
+    1000
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "0afa0de9-6444-5c1f-a1a4-26803716e9a3",
+   "name": "ai_actions proposals",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    960,
+    200
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "473b4ef6-51fd-5e27-8c6d-c4ad3a19e97e",
+   "name": "AI agents (LangGraph + Claude)",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1280,
+    840
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "4c6ea979-6cf6-5d2b-a601-afe3b61e23b5",
+   "name": "media worker (ffmpeg)",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1280,
+    680
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "16eb693b-80dd-53d6-8248-93bab466f4d1",
+   "name": "n8n workflows",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1280,
+    1000
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "ac7ef667-9f05-5c44-ab42-637610bc7e51",
+   "name": "Owner email / WhatsApp alerts",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1600,
+    40
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "be58f8bf-f1f8-5511-815a-d8b91fc43231",
+   "name": "Cloudflare D1 cache",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1600,
+    200
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "79fa044e-9f64-5cfd-8a44-3afc6a47a013",
+   "name": "Coins in wallet",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1600,
+    360
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "aab60066-c8d3-5beb-8c9b-36c3cf7eb280",
+   "name": "Push notifications",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1600,
+    520
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "c1051566-7f20-5bee-a640-d444d128b20b",
+   "name": "HLS video in R2",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1600,
+    680
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "115228b5-0213-57a8-b9d3-d90277a3de7a",
+   "name": "Owner approves in Admin",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1600,
+    840
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "85d0c362-f389-5e64-8601-3537a1242690",
+   "name": "Daily report & reminders",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1600,
+    1000
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "3504a191-a4dd-5e53-848d-c83f4e462abf",
+   "name": "Database dump in R2",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1600,
+    1160
+   ]
+  }
+ ],
+ "connections": {
+  "pg_cron every 5 min": {
+   "main": [
+    [
+     {
+      "node": "health-check",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "health-check": {
+   "main": [
+    [
+     {
+      "node": "Owner email / WhatsApp alerts",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "ai_actions proposals",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "pg_cron every minute": {
+   "main": [
+    [
+     {
+      "node": "edge-cache-sync",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "edge-cache-sync": {
+   "main": [
+    [
+     {
+      "node": "Cloudflare D1 cache",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Stripe webhook": {
+   "main": [
+    [
+     {
+      "node": "stripe-webhook",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "stripe-webhook": {
+   "main": [
+    [
+     {
+      "node": "internal_credit_payment()",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "payments-reconcile": {
+   "main": [
+    [
+     {
+      "node": "internal_credit_payment()",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "internal_credit_payment()": {
+   "main": [
+    [
+     {
+      "node": "Coins in wallet",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Clerk webhook": {
+   "main": [
+    [
+     {
+      "node": "clerk-webhook",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "clerk-webhook": {
+   "main": [
+    [
+     {
+      "node": "profiles & roles",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "LiveKit webhook": {
+   "main": [
+    [
+     {
+      "node": "livekit-webhook",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "livekit-webhook": {
+   "main": [
+    [
+     {
+      "node": "rooms & streams",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "push-send",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "push-send": {
+   "main": [
+    [
+     {
+      "node": "Push notifications",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "rooms & streams": {
+   "main": [
+    [
+     {
+      "node": "media worker (ffmpeg)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "media worker (ffmpeg)": {
+   "main": [
+    [
+     {
+      "node": "HLS video in R2",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Didit webhook": {
+   "main": [
+    [
+     {
+      "node": "didit-webhook",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "didit-webhook": {
+   "main": [
+    [
+     {
+      "node": "profiles & roles",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "ai_jobs queue": {
+   "main": [
+    [
+     {
+      "node": "AI agents (LangGraph + Claude)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "AI agents (LangGraph + Claude)": {
+   "main": [
+    [
+     {
+      "node": "ai_actions proposals",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "ai_actions proposals": {
+   "main": [
+    [
+     {
+      "node": "Owner approves in Admin",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "automation views (read-only)": {
+   "main": [
+    [
+     {
+      "node": "n8n workflows",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "n8n workflows": {
+   "main": [
+    [
+     {
+      "node": "Daily report & reminders",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Owner email / WhatsApp alerts",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "GitHub nightly backup": {
+   "main": [
+    [
+     {
+      "node": "Database dump in R2",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "tags": [],
+ "meta": {
+  "templateCredsSetupCompleted": true
+ }
+}

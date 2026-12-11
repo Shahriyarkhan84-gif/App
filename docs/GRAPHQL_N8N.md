@@ -48,6 +48,10 @@ const data = await gql<{ roomsCollection: { edges: { node: { id: string; title: 
 | `01-events-owner-alert.json` | Webhook from the database (new host application, agency request, withdrawal, refund, report, support ticket) | Checks the shared secret, reads the waiting queue, emails the owner |
 | `02-daily-report.json` | Every day 9:07 Pakistan time | Emails yesterday's sign-ups, payers, revenue, diamonds gifted, lives started |
 | `03-queue-reminder.json` | Every 3 hours | Emails a reminder if anything is still waiting in Admin |
+| `10-diagram-backend-automation.json` | None (diagram) | Map of the backend automation: triggers → Edge Functions → database → workers and n8n → results. Picture: `docs/design/n8n/10-diagram-backend-automation.png` |
+| `11-diagram-app-architecture.json` | None (diagram) | Map of the app: devices → screens → sign-in → backend (Supabase, Cloudflare) → outside services. Picture: `docs/design/n8n/11-diagram-app-architecture.png` |
+
+The two diagram workflows use only "No operation" steps and sticky notes: importing or running them changes nothing, and they need no credentials. Edit the boxes in `scripts/make-n8n-diagrams.py` and run `python3 scripts/make-n8n-diagrams.py automation/n8n docs/design/n8n` to rebuild both files and pictures.
 
 ### Security
 - n8n **never holds the Supabase service key**. It logs in with its own Postgres role, which can only `SELECT` from `automation.pending_queue` and `automation.daily_kpis`. Those views hold totals and counts only, with no names, emails, messages or payment rows (tested in `10_must_pass.sql`).
@@ -68,7 +72,7 @@ const data = await gql<{ roomsCollection: { edges: { node: { id: string; title: 
 3. **n8n:** open the URL, create the owner account (turn on 2-step sign-in), then add two credentials:
    - **Postgres** "Zynalive automation (read-only)": Supabase → Connect → Session pooler host and port; user `n8n_automation.<project-ref>`; the password from step 1; SSL on.
    - **SMTP** "Zynalive email (SMTP)": Resend SMTP (`smtp.resend.com`, port 465, user `resend`, password = a Resend API key with send-only access).
-4. Import the three workflow files, pick those credentials in each node, and switch them **Active**.
+4. Import the three automation files (and the two diagrams if you like), pick those credentials in each node, and switch them **Active**.
 
 ### Adding an automation
 Add a view to the `automation` schema (totals only), grant `select` to `automation_reader`, add a test in `10_must_pass.sql`, and export the new workflow JSON into `automation/n8n/`. Never give n8n write access to `public` tables. An automation that needs to change something calls an existing Edge Function with its own auth, or proposes an `ai_actions` row for the owner to approve.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.51.2 — n8n diagrams of the backend and the app
+
+- Two importable n8n workflows that are diagrams only (owner, 11 Dec): `automation/n8n/10-diagram-backend-automation.json` and `11-diagram-app-architecture.json`. Coloured zones are sticky notes and every box is a "No operation" step, so they change nothing. Pictures in `docs/design/n8n/`; rebuilt by `scripts/make-n8n-diagrams.py`.
+
 ## 0.51.1 — Pull down opens Events; neon Home header
 
 - Owner, 11 Dec: the Home event banner must not stay open. Pulling Home down past the line and letting go now opens the full Events page (the event running now, else the events list); the banner tucks away behind it, so closing Events lands back on the feed. A short pull or a fling just tucks it away.

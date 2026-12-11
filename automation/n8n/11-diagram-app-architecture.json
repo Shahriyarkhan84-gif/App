@@ -1,0 +1,542 @@
+{
+ "name": "Zynalive · App architecture map",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## People's devices\nAndroid APK · iPhone · zynalive.com (Vercel)",
+    "height": 1180,
+    "width": 280,
+    "color": 4
+   },
+   "id": "c62f6c6d-b705-5ec0-8475-aa1a3119c29d",
+   "name": "Zone · People's devices",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -40,
+    -120
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## App screens\nExpo Router; each screen loads on open",
+    "height": 1180,
+    "width": 300,
+    "color": 5
+   },
+   "id": "b069557f-a7f3-5ac0-ac90-dd2c05081184",
+   "name": "Zone · App screens",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    260,
+    -120
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## Sign-in & checks\nClerk accounts · Didit face/ID",
+    "height": 1180,
+    "width": 300,
+    "color": 1
+   },
+   "id": "561bbbcd-796f-51b2-95e0-a3ed5f99d320",
+   "name": "Zone · Sign-in & checks",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    580,
+    -120
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## Backend\nSupabase now; Cloudflare Workers + D1 + R2 moving in phases",
+    "height": 1180,
+    "width": 620,
+    "color": 3
+   },
+   "id": "c52dfe6f-c78b-586e-a7bf-7705bb81dbfe",
+   "name": "Zone · Backend",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    900,
+    -120
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## Outside services\nVideo, payments, stores",
+    "height": 1180,
+    "width": 300,
+    "color": 2
+   },
+   "id": "fbf12e72-adb6-5429-b153-267c7efb14e5",
+   "name": "Zone · Outside services",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    1540,
+    -120
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## Diagram only\nEvery step here is a 'No operation' node: importing or running this changes nothing.\nLeft to right: devices → screens → sign-in → backend → outside services.\nSecrets stay on the server; the app only holds public keys.",
+    "height": 210,
+    "width": 560,
+    "color": 7
+   },
+   "id": "41adcdda-a284-54c6-8903-3404b778cd5b",
+   "name": "Read me",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -40,
+    -340
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "99742c51-8ee3-540c-9a37-0cdc4c8a69da",
+   "name": "Android APK",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    0,
+    40
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "1e2d2aec-4f83-589c-8c66-4c26c0ba04ca",
+   "name": "iPhone app",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    0,
+    240
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "c763686a-425d-5f3c-934a-6b8391841b8c",
+   "name": "Website zynalive.com",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    0,
+    440
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "05a0e886-7579-5f57-b310-7a766b057d38",
+   "name": "Admin / agency / reseller portals",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    0,
+    640
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "7df3a1f3-5e74-5811-b12a-6fc0180d9589",
+   "name": "Home & Events",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    320,
+    40
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "ec8e64ec-7719-547d-8187-53a8d30f7656",
+   "name": "Live room & Party",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    320,
+    240
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "d980fe6e-39b7-5391-8491-512aae470b37",
+   "name": "Messages",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    320,
+    440
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "a46adc76-915d-5ea3-a646-9116915c24a9",
+   "name": "Wallet & gifts",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    320,
+    640
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "c057b9c1-59ab-5ebe-a489-fe931cb8fd90",
+   "name": "Me & profile",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    320,
+    840
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "49112afa-5afb-589e-a903-d179579c408f",
+   "name": "Clerk sign-in",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    640,
+    140
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "8a77544c-b58e-538e-b227-aad2abd6d20a",
+   "name": "Didit face check",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    640,
+    440
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "5a0e36f7-9405-52e6-932b-77634a9aa3d6",
+   "name": "Supabase REST + RPCs",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    960,
+    40
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "da1fb07b-5365-5c6f-ac17-85a40507568f",
+   "name": "Realtime (chat, gifts)",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    960,
+    240
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "21febd0d-6467-5faf-9aa3-f064364279ec",
+   "name": "livekit-token",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    960,
+    440
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "70ea4c1d-c3d6-5ca8-b535-827463b57266",
+   "name": "coins-checkout",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    960,
+    560
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "bf289f39-b5bf-5bc1-b3a0-5583ed4a0488",
+   "name": "Storage uploads",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    960,
+    840
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "675a51fa-0a48-5637-8859-190704dfed13",
+   "name": "Cloudflare Worker API",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1280,
+    140
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "89e564ac-3f4a-5b42-b9ab-b79bcae406e0",
+   "name": "D1 database",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1280,
+    440
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "a9e184be-ebae-561e-a104-415afe99396d",
+   "name": "R2 photos & files",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1280,
+    740
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "28b0fb42-3bf2-5a26-b444-b97c0d5bfa46",
+   "name": "LiveKit video",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1600,
+    240
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "c7bb58cf-dccf-536a-ba15-85ab5b69bb33",
+   "name": "Stripe Checkout",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1600,
+    560
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "8065239a-eb97-5a28-8d73-bc6919fa3cce",
+   "name": "Google Play billing",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1600,
+    960
+   ]
+  }
+ ],
+ "connections": {
+  "Android APK": {
+   "main": [
+    [
+     {
+      "node": "Home & Events",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "iPhone app": {
+   "main": [
+    [
+     {
+      "node": "Live room & Party",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Website zynalive.com": {
+   "main": [
+    [
+     {
+      "node": "Home & Events",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Admin / agency / reseller portals": {
+   "main": [
+    [
+     {
+      "node": "Me & profile",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Home & Events": {
+   "main": [
+    [
+     {
+      "node": "Clerk sign-in",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Live room & Party": {
+   "main": [
+    [
+     {
+      "node": "Clerk sign-in",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Messages": {
+   "main": [
+    [
+     {
+      "node": "Clerk sign-in",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Wallet & gifts": {
+   "main": [
+    [
+     {
+      "node": "Clerk sign-in",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Google Play billing",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Me & profile": {
+   "main": [
+    [
+     {
+      "node": "Didit face check",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Storage uploads",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Clerk sign-in": {
+   "main": [
+    [
+     {
+      "node": "Supabase REST + RPCs",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Realtime (chat, gifts)",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "livekit-token",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "coins-checkout",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Cloudflare Worker API",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Didit face check": {
+   "main": [
+    [
+     {
+      "node": "Supabase REST + RPCs",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Cloudflare Worker API": {
+   "main": [
+    [
+     {
+      "node": "D1 database",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "R2 photos & files",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "livekit-token": {
+   "main": [
+    [
+     {
+      "node": "LiveKit video",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "coins-checkout": {
+   "main": [
+    [
+     {
+      "node": "Stripe Checkout",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "tags": [],
+ "meta": {
+  "templateCredsSetupCompleted": true
+ }
+}
