@@ -44,6 +44,7 @@ Template: `supabase/functions/.env.example`. Copy it to `supabase/functions/.env
 | `DIDIT_API_KEY`, `DIDIT_WORKFLOW_ID`, `DIDIT_WEBHOOK_SECRET` | `didit-session`, `didit-webhook` (host identity verification) |
 | `CNIC_HASH_KEY` | `host-application`: key for the hash of the full CNIC that stops one person verifying several host accounts (a long random string; never change it once set, or old applications stop matching). Without it the duplicate check is off. |
 | `STORAGE_S3_ENDPOINT`, `STORAGE_S3_REGION`, `STORAGE_S3_ACCESS_KEY`, `STORAGE_S3_SECRET` | `livekit-webhook` live recordings: LiveKit egress writes into the `uploads` bucket through Supabase Storage's S3 endpoint (Project settings → Storage → S3 access keys). Only needed when `platform_settings.media.record_live` is on. |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Cloudflare R2 media storage (bucket `zynalive-media`, keys from R2 → Manage API tokens, Object Read & Write on that bucket only). `config-status` reports them as `r2_storage`. |
 
 `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are injected automatically.
 

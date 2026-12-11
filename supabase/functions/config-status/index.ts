@@ -18,6 +18,8 @@ const NEEDED: Record<string, string[]> = {
   emails: ['RESEND_API_KEY'],
   // Health check alerts and weekly report (ALERT_WEBHOOK_URL for WhatsApp/Slack via n8n is optional).
   health_alerts: ['OWNER_EMAIL', 'RESEND_API_KEY'],
+  // Cloudflare R2 media storage (bucket zynalive-media). Keys from R2 → Manage API tokens.
+  r2_storage: ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'],
 };
 
 Deno.serve((req) => {

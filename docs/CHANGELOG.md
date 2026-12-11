@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.49.2 — Cloudflare R2 storage connected
+
+- Owner, 11 Dec: R2 is on. Bucket `zynalive-media` created (eastern North America, beside the database). The owner saved `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` as Supabase secrets; `config-status` now reports them as `r2_storage` (ready). Nothing reads or writes R2 yet: media still lives in Supabase Storage until the move is built.
+
 ## 0.49.1 — Phone codes back on Clerk SMS
 
 - Owner, 10 Dec ("Clerk for sign up and sign in", Clerk SMS plus email and Google): phone sign-in and sign-up use Clerk's SMS codes again, as before 0.43 (`/phone`: a known number signs in, a new number creates the account). Didit is no longer needed for sign-in; the `phone-otp` function stays deployed but the app doesn't call it. Google and email sign-in are unchanged. Needs Clerk → User & authentication → Phone turned on, with Pakistan (+92) allowed for SMS.
