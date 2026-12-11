@@ -22,13 +22,26 @@ app.onError((err, c) => {
   return c.json({ error: { code: 'internal', message: 'Something went wrong' } }, 500);
 });
 
+/** Creates a profile with a fresh random 8-digit Zynalive ID; does nothing if it already exists. */
+async function createProfile(env: Env, id: string, d: { username?: string | null; name?: string | null; avatar?: string | null; email?: string | null }) {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const number = 10000000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 90000000);
+    const r = await env.DB.prepare("INSERT OR IGNORE INTO profiles (id, user_number, username, display_name, avatar_url, email, role, status) VALUES (?, ?, ?, ?, ?, ?, 'USER', 'active')")
+      .bind(id, number, d.username ?? null, d.name ?? null, d.avatar ?? null, d.email ?? null).run();
+    if (r.meta.changes > 0) return;
+    if (await env.DB.prepare('SELECT 1 FROM profiles WHERE id = ?').bind(id).first()) return; // already there
+  }
+  throw new ApiError(503, 'try_again');
+}
+
 const PUBLIC_PROFILE = 'id, user_number, username, display_name, avatar_url, bio, CASE WHEN hide_location = 1 THEN NULL ELSE country END AS country, verified_at IS NOT NULL AS verified, is_official, created_at';
 
 /** Signed-in user, refused when the account is banned or deleted. */
 const auth = async (c: { env: Env; req: { header: (n: string) => string | undefined }; set: (k: 'userId', v: string) => void }, next: () => Promise<void>) => {
   const userId = await verifyClerk(bearer(c.req.header('authorization')), c.env.CLERK_ISSUER, c.env.CLERK_AUTHORIZED_PARTIES);
-  const p = await c.env.DB.prepare('SELECT status, deleted_at FROM profiles WHERE id = ?').bind(userId).first<{ status: string; deleted_at: string | null }>();
-  if (!p) throw new ApiError(404, 'profile_missing', 'Your account is still being set up');
+  let p = await c.env.DB.prepare('SELECT status, deleted_at FROM profiles WHERE id = ?').bind(userId).first<{ status: string; deleted_at: string | null }>();
+  // First call from a new Clerk user: create their profile (the Clerk webhook, when set up, does the same earlier).
+  if (!p) { await createProfile(c.env, userId, {}); p = { status: 'active', deleted_at: null }; }
   if (p.deleted_at || p.status === 'banned') throw new ApiError(403, 'account_restricted');
   c.set('userId', userId);
   await next();
@@ -36,7 +49,10 @@ const auth = async (c: { env: Env; req: { header: (n: string) => string | undefi
 
 app.get('/health', async (c) => {
   const row = await c.env.DB.prepare("SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1").first<{ version: string }>();
-  return c.json({ ok: true, schema: row?.version ?? null });
+  // Can sign-ins be checked? Clerk's public signing keys must load from the issuer (public data).
+  let clerkKeys: number | null = null;
+  try { const r = await fetch(`${c.env.CLERK_ISSUER.replace(/\/$/, '')}/.well-known/jwks.json`); if (r.ok) clerkKeys = ((await r.json()) as { keys?: unknown[] }).keys?.length ?? 0; } catch { /* reported as null */ }
+  return c.json({ ok: true, schema: row?.version ?? null, clerk_keys: clerkKeys });
 });
 
 // ---------- public catalog ----------
@@ -172,13 +188,7 @@ app.post('/webhooks/clerk', async (c) => {
   const email = u.email_addresses?.find((e) => e.id === u.primary_email_address_id)?.email_address ?? null;
   const name = [u.first_name, u.last_name].filter(Boolean).join(' ').trim() || u.username || null;
   if (evt.type === 'user.created') {
-    for (let attempt = 0; attempt < 6; attempt++) {
-      const number = 10000000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 90000000);
-      const r = await c.env.DB.prepare("INSERT OR IGNORE INTO profiles (id, user_number, username, display_name, avatar_url, email, role, status) VALUES (?, ?, ?, ?, ?, ?, 'USER', 'active')")
-        .bind(u.id, number, u.username ?? null, name, u.image_url ?? null, email).run();
-      if (r.meta.changes > 0) break;
-      if (await c.env.DB.prepare('SELECT 1 FROM profiles WHERE id = ?').bind(u.id).first()) break; // retry delivery
-    }
+    await createProfile(c.env, u.id, { username: u.username ?? null, name, avatar: u.image_url ?? null, email });
   } else if (evt.type === 'user.updated') {
     await c.env.DB.prepare('UPDATE profiles SET email = ?, username = COALESCE(?, username) WHERE id = ?').bind(email, u.username ?? null, u.id).run();
   } else if (evt.type === 'user.deleted') {

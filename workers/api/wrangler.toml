@@ -7,7 +7,8 @@ compatibility_date = "2026-11-01"
 
 [vars]
 CLERK_ISSUER = "https://clerk.zynalive.com"
-MEDIA_PUBLIC_BASE = "https://media.zynalive.com"
+# Until media.zynalive.com serves the R2 bucket, photos are served by this Worker at /media.
+MEDIA_PUBLIC_BASE = "https://zynalive-api.kshahriyar888.workers.dev/media"
 
 [[d1_databases]]
 binding = "DB"

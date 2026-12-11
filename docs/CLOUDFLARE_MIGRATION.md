@@ -10,7 +10,7 @@ pass the same must-pass tests before any real money runs through it.
 
 | Phase | What moves | Status |
 |---|---|---|
-| 1 | Profiles, follows, blocks, notifications, photo uploads, public catalog (gifts, events, live rooms) | Built: D1 `zynalive-db` (13 tables), Worker `workers/api`, R2 `zynalive-media`. Waiting on a Cloudflare API token to deploy and copy data |
+| 1 | Profiles, follows, blocks, notifications, photo uploads, public catalog (gifts, events, live rooms) | **Live** 11 Dec 2026 at https://zynalive-api.kshahriyar888.workers.dev. Data copied (56 profiles, 72 gifts, 1 follow, 3 rooms). The app does not call it yet |
 | 2 | Chat (DMs, live chat) and live updates (Durable Objects + WebSockets instead of Supabase Realtime) | Not started |
 | 3 | Rooms, parties, PK battles, LiveKit tokens and webhooks, hosts and agencies (non-money parts) | Not started |
 | 4 | Staff and admin, moderation, reports, AI job queue, scheduled jobs (Cron Triggers) | Not started |
@@ -56,8 +56,16 @@ pass the same must-pass tests before any real money runs through it.
 
 `cd workers/api && npm install && npm run typecheck && npm test` (7 tests: profile rules, upload rules, token header, webhook signature). `npx wrangler deploy --dry-run` bundles to about 26 KB.
 
-## Owner steps to deploy phase 1
+## Data while both backends run
 
-1. Cloudflare → My Profile → API Tokens → Create Token → Custom: **Workers Scripts: Edit, D1: Edit, Workers R2 Storage: Edit** (and Zone DNS: Edit for zynalive.com later). Save it in this project's cloud environment as a network secret for `api.cloudflare.com`, then start a new session.
-2. Clerk → Webhooks → add endpoint `https://zynalive-api.<your-subdomain>.workers.dev/webhooks/clerk` with events user.created, user.updated, user.deleted. The signing secret goes into the Worker with `wrangler secret put CLERK_WEBHOOK_SECRET`.
+Until a whole area (for example chat, or money) moves, Supabase stays the source of truth: the rest of
+its server functions still read profiles and rooms there. D1 is refreshed from Supabase with
+`scripts/copy-from-supabase.mjs` (or the database tools) until the app's screens are switched.
+A new Clerk user gets a D1 profile on their first signed-in call to the Worker (or from the Clerk
+webhook, once it is set up).
+
+## Owner steps (done and remaining)
+
+1. Done 11 Dec: Cloudflare API token (Workers Scripts, D1, R2 edit) saved as the environment's network secret for `api.cloudflare.com`. DNS edit for zynalive.com comes later.
+2. Optional: Clerk → Webhooks → add endpoint `https://zynalive-api.<your-subdomain>.workers.dev/webhooks/clerk` with events user.created, user.updated, user.deleted. The signing secret goes into the Worker with `wrangler secret put CLERK_WEBHOOK_SECRET`.
 3. Then: deploy the Worker, run `scripts/copy-from-supabase.mjs`, and point the app's phase-1 screens at the Worker one by one.

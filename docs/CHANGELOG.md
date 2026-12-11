@@ -4,7 +4,7 @@
 
 - Owner, 11 Dec 2026: Clerk for users, Cloudflare Workers for the backend, D1 for the database, R2 for photos and files. Plan and status: `docs/CLOUDFLARE_MIGRATION.md`. The app keeps running on Supabase until each part is switched; money moves last.
 - Created on Cloudflare: D1 `zynalive-db` (13 tables: profiles, follows, blocks, photos, notifications, settings, gift catalog, events, rooms), D1 `zynalive-cache`, R2 `zynalive-backups` (private).
-- New Worker API `workers/api` (Hono): Clerk token check, own-profile edits limited to safe fields, follows and blocks, notifications, avatar and photo uploads to R2 (JPG/PNG/WebP, 5 MB, own folder), public live rooms, gifts and events, Clerk webhook with Svix signature. 7 tests. Deploy waits for a Cloudflare API token.
+- New Worker API `workers/api` (Hono): Clerk token check, own-profile edits limited to safe fields, follows and blocks, notifications, avatar and photo uploads to R2 (JPG/PNG/WebP, 5 MB, own folder), public live rooms, gifts and events, Clerk webhook with Svix signature. 7 tests. Deployed 11 Dec at https://zynalive-api.kshahriyar888.workers.dev (Clerk check confirmed, 56 profiles, 72 gifts, 1 follow and 3 rooms copied into D1). New Clerk users get a profile on their first signed-in call.
 - `workers/api/scripts/copy-from-supabase.mjs` copies phase-1 data into D1 (repeatable).
 - During the move, `edge-cache-sync` (new Edge Function, every minute) copies live rooms, active gifts and upcoming events into `zynalive-cache`; a small read-only Worker `workers/edge-cache` serves them. Idle until `CLOUDFLARE_API_TOKEN` is set.
 - Nightly database backups also go to R2 `zynalive-backups` once the three R2 GitHub secrets are set.
