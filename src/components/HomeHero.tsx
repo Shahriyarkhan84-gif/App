@@ -1,10 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
 
 import { Text } from './ui';
 import { fonts } from '@/lib/theme';
+import { EVENT_ART, NEON_CYAN } from '@/lib/eventArt';
 import { eventPhase, timeLeft, type AppEvent } from '@/lib/events';
 import { useI18n } from '@/lib/i18n';
 
@@ -44,17 +46,10 @@ export function SecondFloor({ event, hint }: { event: AppEvent | null; hint: Flo
   return (
     <View accessible accessibilityLabel={`${event ? event.title : 'Zynalive Events'}. ${HINT_TEXT[hint]}`}
       style={{ height: SECOND_FLOOR_HEIGHT, overflow: 'hidden', borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
-      <LinearGradient colors={['#0C4A6E', '#0369A1', '#0284C7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', inset: 0 }} />
-      {/* Poster art: soft light rays, gold sparkles and a big glowing trophy. */}
-      <View style={{ position: 'absolute', right: -60, top: -40, width: 320, height: 320, borderRadius: 160, backgroundColor: 'rgba(255,194,75,0.18)' }} />
-      <View style={{ position: 'absolute', right: -10, top: 10, width: 220, height: 220, borderRadius: 110, backgroundColor: 'rgba(255,255,255,0.08)' }} />
-      {[[30, 50, 5], [300, 40, 4], [250, 140, 6], [60, 260, 4], [330, 230, 5], [180, 30, 3]].map(([x, y, r], i) => (
-        <View key={i} style={{ position: 'absolute', left: x, top: y, width: r * 2, height: r * 2, borderRadius: r, backgroundColor: '#FFE3A3', opacity: 0.8 }} />
-      ))}
-      <View style={{ position: 'absolute', right: 22, top: 70, width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255,194,75,0.22)' }} />
-      <View style={{ position: 'absolute', right: 18, top: 60 }}>
-        <Ionicons name={event?.kind === 'pk_battle' ? 'flash' : 'trophy'} size={150} color="#FFC24B" />
-      </View>
+      {/* Neon night poster (owner's pick E3): the event's art, darkened on the left for the words. */}
+      <View style={{ position: 'absolute', inset: 0, backgroundColor: '#0B0A1F' }} />
+      <Image source={EVENT_ART[event?.kind ?? 'gifting']} contentFit="cover" contentPosition="right" accessible={false} style={{ position: 'absolute', inset: 0 }} />
+      <LinearGradient colors={['rgba(11,10,31,0.9)', 'rgba(11,10,31,0.45)', 'rgba(11,10,31,0)']} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: 'absolute', inset: 0 }} />
       {phase === 'live' && (
         <View style={{ position: 'absolute', top: 16, left: 20, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 7, backgroundColor: '#E11D48' }}>
           <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFFFFF' }} />
@@ -62,24 +57,24 @@ export function SecondFloor({ event, hint }: { event: AppEvent | null; hint: Flo
         </View>
       )}
       <View style={{ position: 'absolute', left: 20, top: 56, width: '62%', gap: 6 }}>
-        <Text color="#FFE3A3" style={{ fontFamily: fonts.bold, fontSize: 13, letterSpacing: 1 }}>
+        <Text color={NEON_CYAN} style={{ fontFamily: fonts.bold, fontSize: 13, letterSpacing: 1 }}>
           {(event ? t(`events.kind.${event.kind}`) : t('events.title')).toUpperCase()}
         </Text>
         <Text color="#FFFFFF" numberOfLines={3} style={{ fontFamily: fonts.brand, fontSize: 36, lineHeight: 40 }}>{event ? event.title : 'Zynalive Events'}</Text>
-        <View style={{ alignSelf: 'flex-start', marginTop: 4, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.25)', borderWidth: 1, borderColor: 'rgba(255,227,163,0.6)' }}>
-          <Text color="#FFE3A3" style={{ fontFamily: fonts.bold, fontSize: 13 }}>{when}</Text>
+        <View style={{ alignSelf: 'flex-start', marginTop: 4, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(34,211,238,0.6)' }}>
+          <Text color={NEON_CYAN} style={{ fontFamily: fonts.bold, fontSize: 13 }}>{when}</Text>
         </View>
       </View>
-      {/* The pull hint, Bigo style: gold edge, words and a bobbing arrow. */}
+      {/* The pull hint, Bigo style: neon edge, words and a bobbing arrow. */}
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 14, alignItems: 'center', gap: 2 }}>
         <Text color="#FFFFFF" style={{ fontFamily: fonts.bold, fontSize: 15, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4 }}>
           {HINT_TEXT[hint]}
         </Text>
         <Animated.View style={{ transform: [{ translateY: arrowY }, { rotate: hint === 'pull' ? '0deg' : '180deg' }] }}>
-          <Ionicons name="chevron-down" size={20} color="#FFC24B" />
+          <Ionicons name="chevron-down" size={20} color={NEON_CYAN} />
         </Animated.View>
       </View>
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: '#FFC24B' }} />
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: NEON_CYAN }} />
     </View>
   );
 }

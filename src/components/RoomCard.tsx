@@ -63,7 +63,7 @@ export function RoomCard({ room, width, reason, rank }: { room: Room; width: num
 }
 
 const BARS = '#5EEAD4';
-const RANK_GRADIENT = ['#3B82F6', '#2563EB'] as const;
+const RANK_GRADIENT = ['#9333EA', '#7C3AED'] as const;
 const SHADOW = { textShadowColor: 'rgba(0,0,0,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 } as const;
 
 /** Static "sound bars" live mark used on cards (three bars, no animation). */

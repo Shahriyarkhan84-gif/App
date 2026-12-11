@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.51.0 — Night neon look and neon event banners
+
+- Owner's picks from the Canva options (11 Dec 2026, `docs/design/canva/`): **L2 Night neon** for the app look, **E3 Neon night** for events, **G2 Luxury gold** for gifts (gifts come later).
+- New theme preset `neon` (`src/lib/theme.ts`), now Zynalive's look in `brands/zynalive/brand.json`: deep indigo pages (#0B0A1F), dark violet cards, violet buttons (#7C3AED, white text), magenta-to-violet selected state, cyan highlights (#22D3EE), gold coins, red LIVE. Live rooms use the same palette. All dark, so Settings → Dark mode is hidden. This pick replaces the earlier "no purple" rule for Zynalive; other brands keep their presets.
+- Event cards and Home's pull-down event poster now use E3 neon art (`assets/events/gift-race.webp`, `assets/events/pk-battle.webp`, listed in `src/lib/eventArt.ts`). The pictures have no words; the event's own title is drawn on top, so new events need no new art.
+- Hard-coded blue banner gradients (agency, wallet, my data, admin, not-found, web portal, room rank) switched to the neon violet.
+
 ## 0.50.0 — Moving to Cloudflare: phase 1 built (Workers, D1, R2)
 
 - Owner, 11 Dec 2026: Clerk for users, Cloudflare Workers for the backend, D1 for the database, R2 for photos and files. Plan and status: `docs/CLOUDFLARE_MIGRATION.md`. The app keeps running on Supabase until each part is switched; money moves last.

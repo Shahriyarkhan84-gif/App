@@ -299,6 +299,51 @@ const daylight: Palette = {
   aurora: null,
 };
 
+// Night neon (owner's pick L2, 11 Dec 2026; Canva "App look" options → L2): deep indigo night pages,
+// dark violet cards, violet buttons with white text, a magenta-to-violet selected state and cyan
+// highlights, gold coins, red LIVE. Live rooms use the same palette. This pick replaces the older
+// "no purple" rule for Zynalive. White text meets 4.5:1 on every button colour.
+const neon: Palette = {
+  background: '#0B0A1F',
+  surface: '#16143A',
+  surfaceRaised: '#1E1B4B',
+  border: '#2E2A66',
+  divider: '#1E1B4B',
+  tabBar: '#100E2A',
+  text: '#FFFFFF',
+  textMuted: '#BDB8E6',
+  textFaint: '#9590C4',
+  primary: '#7C3AED',
+  primaryText: '#FFFFFF',
+  accent: '#22D3EE',
+  live: '#E11D48',
+  gold: '#FFC24B',
+  onGold: '#2A1A00',
+  goldSurface: 'rgba(255,194,75,0.12)',
+  goldBorder: 'rgba(255,194,75,0.4)',
+  goldText: '#FFE3A3',
+  violet: '#B79CFF',
+  violetSurface: 'rgba(124,58,237,0.18)',
+  violetBorder: 'rgba(183,156,255,0.45)',
+  violetText: '#E2D9FF',
+  success: '#34C789',
+  warning: '#FFC24B',
+  danger: '#FF5A61',
+  overlay: 'rgba(5,4,18,0.7)',
+  gradient: ['#9333EA', '#7C3AED', '#6D28D9'] as Gradient,
+  glow: 'rgba(124,58,237,0.55)',
+  sky: ['#1A1040', '#0F0B2A', '#0B0A1F'] as Gradient,
+  glassBorder: 'rgba(183,156,255,0.22)',
+  glassFill: 'rgba(255,255,255,0.06)',
+  glassSheen: ['rgba(255,255,255,0.14)', 'rgba(255,255,255,0.03)', 'rgba(255,255,255,0)'] as Gradient,
+  glassEdge: 'rgba(183,156,255,0.28)',
+  accentGradient: ['#C026D3', '#9333EA', '#7C3AED'] as Gradient,
+  goldGradient: ['#FFD877', '#FFC24B', '#F5A524'] as Gradient,
+  dangerGradient: ['#FF6B72', '#FF5A61', '#E11D48'] as Gradient,
+  // Glows: violet from the top left, cyan from the right, magenta rising from the bottom.
+  aurora: ['rgba(124,58,237,0.34)', 'rgba(34,211,238,0.14)', 'rgba(192,38,211,0.18)'] as Gradient,
+};
+
 /** `light` is the palette for everyday screens, `dark` for live video; `appearance` says which one everyday screens look like. */
 type Preset = { light: Palette; dark: Palette; appearance: 'light' | 'dark'; /** The opposite look, for Settings → Dark mode. */ alt?: Palette };
 const PRESETS: Record<ThemePreset, Preset> = {
@@ -306,6 +351,7 @@ const PRESETS: Record<ThemePreset, Preset> = {
   midnight: { light: midnight, dark: midnight, appearance: 'dark' },
   aurora: { light: aurora, dark: aurora, appearance: 'dark' },
   daylight: { light: daylight, dark: aurora, appearance: 'light', alt: aurora },
+  neon: { light: neon, dark: neon, appearance: 'dark' },
 };
 
 /** Mixes a #RRGGBB colour toward black (amount < 0) or white (amount > 0). */

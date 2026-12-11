@@ -297,7 +297,7 @@ export default function WalletScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`Buy ${units(pick.coins)} for ${priceLabel(pick)}`}
                   style={{ borderRadius: 28, overflow: 'hidden', opacity: offline ? 0.5 : 1 }}>
-                  <LinearGradient colors={['#2563EB', '#0EA5E9']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ alignItems: 'center', paddingVertical: 10, minHeight: 56, justifyContent: 'center' }}>
+                  <LinearGradient colors={['#7C3AED', '#C026D3']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ alignItems: 'center', paddingVertical: 10, minHeight: 56, justifyContent: 'center' }}>
                     {buying !== null || store.busy !== null ? <ActivityIndicator color="#FFFFFF" /> : (
                       <>
                         <Row gap={6}><Text color="#FFFFFF" style={{ fontFamily: fonts.display, fontSize: 18 }}>Get</Text><Coin size={18} /><Text color="#FFFFFF" style={{ fontFamily: fonts.display, fontSize: 18 }}>{pick.coins.toLocaleString()}</Text></Row>

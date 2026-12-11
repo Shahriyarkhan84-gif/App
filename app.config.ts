@@ -22,7 +22,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const rename = <T,>(value: T): T => JSON.parse(JSON.stringify(value).replace(/Zynalive/g, brand.name.replace(/["\\]/g, '')));
 
   // Dark presets get a dark splash, root background and native controls.
-  const darkBackdrops: Partial<Record<Brand['theme']['preset'], string>> = { midnight: '#0E0E10', aurora: '#070B14' };
+  const darkBackdrops: Partial<Record<Brand['theme']['preset'], string>> = { midnight: '#0E0E10', aurora: '#070B14', neon: '#0B0A1F' };
   const dark = brand.theme.preset in darkBackdrops;
   const backdrop = darkBackdrops[brand.theme.preset] ?? config.backgroundColor ?? '#FFFFFF';
 

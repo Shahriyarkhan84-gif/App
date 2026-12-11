@@ -106,7 +106,7 @@ export default function JoinAgencyScreen() {
         ) : (
           <Card style={{ gap: 14 }}>
             <Row gap={12}>
-              <LinearGradient colors={['#2563EB', '#338CFF', '#1AD1EB']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+              <LinearGradient colors={['#7C3AED', '#9333EA', '#C026D3']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
                 style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="people" size={22} color="#FFFFFF" />
               </LinearGradient>
@@ -170,7 +170,7 @@ function CodeBoxes({ value, onChange, error }: { value: string; onChange: (v: st
         return (
           <View key={i} style={{
             width: 64, height: 72, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: c.glassFill,
-            borderWidth: error || active ? 2 : 1, borderColor: error ? c.danger : active ? '#338CFF' : c.glassEdge,
+            borderWidth: error || active ? 2 : 1, borderColor: error ? c.danger : active ? '#9333EA' : c.glassEdge,
           }}>
             <Text variant="display" style={{ fontSize: 28, lineHeight: 34 }}>{value[i] ?? (active ? '|' : '')}</Text>
           </View>
