@@ -97,7 +97,8 @@ export function PkInviteSheet({ visible, onClose, rooms, loading, inviting, onIn
   const random = () => {
     const sameCountry = settings.random_region === 'country' && profile?.country;
     const pool = rooms.filter((r) => !hidden.has(r.host_id) && (!sameCountry || r.host?.country === profile?.country));
-    if (!pool.length) return Alert.alert('No one to match', sameCountry ? `No other host from ${countryName(profile!.country!)} is live right now. Try again soon, or set Random PK region to Any.` : 'No other hosts are live right now. Try again in a minute.');
+    // The sheet already says no one is live; no pop-up (owner, 11 Dec 2026).
+    if (!pool.length) return;
     onInvite(pool[Math.floor(Math.random() * pool.length)].id);
   };
 

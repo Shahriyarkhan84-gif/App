@@ -1,20 +1,19 @@
 import type { AlertButton } from 'react-native';
 
+import { isInfoOnly, noticeInstead } from './notice';
+
 /**
  * Web stand-in for React Native's Alert, which does nothing in browsers (so confirmations such as
  * "End your stream?" never appeared and the action could not be taken). Uses the browser's own
- * dialogs: one action → confirm(); several → one confirm() per action until one is chosen.
+ * dialogs: one action → confirm(); several → one confirm() per action until one is chosen. Messages
+ * that only inform (no choice to make) become notices instead of pop-ups (notice.ts).
  */
 export const Alert = {
   alert(title: string, message?: string, buttons?: AlertButton[]) {
+    if (isInfoOnly(buttons)) return noticeInstead(title, message, buttons);
     const text = [title, message].filter(Boolean).join('\n\n');
     const actions = (buttons ?? []).filter((b) => b.style !== 'cancel');
     const cancel = (buttons ?? []).find((b) => b.style === 'cancel');
-    if (actions.length === 0) {
-      window.alert(text);
-      buttons?.[0]?.onPress?.();
-      return;
-    }
     if (actions.length === 1) {
       if (window.confirm(text)) actions[0].onPress?.();
       else cancel?.onPress?.();

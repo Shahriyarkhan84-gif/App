@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.51.3 — No more pop-up boxes for messages
+
+- Owner, 11 Dec ("remove these kind of messages from my all app"): a pop-up that only informs (no buttons, or a single OK) is now a small note at the top that fades away by itself (2.5–8 s, tap to close). One change in `src/lib/alert.ts` / `alert.web.ts` covers all ~140 places; `src/lib/notice.ts` + `src/components/NoticeHost.tsx` (mounted in the root layout). Questions with a choice (Cancel + action, e.g. "End your party?") stay as dialogs.
+- PK: "No one to match" no longer shows at all; the sheet already says no one is live.
+- Tests: `src/lib/__tests__/notice.test.ts`.
+
 ## 0.51.2 — n8n diagrams of the backend and the app
 
 - Two importable n8n workflows that are diagrams only (owner, 11 Dec): `automation/n8n/10-diagram-backend-automation.json` and `11-diagram-app-architecture.json`. Coloured zones are sticky notes and every box is a "No operation" step, so they change nothing. Pictures in `docs/design/n8n/`; rebuilt by `scripts/make-n8n-diagrams.py`.

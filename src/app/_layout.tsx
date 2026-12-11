@@ -17,6 +17,7 @@ import { Platform, View } from 'react-native';
 
 import { useAutoUpdate } from '@/lib/updates';
 import { UpdateReminder } from '@/components/UpdateReminder';
+import { NoticeHost } from '@/components/NoticeHost';
 import { LaunchScreen } from '@/components/LaunchScreen';
 import { Text } from '@/components/ui';
 import { hasFeature, U } from '@/lib/brand';
@@ -315,6 +316,7 @@ function RootLayout() {
                 <StatusBar style={isDark ? 'light' : 'dark'} />
                 <RootNavigator />
                 <UpdateReminder />
+                <NoticeHost />
               </Analytics>
             </AppI18n>
           </ProfileProvider>
