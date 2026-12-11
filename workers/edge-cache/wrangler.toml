@@ -1,0 +1,8 @@
+name = "zynalive-edge-cache"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "zynalive-cache"
+database_id = "479f666f-f596-478c-ada1-9048ba6846a4"

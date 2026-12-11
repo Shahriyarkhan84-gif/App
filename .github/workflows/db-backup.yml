@@ -4,6 +4,8 @@
 # Needs two repository secrets (GitHub → Settings → Secrets and variables → Actions):
 #   SUPABASE_DB_URL     Supabase → Connect → Session pooler connection string (with the password)
 #   BACKUP_PASSPHRASE   any long random passphrase; keep a copy somewhere safe, it is needed to restore
+#   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY   optional: also store the backup in Cloudflare R2
+#                       (bucket zynalive-backups; the R2 token needs Object Read & Write on that bucket)
 #
 # Each run dumps the app's schemas (public, private, automation), checks the dump can be read back by
 # pg_restore, encrypts it with the passphrase and keeps it as a 30-day artifact. A failed run emails
@@ -81,3 +83,25 @@ jobs:
           name: ${{ env.NAME }}
           path: backup.dump.gpg
           retention-days: 30
+      # Owner, 11 Dec 2026 ("R2 + D1"): also keep the encrypted backup in the private Cloudflare R2 bucket
+      # zynalive-backups, 30 days. Skipped (with a notice) until the three R2 repository secrets are set.
+      - name: Copy to Cloudflare R2
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          if [ -z "$R2_ACCOUNT_ID" ] || [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ]; then
+            echo "::notice::R2 secrets not set: backup kept as a GitHub artifact only."; exit 0
+          fi
+          E="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+          aws s3 cp backup.dump.gpg "s3://zynalive-backups/$NAME.dump.gpg" --endpoint-url "$E" --only-show-errors
+          CUT=$(date -u -d '30 days ago' +%Y-%m-%d)
+          aws s3 ls s3://zynalive-backups/ --endpoint-url "$E" | awk '{print $4}' | grep '^zynalive-db-' | while read -r f; do
+            d=${f#zynalive-db-}; d=${d%.dump.gpg}
+            if [[ "$d" < "$CUT" ]]; then aws s3 rm "s3://zynalive-backups/$f" --endpoint-url "$E" --only-show-errors; fi
+          done
+          echo "Saved to R2: zynalive-backups/$NAME.dump.gpg"

@@ -1,0 +1,20 @@
+# Zynalive backend API on Cloudflare Workers (owner, 11 Dec 2026). Deploy: npm run deploy (needs a
+# Cloudflare API token with Workers Scripts Edit, D1 Edit and R2 Edit). Secrets (never in this file):
+#   wrangler secret put CLERK_WEBHOOK_SECRET
+name = "zynalive-api"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+[vars]
+CLERK_ISSUER = "https://clerk.zynalive.com"
+MEDIA_PUBLIC_BASE = "https://media.zynalive.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "zynalive-db"
+database_id = "172774f3-99f3-42b6-b05a-16a79bf12120"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "zynalive-media"

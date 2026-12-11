@@ -41,6 +41,8 @@ is tracked in [REMAINING_WORK.md](REMAINING_WORK.md).
                      (theme preset, feature switches); one backend per client
 ```
 
+**Moving to Cloudflare (11 Dec 2026).** Target: Clerk users, Cloudflare Workers backend, D1 database, R2 files. Done in phases while Supabase keeps running; see [CLOUDFLARE_MIGRATION.md](CLOUDFLARE_MIGRATION.md).
+
 **White label.** The app is sold to clients as separate copies: each client gets their own build
 and backend. The brand (name, logo, colours, features) comes from `brands/<id>/brand.json`, chosen
 with `BRAND=<id>` at build time. See [WHITE_LABEL.md](WHITE_LABEL.md).

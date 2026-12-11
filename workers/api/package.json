@@ -1,0 +1,24 @@
+{
+  "name": "@zynalive/workers-api",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Zynalive backend on Cloudflare Workers (Clerk users, D1 database, R2 files). Owner, 11 Dec 2026.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:migrate": "wrangler d1 migrations apply zynalive-db --remote"
+  },
+  "dependencies": {
+    "hono": "4.6.14",
+    "jose": "5.9.6"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "4.20241205.0",
+    "typescript": "5.6.3",
+    "vitest": "2.1.8",
+    "wrangler": "3.95.0"
+  }
+}

@@ -20,6 +20,8 @@ const NEEDED: Record<string, string[]> = {
   health_alerts: ['OWNER_EMAIL', 'RESEND_API_KEY'],
   // Cloudflare R2 media storage (bucket zynalive-media). Keys from R2 → Manage API tokens.
   r2_storage: ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'],
+  // Cloudflare D1 public cache (zynalive-cache), filled every minute by edge-cache-sync. Token needs D1 Edit.
+  d1_cache: ['CLOUDFLARE_API_TOKEN', 'R2_ACCOUNT_ID'],
 };
 
 Deno.serve((req) => {

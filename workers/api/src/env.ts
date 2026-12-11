@@ -1,0 +1,13 @@
+export type Env = {
+  DB: D1Database;
+  MEDIA: R2Bucket;
+  /** Clerk Frontend API URL, e.g. https://clerk.zynalive.com (tokens' iss). */
+  CLERK_ISSUER: string;
+  /** Optional comma-separated origins allowed as the token's azp. */
+  CLERK_AUTHORIZED_PARTIES?: string;
+  /** Svix secret (whsec_…) of the Clerk webhook endpoint. Secret: wrangler secret put. */
+  CLERK_WEBHOOK_SECRET?: string;
+  /** Public address of the R2 media bucket (custom domain). */
+  MEDIA_PUBLIC_BASE: string;
+};
+export type Vars = { userId: string };
