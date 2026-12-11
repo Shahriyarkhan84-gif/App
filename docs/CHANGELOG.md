@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.52.0 — Event banner back on Home (swipeable)
+
+- Owner, 11 Dec (screenshot reference): the hidden pull-down "second floor" is replaced by a swipeable event banner right under the feed tabs on Popular. One slide per event running now, then the next ones coming up (up to 6), with page dots; it moves on every 4.5 s (not with Reduce Motion) and pauses while touched. Tap opens the event; with no event, one slide opens the events list. Uses the E3 neon art. `EventCarousel` in `src/components/HomeHero.tsx`; Home (`src/app/(tabs)/index.tsx`) no longer has the pull-down scroll logic.
+- Test: `src/components/__tests__/HomeHero.test.ts`.
+
 ## 0.51.3 — No more pop-up boxes for messages
 
 - Owner, 11 Dec ("remove these kind of messages from my all app"): a pop-up that only informs (no buttons, or a single OK) is now a small note at the top that fades away by itself (2.5–8 s, tap to close). One change in `src/lib/alert.ts` / `alert.web.ts` covers all ~140 places; `src/lib/notice.ts` + `src/components/NoticeHost.tsx` (mounted in the root layout). Questions with a choice (Cancel + action, e.g. "End your party?") stay as dialogs.
