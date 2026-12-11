@@ -16,12 +16,12 @@ export const SECOND_FLOOR_HEIGHT = 360;
 /**
  * Home's "second floor" (owner, 9 Dec 2026, Bigo style): an event banner sits hidden above the feed
  * ("banners for events, not for the host live grid"). Pulling Home down reveals it; past the line the
- * hint turns to "Release to show", and letting go keeps the banner open on screen. Tapping it opens the
- * event (or the events list when there is none); swiping up slides it away. Letting go earlier tucks it
+ * hint turns to "Release to open events", and letting go opens the full Events page (owner, 11 Dec: it
+ * must not stay open on Home); the banner is tucked away again behind it. Letting go earlier tucks it
  * away. Shows the event running now, else the next one coming up.
  */
-export type FloorHint = 'pull' | 'release' | 'open';
-const HINT_TEXT: Record<FloorHint, string> = { pull: 'Pull down to see events', release: 'Release to show', open: 'Tap to open · Swipe up to close' };
+export type FloorHint = 'pull' | 'release';
+const HINT_TEXT: Record<FloorHint, string> = { pull: 'Pull down for events', release: 'Release to open events' };
 
 export function SecondFloor({ event, hint }: { event: AppEvent | null; hint: FloorHint }) {
   const { t } = useI18n();
@@ -70,7 +70,7 @@ export function SecondFloor({ event, hint }: { event: AppEvent | null; hint: Flo
         <Text color="#FFFFFF" style={{ fontFamily: fonts.bold, fontSize: 15, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 4 }}>
           {HINT_TEXT[hint]}
         </Text>
-        <Animated.View style={{ transform: [{ translateY: arrowY }, { rotate: hint === 'pull' ? '0deg' : '180deg' }] }}>
+        <Animated.View style={{ transform: [{ translateY: arrowY }] }}>
           <Ionicons name="chevron-down" size={20} color={NEON_CYAN} />
         </Animated.View>
       </View>

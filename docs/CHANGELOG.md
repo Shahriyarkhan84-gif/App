@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.51.1 — Pull down opens Events; neon Home header
+
+- Owner, 11 Dec: the Home event banner must not stay open. Pulling Home down past the line and letting go now opens the full Events page (the event running now, else the events list); the banner tucks away behind it, so closing Events lands back on the feed. A short pull or a fling just tucks it away.
+- Home's header strip uses the Night neon colours (was hard-coded blue with a gold edge).
+- Following / Nearby / New tabs were white text on a light chip in the neon look; they now use the dark card colour.
+
 ## 0.51.0 — Night neon look and neon event banners
 
 - Owner's picks from the Canva options (11 Dec 2026, `docs/design/canva/`): **L2 Night neon** for the app look, **E3 Neon night** for events, **G2 Luxury gold** for gifts (gifts come later).

@@ -160,8 +160,9 @@ export default function HomeScreen() {
     nearEnd(layoutMeasurement.height + contentOffset.y, contentSize.height);
   };
 
-  // Second floor: pulled more than halfway down, releasing keeps the banner open (tap opens the event,
-  // swipe up closes it); less, it tucks away.
+  // Second floor (owner, 11 Dec): pulled more than halfway down, letting go opens the full Events page
+  // and the banner tucks away again behind it, so closing Events lands back on the feed. Less, it just
+  // tucks away. It never stays open on Home.
   // The event shown on the second floor: the one running now, else the next one coming up.
   const { data: floorEvent } = useFocusedAsync(async () => {
     if (!hasFeature('events')) return null;
@@ -185,37 +186,32 @@ export default function HomeScreen() {
   // Never leave Home blank if measuring fails for any reason.
   useEffect(() => { const t = setTimeout(() => setFloorHidden(true), 1500); return () => clearTimeout(t); }, []);
   const [viewH, setViewH] = useState(0);
-  // 'pull' while hidden or being pulled, 'release' past the line, 'open' once it stays on screen.
+  // 'pull' while hidden or being pulled, 'release' once letting go would open Events.
   const [floorHint, setFloorHint] = useState<FloorHint>('pull');
-  const floorOpen = useRef(false);
   const dragging = useRef(false);
-  const showFloor = () => {
-    floorOpen.current = true;
-    setFloorHint('open');
-    scrollRef.current?.scrollTo({ y: 0, animated: true });
-  };
-  const hideFloor = () => {
-    floorOpen.current = false;
-    setFloorHint('pull');
-    scrollRef.current?.scrollTo({ y: FLOOR_HIDE, animated: true });
-  };
-  // A drag that ends on the banner is not a tap (the web would otherwise open the page on release).
-  const openFloor = () => {
-    if (moved.current) { moved.current = false; return; }
-    router.push(floorEvent ? `/events/${floorEvent.id}` : '/events');
-  };
-  // Coming back from the event page, the banner slides up out of sight instead of vanishing.
-  useFocusEffect(useCallback(() => {
-    if (!floorOpen.current) return;
-    const t = setTimeout(hideFloor, 350);
-    return () => clearTimeout(t);
-  }, []));
-  // The web has no drag-end or momentum-end events, so it watches touches and waits for scrolling to stop.
   const lastY = useRef(0);
   const startY = useRef(0);
   const moved = useRef(false);
   const touched = useRef(false);
   const idle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hideFloor = (animated = true) => {
+    setFloorHint('pull');
+    scrollRef.current?.scrollTo({ y: FLOOR_HIDE, animated });
+  };
+  const openEvents = () => {
+    hideFloor(false);
+    router.push(floorEvent ? `/events/${floorEvent.id}` : '/events');
+  };
+  // A drag that ends on the banner is not a tap (the web would otherwise open the page on release).
+  const openFloor = () => {
+    if (moved.current) { moved.current = false; return; }
+    openEvents();
+  };
+  // Back on Home (Events closed): the banner is hidden above the feed.
+  useFocusEffect(useCallback(() => {
+    if (placed.current && lastY.current < FLOOR_HIDE) hideFloor(false);
+  }, []));
+  // The web has no drag-end or momentum-end events, so it watches touches and waits for scrolling to stop.
   useEffect(() => () => { if (idle.current) clearTimeout(idle.current); }, []);
   const settleWhenIdle = () => {
     if (Platform.OS !== 'web') return;
@@ -236,18 +232,16 @@ export default function HomeScreen() {
     lastY.current = y;
     if (Platform.OS === 'web' && dragging.current && Math.abs(y - startY.current) > 6) moved.current = true;
     settleWhenIdle();
-    if (dragging.current && !floorOpen.current) {
+    if (dragging.current) {
       const hint: FloorHint = y < FLOOR_OPEN_AT ? 'release' : 'pull';
       if (hint !== floorHint) setFloorHint(hint);
     }
-    // Scrolled the feed past the banner: it is closed.
-    if (floorOpen.current && y >= FLOOR_HIDE) { floorOpen.current = false; setFloorHint('pull'); }
     showMore(e);
   };
-  // Let go past the line: the banner stays open. Otherwise it slides back up.
+  // Let go past the line: the Events page opens. Otherwise the banner slides back up.
   const settleFloor = (y: number) => {
     if (y >= FLOOR_HIDE) return;
-    if (y < FLOOR_OPEN_AT) showFloor(); else hideFloor();
+    if (y < FLOOR_OPEN_AT) openEvents(); else hideFloor();
   };
   const onEndDrag = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     dragging.current = false;
@@ -255,9 +249,8 @@ export default function HomeScreen() {
   };
   const onSettle = (e: NativeSyntheticEvent<NativeScrollEvent>) => onSettleAt(e.nativeEvent.contentOffset.y);
   function onSettleAt(y: number) {
-    if (y >= FLOOR_HIDE) return;
-    // A fling up the feed must not open the banner by itself; an open banner settles fully open.
-    if (floorOpen.current && y < FLOOR_OPEN_AT) { if (y > 1) showFloor(); } else hideFloor();
+    // A fling must never open Events by itself: the banner just tucks away.
+    if (y < FLOOR_HIDE) hideFloor();
   }
   // TOP 1–4 follow real viewer order (data.live is sorted by viewers), not AI picks.
   const topRank = (id: string) => {
@@ -302,15 +295,15 @@ export default function HomeScreen() {
 
   return (
     <Screen edges={[]}>
-      {/* Bigo style (owner, 9 Dec): the header is a thin strip of the hidden event banner's colour, with
-          a curved gold edge; the banner itself stays fully hidden until you pull down. */}
-      <View style={{ borderBottomLeftRadius: 36, borderBottomRightRadius: 36, overflow: 'hidden', borderBottomWidth: 3, borderColor: '#FFC24B' }}>
-        <LinearGradient colors={['#0C4A6E', '#0369A1', '#0284C7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', inset: 0 }} />
+      {/* Header strip in the app's colours (Night neon) with a curved neon edge; the event banner stays
+          hidden above the feed until you pull down. */}
+      <View style={{ borderBottomLeftRadius: 36, borderBottomRightRadius: 36, overflow: 'hidden', borderBottomWidth: 2, borderColor: c.accent }}>
+        <LinearGradient colors={c.sky} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', inset: 0 }} />
         <Row style={{ justifyContent: 'space-between', paddingTop: insets.top + 4, paddingBottom: 10, paddingHorizontal: GRID_PAD + 8, maxWidth: 1100, width: '100%', alignSelf: 'center' }}>
-          <Text color="#FFFFFF" style={{ fontFamily: fonts.brand, fontSize: 26, lineHeight: 32 }}>Zynalive</Text>
+          <Text color={c.text} style={{ fontFamily: fonts.brand, fontSize: 26, lineHeight: 32 }}>Zynalive</Text>
           <Row gap={4}>
-            {hasFeature('partyRooms') && <IconButton icon="search" label="Search" bg="transparent" color="#FFC24B" onPress={() => router.push('/party')} />}
-            <LiveBell rooms={data ? data.followingLive : []} color="#FFC24B" />
+            {hasFeature('partyRooms') && <IconButton icon="search" label="Search" bg="transparent" color={c.text} onPress={() => router.push('/party')} />}
+            <LiveBell rooms={data ? data.followingLive : []} color={c.text} />
           </Row>
         </Row>
       </View>
@@ -336,7 +329,7 @@ export default function HomeScreen() {
             nearEnd(viewHeight.current, h);
           }}
         >
-          {/* The "second floor" (owner, 9 Dec, Bigo style): hidden above the feed; pull down to reveal, release to open. */}
+          {/* The "second floor" (Bigo style): hidden above the feed; pull down and let go to open Events. */}
           <Pressable onPress={openFloor} accessibilityRole="button" accessibilityLabel={floorEvent ? `Open ${floorEvent.title}` : 'Open events'} style={{ marginHorizontal: -GRID_PAD }}>
             <SecondFloor event={floorEvent ?? null} hint={floorHint} />
           </Pressable>
@@ -425,7 +418,7 @@ function FeedTabs({ value, onChange }: { value: Feed; onChange: (f: Feed) => voi
   const tab = (key: string, label: string, on: boolean, onPress: () => void) => (
     <PressScale key={key} onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: on }} scaleTo={0.95}
       style={{ minHeight: 40, minWidth: 86, paddingHorizontal: 16, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: on ? c.primary : '#E0F2FE', borderWidth: 1, borderColor: on ? c.primary : '#BAE6FD' }}>
+        backgroundColor: on ? c.primary : c.surface, borderWidth: 1, borderColor: on ? c.primary : c.border }}>
       <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20 }} color={on ? c.primaryText : c.text}>{label}</Text>
     </PressScale>
   );
