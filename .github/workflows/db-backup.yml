@@ -38,6 +38,15 @@ jobs:
             echo "::error::Add the SUPABASE_DB_URL and BACKUP_PASSPHRASE repository secrets (see this file's header)."
             exit 1
           fi
+          # Say what is wrong with the address without printing it (it holds the database password).
+          URL=$(printf '%s' "$SUPABASE_DB_URL" | tr -d '\r\n' | sed -e "s/^[[:space:]\"']*//" -e "s/[[:space:]\"']*\$//")
+          case "$URL" in
+            postgres://*|postgresql://*) ;;
+            *) echo "::error::SUPABASE_DB_URL must be the whole address starting with postgresql:// (Supabase → Connect → Session pooler)."; exit 1 ;;
+          esac
+          case "$URL" in
+            *YOUR-PASSWORD*|*YOUR_PASSWORD*) echo "::error::SUPABASE_DB_URL still has [YOUR-PASSWORD] in it: put the database password there."; exit 1 ;;
+          esac
       # pg_dump must be at least the server's version (Postgres 17).
       - name: Install Postgres 17 client
         run: |
@@ -49,7 +58,9 @@ jobs:
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
-          /usr/lib/postgresql/17/bin/pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-privileges \
+          # Pasted secrets often carry quotes, spaces or a line break: strip them so pg_dump reads an address.
+          URL=$(printf '%s' "$SUPABASE_DB_URL" | tr -d '\r\n' | sed -e "s/^[[:space:]\"']*//" -e "s/[[:space:]\"']*\$//")
+          /usr/lib/postgresql/17/bin/pg_dump --dbname="$URL" --format=custom --no-owner --no-privileges \
             --schema=public --schema=private --schema=automation --file=backup.dump
           ls -lh backup.dump
       - name: Check the backup can be restored
