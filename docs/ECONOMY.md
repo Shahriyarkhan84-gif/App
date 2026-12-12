@@ -238,7 +238,10 @@ pricing in `coin_packages`.
 
 | Event | Effect |
 |---|---|
-| User refund request → owner approves (`review_refund`) | Payment → `refunded`; purchased coins reversed (up to current balance). Then refund in Stripe; the `charge.refunded` webhook is a no-op for an already-refunded payment. |
+| User refund request → owner approves a card payment (`refund-send`) | Stripe refunds first (idempotency key `refund:<payment id>`); then the payment → `refunded`, purchased coins reversed (up to current balance) and the request approved. Stripe refuses → nothing changes. The later `charge.refunded` webhook is a no-op. |
+| User refund request → owner approves a store purchase (`review_refund`) | Coins reversed and request approved; refund the money in Google Play / App Store. |
+| Stripe charged a different amount | Payment → `needs_review`, never credited; owners and super admins notified to refund it in Stripe. |
+| Payment closed as `failed`, then Stripe confirms it paid | Credited once with Stripe's matching amount (`payment_recovered` audit). |
 | Refund issued directly in Stripe | Webhook → `internal_refund_payment` reverses coins. |
 | Dispute opened | Payment → `disputed`; wallet frozen. |
 | Dispute won | Payment → `paid`; wallet unfrozen if no other open disputes. |

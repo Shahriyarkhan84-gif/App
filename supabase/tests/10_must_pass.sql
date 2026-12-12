@@ -190,7 +190,8 @@ select tests.ok((select status from public.payments where provider_ref = 'cs_tes
 select public.internal_attach_payment_ref((public.internal_create_payment('alice', 1)).id, 'cs_test_expired');
 select tests.ok((public.internal_fail_payment('cs_test_expired') ->> 'changed')::boolean, 'expired checkout closes pending payment');
 select tests.ok((select status from public.payments where provider_ref = 'cs_test_expired') = 'failed', 'pending payment marked failed');
-select tests.ok(not (public.internal_credit_payment('cs_test_expired', 'pi_x', 10000, 'pkr') ->> 'credited')::boolean, 'failed payment never credits');
+-- A closed payment is credited later only with Stripe's own matching amount (99_payment_recovery.sql); a wrong one never.
+select tests.ok(not (public.internal_credit_payment('cs_test_expired', 'pi_x', 1, 'pkr') ->> 'credited')::boolean, 'failed payment never credits with a wrong amount');
 -- A retry (dropped connection, double tap) reuses the open checkout instead of starting a second one.
 create temp table retry_ids as select (public.internal_create_payment('alice', 3)).id as first_id, (public.internal_create_payment('alice', 3)).id as second_id;
 select tests.ok((select first_id = second_id from retry_ids), 'retry returns the same pending payment');

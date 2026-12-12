@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.53.1 — Payment fixes: buyers who paid always get coins; refunds send the money back
+
+- Owner approved, 12 Dec 2026 (from the money review). `20261212010000_payment_recovery.sql` (applied live):
+  - A Stripe amount that doesn't match the coin pack no longer closes the payment as failed for good. It goes to the new status `needs_review`, is never credited, and owners and super admins get a "Payment needs review" notification to refund it.
+  - A payment closed as failed before Stripe confirmed it (for example by the 2-hour safety net) is credited once when Stripe's verified data later says it was paid with the right amount (audit `payment_recovered`).
+  - Approving a card refund now sends the money back first: new Edge Function `refund-send` (deployed) checks the caller is an admin with their own sign-in (staff two-step included), refunds in Stripe with the idempotency key `refund:<payment id>`, then takes the coins back and closes the request (`internal_refund_target`, `internal_complete_refund_request`). If Stripe refuses, nothing changes. `review_refund` still denies requests and approves store purchases (refunded in the store), but refuses to approve card payments alone.
+- Admin → Refunds: Approve on a card payment calls `refund-send`; the confirmation says the money goes back to the card.
+- Tests: new `supabase/tests/99_payment_recovery.sql` (13 checks); `10_must_pass.sql` keeps "a wrong amount never credits". All database tests pass.
+
 ## 0.53.0 — Owner console: Option A "Neon command"
 
 - Owner picked A (12 Dec 2026, Figma "Admin panel — 3 options (Canva + kit)"). On admin.zynalive.com (wide screens) the sidebar is now grouped (Overview, People, Money, Content, Safety, Settings) with icons and red counts on what is waiting.

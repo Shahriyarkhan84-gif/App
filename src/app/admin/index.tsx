@@ -14,7 +14,8 @@ import { resolveState, StateView } from '@/components/StateView';
 import { Button, Card, Chip, Input, Row, Screen, Text } from '@/components/ui';
 import { U } from '@/lib/brand';
 import { Alert } from '@/lib/alert';
-import { enforceInRoom, rpc } from '@/lib/api';
+import { enforceInRoom, invokeFn, rpc } from '@/lib/api';
+import { friendlyError } from '@/lib/errors';
 import { useFocusedAsync, useOffline } from '@/lib/hooks';
 import { portalsInApp } from '@/lib/portals';
 import { useProfile } from '@/lib/profile';
@@ -464,20 +465,36 @@ type RefundRow = {
   coins_now: number | null; past_refunds: number;
 };
 
-/** Refund requests (Settings → Wallet → Request refund). Approving takes the diamonds back through review_refund(). */
+/**
+ * Refund requests (Settings → Wallet → Request refund). Approving a card payment sends the money back
+ * through Stripe first (refund-send), then takes the coins back; store purchases are refunded in the
+ * store and approved here (review_refund). Denying uses review_refund.
+ */
 function RefundsSection() {
   const supabase = useSupabase();
   const { c } = useTheme();
   const offline = useOffline();
   const act = useAct();
   const { data, error, loading, reload } = useFocusedAsync(() => rpc<RefundRow[]>(supabase, 'refund_requests_admin', { p_status: 'requested' }), []);
+  const card = (r: RefundRow) => r.provider === 'stripe';
+  const sendRefund = async (r: RefundRow) => {
+    try {
+      await invokeFn(supabase, 'refund-send', { request_id: r.id });
+      Alert.alert('Refund sent', `${formatMoney(r.amount_minor, r.currency)} is on its way back to the buyer's card, and the ${U.spend} were taken back.`);
+    } catch (e) {
+      Alert.alert('Refund not sent', friendlyError(e));
+    }
+    reload();
+  };
   const decide = (r: RefundRow, approve: boolean) => Alert.alert(
     approve ? 'Approve refund?' : 'Deny refund?',
     approve
-      ? `${r.coins.toLocaleString()} ${U.spend} are taken back from ${r.display_name ?? 'the buyer'}. Send the money back in the ${r.provider} dashboard too.`
+      ? card(r)
+        ? `${formatMoney(r.amount_minor, r.currency)} goes back to the buyer's card through Stripe, then ${r.coins.toLocaleString()} ${U.spend} are taken back from ${r.display_name ?? 'the buyer'}.`
+        : `${r.coins.toLocaleString()} ${U.spend} are taken back from ${r.display_name ?? 'the buyer'}. Refund the money in the ${r.provider === 'google_play' ? 'Google Play Console' : r.provider === 'app_store' ? 'App Store' : r.provider} too.`
       : 'The buyer is told the refund was denied.',
     [{ text: 'Cancel', style: 'cancel' }, { text: approve ? 'Approve' : 'Deny', style: approve ? 'default' : 'destructive',
-      onPress: () => void act('review_refund', { p_request_id: r.id, p_approve: approve }, reload) }],
+      onPress: () => void (approve && card(r) ? sendRefund(r) : act('review_refund', { p_request_id: r.id, p_approve: approve }, reload)) }],
   );
   return (
     <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: (d) => d.length === 0, empty: { title: 'No refund requests', body: 'Requests from buyers show up here.' } })}>

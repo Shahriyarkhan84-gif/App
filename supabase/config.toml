@@ -62,3 +62,6 @@ verify_jwt = false
 
 [functions.edge-cache-sync]
 verify_jwt = false
+
+[functions.refund-send]
+verify_jwt = false
