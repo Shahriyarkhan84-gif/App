@@ -1,0 +1,188 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ScrollView, View } from 'react-native';
+
+import { PressScale } from '@/components/Motion';
+import { Button, Row, Text, type IconName } from '@/components/ui';
+import { useFocusedAsync } from '@/lib/hooks';
+import { useSupabase } from '@/lib/supabase';
+import { fonts, useTheme } from '@/lib/theme';
+
+// Owner console look: Option A "Neon command" (owner's pick, 12 Dec 2026; Figma "Admin panel — 3
+// options (Canva + kit)"). Grouped sidebar with counts, a header with Canva art, number cards, the
+// "Needs your decision" queue and system health.
+
+export type QueueKey = 'Withdrawals' | 'Host applications' | 'Reports' | 'AI proposals' | 'Refunds' | 'Support';
+export type QueueCounts = Record<QueueKey, number>;
+
+/** The sidebar: sections in groups, each with an icon. */
+export const NAV_GROUPS: { title: string; items: { name: string; icon: IconName }[] }[] = [
+  { title: 'Overview', items: [{ name: 'Briefing', icon: 'home-outline' }] },
+  { title: 'People', items: [{ name: 'Users', icon: 'person-outline' }, { name: 'Hosts', icon: 'videocam-outline' }, { name: 'Host applications', icon: 'checkbox-outline' }, { name: 'Agencies', icon: 'people-outline' }, { name: 'Resellers', icon: 'diamond-outline' }] },
+  { title: 'Money', items: [{ name: 'Payments', icon: 'card-outline' }, { name: 'Withdrawals', icon: 'trending-up-outline' }, { name: 'Refunds', icon: 'return-down-back-outline' }, { name: 'Packages', icon: 'pricetags-outline' }] },
+  { title: 'Content', items: [{ name: 'Live rooms', icon: 'eye-outline' }, { name: 'Events', icon: 'trophy-outline' }, { name: 'Gifts', icon: 'gift-outline' }, { name: 'Frames', icon: 'images-outline' }] },
+  { title: 'Safety', items: [{ name: 'Reports', icon: 'shield-outline' }, { name: 'Support', icon: 'chatbubble-outline' }, { name: 'AI proposals', icon: 'sparkles-outline' }, { name: 'Word filters', icon: 'filter-outline' }, { name: 'Audit log', icon: 'list-outline' }] },
+  { title: '', items: [{ name: 'Settings', icon: 'settings-outline' }] },
+];
+
+/** Total waiting for the owner across the queues. */
+export function waitingTotal(counts: QueueCounts | null | undefined) {
+  return counts ? Object.values(counts).reduce((a, b) => a + b, 0) : 0;
+}
+
+/** "Good morning / afternoon / evening" for the hour. */
+export function greeting(hour: number) {
+  return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+}
+
+/** How many items wait in each queue (head-only counts; RLS limits them to staff). */
+export function useQueueCounts() {
+  const supabase = useSupabase();
+  return useFocusedAsync(async (): Promise<QueueCounts> => {
+    const count = async (q: PromiseLike<{ count: number | null; error: unknown }>) => {
+      const { count: n, error } = await q;
+      if (error) throw error;
+      return n ?? 0;
+    };
+    const head = { count: 'exact' as const, head: true };
+    const [withdrawals, apps, reports, proposals, support, refunds] = await Promise.all([
+      count(supabase.from('withdrawals').select('id', head).eq('status', 'requested')),
+      count(supabase.from('host_applications').select('id', head).eq('status', 'in_review')),
+      count(supabase.from('reports').select('id', head).in('status', ['open', 'reviewing'])),
+      count(supabase.from('ai_actions').select('id', head).eq('status', 'proposed')),
+      count(supabase.from('support_tickets').select('id', head).in('status', ['open', 'escalated'])),
+      supabase.rpc('refund_requests_admin', { p_status: 'requested' }).then(({ data, error }) => { if (error) throw error; return Array.isArray(data) ? data.length : 0; }),
+    ]);
+    return { Withdrawals: withdrawals, 'Host applications': apps, Reports: reports, 'AI proposals': proposals, Support: support, Refunds: refunds };
+  }, [], 'admin-queue-counts');
+}
+
+export function AdminSidebar({ section, onSelect, counts }: { section: string; onSelect: (s: string) => void; counts: QueueCounts | null | undefined }) {
+  const { c } = useTheme();
+  return (
+    <ScrollView style={{ width: 260, flexGrow: 0, backgroundColor: c.tabBar, borderRightWidth: 1, borderRightColor: c.border }}
+      contentContainerStyle={{ paddingHorizontal: 18, paddingVertical: 24, gap: 2 }}>
+      <Text color={c.text} style={{ fontFamily: fonts.brand, fontSize: 24, lineHeight: 28 }}>zynalive</Text>
+      <Text variant="caption" color={c.accent} style={{ marginBottom: 8 }}>Owner console</Text>
+      {NAV_GROUPS.map((g) => (
+        <View key={g.title || 'end'} style={{ gap: 2, marginTop: 12 }}>
+          {!!g.title && <Text variant="caption" color={c.textFaint} style={{ paddingHorizontal: 12, marginBottom: 2 }}>{g.title}</Text>}
+          {g.items.map((it) => {
+            const on = section === it.name;
+            const n = counts?.[it.name as QueueKey] ?? 0;
+            return (
+              <PressScale key={it.name} onPress={() => onSelect(it.name)} accessibilityRole="button" accessibilityState={{ selected: on }}
+                accessibilityLabel={n ? `${it.name}, ${n} waiting` : it.name}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, minHeight: 40, borderRadius: 10, backgroundColor: on ? c.violetSurface : 'transparent' }}>
+                <Ionicons name={it.icon} size={18} color={on ? c.accent : c.textMuted} />
+                <Text variant="label" color={on ? c.text : c.textMuted} style={{ flex: 1, fontFamily: on ? fonts.bold : fonts.medium }}>{it.name}</Text>
+                {n > 0 && (
+                  <View style={{ minWidth: 20, paddingHorizontal: 6, height: 20, borderRadius: 10, backgroundColor: c.live, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text color="#FFFFFF" style={{ fontFamily: fonts.bold, fontSize: 11 }}>{n > 99 ? '99+' : n}</Text>
+                  </View>
+                )}
+              </PressScale>
+            );
+          })}
+        </View>
+      ))}
+    </ScrollView>
+  );
+}
+
+/** Header card with the Canva neon art. */
+export function BriefingHero({ waiting, healthy, hasBriefing }: { waiting: number; healthy: boolean | null; hasBriefing: boolean }) {
+  const { c } = useTheme();
+  const title = waiting === 0 ? 'Nothing needs your decision' : `${waiting} ${waiting === 1 ? 'thing needs' : 'things need'} your decision`;
+  const sub = [hasBriefing ? 'AI CEO briefing ready' : 'No AI CEO briefing yet', healthy === null ? null : healthy ? 'all health checks passing' : 'a health check is failing'].filter(Boolean).join(' · ');
+  return (
+    <View style={{ minHeight: 180, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: c.border, backgroundColor: '#120F35' }}>
+      <Image source={require('../../../assets/admin/hero-neon.jpg')} contentFit="cover" contentPosition="right" accessible={false} style={{ position: 'absolute', inset: 0 }} />
+      <LinearGradient colors={['rgba(11,10,31,0.92)', 'rgba(11,10,31,0.55)', 'rgba(11,10,31,0)']} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: 'absolute', inset: 0 }} />
+      <View style={{ padding: 28, gap: 6, maxWidth: 560 }}>
+        <Text variant="label" color={c.accent}>{greeting(new Date().getHours())}</Text>
+        <Text color="#FFFFFF" style={{ fontFamily: fonts.brand, fontSize: 30, lineHeight: 36 }}>{title}</Text>
+        <Text variant="bodySmall" color={c.textMuted}>{sub}</Text>
+      </View>
+    </View>
+  );
+}
+
+export type Kpi = { label: string; value: string; note?: string; tone?: 'good' | 'warn' | 'info' };
+
+export function KpiRow({ items }: { items: Kpi[] }) {
+  const { c } = useTheme();
+  const tone = { good: c.success, warn: c.warning, info: c.accent };
+  return (
+    <Row gap={14} style={{ flexWrap: 'wrap' }}>
+      {items.map((k) => (
+        <View key={k.label} style={{ flexGrow: 1, flexBasis: 180, padding: 16, borderRadius: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, gap: 2 }}>
+          <Text variant="caption" color={c.textFaint}>{k.label}</Text>
+          <Text color={c.text} style={{ fontFamily: fonts.brand, fontSize: 26, lineHeight: 32 }}>{k.value}</Text>
+          {!!k.note && <Text variant="caption" color={tone[k.tone ?? 'info']}>{k.note}</Text>}
+        </View>
+      ))}
+    </Row>
+  );
+}
+
+const QUEUE_ROWS: { key: QueueKey; icon: IconName }[] = [
+  { key: 'Withdrawals', icon: 'trending-up-outline' }, { key: 'Host applications', icon: 'checkbox-outline' }, { key: 'Reports', icon: 'shield-outline' },
+  { key: 'AI proposals', icon: 'sparkles-outline' }, { key: 'Refunds', icon: 'return-down-back-outline' }, { key: 'Support', icon: 'chatbubble-outline' },
+];
+
+/** The owner's queue: each line opens its section. */
+export function DecisionList({ counts, onOpen }: { counts: QueueCounts | null | undefined; onOpen: (s: QueueKey) => void }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ padding: 18, borderRadius: 18, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, gap: 10 }}>
+      <Text variant="h3">Needs your decision</Text>
+      {QUEUE_ROWS.map(({ key, icon }) => {
+        const n = counts?.[key] ?? 0;
+        return (
+          <Row key={key} gap={12} style={{ paddingHorizontal: 14, minHeight: 56, borderRadius: 12, backgroundColor: c.surfaceRaised }}>
+            <Ionicons name={icon} size={20} color={c.accent} />
+            <Text variant="label" style={{ flex: 1 }}>{key}</Text>
+            <Text variant="bodySmall" color={n ? c.text : c.textFaint}>{n ? `${n} waiting` : 'None'}</Text>
+            {n > 0 && <Button title="Review" size="sm" onPress={() => onOpen(key)} />}
+          </Row>
+        );
+      })}
+    </View>
+  );
+}
+
+type HealthRun = { ran_at: string; ok: boolean; checks: { name: string; ok: boolean }[] };
+
+/** Latest 5-minute health run (admins only by RLS). */
+export function useLatestHealth() {
+  const supabase = useSupabase();
+  return useFocusedAsync(async () => {
+    const { data, error } = await supabase.from('health_runs').select('ran_at,ok,checks').order('ran_at', { ascending: false }).limit(1).maybeSingle();
+    if (error) throw error;
+    return (data as HealthRun | null) ?? null;
+  }, [], 'admin-health');
+}
+
+export function HealthCard({ run }: { run: HealthRun | null | undefined }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ padding: 16, borderRadius: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, gap: 10 }}>
+      <Text variant="label">System health · every 5 min</Text>
+      {!run ? <Text variant="bodySmall" muted>No health check has run yet.</Text> : (
+        <>
+          <Row gap={8} style={{ flexWrap: 'wrap' }}>
+            {run.checks.map((ch) => (
+              <Row key={ch.name} gap={6} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, backgroundColor: ch.ok ? 'rgba(52,199,137,0.15)' : 'rgba(255,90,97,0.15)' }}>
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: ch.ok ? c.success : c.danger }} />
+                <Text variant="caption" color={c.text}>{ch.name} · {ch.ok ? 'OK' : 'Problem'}</Text>
+              </Row>
+            ))}
+          </Row>
+          <Text variant="caption" color={c.textFaint}>Last run {new Date(run.ran_at).toLocaleTimeString()}</Text>
+        </>
+      )}
+    </View>
+  );
+}

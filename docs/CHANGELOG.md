@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.53.0 — Owner console: Option A "Neon command"
+
+- Owner picked A (12 Dec 2026, Figma "Admin panel — 3 options (Canva + kit)"). On admin.zynalive.com (wide screens) the sidebar is now grouped (Overview, People, Money, Content, Safety, Settings) with icons and red counts on what is waiting.
+- Briefing opens with a header using the Canva neon art (`assets/admin/hero-neon.jpg`): "N things need your decision", whether an AI CEO briefing is ready, and whether the health checks pass. Then four number cards (live now, new users 24 h, day-7 retention, waiting for you), the "Needs your decision" list (withdrawals, host applications, reports, AI proposals, refunds, support; Review opens the section), and the latest 5-minute health run per check. The AI CEO briefing cards follow; domain status now says OK / Watch / Problem in words.
+- Code: `src/components/admin/Dashboard.tsx`, wired in `src/app/admin/index.tsx`. Counts are head-only queries under existing staff RLS. Test: `src/components/admin/__tests__/Dashboard.test.ts`.
+
 ## 0.52.0 — Event banner back on Home (swipeable)
 
 - Owner, 11 Dec (screenshot reference): the hidden pull-down "second floor" is replaced by a swipeable event banner right under the feed tabs on Popular. One slide per event running now, then the next ones coming up (up to 6), with page dots; it moves on every 4.5 s (not with Reduce Motion) and pauses while touched. Tap opens the event; with no event, one slide opens the events list. Uses the E3 neon art. `EventCarousel` in `src/components/HomeHero.tsx`; Home (`src/app/(tabs)/index.tsx`) no longer has the pull-down scroll logic.

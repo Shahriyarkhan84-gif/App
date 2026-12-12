@@ -1,13 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { AuditLogSection, FramesSection, GiftsSection, PackagesSection, WordFiltersSection } from '@/components/admin/CatalogSections';
 import { HostsSection, LiveRoomsSection, PaymentsSection, UsersSection } from '@/components/admin/ConsoleSections';
+import { AdminSidebar, BriefingHero, DecisionList, HealthCard, KpiRow, useLatestHealth, useQueueCounts, waitingTotal, type QueueKey } from '@/components/admin/Dashboard';
 import { listStyle, useAct } from '@/components/admin/shared';
-import { PressScale } from '@/components/Motion';
 import { PortalNoAccess } from '@/components/PortalNoAccess';
 import { PortalOnWeb } from '@/components/PortalOnWeb';
 import { StaffTwoStepGate } from '@/components/StaffTwoStepGate';
@@ -51,15 +50,15 @@ export default function AdminScreen() {
 
 function AdminConsole() {
   const { isPlatformAdmin, profile } = useProfile();
-  const { c } = useTheme();
   const wide = useWindowDimensions().width >= 900;
   const [section, setSection] = useState<Section>('Briefing');
+  const queue = useQueueCounts();
   // On admin.zynalive.com "/" leads back here, so a non-admin gets a clear "no access" page instead of a redirect loop.
   // On admin.zynalive.com "/" leads back here, so a non-admin gets a clear "no access" page (with Sign out) instead of a redirect loop.
   if (profile && !isPlatformAdmin) return <PortalNoAccess title="No access" body="The admin console is only for Zynalive owners and staff." />;
   const body = (
     <View style={{ flex: 1 }}>
-      {section === 'Briefing' && <BriefingSection />}
+      {section === 'Briefing' && <BriefingSection counts={queue.data} onOpen={(s) => setSection(s)} />}
       {section === 'Users' && <UsersSection />}
       {section === 'Hosts' && <HostsSection />}
       {section === 'Live rooms' && <LiveRoomsSection />}
@@ -93,28 +92,13 @@ function AdminConsole() {
   }
   return (
     <Screen edges={[]} style={{ flexDirection: 'row' }}>
-      <ScrollView style={{ width: 220, flexGrow: 0, backgroundColor: c.surface, borderRightWidth: 1, borderRightColor: c.divider }}
-        contentContainerStyle={{ padding: 14, gap: 4 }}>
-        <Text variant="h3" style={{ paddingHorizontal: 8, paddingBottom: 12 }}>Admin</Text>
-        {SECTIONS.map((s) => (
-          <PressScale key={s} onPress={() => setSection(s)} accessibilityRole="button" accessibilityState={{ selected: section === s }}
-            style={{ borderRadius: 10, overflow: 'hidden' }}>
-            {section === s ? (
-              <LinearGradient colors={['#7C3AED', '#9333EA', '#C026D3']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ paddingHorizontal: 12, paddingVertical: 9 }}>
-                <Text variant="label" color="#FFFFFF">{s}</Text>
-              </LinearGradient>
-            ) : (
-              <Text muted style={{ paddingHorizontal: 12, paddingVertical: 9 }}>{s}</Text>
-            )}
-          </PressScale>
-        ))}
-      </ScrollView>
+      <AdminSidebar section={section} counts={queue.data} onSelect={(s) => { if ((SECTIONS as readonly string[]).includes(s)) setSection(s as Section); }} />
       <View style={{ flex: 1, paddingTop: 16 }}>{body}</View>
     </Screen>
   );
 }
 
-function BriefingSection() {
+function BriefingSection({ counts, onOpen }: { counts: Record<QueueKey, number> | null | undefined; onOpen: (s: QueueKey) => void }) {
   const supabase = useSupabase();
   const { c } = useTheme();
   const offline = useOffline();
@@ -125,10 +109,22 @@ function BriefingSection() {
     return data as Briefing | null;
   }, []);
   const statusColor = { green: c.success, amber: c.warning, red: c.danger };
+  const health = useLatestHealth();
+  const waiting = waitingTotal(counts);
+  const kpis = data?.data.kpis;
 
   return (
     <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
       <ScrollView contentContainerStyle={listStyle}>
+        <BriefingHero waiting={waiting} healthy={health.data ? health.data.ok : null} hasBriefing={!!data} />
+        <KpiRow items={[
+          { label: 'Live now', value: kpis?.streaming ? `${kpis.streaming.live_now} rooms` : '–', note: kpis?.streaming ? `${kpis.streaming.viewers_now} watching` : undefined, tone: 'info' },
+          { label: 'New users (24 h)', value: kpis?.users ? String(kpis.users.new_24h) : '–', note: kpis?.users ? `DAU ${kpis.users.dau}` : undefined, tone: 'good' },
+          { label: 'Day-7 retention', value: kpis?.users?.d7_retention_pct != null ? `${kpis.users.d7_retention_pct}%` : '–', note: kpis?.users ? `MAU ${kpis.users.mau}` : undefined, tone: 'good' },
+          { label: 'Waiting for you', value: String(waiting), note: waiting ? 'see the list below' : 'all clear', tone: waiting ? 'warn' : 'good' },
+        ]} />
+        <DecisionList counts={counts} onOpen={onOpen} />
+        <HealthCard run={health.data} />
         <Button title="Run AI CEO briefing now" variant="secondary" onPress={() => act('request_ceo_briefing', {}, () => Alert.alert('Queued', 'The AI CEO will publish a new briefing shortly.'))} />
         {!data ? (
           <Text muted>No briefing yet — the AI CEO publishes one every hour once the agents worker is running.</Text>
@@ -157,12 +153,12 @@ function BriefingSection() {
               <Card key={key}>
                 <Row>
                   <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: statusColor[d.status] }} />
-                  <Text variant="label">{DOMAIN_TITLES[key] ?? key}</Text>
+                  <Text variant="label">{DOMAIN_TITLES[key] ?? key} · {d.status === 'green' ? 'OK' : d.status === 'amber' ? 'Watch' : 'Problem'}</Text>
                 </Row>
                 <Text variant="h3">{d.headline}</Text>
                 {d.highlights.map((h, i) => <Text key={`h${i}`} muted>• {h}</Text>)}
                 {d.risks.map((r, i) => <Row key={`r${i}`} gap={6}><Ionicons name="warning" size={14} color={c.danger} /><Text color={c.danger} style={{ flexShrink: 1 }}>{r}</Text></Row>)}
-                {d.recommendations.map((r, i) => <Text key={`c${i}`} color={c.primary}>→ {r}</Text>)}
+                {d.recommendations.map((r, i) => <Text key={`c${i}`} color={c.violet}>→ {r}</Text>)}
               </Card>
             ))}
           </>
