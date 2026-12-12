@@ -99,12 +99,6 @@ Errors: `not_a_reseller`, `insufficient_stock`, `cannot_send_to_self`, `recipien
 
 Errors: `forbidden`, `insufficient_balance`, `agency_inactive`, `cannot_send_to_self`, `recipient_restricted`, `invalid_amount`, `user_not_found`.
 
-### `phone-otp` (no JWT)
-
-`send` takes optional `channel: 'sms'`; without it the code goes by WhatsApp first, then SMS. The answer adds `channel` (`whatsapp` | `sms`), the one used.
-
-Phone sign-in with codes sent by Didit. `{ action: 'send', phone }` (E.164) → `{ ok, verification_id }`; Didit texts the code. `{ action: 'verify', phone, code, verification_id? }` → `{ ticket }`, a one-minute Clerk sign-in ticket for the account with that number (created if the number is new); the app redeems it with `signIn.create({ strategy: 'ticket' })`. Errors: `invalid_phone`, `wrong_code`, `code_expired`, `code_declined`, `phone_blocked`, `phone_unavailable`, `rate_limited`, `use_staff_sign_in`, `use_email_sign_in`, `account_restricted`, `auth_provider_error`. Rate-limited per caller (30 / 15 min), per number (5 sends / hour, 10 checks / 15 min).
-
 ### `id-sign-in` (no JWT)
 
 Body `{ id, password }` → `{ ticket }`, a 60-second Clerk sign-in token for `signIn.create({ strategy: 'ticket', ticket })`.

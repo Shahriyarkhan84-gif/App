@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.53.2 — Old phone-code function removed
+
+- Owner approved, 12 Dec 2026. Removed the unused Edge Function `phone-otp` (Didit phone codes) and its helper and tests from the code, `config.toml` and `docs/API.md`. The app already signs in by phone with Clerk SMS. The migration `20261209010000_phone_otp_sign_in.sql` stays (history). The deployed copy must be switched off in the Supabase dashboard (Edge Functions → phone-otp → delete); the tools I have cannot delete a function.
+
 ## 0.53.1 — Payment fixes: buyers who paid always get coins; refunds send the money back
 
 - Owner approved, 12 Dec 2026 (from the money review). `20261212010000_payment_recovery.sql` (applied live):
