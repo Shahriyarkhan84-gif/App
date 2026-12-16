@@ -15,7 +15,7 @@ import { useAsync, useOffline, useRealtime } from '@/lib/hooks';
 import { useProfile } from '@/lib/profile';
 import { useSupabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
-import { displayName } from '@/lib/types';
+import { displayName, isUuid } from '@/lib/types';
 
 type DM = { id: number; sender_id: string; recipient_id: string; body: string; created_at: string; read_at: string | null };
 
@@ -32,6 +32,9 @@ export default function ChatScreen() {
   const listRef = useRef<FlatList<DM>>(null);
 
   const { data, error, loading, reload } = useAsync(async () => {
+    // otherId comes straight from the route; reject anything that isn't a UUID before it
+    // reaches a `.or()` filter string, where it would otherwise be spliced in unescaped.
+    if (!isUuid(otherId)) throw new Error('Invalid conversation link.');
     const [msgs, other, block, pref] = await Promise.all([
       supabase.from('direct_messages').select('*')
         .or(`and(sender_id.eq.${userId},recipient_id.eq.${otherId}),and(sender_id.eq.${otherId},recipient_id.eq.${userId})`)

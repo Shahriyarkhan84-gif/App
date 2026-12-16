@@ -109,6 +109,12 @@ export function displayName(p?: { display_name?: string | null; username?: strin
   return p?.display_name || (p?.username ? `@${p.username}` : `${brand.name} user`);
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** True for a well-formed UUID string. Use before splicing a route param into a PostgREST `.or()` filter string. */
+export function isUuid(v: unknown): v is string {
+  return typeof v === 'string' && UUID_RE.test(v);
+}
+
 const CURRENCY_SYMBOL: Record<string, string> = { PKR: 'Rs', INR: '₹', BDT: '৳', USD: '$', GBP: '£', AED: 'AED' };
 // Regional prices are whole rupees/taka; dollar-style prices keep their cents (1.99).
 const WHOLE_UNIT = new Set(['PKR', 'INR', 'BDT', 'NPR', 'IDR']);

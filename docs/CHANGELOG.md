@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.6 — Security: validate the chat partner id before it reaches a filter string
+
+- Fix: a DM's URL (`/chat/[userId]`) was read straight into the Supabase query's `.or(...)` filter string with no check, so a crafted link could reshape that filter's grouping. Row Level Security on `direct_messages` already limits every read to rows where *you* are the sender or recipient, so this could never expose someone else's messages — but we now reject the page outright (with a clear error state) unless the id in the URL is a well-formed UUID, closing the gap. Added a small `isUuid()` helper in `src/lib/types.ts` for the same check elsewhere.
+- Reviewed every other place a variable is spliced into a Supabase `.or()`/`.filter()` string: search terms (`party.tsx`) were already sanitized, and the rest use the signed-in user's own id or a server-derived value (`my_region()` RPC), not raw user input — no changes needed there.
+- Edge Functions and Postgres migrations already parameterize dynamic SQL (`USING` placeholders) or loop over fixed, hard-coded lists — no raw-SQL injection risk found.
+
 ## 0.54.5 — Welcome and sign-in pages in Sunset (Figma B)
 
 - Welcome: a cream page with a soft pink top, a coral gradient logo tile with a white Z, the wordmark and tagline, then pill buttons: **Continue with email** (coral gradient), Google, Apple (not on Android), phone and Zynalive ID (cream). The live-card background, the dark glass look and the round OR buttons are gone; every sign-in method and the "Last used" tag are unchanged.
