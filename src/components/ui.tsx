@@ -425,7 +425,7 @@ export function compactNumber(n: number) {
 }
 
 export function Input({ label, error, style, onFocus, onBlur, ...props }: TextInputProps & { label?: string; error?: string | null }) {
-  const { c, radius, type } = useTheme();
+  const { c, type } = useTheme();
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: 6 }}>
