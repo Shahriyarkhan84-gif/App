@@ -15,6 +15,7 @@ import { FramedAvatar } from '@/components/FramedAvatar';
 import { CountryOwnerTag } from '@/components/CountryOwnerTag';
 import { AgencyOwnerBadge, compactNumber, Row, Screen, Text, type IconName } from '@/components/ui';
 import { hasFeature, U } from '@/lib/brand';
+import { useTheme } from '@/lib/theme';
 import { Alert } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
 import { splitConnections } from '@/lib/connections';
@@ -29,6 +30,8 @@ import { useSupabase } from '@/lib/supabase';
 import { displayName } from '@/lib/types';
 
 export default function ProfileScreen() {
+  const N = useN();
+  const { scheme } = useTheme();
   const tabSpace = useTabBarSpace();
   const supabase = useSupabase();
   const { t } = useI18n();
@@ -129,24 +132,23 @@ export default function ProfileScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: N.bg }}>
-      {focused && <StatusBar style="light" />}
-      {/* A soft purple-to-blue glow at the top, fading into the near-black page, like the logo. */}
-      <LinearGradient pointerEvents="none" colors={['#1B1240', '#0B0A24', N.bg]} locations={[0, 0.35, 0.7]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 520 }} />
+      {focused && <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />}
       <SafeAreaView edges={['top']} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: tabSpace + 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
           <Row style={{ justifyContent: 'space-between', paddingTop: 8 }}>
             <Text color={N.text} style={{ fontSize: 26, fontWeight: '800' }} accessibilityRole="header">Me</Text>
-            <Pressable onPress={() => router.push('/settings')} accessibilityRole="button" accessibilityLabel="Settings" hitSlop={10}>
-              <Ionicons name="settings-outline" size={26} color={N.text} />
+            <Pressable onPress={() => router.push('/settings')} accessibilityRole="button" accessibilityLabel="Settings" hitSlop={10}
+              style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: N.glass, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="settings-outline" size={22} color={N.text} />
             </Pressable>
           </Row>
 
           <FadeIn>
             <Pressable onPress={openProfile} accessibilityRole="button" accessibilityLabel={`${displayName(profile)}, ID ${profile.user_number}. View your profile`}>
               <Row gap={14}>
-                {/* The photo in a glowing purple-to-cyan ring. */}
-                <LinearGradient colors={[N.purple, N.cyan]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-                  style={{ padding: 3, borderRadius: 52, shadowColor: N.purple, shadowOpacity: 0.7, shadowRadius: 16, shadowOffset: { width: 0, height: 0 } }}>
+                {/* The photo in a coral-to-orange ring. */}
+                <LinearGradient colors={N.c.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+                  style={{ padding: 3, borderRadius: 52 }}>
                   <View style={{ padding: 3, borderRadius: 49, backgroundColor: N.bg }}>
                     <FramedAvatar uri={profile.avatar_url} name={displayName(profile)} size={86} frameId={profile.active_frame_id} />
                   </View>
@@ -158,8 +160,8 @@ export default function ProfileScreen() {
                   </Row>
                   <Text color={N.muted} selectable style={{ fontSize: 13 }}>ID: {profile.user_number}</Text>
                   <Row gap={6} style={{ flexWrap: 'wrap' }}>
-                    <Badge icon="star" label={`Lv ${wealth}`} color={N.purple} />
-                    {svip > 0 && <Badge icon="diamond" label={`SVIP ${svip}`} color={N.gold} />}
+                    <Badge icon="star" label={`Lv ${wealth}`} />
+                    {svip > 0 && <Badge icon="diamond" label={`SVIP ${svip}`} gold />}
                   </Row>
                 </View>
                 <Ionicons name="chevron-forward" size={20} color={N.muted} />
@@ -171,20 +173,20 @@ export default function ProfileScreen() {
             {counts.map((ct, i) => (
               <Pressable key={ct.key} onPress={ct.onPress} accessibilityRole="button" accessibilityLabel={`${ct.value ?? ''} ${ct.label}`}
                 style={{ flex: 1, alignItems: 'center', gap: 2, borderLeftWidth: i ? 1 : 0, borderLeftColor: N.line }}>
-                <Text color={N.cyan} style={{ fontSize: 20, fontWeight: '800' }}>{ct.value == null ? '–' : compactNumber(ct.value)}</Text>
+                <Text color={N.text} style={{ fontSize: 20, fontWeight: '800' }}>{ct.value == null ? '–' : compactNumber(ct.value)}</Text>
                 <Text color={N.muted} style={{ fontSize: 13 }}>{ct.label}</Text>
               </Pressable>
             ))}
           </Row>
 
           <Row gap={10} style={{ alignItems: 'stretch' }}>
-            <WalletCard icon="diamond" label={U.Spend} value={stats.data?.coins} color={N.purple} onPress={() => router.push('/wallet')} />
-            {showBeans && <WalletCard icon="ellipse" label={U.Earn} value={stats.data?.earnings} color={N.gold} onPress={() => router.push('/earnings')} />}
+            <WalletCard icon="diamond" label={U.Spend} value={stats.data?.coins} colors={N.c.gradient} onPress={() => router.push('/wallet')} />
+            {showBeans && <WalletCard icon="ellipse" label={U.Earn} value={stats.data?.earnings} colors={['#F59E0B', '#EA580C']} onPress={() => router.push('/earnings')} />}
           </Row>
 
           <PressScale onPress={() => router.push('/svip')} scaleTo={0.98} accessibilityRole="button" accessibilityLabel="SVIP, exclusive frames and badges">
-            <LinearGradient colors={['rgba(255,194,75,0.22)', 'rgba(139,92,246,0.22)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 13, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,194,75,0.45)' }}>
+            <LinearGradient colors={[N.c.goldSurface, N.c.violetSurface]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 13, borderRadius: 20, borderWidth: 1, borderColor: N.c.goldBorder }}>
               <Ionicons name="diamond" size={20} color={N.gold} />
               <Text color={N.text} style={{ flex: 1, fontWeight: '700' }} numberOfLines={1}>{'SVIP · Exclusive frames & badges'}</Text>
               <Ionicons name="chevron-forward" size={18} color={N.muted} />
@@ -192,7 +194,7 @@ export default function ProfileScreen() {
           </PressScale>
 
           {profile.status !== 'active' && (
-            <View style={{ padding: 14, borderRadius: 14, borderWidth: 1, borderColor: N.gold, gap: 4, backgroundColor: N.glass }}>
+            <View style={{ padding: 14, borderRadius: 20, borderWidth: 1, borderColor: N.gold, gap: 4, backgroundColor: N.glass }}>
               <Text variant="label" color={N.gold}>Account {profile.status}</Text>
               <Text color={N.muted}>{profile.status_until ? `Until ${new Date(profile.status_until).toLocaleString()}` : 'Contact support for details.'}</Text>
             </View>
@@ -203,17 +205,19 @@ export default function ProfileScreen() {
             <StaffSecurityCard role={isPlatformAdmin ? 'Admin' : isAgencyStaff ? 'Agency' : 'Reseller'} />
           )}
 
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingVertical: 8, borderRadius: 16, backgroundColor: N.glass, borderWidth: 1, borderColor: N.line }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingVertical: 8, borderRadius: 24, backgroundColor: N.glass, borderWidth: 1, borderColor: N.line }}>
             {tiles.map((tl) => (
               <PressScale key={tl.key} onPress={tl.onPress} scaleTo={0.94} accessibilityRole="button" accessibilityLabel={tl.label}
                 style={{ width: '25%', alignItems: 'center', gap: 6, paddingVertical: 12, paddingHorizontal: 2 }}>
-                <Ionicons name={tl.icon} size={26} color={N.violet} />
+                <LinearGradient colors={N.c.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 46, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name={tl.icon} size={22} color="#FFFFFF" />
+                </LinearGradient>
                 <Text color={N.text} numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 12, fontWeight: '600' }}>{tl.label}</Text>
               </PressScale>
             ))}
           </View>
 
-          <View style={{ borderRadius: 16, backgroundColor: N.glass, borderWidth: 1, borderColor: N.line, overflow: 'hidden' }}>
+          <View style={{ borderRadius: 24, backgroundColor: N.glass, borderWidth: 1, borderColor: N.line, overflow: 'hidden' }}>
             <ListRow icon="headset-outline" label={t('menu.support')} onPress={() => router.push('/support')} />
             {/* Only when a feedback board is configured; otherwise the row would just show a setup message. */}
             {!!env.productBridgeUrl && <ListRow icon="chatbubble-ellipses-outline" label={t('menu.feedback')} onPress={openFeedback} />}
@@ -225,45 +229,49 @@ export default function ProfileScreen() {
   );
 }
 
-/** B3 · Neon dark colours (the logo's purple-to-cyan glow on near-black navy). */
-const N = {
-  bg: '#03020C', glass: 'rgba(255,255,255,0.05)', line: 'rgba(167,139,250,0.28)', text: '#FFFFFF', muted: '#94A3B8',
-  purple: '#8B5CF6', violet: '#A78BFA', cyan: '#38BDF8', gold: '#FFC24B',
-};
+/** Me colours from the app look (Sunset, Figma B: cream page, white cards, coral gradient tiles). */
+function useN() {
+  const { c } = useTheme();
+  return { c, bg: c.background, glass: c.surface, line: c.border, text: c.text, muted: c.textMuted, purple: c.primary, violet: c.primary, cyan: c.text, gold: c.goldText };
+}
 
-function Badge({ icon, label, color }: { icon: IconName; label: string; color: string }) {
+function Badge({ icon, label, gold }: { icon: IconName; label: string; gold?: boolean }) {
+  const { c } = useTheme();
   return (
-    <Row gap={4} style={{ paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, borderWidth: 1, borderColor: color, backgroundColor: `${color}26` }}>
-      <Ionicons name={icon} size={11} color={color} />
-      <Text color={color} style={{ fontSize: 12, fontWeight: '800' }}>{label}</Text>
-    </Row>
+    <LinearGradient colors={gold ? c.goldGradient : c.accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }}>
+      <Ionicons name={icon} size={11} color={gold ? c.onGold : c.primaryText} />
+      <Text color={gold ? c.onGold : c.primaryText} style={{ fontSize: 12, fontWeight: '800' }}>{label}</Text>
+    </LinearGradient>
   );
 }
 
-/** Diamonds or Beans: a glass card with a glowing border, the balance, and an arrow. */
-function WalletCard({ icon, label, value, color, onPress }: { icon: IconName; label: string; value: number | undefined; color: string; onPress: () => void }) {
+/** Diamonds or Beans: a gradient card with a soft round icon, the balance and an arrow. */
+function WalletCard({ icon, label, value, colors, onPress }: { icon: IconName; label: string; value: number | undefined; colors: readonly [string, string, ...string[]]; onPress: () => void }) {
   return (
-    <PressScale onPress={onPress} scaleTo={0.97} accessibilityRole="button" accessibilityLabel={`${label}, ${value ?? ''}`}
-      style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: `${color}99`,
-        backgroundColor: `${color}1F`, shadowColor: color, shadowOpacity: 0.45, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } }}>
-      <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: `${color}33` }}>
-        <Ionicons name={icon} size={20} color={color} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text color={N.muted} style={{ fontSize: 12 }}>{label}</Text>
-        <Text color={N.text} numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 19, fontWeight: '800' }}>{value == null ? '–' : value.toLocaleString()}</Text>
-      </View>
-      <Ionicons name="chevron-forward" size={16} color={N.muted} />
+    <PressScale onPress={onPress} scaleTo={0.97} accessibilityRole="button" accessibilityLabel={`${label}, ${value ?? ''}`} style={{ flex: 1, borderRadius: 20, overflow: 'hidden' }}>
+      <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, minHeight: 78 }}>
+        <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.25)' }}>
+          <Ionicons name={icon} size={20} color="#FFFFFF" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text color="#FFFFFF" style={{ fontSize: 13, fontWeight: '600' }}>{label}</Text>
+          <Text color="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 20, fontWeight: '800' }}>{value == null ? '–' : value.toLocaleString()}</Text>
+        </View>
+      </LinearGradient>
     </PressScale>
   );
 }
 
 function ListRow({ icon, label, onPress, last }: { icon: IconName; label: string; onPress: () => void; last?: boolean }) {
+  const N = useN();
   return (
     <PressScale onPress={onPress} scaleTo={0.98} accessibilityRole="button" accessibilityLabel={label}>
-      <Row gap={14} style={{ minHeight: 54, paddingHorizontal: 16, borderBottomWidth: last ? 0 : 1, borderBottomColor: 'rgba(255,255,255,0.06)' }}>
-        <Ionicons name={icon} size={22} color={N.violet} />
-        <Text color={N.text} style={{ flex: 1, fontSize: 16, fontWeight: '500' }} numberOfLines={1}>{label}</Text>
+      <Row gap={14} style={{ minHeight: 58, paddingHorizontal: 16, borderBottomWidth: last ? 0 : 1, borderBottomColor: N.line }}>
+        <View style={{ width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: N.c.violetSurface }}>
+          <Ionicons name={icon} size={20} color={N.violet} />
+        </View>
+        <Text color={N.text} style={{ flex: 1, fontSize: 16, fontWeight: '600' }} numberOfLines={1}>{label}</Text>
         <Ionicons name="chevron-forward" size={18} color={N.muted} />
       </Row>
     </PressScale>

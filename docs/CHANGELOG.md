@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.54.2 — Me page in Sunset (Figma B)
+
+- `src/app/(tabs)/profile.tsx` was hard-coded dark neon; it now reads the theme: cream page, coral-to-orange avatar ring, gradient Lv and SVIP pills, Diamonds (coral) and Beans (orange) gradient cards, a white card with 46 px gradient icon tiles for the shortcuts, and Support / Settings rows with soft icon tiles. Behaviour, links and data are unchanged.
+
 ## 0.54.1 — Rounder buttons and corners (Sunset, Figma B)
 
 - Owner: "Adjust buttons and every corner", 16 Dec 2026. `radius.pill` is now 999, so every `Button`, segmented tab, switch and pill input is fully round (it was an 8 px rounded rectangle since 20 Nov). Inputs 18 px, Home live cards 20 px.
