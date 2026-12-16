@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.54.3 — Go live button in the middle of the tab bar (Figma B)
+
+- The round Go live button now sits in the middle of the bar on Home, Party, Messages and Me (a gradient circle with a ring, icon only; label stays for screen readers). It replaces the bottom-right button that showed on Home only (owner's 9 Dec choice, replaced by the Figma B layout on 16 Dec). The bar keeps an empty middle slot so the four tabs stay evenly spaced. Computers still get Go live in the sidebar.
+
 ## 0.54.2 — Me page in Sunset (Figma B)
 
 - `src/app/(tabs)/profile.tsx` was hard-coded dark neon; it now reads the theme: cream page, coral-to-orange avatar ring, gradient Lv and SVIP pills, Diamonds (coral) and Beans (orange) gradient cards, a white card with 46 px gradient icon tiles for the shortcuts, and Support / Settings rows with soft icon tiles. Behaviour, links and data are unchanged.

@@ -17,6 +17,7 @@ export default function TabsLayout() {
   const tabBarStyle = useTabBarStyle();
   const desktop = useIsDesktop();
   const path = usePathname();
+  const inTabs = ['/', '/party', '/messages', '/profile'].includes(path);
   const sidebarTabs: SidebarTab[] = [
     { name: 'index', icon: 'home-outline', activeIcon: 'home', label: t('tab.home') },
     ...(hasFeature('partyRooms') ? [{ name: 'party', icon: 'people-outline', activeIcon: 'people', label: t('tab.party') } as SidebarTab] : []),
@@ -38,16 +39,15 @@ export default function TabsLayout() {
         options={{
           title: t('tab.golive'),
           tabBarAccessibilityLabel: t('tab.golive'),
-          // Not in the bar any more (no empty gap either): the floating button below opens it.
-          tabBarButton: () => null,
-          tabBarItemStyle: { display: 'none' },
+          // An empty slot in the middle of the bar; the Go live button below sits over it.
+          tabBarButton: () => <View pointerEvents="none" style={{ flex: 1 }} />,
         }}
       />
       <Tabs.Screen name="messages" options={{ title: t('tab.messages'), tabBarButton: tabButton('chatbox-outline', 'chatbox', t('tab.messages'), useHasUnread) }} />
       <Tabs.Screen name="profile" options={{ title: t('tab.me'), tabBarButton: tabButton('person-outline', 'person', t('tab.me')) }} />
     </Tabs>
-    {/* Home only (owner, 9 Dec 2026): not on Party, Messages or Me. */}
-    {path === '/' && <GoLiveFab label={t('tab.golive')} onPress={() => router.push('/create')} />}
+    {/* In the middle of the bar on every tab (Figma B, 16 Dec 2026; was Home only, bottom right, since 9 Dec). */}
+    {inTabs && <GoLiveFab label={t('tab.golive')} onPress={() => router.push('/create')} />}
     </View>
   );
 }

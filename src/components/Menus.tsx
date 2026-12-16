@@ -10,7 +10,7 @@ import { Button, GlassBlur, GlassSheen, Sheet, Text, Wordmark, type IconName } f
 import { brand, U } from '@/lib/brand';
 import { SIDEBAR_WIDTH, useIsDesktop } from '@/lib/layout';
 import { useI18n } from '@/lib/i18n';
-import { fonts, useTheme } from '@/lib/theme';
+import { useTheme } from '@/lib/theme';
 
 // Menu kit — the eight mobile menu styles (Grid, Side menu, Tab bar, FAB,
 // Sheet, Three dots, Rectangular rail, Rudder) in Zynalive's theme. All take
@@ -157,26 +157,24 @@ function noBadge() {
 
 /** Round Go live button in the middle of the dock. */
 /**
- * Floating "Go live +" button (owner, 9 Dec 2026): round, bottom-right, just above the tab bar.
- * It replaced the centre button of the bar, which now has four tabs. Phones only: computers have
- * Go live in the left sidebar.
+ * Go live button in the middle of the tab bar on every tab (Figma B, 16 Dec 2026; before that a
+ * round button bottom right on Home only, owner 9 Dec). A gradient circle with a white ring that
+ * sits over the empty middle slot of the bar. Phones only: computers have Go live in the sidebar.
  */
 export function GoLiveFab({ label, onPress }: { label: string; onPress: () => void }) {
   const { c } = useTheme();
-  const bottom = useTabBarSpace();
+  const insets = useSafeAreaInsets();
   if (useIsDesktop()) return null;
+  const size = 56;
   return (
     <PressScale onPress={onPress} haptic scaleTo={0.9} accessibilityRole="button" accessibilityLabel={label}
       style={{
-        position: 'absolute', right: 16, bottom: bottom + 4, width: 64, height: 64, borderRadius: 32, overflow: 'hidden',
+        position: 'absolute', left: '50%', marginLeft: -size / 2, bottom: Math.max(insets.bottom, 10) + (DOCK_HEIGHT - size) / 2,
+        width: size, height: size, borderRadius: size / 2, overflow: 'hidden', borderWidth: 3, borderColor: c.tabBar,
         shadowColor: c.glow, shadowOpacity: 1, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8,
       }}>
       <LinearGradient colors={c.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Ionicons name="videocam" size={22} color={c.primaryText} />
-          <Ionicons name="add" size={14} color={c.primaryText} style={{ marginLeft: -1, marginTop: -10 }} />
-        </View>
-        <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 10, color: c.primaryText, marginTop: 1 }}>{label}</Text>
+        <Ionicons name="videocam" size={24} color={c.primaryText} />
       </LinearGradient>
     </PressScale>
   );
