@@ -299,7 +299,7 @@ export function PkInviteSheet({ visible, onClose, rooms, loading, inviting, onIn
                     </View>
                     <Text color={c.text} style={{ fontSize: 15, fontWeight: on ? '800' : '600' }}>{m.label}</Text>
                     {!m.ready && (
-                      <View style={{ position: 'absolute', top: 6, right: 6, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, backgroundColor: 'rgba(242,201,76,0.2)' }}>
+                      <View style={{ position: 'absolute', top: 6, right: 6, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999, backgroundColor: 'rgba(242,201,76,0.2)' }}>
                         <Text color="#F2C94C" style={{ fontSize: 10, fontWeight: '800' }}>Soon</Text>
                       </View>
                     )}
@@ -381,7 +381,7 @@ function SettingRow({ label, hint, help, soon, value, onPress, disabled, childre
             </Pressable>
           )}
           {soon && (
-            <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, backgroundColor: 'rgba(242,201,76,0.2)' }}>
+            <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999, backgroundColor: 'rgba(242,201,76,0.2)' }}>
               <Text color="#F2C94C" style={{ fontSize: 10, fontWeight: '800' }}>Soon</Text>
             </View>
           )}

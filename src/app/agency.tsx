@@ -357,7 +357,7 @@ function StatusPill({ status }: { status: PortalApplication['status'] }) {
   } as const;
   const s = map[status];
   return (
-    <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, borderWidth: 1, borderColor: s.color }}>
+    <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, borderWidth: 1, borderColor: s.color }}>
       <Text variant="caption" color={s.color}>{s.label}</Text>
     </View>
   );
@@ -429,7 +429,7 @@ function CommissionCard({ agencyId }: { agencyId: string }) {
       <Row style={{ justifyContent: 'space-between' }}><Text muted>Earned</Text><Text variant="label" color={c.success}>{rs(data.earned_minor)}</Text></Row>
       <Row style={{ justifyContent: 'space-between' }}><Text muted>Pending (hosts not paid yet)</Text><Text variant="label">{rs(data.pending_minor)}</Text></Row>
       <PressScale onPress={() => router.push('/earnings')} accessibilityRole="button" accessibilityLabel="Withdraw in Earnings"
-        style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, minHeight: 40, borderRadius: 6, backgroundColor: c.violetSurface }}>
+        style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, minHeight: 40, borderRadius: 14, backgroundColor: c.violetSurface }}>
         <Ionicons name="cash-outline" size={16} color={c.primary} />
         <Text variant="label" color={c.primary}>Withdraw in Earnings</Text>
       </PressScale>

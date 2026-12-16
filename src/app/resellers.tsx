@@ -134,7 +134,7 @@ function Resellers() {
                       <Text variant="caption" color={MUTED} numberOfLines={2}>ID {r.user_number}{r.note ? ` · ${r.note}` : ''}</Text>
                     </View>
                     {r.discount_pct > 0 && (
-                      <View style={{ paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10, backgroundColor: MINT }}>
+                      <View style={{ paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: MINT }}>
                         <Text color="#042F2E" style={{ fontFamily: fonts.bold, fontSize: 11 }}>{r.discount_pct}% off</Text>
                       </View>
                     )}

@@ -93,7 +93,7 @@ export function FloatingHearts({ hearts, onDone, bottom }: { hearts: Heart[]; on
 export function JoinedLine({ joined }: { joined: { id: number; name: string } | null }) {
   if (!joined) return null;
   return (
-    <View key={joined.id} accessibilityLiveRegion="polite" style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: 'rgba(56,189,248,0.38)' }}>
+    <View key={joined.id} accessibilityLiveRegion="polite" style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(56,189,248,0.38)' }}>
       <Ionicons name="sparkles" size={12} color="#FDE68A" />
       <Text variant="caption" color="#fff" style={{ fontWeight: '600' }}>{joined.name} joined the live</Text>
     </View>

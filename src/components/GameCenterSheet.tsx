@@ -56,7 +56,7 @@ export function GameCenterSheet({ visible, onClose, onPlayXyz }: { visible: bool
             <Text variant="h3" color="#fff">X · Y · Z</Text>
             <Text variant="caption" color="rgba(255,255,255,0.9)">{`Pick a side in 30 s. Best 3-card hand wins ${PAYOUT}×.`}</Text>
             <Row gap={8} style={{ justifyContent: 'space-between', marginTop: 'auto' }}>
-              <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.25)' }}>
+              <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.25)' }}>
                 <Text variant="caption" color="#fff" style={{ fontSize: 10, fontWeight: '700' }}>
                   {secs !== null ? `● Picks close in ${secs} s` : '● New round every 40 s'}
                 </Text>

@@ -99,7 +99,7 @@ export default function CreateAgencyScreen() {
                     <Ionicons name="hourglass-outline" size={34} color={c.gold} />
                   </View>
                   <Text variant="h2">{request.name}</Text>
-                  <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: `${c.gold}29` }}>
+                  <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: `${c.gold}29` }}>
                     <Text variant="caption" color={c.gold} style={{ fontWeight: '700' }}>In review</Text>
                   </View>
                   <Text muted style={{ textAlign: 'center' }}>{"We're checking your request. You'll get a notification when it's approved."}</Text>
@@ -201,7 +201,7 @@ function Check({ ok, label }: { ok: boolean; label: string }) {
   const { c } = useTheme();
   const color = ok ? c.success : c.textMuted;
   return (
-    <Row gap={6} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6, backgroundColor: `${color}29` }}>
+    <Row gap={6} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: `${color}29` }}>
       <Ionicons name={ok ? 'checkmark-circle' : 'ellipse-outline'} size={13} color={color} />
       <Text variant="caption" color={color} style={{ fontWeight: '700' }}>{label}</Text>
     </Row>

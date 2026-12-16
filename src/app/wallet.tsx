@@ -274,7 +274,7 @@ export default function WalletScreen() {
                             <Row gap={3}><Coin size={13} /><Text style={{ fontFamily: fonts.bold, fontSize: 15 }}>{p.coins.toLocaleString()}</Text></Row>
                             <Text variant="caption" muted style={{ fontFamily: fonts.bold }}>{priceLabel(p)}</Text>
                             {tag && (
-                              <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, backgroundColor: tag === 'Popular' ? '#F59E0B' : '#16A34A' }}>
+                              <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999, backgroundColor: tag === 'Popular' ? '#F59E0B' : '#16A34A' }}>
                                 <Text color="#FFFFFF" style={{ fontFamily: fonts.bold, fontSize: 9 }}>{tag}</Text>
                               </View>
                             )}
@@ -328,7 +328,7 @@ export default function WalletScreen() {
                       </View>
                       <View style={{ alignItems: 'flex-end', gap: 3 }}>
                         <Text variant="label" color={credit ? c.success : c.text}>{credit ? '+' : ''}{t.delta.toLocaleString()}</Text>
-                        <View style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, backgroundColor: t.kind === 'refund' || t.kind === 'chargeback' ? c.violetSurface : c.surface }}>
+                        <View style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: t.kind === 'refund' || t.kind === 'chargeback' ? c.violetSurface : c.surface }}>
                           <Text variant="caption" style={{ fontSize: 11, fontWeight: '700' }} color={t.kind === 'refund' || t.kind === 'chargeback' ? c.violetText : c.success}>
                             {t.kind === 'refund' || t.kind === 'chargeback' ? 'Refunded' : 'Completed'}
                           </Text>

@@ -74,7 +74,7 @@ export function AdminSidebar({ section, onSelect, counts }: { section: string; o
             return (
               <PressScale key={it.name} onPress={() => onSelect(it.name)} accessibilityRole="button" accessibilityState={{ selected: on }}
                 accessibilityLabel={n ? `${it.name}, ${n} waiting` : it.name}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, minHeight: 40, borderRadius: 10, backgroundColor: on ? c.violetSurface : 'transparent' }}>
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, minHeight: 40, borderRadius: 14, backgroundColor: on ? c.violetSurface : 'transparent' }}>
                 <Ionicons name={it.icon} size={18} color={on ? c.accent : c.textMuted} />
                 <Text variant="label" color={on ? c.text : c.textMuted} style={{ flex: 1, fontFamily: on ? fonts.bold : fonts.medium }}>{it.name}</Text>
                 {n > 0 && (

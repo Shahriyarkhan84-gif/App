@@ -107,10 +107,10 @@ export function PkBattleStage({ mySide, myStage, opponentRoom, mySideLabel, oppo
       <View style={{ flex: 1, overflow: 'hidden' }}>{leftIsMe ? myStage : <OpponentPane opponentRoom={opponentRoom} />}</View>
       <View style={{ flex: 1, overflow: 'hidden' }}>{leftIsMe ? <OpponentPane opponentRoom={opponentRoom} /> : myStage}</View>
       <Row gap={0} style={{ position: 'absolute', left: 0, right: 0, bottom: 6, justifyContent: 'space-between', paddingHorizontal: 10 }}>
-        <Text variant="caption" color="#fff" numberOfLines={1} style={{ maxWidth: '46%', fontWeight: '700', backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 }}>
+        <Text variant="caption" color="#fff" numberOfLines={1} style={{ maxWidth: '46%', fontWeight: '700', backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 }}>
           {leftIsMe ? mySideLabel : opponentSideLabel}
         </Text>
-        <Text variant="caption" color="#fff" numberOfLines={1} style={{ maxWidth: '46%', fontWeight: '700', textAlign: 'right', backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 }}>
+        <Text variant="caption" color="#fff" numberOfLines={1} style={{ maxWidth: '46%', fontWeight: '700', textAlign: 'right', backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 }}>
           {leftIsMe ? opponentSideLabel : mySideLabel}
         </Text>
       </Row>

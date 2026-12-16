@@ -15,7 +15,7 @@ Zynalive's look is the **glass kit**: frosted cards on a sky or night background
 | Status | `success`, `warning`, `danger`, `live` | `danger` also drives the `softDanger` button |
 | Money | `gold`, `onGold`, `goldSurface`, `goldBorder`, `goldText`, `goldGradient` | Diamonds, VIP, gold actions |
 | Spacing | `spacing` 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 48 · 64 | Screen padding 16; card gap 12–16 |
-| Radius | `radius` 8 · 12 · 16 · 20 · 24 · 32 · `pill` | Cards 20–24, buttons pill, inputs 14 |
+| Radius | `radius` 8 · 12 · 16 · 20 · 24 · 32 · `pill` | Cards 20–24, buttons and tags pill (999), inputs 18, boxes inside cards 14 |
 | Type | `display` (Bricolage Grotesque 800), `h1`–`h3`, `bodyLarge` 17, `body` 15, `bodySmall` 13, `caption` 12, `label` 14 bold | DM Sans for everything but the wordmark and display |
 
 Feature gradients used in the Figma kit and their screens:

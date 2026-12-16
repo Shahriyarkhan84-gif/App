@@ -131,7 +131,7 @@ function PillButton({ label, icon, onPress, primary, lastUsed, loading }: {
         <View style={{ borderRadius: 29, backgroundColor: '#FFFFFF' }}>{inner}</View>
       )}
       {lastUsed && (
-        <View style={{ position: 'absolute', right: 10, top: -12, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, backgroundColor: '#FBBF24', borderWidth: 2, borderColor: '#FFFFFF' }}>
+        <View style={{ position: 'absolute', right: 10, top: -12, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: '#FBBF24', borderWidth: 2, borderColor: '#FFFFFF' }}>
           <Text style={{ fontSize: 12, fontFamily: fonts.bold }} color="#3B2600">Last used</Text>
         </View>
       )}
@@ -146,7 +146,7 @@ function RoundButton({ icon, label, color, onPress, lastUsed }: { icon: keyof ty
         <Ionicons name={icon} size={26} color="#FFFFFF" />
       </View>
       {lastUsed && (
-        <View style={{ position: 'absolute', top: -10, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 8, backgroundColor: '#FBBF24', borderWidth: 1.5, borderColor: '#FFFFFF' }}>
+        <View style={{ position: 'absolute', top: -10, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999, backgroundColor: '#FBBF24', borderWidth: 1.5, borderColor: '#FFFFFF' }}>
           <Text style={{ fontSize: 10, fontFamily: fonts.bold }} color="#3B2600">Last used</Text>
         </View>
       )}

@@ -85,11 +85,11 @@ export default function ReferralScreen() {
 
         <View style={{ padding: 16, borderRadius: 12, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, gap: 10 }}>
           <Text variant="caption" color={c.textMuted} style={{ fontWeight: '700' }}>Your invite link</Text>
-          <Row style={{ paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, backgroundColor: c.background, borderWidth: 1, borderColor: c.border }}>
+          <Row style={{ paddingHorizontal: 14, paddingVertical: 12, borderRadius: 14, backgroundColor: c.background, borderWidth: 1, borderColor: c.border }}>
             <Text numberOfLines={1} selectable style={{ flex: 1 }}>{link.replace(/^https?:\/\//, '')}</Text>
             <Pressable onPress={copy} accessibilityRole="button" hitSlop={8}><Text color={BLUE} style={{ fontWeight: '800' }}>Copy</Text></Pressable>
           </Row>
-          <Pressable onPress={whatsapp} accessibilityRole="button" style={{ paddingVertical: 13, borderRadius: 10, alignItems: 'center', backgroundColor: GREEN }}>
+          <Pressable onPress={whatsapp} accessibilityRole="button" style={{ paddingVertical: 13, borderRadius: 14, alignItems: 'center', backgroundColor: GREEN }}>
             <Text color="#fff" style={{ fontSize: 15, fontWeight: '800' }}>Share to WhatsApp</Text>
           </Pressable>
           <Pressable onPress={() => void shareMessage(message)} accessibilityRole="button" style={{ alignItems: 'center', paddingVertical: 4 }}>
@@ -110,8 +110,8 @@ export default function ReferralScreen() {
             <Text color={c.textMuted}>Type their ID (first 7 days only).</Text>
             <Row gap={10}>
               <TextInput value={code} onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 10))} keyboardType="number-pad" placeholder="8-digit ID" placeholderTextColor={c.textMuted}
-                accessibilityLabel="Friend's ID" style={{ flex: 1, color: c.text, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: c.border, backgroundColor: c.background }} />
-              <Pressable onPress={claim} disabled={busy} accessibilityRole="button" style={{ paddingHorizontal: 16, justifyContent: 'center', borderRadius: 10, backgroundColor: BLUE, opacity: busy ? 0.6 : 1 }}>
+                accessibilityLabel="Friend's ID" style={{ flex: 1, color: c.text, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: c.border, backgroundColor: c.background }} />
+              <Pressable onPress={claim} disabled={busy} accessibilityRole="button" style={{ paddingHorizontal: 16, justifyContent: 'center', borderRadius: 14, backgroundColor: BLUE, opacity: busy ? 0.6 : 1 }}>
                 <Text color="#fff" style={{ fontWeight: '800' }}>Add</Text>
               </Pressable>
             </Row>

@@ -17,7 +17,7 @@ export function MicOffBanner() {
   const { isMicrophoneEnabled } = useLocalParticipant();
   if (isMicrophoneEnabled) return null;
   return (
-    <View accessibilityLiveRegion="polite" style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, backgroundColor: 'rgba(255,90,97,0.88)' }}>
+    <View accessibilityLiveRegion="polite" style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(255,90,97,0.88)' }}>
       <Ionicons name="mic-off" size={14} color="#fff" />
       <Text variant="label" color="#fff" style={{ fontSize: 12 }}>Your mic is off</Text>
     </View>
@@ -36,7 +36,7 @@ export function ConnectionBadge() {
           : quality === ConnectionQuality.Good ? ['OK', c.warning]
             : ['Good', c.success];
   return (
-    <View accessibilityLabel={`Connection: ${label}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, backgroundColor: 'rgba(0,0,0,0.5)' }}>
+    <View accessibilityLabel={`Connection: ${label}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.5)' }}>
       <Ionicons name="cellular" size={12} color={color} />
       <Text variant="caption" color={color} style={{ fontSize: 11, fontWeight: '700' }}>{label}</Text>
     </View>
@@ -53,7 +53,7 @@ export function LiveTimer({ since }: { since: string | null | undefined }) {
   const s = Math.max(0, Math.floor((now - new Date(since).getTime()) / 1000));
   const pad = (n: number) => String(n).padStart(2, '0');
   return (
-    <View accessibilityLabel={`Live for ${Math.floor(s / 60)} minutes`} style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, backgroundColor: 'rgba(0,0,0,0.5)' }}>
+    <View accessibilityLabel={`Live for ${Math.floor(s / 60)} minutes`} style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.5)' }}>
       <Text variant="caption" color="#fff" style={{ fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{pad(Math.floor(s / 3600))}:{pad(Math.floor(s / 60) % 60)}:{pad(s % 60)}</Text>
     </View>
   );

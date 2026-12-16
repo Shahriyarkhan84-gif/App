@@ -23,7 +23,7 @@ export function StatusPill({ label, tone }: { label: string; tone: Tone }) {
   const { c } = useTheme();
   const color = { good: c.success, warn: c.warning, bad: c.danger, muted: c.textMuted, live: c.live }[tone];
   return (
-    <Row gap={6} style={{ alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 6, backgroundColor: `${color}29` }}>
+    <Row gap={6} style={{ alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: `${color}29` }}>
       <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />
       <Text variant="caption" color={color} style={{ fontWeight: '700' }}>{label}</Text>
     </Row>

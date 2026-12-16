@@ -330,7 +330,7 @@ export default function HostLiveScreen() {
         <View style={{ flex: 1 }} />
         {/* Tap the viewer count for the viewers list (Figma "Host live · viewers list", A, 7 Nov). */}
         <Pressable onPress={() => setViewersOpen(true)} accessibilityRole="button" accessibilityLabel={`${viewerCount} watching. Show viewers`} hitSlop={6}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 30, borderRadius: 6, backgroundColor: 'rgba(5,11,20,0.55)' }}>
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 30, borderRadius: 999, backgroundColor: 'rgba(5,11,20,0.55)' }}>
           <Ionicons name="eye-outline" size={14} color={c.text} />
           <Text variant="label" color={c.text} style={{ fontSize: 12, fontVariant: ['tabular-nums'] }}>{compactNumber(viewerCount)}</Text>
           <Ionicons name="chevron-forward" size={12} color={c.textMuted} />

@@ -62,7 +62,7 @@ export default function MessagesScreen() {
               const on = filter === f.id;
               return (
                 <PressScale key={f.id} scaleTo={0.95} onPress={() => setFilter(f.id)} accessibilityRole="button" accessibilityState={{ selected: on }}
-                  style={{ height: 30, paddingHorizontal: 12, borderRadius: 6, justifyContent: 'center', backgroundColor: on ? c.primary : c.surface, borderWidth: 1, borderColor: on ? c.primary : c.border }}>
+                  style={{ height: 30, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center', backgroundColor: on ? c.primary : c.surface, borderWidth: 1, borderColor: on ? c.primary : c.border }}>
                   <Text variant="caption" color={on ? c.primaryText : c.textMuted} style={{ fontSize: 13, fontWeight: on ? '700' : '500' }}>{f.label}</Text>
                 </PressScale>
               );

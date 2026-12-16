@@ -183,7 +183,7 @@ export function EarningsFlow({ embedded, step: stepProp, onStep }: { embedded?: 
           headerLeft: step > 0 ? () => <HeaderBack onPress={back} /> : undefined,
           headerRight: () => step > 0 ? <Text variant="caption" muted style={{ fontFamily: fonts.bold }}>Step {step} of 3</Text> : (
             <Pressable onPress={() => router.push('/withdrawal-records')} accessibilityRole="button" hitSlop={8}
-              style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
+              style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
               <Text style={{ fontWeight: '800' }}>Record</Text>
             </Pressable>
           ),
@@ -238,7 +238,7 @@ export function EarningsFlow({ embedded, step: stepProp, onStep }: { embedded?: 
                   </View>
                 )}
 
-                <Row gap={10} style={{ padding: 12, borderRadius: 10, backgroundColor: `${WARN}1F`, borderWidth: 1, borderColor: `${WARN}59` }}>
+                <Row gap={10} style={{ padding: 12, borderRadius: 14, backgroundColor: `${WARN}1F`, borderWidth: 1, borderColor: `${WARN}59` }}>
                   <Ionicons name="shield-checkmark" size={20} color={WARN} />
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontWeight: '800' }} color={WARN}>Scam prevention</Text>

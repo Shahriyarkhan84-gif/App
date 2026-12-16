@@ -124,7 +124,7 @@ export default function VideoScreen() {
           <View style={{ padding: hPadding, gap: 12 }}>
             <Row gap={8} style={{ alignItems: 'center', flexWrap: 'wrap' }}>
               {badge && (
-                <View style={{ backgroundColor: c.goldSurface, borderColor: c.goldBorder, borderWidth: 1, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 }}>
+                <View style={{ backgroundColor: c.goldSurface, borderColor: c.goldBorder, borderWidth: 1, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
                   <Text variant="caption" color={c.goldText} style={{ fontWeight: '700' }}>{badge}</Text>
                 </View>
               )}

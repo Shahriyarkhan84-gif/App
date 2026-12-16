@@ -52,11 +52,11 @@ function LiveCard({ photo, title, name, viewers }: (typeof CARDS)[number]) {
       <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" />
       <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.75)']} locations={[0.45, 1]} style={StyleSheet.absoluteFill} />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', padding: 10 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: '#EF4444' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: '#EF4444' }}>
           <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: '#fff' }} />
           <Text color="#fff" style={{ fontSize: 10, lineHeight: 14, fontWeight: '700' }}>LIVE</Text>
         </View>
-        <View style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.45)' }}>
+        <View style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.45)' }}>
           <Text color="#fff" style={{ fontSize: 10, lineHeight: 14, fontWeight: '700' }}>{viewers}</Text>
         </View>
       </View>

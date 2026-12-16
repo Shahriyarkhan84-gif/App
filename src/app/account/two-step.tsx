@@ -107,7 +107,7 @@ export default function TwoStepScreen() {
             <Text variant="caption" muted>If you lose your phone, each code signs you in once. Write them down or save them somewhere safe; they won’t be shown again.</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {step.codes.map((k) => (
-                <Text key={k} selectable variant="label" style={{ width: '47%', textAlign: 'center', paddingVertical: 8, borderRadius: 10, backgroundColor: c.surfaceRaised, fontVariant: ['tabular-nums'] }}>{k}</Text>
+                <Text key={k} selectable variant="label" style={{ width: '47%', textAlign: 'center', paddingVertical: 8, borderRadius: 14, backgroundColor: c.surfaceRaised, fontVariant: ['tabular-nums'] }}>{k}</Text>
               ))}
             </View>
             <Button title="I saved them" onPress={() => { setStep({ kind: 'idle' }); if (router.canGoBack()) router.back(); }} />

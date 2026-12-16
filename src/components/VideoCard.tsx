@@ -23,12 +23,12 @@ export function VideoCard({ asset, base, onPress, showStatus }: { asset: MediaAs
           <Ionicons name="film-outline" size={28} color={c.textFaint} />
         )}
         {badge && (
-          <View style={{ position: 'absolute', top: 6, left: 6, backgroundColor: c.overlay, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
+          <View style={{ position: 'absolute', top: 6, left: 6, backgroundColor: c.overlay, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 2 }}>
             <Text variant="caption" color={c.gold} style={{ fontWeight: '700' }}>{badge}</Text>
           </View>
         )}
         {!!asset.duration_ms && (
-          <View style={{ position: 'absolute', bottom: 6, right: 6, backgroundColor: c.overlay, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
+          <View style={{ position: 'absolute', bottom: 6, right: 6, backgroundColor: c.overlay, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 2 }}>
             <Text variant="caption" color="#fff">{formatDuration(asset.duration_ms)}</Text>
           </View>
         )}

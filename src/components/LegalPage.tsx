@@ -21,7 +21,7 @@ export function LegalPage({ title, updated, children }: { title: string; updated
           </View>
           <Text variant="h1" accessibilityRole="header">{title}</Text>
           <Card style={{ padding: 20, gap: 12 }}>
-            <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: c.violetSurface }}>
+            <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: c.violetSurface }}>
               <Text variant="caption" color={c.violetText}>Updated {updated}</Text>
             </View>
             {children}

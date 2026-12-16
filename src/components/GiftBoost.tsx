@@ -31,7 +31,7 @@ export function GiftBoost({ at, children }: { at: number; children: ReactNode })
       <Animated.View pointerEvents="none" style={{ position: 'absolute', inset: 0, borderRadius: 14, borderWidth: 3, borderColor: '#FFC24B', opacity: glow,
         shadowColor: '#F59E0B', shadowOpacity: 0.9, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } }} />
       <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 36, left: 8, opacity: glow }}>
-        <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: '#FFC24B' }}>
+        <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: '#FFC24B' }}>
           <Text color="#2A1A00" style={{ fontFamily: fonts.bold, fontSize: 11 }}>🎁 Gift</Text>
         </View>
       </Animated.View>

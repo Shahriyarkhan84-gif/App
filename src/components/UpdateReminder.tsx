@@ -38,7 +38,7 @@ export function UpdateReminder() {
         </Text>
         {url && (
           <Pressable onPress={() => void Linking.openURL(url)} accessibilityRole="button" accessibilityLabel="Update the app" hitSlop={6}
-            style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: '#FFFFFF' }}>
+            style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: '#FFFFFF' }}>
             <Text color={c.primary} style={{ fontWeight: '800' }}>Update</Text>
           </Pressable>
         )}

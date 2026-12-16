@@ -278,7 +278,7 @@ export default function PartyRoomScreen() {
             {p.mode === 'voice' && (
               <Pressable disabled={!isHost} onPress={() => { setNoticeDraft(p.notice ?? ''); setNoticeOpen(true); }} accessibilityRole={isHost ? 'button' : undefined}
                 accessibilityLabel={isHost ? 'Edit room notice' : undefined}
-                style={{ marginHorizontal: 12, marginTop: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.06)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                style={{ marginHorizontal: 12, marginTop: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.06)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Ionicons name="megaphone-outline" size={14} color={c.textMuted} />
                 <Text variant="caption" color={c.textMuted} numberOfLines={2} style={{ flex: 1 }}>{p.notice || 'Room notice: be kind, no spam, no hate'}</Text>
                 {isHost && <Ionicons name="create-outline" size={14} color={c.textMuted} />}
@@ -356,7 +356,7 @@ export default function PartyRoomScreen() {
       <Sheet visible={noticeOpen} onClose={() => setNoticeOpen(false)} title="Room notice">
         <View style={{ gap: 12 }}>
           <TextInput value={noticeDraft} onChangeText={(t) => setNoticeDraft(t.slice(0, 80))} placeholder="Welcome! Be kind, no spam." placeholderTextColor={c.textMuted} multiline
-            accessibilityLabel="Room notice" style={{ minHeight: 64, color: c.text, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', textAlignVertical: 'top' }} />
+            accessibilityLabel="Room notice" style={{ minHeight: 64, color: c.text, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', textAlignVertical: 'top' }} />
           <Text variant="caption" color={c.textMuted}>{noticeDraft.length}/80 · everyone in your room sees it</Text>
           <Button title="Save notice" loading={busy} onPress={() => act(async () => { await rpc(supabase, 'set_room_notice', { p_notice: noticeDraft }); setNoticeOpen(false); party.reload(); }, 'Could not save the notice')} />
         </View>

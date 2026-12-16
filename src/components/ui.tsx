@@ -316,7 +316,7 @@ export function LiveBadge({ viewers }: { viewers?: number }) {
   const { c } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <LinearGradient colors={['#F43F5E', c.live]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 7, paddingHorizontal: 8, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+      <LinearGradient colors={['#F43F5E', c.live]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
         <Pulse min={0.6} max={1.15} period={1100}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFFFFF' }} /></Pulse>
         <Text variant="caption" color="#FFFFFF" style={{ fontSize: 11, fontWeight: '700', letterSpacing: 0.6 }}>LIVE</Text>
       </LinearGradient>
@@ -373,7 +373,7 @@ export function AgencyOwnerBadge({ small }: { small?: boolean }) {
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       accessibilityLabel="Agency owner"
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 7, paddingHorizontal: small ? 5 : 8, paddingVertical: small ? 1 : 3 }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 999, paddingHorizontal: small ? 5 : 8, paddingVertical: small ? 1 : 3 }}
     >
       <Ionicons name="business" size={small ? 10 : 12} color={c.onGold} />
       <Text variant="caption" color={c.onGold} style={{ fontSize: small ? 10 : 11, fontWeight: '700' }}>Agency owner</Text>
@@ -435,7 +435,7 @@ export function Input({ label, error, style, onFocus, onBlur, ...props }: TextIn
         placeholderTextColor={c.textFaint}
         style={[
           type.body as TextStyle,
-          { fontFamily: fonts.regular, backgroundColor: c.surfaceRaised, color: c.text, borderColor: error ? c.danger : focused ? c.primary : c.violetBorder, borderWidth: 1, borderRadius: radius[12] + 2, paddingHorizontal: 16, minHeight: 52 },
+          { fontFamily: fonts.regular, backgroundColor: c.surfaceRaised, color: c.text, borderColor: error ? c.danger : focused ? c.primary : c.violetBorder, borderWidth: 1, borderRadius: 18, paddingHorizontal: 16, minHeight: 52 },
           focused && !error ? { shadowColor: c.primary, shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } } : null,
           style,
         ]}

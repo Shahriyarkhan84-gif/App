@@ -207,7 +207,7 @@ function CommentsPanel({ roomId, onDone }: { roomId: string; onDone: () => void 
   };
   const chip = (on: boolean, label: string, onPress: () => void) => (
     <Pressable key={label} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }}
-      style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 6, backgroundColor: on ? c.primary : c.surfaceRaised }}>
+      style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 14, backgroundColor: on ? c.primary : c.surfaceRaised }}>
       <Text variant="label" color={on ? c.primaryText : c.text} style={{ fontSize: 13 }}>{label}</Text>
     </Pressable>
   );

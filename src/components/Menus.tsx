@@ -328,7 +328,7 @@ export function FabMenu({ actions, icon = 'add', label, bottom = 24, style }: { 
           <Pop key={a.key} delay={(actions.length - 1 - i) * 40}>
             <PressScale onPress={() => { setOpen(false); a.onPress(); }} disabled={a.disabled} accessibilityRole="button" accessibilityLabel={a.label}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View style={{ backgroundColor: c.tabBar, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}>
+              <View style={{ backgroundColor: c.tabBar, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
                 <Text variant="caption" style={{ fontWeight: '700' }}>{a.label}</Text>
               </View>
               <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: a.destructive ? c.danger : c.accent, alignItems: 'center', justifyContent: 'center', marginRight: 5 }}>

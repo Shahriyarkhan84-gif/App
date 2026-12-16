@@ -125,7 +125,7 @@ function LevelBody({ kind, level }: { kind: Kind; level: Level }) {
           </Text>
         </View>
         <Pressable onPress={() => router.push(copy.action.href)} accessibilityRole="button"
-          style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: '#F2B33D' }}>
+          style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 14, backgroundColor: '#F2B33D' }}>
           <Text color="#121417" style={{ fontSize: 13, fontWeight: '800' }}>{copy.action.label}</Text>
         </Pressable>
       </Row>
@@ -235,7 +235,7 @@ function PrivilegeCard({ p, icon, tierIndex }: { p: Privilege; icon: IconName; t
         <Text color={c.textMuted}>{p.body}</Text>
         {p.soon && <Text variant="caption" color={c.textMuted} style={{ fontStyle: 'italic' }}>Coming soon</Text>}
       </View>
-      <Row gap={3} style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: vip ? '#F2B33D' : tier.color }}>
+      <Row gap={3} style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, backgroundColor: vip ? '#F2B33D' : tier.color }}>
         <Ionicons name={vip ? 'diamond' : icon} size={12} color="#fff" />
         <Text color="#fff" style={{ fontSize: 11, fontWeight: '800' }}>{vip ? 'VIP' : `Lv ${tier.from}`}</Text>
       </Row>

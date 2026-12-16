@@ -109,7 +109,7 @@ function VideoTile({ seat, host, index = 0, talking, width, height, video, onPre
         )}
       </View>
       {u && (
-        <View style={{ position: 'absolute', left: 8, bottom: 8, maxWidth: width - 16, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: PILL }}>
+        <View style={{ position: 'absolute', left: 8, bottom: 8, maxWidth: width - 16, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: PILL }}>
           {seat.muted && <Ionicons name="mic-off" size={12} color={c.danger} />}
           <Text variant="caption" color="#fff" numberOfLines={1} style={{ fontSize: 11, fontWeight: '700', flexShrink: 1 }}>{u.name}</Text>
         </View>
@@ -120,7 +120,7 @@ function VideoTile({ seat, host, index = 0, talking, width, height, video, onPre
 
 function HostBadge({ label = 'Host' }: { label?: string }) {
   return (
-    <LinearGradient colors={c.accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 }}>
+    <LinearGradient colors={c.accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 }}>
       <Text variant="caption" color="#06121F" numberOfLines={1} style={{ fontSize: 10, fontWeight: '700' }}>{label}</Text>
     </LinearGradient>
   );

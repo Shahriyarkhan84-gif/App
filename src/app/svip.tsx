@@ -327,7 +327,7 @@ function VipSvip() {
                         <Text color={on ? '#3B0764' : '#C4B5FD'} numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 11 }}>{`${Math.round(price / pl.months).toLocaleString()}/month`}</Text>
                       </LinearGradient>
                       {save > 0 && (
-                        <View style={{ position: 'absolute', top: -9, alignSelf: 'center', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: '#22C55E' }}>
+                        <View style={{ position: 'absolute', top: -9, alignSelf: 'center', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: '#22C55E' }}>
                           <Text color="#052E16" style={{ fontFamily: fonts.bold, fontSize: 10 }}>{`Save ${save}%`}</Text>
                         </View>
                       )}

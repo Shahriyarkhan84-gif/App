@@ -25,7 +25,7 @@ export function RoomCard({ room, width, reason, rank }: { room: Room; width: num
     <Link href={roomHref(room)} asChild>
       <PressScale style={{ width }} scaleTo={0.97} accessibilityLabel={`Watch ${name} live${tag ? ` (${tag})` : ''}${room.title ? `: ${room.title}` : ''}${country ? `, ${country}` : ''}. ${room.viewer_count} watching${rank ? `. Top ${rank}` : ''}`}>
         {/* Solid dark card (Clean Daylight keeps video tiles dark so the white text always reads). */}
-        <View style={{ width, height: Math.round(width * 1.1), borderRadius: radius[12], overflow: 'hidden', backgroundColor: '#0F172A' }}>
+        <View style={{ width, height: Math.round(width * 1.1), borderRadius: radius[20], overflow: 'hidden', backgroundColor: '#0F172A' }}>
           {cover ? <Image source={cover} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : (
             <LinearGradient colors={[NO_COVER[(name.charCodeAt(0) || 0) % NO_COVER.length], '#020617']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }}
               style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>

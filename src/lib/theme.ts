@@ -14,7 +14,7 @@ import { usePreference } from './preferences';
 export const UI_SCALE = 0.88;
 
 export const spacing = { 4: 4, 8: 8, 12: 12, 16: 16, 20: 20, 24: 24, 32: 32, 40: 40, 48: 48, 64: 64 } as const;
-export const radius = { 8: 8, 12: 12, 16: 16, 20: 20, 24: 24, 32: 32, pill: 8 } as const;
+export const radius = { 8: 8, 12: 12, 16: 16, 20: 20, 24: 24, 32: 32, pill: 999 } as const;
 
 /**
  * Width breakpoints (dp), so layout adapts across compact phones (iPhone SE,

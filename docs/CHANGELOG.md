@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.1 — Rounder buttons and corners (Sunset, Figma B)
+
+- Owner: "Adjust buttons and every corner", 16 Dec 2026. `radius.pill` is now 999, so every `Button`, segmented tab, switch and pill input is fully round (it was an 8 px rounded rectangle since 20 Nov). Inputs 18 px, Home live cards 20 px.
+- Small tags, badges and chips that used 6–10 px corners are now fully round, and padded boxes that used 6–10 px are 14 px (55 places in 38 files; 20 px dots and 16–20 px counters were already round and are untouched). Live-room tags use the same rule.
+- Tests pass (135); typecheck and lint pass.
+
 ## 0.54.0 — App look: Sunset (Style B of the Figma full redesign)
 
 - Owner picked Style B of "Full app redesign — 3 styles (Dec 2026)", 16 Dec 2026. New theme preset `sunset` in `src/lib/theme.ts` (now Zynalive's `brand.json` preset): cream #FFF5F1 pages, white cards, #E11D5A coral buttons (white text 4.6:1), a pink-to-orange banner gradient, gold coins, red LIVE; live rooms stay dark (aurora), Settings → Dark mode switches everyday screens to aurora.

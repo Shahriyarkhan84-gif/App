@@ -88,7 +88,7 @@ function Slide({ event, width, height, label, t }: { event: AppEvent | null; wid
       </View>
       <View style={{ position: 'absolute', left: 16, top: 0, bottom: 0, width: '60%', justifyContent: 'center', gap: 4 }}>
         {phase === 'live' && (
-          <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, backgroundColor: '#E11D48' }}>
+          <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: '#E11D48' }}>
             <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: '#FFFFFF' }} />
             <Text color="#FFFFFF" style={{ fontFamily: fonts.bold, fontSize: 11, letterSpacing: 0.5 }}>{t('events.live').toUpperCase()}</Text>
           </View>
