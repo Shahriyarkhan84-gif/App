@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.54.8 — Go live screen: buttons in the coral kit (owner, 16 Dec)
+
+- Kept the Go Live camera screen's layout exactly as it was (dark glass bars, round tools down the right, mode circles, category chips); only the buttons themselves now use the Sunset coral gradient from the Figma kit, matching every other primary button in the app: the round Flip/Cover/Creator Center tools, the selected Live/Audio/Multi mode circle, the selected category chip and seat-layout pill, and the Go live button (now a full-width pill with a radio icon, like the gift Send button).
+- The cover-picker's dashed outline and hint text switched from the old neon teal to the same coral.
+
 ## 0.54.7 — New diamond recharge tiers and host/agency payout rate (owner, 16 Dec)
 
 - Recharge (Pakistan): new 15-tier price list, still Rs 2.5 per diamond, with a bulk bonus of 2% from Rs 10,000 and 3% from Rs 30,000 (up to Rs 400,000 = 164,800 diamonds). Old flat-rate packs are retired, not deleted.
