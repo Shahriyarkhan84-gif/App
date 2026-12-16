@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.5 — Welcome and sign-in pages in Sunset (Figma B)
+
+- Welcome: a cream page with a soft pink top, a coral gradient logo tile with a white Z, the wordmark and tagline, then pill buttons: **Continue with email** (coral gradient), Google, Apple (not on Android), phone and Zynalive ID (cream). The live-card background, the dark glass look and the round OR buttons are gone; every sign-in method and the "Last used" tag are unchanged.
+- Sign-in, sign-up, forgot password, ID, phone and complete-sign-up pages (`AuthShell`): back arrow and title on the left, muted subtitle, the form directly on the cream page (white fields with pink borders). No more dark glass card.
+- The logo tile (`LogoTile`) is drawn in code (gradient + letter) instead of the neon logo image. The app icon and splash image are still the neon Z; a coral icon needs new artwork (Canva) and a new build.
+
 ## 0.54.4 — Gift panel and live room in Sunset (Figma B); round avatars never squash
 
 - Fix (owner screenshots, 16 Dec): avatars and their rings were squeezed into ovals with flat sides on the Me page and in the live room's top gifters, because a narrow row shrank them. `Avatar`, `FramedAvatar` and the Me ring now have `flexShrink: 0`, so the full circle always shows.

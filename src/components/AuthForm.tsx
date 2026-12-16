@@ -2,6 +2,7 @@ import { isClerkAPIResponseError, useAuth, useClerk, useSSO } from '@clerk/clerk
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as AuthSession from 'expo-auth-session';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -12,11 +13,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { brand } from '@/lib/brand';
 import { errorCode, friendlyError } from '@/lib/errors';
-import { fonts, ForceDark, useTheme } from '@/lib/theme';
+import { fonts, useTheme } from '@/lib/theme';
 
-import { LiveCardWall, WALL_BG } from './LiveCardWall';
 import { FadeIn, Float, PressScale } from './Motion';
-import { glassShadow, GlassBlur, IconButton, Input, Text, Wordmark } from './ui';
+import { IconButton, Input, Text, Wordmark } from './ui';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -98,68 +98,50 @@ export function AuthTerms() {
 }
 
 /**
- * Sign-in / sign-up frame (owner's pick D4 · P1, 20 Nov 2026; Figma "Loading + login + sign up"):
- * live-room cards behind a dark veil, the logo in a glass pill, then one centred glass card with the
- * title, subtitle and form. Always dark, whatever the app look is.
+ * Sign-in / sign-up frame (Sunset, Figma B, 16 Dec 2026): a cream page with a soft pink top, a back
+ * arrow with the title on the left, a muted subtitle and the form directly on the page (white fields
+ * with pink borders). It was live-room cards under a dark veil with a glass card (D4 · P1, 20 Nov).
  */
 export function AuthShell({ title, subtitle, children, hideBack, top }: {
   title: string; subtitle: string; children: ReactNode; hideBack?: boolean;
-  /** Shown between the logo and the form card (the login page's big Google / Apple buttons). */
+  /** Shown above the form (the login page's big Google / Apple buttons). */
   top?: ReactNode;
 }) {
+  const { c, scheme } = useTheme();
   return (
-    <ForceDark.Provider value>
-      <View style={{ flex: 1, backgroundColor: WALL_BG }}>
-        <StatusBar style="light" />
-        <LiveCardWall />
-        <SafeAreaView style={{ flex: 1 }}>
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-            <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-              <FadeIn from={-12} style={{ alignItems: 'center', marginBottom: 18 }}>
-                <View style={[styles.logoPill, AUTH_GLASS]}>
-                  <GlassBlur intensity={30} tint="dark" />
-                  <LogoTile size={34} />
-                  <Text color="#FFFFFF" style={{ fontFamily: fonts.brand, fontSize: 22, lineHeight: 28 }}>{brand.name}</Text>
-                </View>
-              </FadeIn>
-              {top && <FadeIn delay={60}>{top}</FadeIn>}
-              <FadeIn delay={120}>
-                <View style={[styles.card, AUTH_GLASS]}>
-                  <GlassBlur intensity={40} tint="dark" />
-                  <Text variant="display" accessibilityRole="header" style={{ textAlign: 'center', fontSize: 28, lineHeight: 34 }}>{title}</Text>
-                  <Text variant="bodyLarge" muted style={{ textAlign: 'center', marginTop: 6, marginBottom: 20 }}>{subtitle}</Text>
-                  <View style={{ gap: 14 }}>{children}</View>
-                </View>
-              </FadeIn>
-              <AuthTerms />
-            </ScrollView>
-            {!hideBack && (
-              <View style={{ position: 'absolute', top: 8, left: 16 }}>
+    <View style={{ flex: 1, backgroundColor: c.background }}>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <LinearGradient pointerEvents="none" colors={c.sky} locations={[0, 0.5, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 360 }} />
+      <SafeAreaView style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+          <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+            <FadeIn from={-8} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+              {!hideBack && (
                 <IconButton icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/welcome'))} />
-              </View>
-            )}
-          </KeyboardAvoidingView>
-        </SafeAreaView>
-      </View>
-    </ForceDark.Provider>
+              )}
+              <Text color={c.text} accessibilityRole="header" style={{ flex: 1, fontFamily: fonts.bold, fontSize: 24, lineHeight: 30 }}>{title}</Text>
+            </FadeIn>
+            <Text variant="bodyLarge" muted style={{ marginBottom: 18 }}>{subtitle}</Text>
+            {top && <FadeIn delay={60} style={{ marginBottom: 14 }}>{top}</FadeIn>}
+            <FadeIn delay={120}>
+              <View style={{ gap: 14 }}>{children}</View>
+            </FadeIn>
+            <AuthTerms />
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </View>
   );
 }
 
-// Dark glass for the logo pill and the form card; Android has no backdrop blur, so a little more solid.
-const AUTH_GLASS = {
-  backgroundColor: Platform.OS === 'android' ? 'rgba(15,23,42,0.86)' : 'rgba(15,23,42,0.6)',
-  borderWidth: 1,
-  borderColor: 'rgba(255,255,255,0.16)',
-  overflow: 'hidden',
-} as const;
-
-/** Small rounded tile with the brand's first letter on the button gradient. */
-/** The app logo (the owner's neon Z, assets/logo.png) on the sign-in screens. */
+/** The app logo on sign-in and Welcome: the brand's first letter, white, on the coral button gradient (Figma B). */
 export function LogoTile({ size = 44 }: { size?: number }) {
+  const { c } = useTheme();
   return (
-    <View style={[{ width: size, height: size, borderRadius: size * 0.24, overflow: 'hidden' }, glassShadow]} accessible={false}>
-      <Image source={require('../../assets/logo.png')} style={{ width: size, height: size }} contentFit="cover" />
-    </View>
+    <LinearGradient colors={c.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} accessible={false}
+      style={{ width: size, height: size, borderRadius: size * 0.28, alignItems: 'center', justifyContent: 'center' }}>
+      <Text color={c.primaryText} style={{ fontFamily: fonts.brand, fontSize: size * 0.62, lineHeight: size * 0.8 }}>{brand.name.charAt(0)}</Text>
+    </LinearGradient>
   );
 }
 
@@ -260,10 +242,11 @@ export function SocialButtons({ onError, divider = true }: { onError: (message: 
 }
 
 function WhitePill({ label, a11y, icon, loading, onPress }: { label: string; a11y: string; icon: ReactNode; loading: boolean; onPress: () => void }) {
+  const { c } = useTheme();
   return (
     <PressScale onPress={onPress} disabled={loading} accessibilityRole="button" accessibilityLabel={a11y} style={{ flex: 1 }}>
-      <View style={{ minHeight: 52, borderRadius: 26, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-        {loading ? <ActivityIndicator color="#0F172A" /> : <>{icon}<Text color="#0F172A" style={{ fontFamily: fonts.bold, fontSize: 16 }}>{label}</Text></>}
+      <View style={{ minHeight: 52, borderRadius: 26, backgroundColor: c.violetSurface, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        {loading ? <ActivityIndicator color={c.text} /> : <>{icon}<Text color={c.text} style={{ fontFamily: fonts.bold, fontSize: 16 }}>{label}</Text></>}
       </View>
     </PressScale>
   );
@@ -281,7 +264,7 @@ export function OrDivider({ label = 'or use email' }: { label?: string }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 16, paddingTop: 56, paddingBottom: 24, maxWidth: 460, width: '100%', alignSelf: 'center' },
+  container: { flexGrow: 1, justifyContent: 'flex-start', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, maxWidth: 460, width: '100%', alignSelf: 'center' },
   logoPill: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 8, paddingRight: 16, paddingVertical: 6, borderRadius: 26 },
   card: { borderRadius: 28, paddingHorizontal: 18, paddingTop: 24, paddingBottom: 20 },
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 4 },
