@@ -197,21 +197,23 @@ owner (Retry payout, or reject / pay by hand if the provider never got it). A pa
 in 'sending' after the last try, or one queued while no provider is connected, also goes to the owner. Hosts see "Sending",
 then "Paid".
 
-**Live rates (set 2026-10-31 by the owner):** `gift_split` is 100 / 0 / 0, so every
-gifted diamond becomes one bean for the host, and the stream pool and owner share get nothing at gift
-time. `withdrawal.value_pkr_per_coin` = 0.03 (100,000 beans are worth Rs 3,000) and
-`withdrawal.pkr_per_coin` = 0.025 (the host is paid Rs 2,500 for them), so the platform's cut is a
-16.67% withdrawal fee. `pkr_per_coin` is always the rate actually paid: `request_withdrawal` and
-automatic payouts use it. `value_pkr_per_coin` is optional and only for display: Earnings shows
-value, fee and "you get"; Admin → Settings edits both.
+**Live rates (set 2026-12-16 by the owner, replacing the 2026-10-31 rates):** `gift_split` is
+100 / 0 / 0, so every gifted diamond becomes one bean for the host, and the stream pool and owner
+share get nothing at gift time. `withdrawal.value_pkr_per_coin` = 2.5 (1,000 beans are worth Rs
+2,500 — the same Rs 2.5/diamond as the recharge rate below) and `withdrawal.pkr_per_coin` = 1.6
+(the host is paid Rs 1,600 for them, 64%), so the platform's cut is 16% before the agency's share.
+`pkr_per_coin` is always the rate actually paid: `request_withdrawal` and automatic payouts use it.
+`value_pkr_per_coin` is optional and only for display: Earnings shows value, fee and "you get";
+Admin → Settings edits both. Minimum withdrawal is 625 beans (Rs 1,000).
 
-**Agency commission and owner share (2026-11-01):** of the Rs 500 fee per 100,000 beans, Rs 100
-goes to the host's agency (`withdrawal.agency_pkr_per_coin` = 0.001) and Rs 400 to the owner
-(`withdrawal.owner_user_id`). A host without an active agency: the owner gets the full Rs 500.
-`request_withdrawal` records both on the withdrawal (`agency_id`, `agency_amount_minor`,
-`owner_amount_minor`). When the withdrawal is **paid** (by hand or automatically), a trigger adds each
-share to the agency owner's and the owner's Earnings **as beans at the host rate** (Rs 100 ÷ 0.025 =
-4,000 beans; Rs 400 = 16,000 beans). A rejected withdrawal earns nothing.
+**Agency commission and owner share (2026-11-01, rates updated 2026-12-16):** of the Rs 900 fee per
+1,000 beans, Rs 500 goes to the host's agency (`withdrawal.agency_pkr_per_coin` = 0.5, 20%) and
+Rs 400 to the owner (`withdrawal.owner_user_id`, 16%). A host without an active agency: the owner
+gets the full Rs 900. `request_withdrawal` records both on the withdrawal (`agency_id`,
+`agency_amount_minor`, `owner_amount_minor`). When the withdrawal is **paid** (by hand or
+automatically), a trigger adds each share to the agency owner's and the owner's Earnings **as beans
+at the host rate** (Rs 500 ÷ 1.6 = 313 beans; Rs 400 = 250 beans, per 1,000 beans withdrawn). A
+rejected withdrawal earns nothing.
 
 They withdraw these beans like hosts, from the Earnings screen. Commission beans are tracked apart
 (`creator_earnings.commission_balance`, spent first): withdrawing them creates no further agency or
@@ -220,10 +222,10 @@ owners and the owner too); shares collect in Earnings until then. Earnings no lo
 host row, so an agency owner who doesn't host still has Earnings.
 
 ```
-100,000 beans withdrawn by a host (worth Rs 3,000)
- ├─ Host      Rs 2,500   paid out
- ├─ Agency    Rs   100   → 4,000 beans in the agency owner's Earnings (only with an active agency)
- └─ Owner     Rs   400   → 16,000 beans in the owner's Earnings (Rs 500 with no agency)
+1,000 beans withdrawn by a host (worth Rs 2,500)
+ ├─ Host      Rs 1,600   paid out (64%)
+ ├─ Agency    Rs   500   → 313 beans in the agency owner's Earnings (only with an active agency, 20%)
+ └─ Owner     Rs   400   → 250 beans in the owner's Earnings (Rs 900 with no agency, 16%/36%)
 ```
 
 **Open question (from the architecture):** the coin → PKR rate that bridges
@@ -296,6 +298,26 @@ through the normal admin path, not by the event system.
 
 Resellers (the owner included) may send diamonds from their reseller stock to their own wallet, and an agency's owner (admin) from the agency balance to their own wallet; agency managers may not. Each is recorded like any send (`reseller_stock_entries` / `agency_balance_entries` with recipient = sender, plus a `coin_transactions` credit). Stock or balance the owner adds for free therefore becomes spendable diamonds.
 
-## Pakistan diamond packs (14 Nov 2026)
+## Pakistan diamond packs (updated 16 Dec 2026)
 
-Rs 2.5 per diamond: 100 = Rs 250, 400 = Rs 1,000, 1,000 = Rs 2,500, 2,000 = Rs 5,000, 10,000 = Rs 25,000 (`20261114020000_pk_prices_2_5.sql`). The earlier Rs 3 packs (140 / 350 / 700 / 7,000) are inactive and marked "(retired)".
+Rs 2.5 per diamond, with a bulk bonus added as extra diamonds above Rs 10,000 (`20261216010000_pk_rates_update.sql`). The flat-rate packs from 14 Nov 2026 are inactive and marked "(retired)".
+
+| Pay (PKR) | Diamonds | Bonus |
+|---|---|---|
+| 250 | 100 | — |
+| 500 | 200 | — |
+| 1,000 | 400 | — |
+| 2,500 | 1,000 | — |
+| 5,000 | 2,000 | — |
+| 10,000 | 4,080 | 2% |
+| 20,000 | 8,160 | 2% |
+| 30,000 | 12,360 | 3% |
+| 40,000 | 16,480 | 3% |
+| 50,000 | 20,600 | 3% |
+| 75,000 | 30,900 | 3% |
+| 100,000 | 41,200 | 3% |
+| 200,000 | 82,400 | 3% |
+| 300,000 | 123,600 | 3% |
+| 400,000 | 164,800 | 3% |
+
+Every tier also gets a `coin_packages.store_product_id` (`zynalive_diamonds_<coins>`, same naming as before) for Google Play / App Store billing. Until the owner creates matching products for the new tiers in Play Console and App Store Connect, those tiers simply have no store price (`store.prices[id]` empty) and fall back to the website/in-app Stripe checkout — the existing behavior for any package without a registered store product, not a new failure mode.

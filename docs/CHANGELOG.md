@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.7 — New diamond recharge tiers and host/agency payout rate (owner, 16 Dec)
+
+- Recharge (Pakistan): new 15-tier price list, still Rs 2.5 per diamond, with a bulk bonus of 2% from Rs 10,000 and 3% from Rs 30,000 (up to Rs 400,000 = 164,800 diamonds). Old flat-rate packs are retired, not deleted.
+- Host payout: Rs 1,600 per 1,000 beans withdrawn, 64% of the diamond's Rs 2,500 value (previously Rs 2,500 per 100,000, i.e. Rs 25 per 1,000). Agency commission: Rs 500 per 1,000 beans (20%). Platform keeps Rs 400 per 1,000 (16%), or the full Rs 900 fee when the host has no agency. Minimum withdrawal is now Rs 1,000.
+- `docs/ECONOMY.md` updated with the new tables and math.
+
 ## 0.54.6 — Security: validate the chat partner id before it reaches a filter string
 
 - Fix: a DM's URL (`/chat/[userId]`) was read straight into the Supabase query's `.or(...)` filter string with no check, so a crafted link could reshape that filter's grouping. Row Level Security on `direct_messages` already limits every read to rows where *you* are the sender or recipient, so this could never expose someone else's messages — but we now reject the page outright (with a clear error state) unless the id in the URL is a well-formed UUID, closing the gap. Added a small `isUuid()` helper in `src/lib/types.ts` for the same check elsewhere.
