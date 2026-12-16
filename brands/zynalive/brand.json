@@ -38,7 +38,7 @@
     "androidMonochrome": "./assets/android-icon-monochrome.png"
   },
   "theme": {
-    "preset": "neon"
+    "preset": "sunset"
   },
   "features": {
     "partyRooms": true,

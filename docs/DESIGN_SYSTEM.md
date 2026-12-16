@@ -9,7 +9,7 @@ Zynalive's look is the **glass kit**: frosted cards on a sky or night background
 
 | Group | Tokens | Notes |
 |---|---|---|
-| Surfaces | `background`, `surface`, `surfaceRaised`, `glassFill`, `glassEdge`, `divider` | Zynalive uses the dark "Night neon" preset (owner's pick L2, 11 Dec 2026: #0B0A1F pages, dark violet cards, #7C3AED buttons with white text, cyan #22D3EE highlights); live screens use the same palette. Event art: `src/lib/eventArt.ts` (E3) |
+| Surfaces | `background`, `surface`, `surfaceRaised`, `glassFill`, `glassEdge`, `divider` | Zynalive uses the light "Sunset" preset (owner's pick, Style B of Figma "Full app redesign — 3 styles", 16 Dec 2026: #FFF5F1 cream pages, white cards, #E11D5A coral buttons with white text, a pink-to-orange gradient on banners); live screens keep the dark aurora palette. The older "Night neon" preset (11 Dec 2026) stays available. Home banner: `HomeHero.tsx` uses the theme gradient; event art in `src/lib/eventArt.ts` is still used by the Events page |
 | Text | `text`, `textMuted`, `textFaint` | Every text colour meets 4.5:1 contrast on its background |
 | Brand | `primary`, `primaryText`, `accent`, `gradient`, `accentGradient`, `sky` | Primary buttons use `gradient` with white or `primaryText` |
 | Status | `success`, `warning`, `danger`, `live` | `danger` also drives the `softDanger` button |

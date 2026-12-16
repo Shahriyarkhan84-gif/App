@@ -21,7 +21,7 @@ type AgencyRequest = {
   reason: string | null; created_at: string;
 };
 
-const AURORA = ['#7C3AED', '#9333EA', '#C026D3'] as const;
+const AURORA = ['#E11D5A', '#D92D4E', '#C2410C'] as const;
 const STEPS = [
   { title: 'Tell us about it', body: 'Name, WhatsApp, city' },
   { title: 'We review', body: 'Usually within 24 hours' },
@@ -141,7 +141,7 @@ export default function CreateAgencyScreen() {
                           <Text variant="label" muted>{i + 1}</Text>
                         </View>
                       )}
-                      {i < STEPS.length - 1 && <View style={{ width: 2, height: 22, backgroundColor: i === 0 ? '#9333EA' : c.divider }} />}
+                      {i < STEPS.length - 1 && <View style={{ width: 2, height: 22, backgroundColor: i === 0 ? '#D92D4E' : c.divider }} />}
                     </View>
                     <View style={{ flex: 1, paddingTop: 4, gap: 2 }}>
                       <Text variant="label" style={{ opacity: i === 0 ? 1 : 0.6 }}>{s.title}</Text>
@@ -151,7 +151,7 @@ export default function CreateAgencyScreen() {
                 ))}
               </Card>
 
-              <Card style={{ gap: 12, borderColor: '#9333EA66', borderWidth: 1 }}>
+              <Card style={{ gap: 12, borderColor: '#D92D4E66', borderWidth: 1 }}>
                 <Input label="Agency name" value={name} onChangeText={(t) => { setName(t); setProblem(null); }} placeholder="e.g. Star Agency" maxLength={80} />
                 <Row gap={10} style={{ alignItems: 'flex-start' }}>
                   <View style={{ flex: 1 }}>

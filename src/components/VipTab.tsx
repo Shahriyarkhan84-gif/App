@@ -211,7 +211,7 @@ function LevelCarousel({ width, levels, sel, owned, onSel }: { width: number; le
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
         {Array.from({ length: levels }, (_, i) => (
-          <View key={i} style={{ width: i === sel - 1 ? 18 : 7, height: 7, borderRadius: 4, backgroundColor: i === sel - 1 ? GOLD : '#6D28D9' }} />
+          <View key={i} style={{ width: i === sel - 1 ? 18 : 7, height: 7, borderRadius: 4, backgroundColor: i === sel - 1 ? GOLD : '#A21848' }} />
         ))}
       </View>
     </View>

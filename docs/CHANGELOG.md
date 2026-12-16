@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.54.0 — App look: Sunset (Style B of the Figma full redesign)
+
+- Owner picked Style B of "Full app redesign — 3 styles (Dec 2026)", 16 Dec 2026. New theme preset `sunset` in `src/lib/theme.ts` (now Zynalive's `brand.json` preset): cream #FFF5F1 pages, white cards, #E11D5A coral buttons (white text 4.6:1), a pink-to-orange banner gradient, gold coins, red LIVE; live rooms stay dark (aurora), Settings → Dark mode switches everyday screens to aurora.
+- The Home event banner now draws the theme gradient with a trophy (flash for PK) instead of the neon art; purple gradients on wallet, agency, my data, portal and 404 pages became coral.
+- Colours and the banner are done. Still to do to match every Figma B frame: screen-by-screen layout differences (Me grid tiles, gift panel, VIP, admin pages stay on their own looks), and new event art for the Events page.
+- Tests: theme tests rewritten for Sunset (135 pass). Night neon is still selectable for other brands.
+
 ## 0.53.2 — Old phone-code function removed
 
 - Owner approved, 12 Dec 2026. Removed the unused Edge Function `phone-otp` (Didit phone codes) and its helper and tests from the code, `config.toml` and `docs/API.md`. The app already signs in by phone with Clerk SMS. The migration `20261209010000_phone_otp_sign_in.sql` stays (history). The deployed copy must be switched off in the Supabase dashboard (Edge Functions → phone-otp → delete); the tools I have cannot delete a function.

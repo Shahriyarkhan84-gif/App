@@ -7,25 +7,24 @@ import { appIsDark, brandPalettes, liveColors, useTheme } from '../theme';
 const PINK = ['#F48FB8', '#D62872', '#FF7AA2', '#C98CF5', '#9B2FE0'];
 
 describe('useTheme', () => {
-  it('is always the brand look (Night neon), whatever the phone setting', async () => {
+  it('is the brand look (Sunset): light cream pages, whatever the phone setting', async () => {
     jest.spyOn(RN, 'useColorScheme').mockReturnValue('light');
     const { result } = await renderHook(() => useTheme());
-    expect(result.current.scheme).toBe('dark');
-    expect(appIsDark).toBe(true);
-    expect(result.current.c.background).toBe('#0B0A1F');
-    expect(result.current.c.primary).toBe('#7C3AED');
+    expect(result.current.scheme).toBe('light');
+    expect(appIsDark).toBe(false);
+    expect(result.current.c.background).toBe('#FFF5F1');
+    expect(result.current.c.primary).toBe('#E11D5A');
   });
 
-  it('uses violet buttons with white text and cyan highlights', async () => {
+  it('uses coral buttons with white text and a pink-to-orange banner gradient', async () => {
     const { result } = await renderHook(() => useTheme());
-    expect(result.current.c.gradient).toEqual(['#9333EA', '#7C3AED', '#6D28D9']);
+    expect(result.current.c.gradient).toEqual(['#FF4E7A', '#FF7A66', '#FFA14F']);
     expect(result.current.c.primaryText).toBe('#FFFFFF');
-    expect(result.current.c.accent).toBe('#22D3EE');
   });
 
-  it('uses the same night palette and red LIVE tag in live video screens', async () => {
+  it('keeps live video screens on the dark palette with the red LIVE tag', async () => {
     const { result } = await renderHook(() => useTheme());
-    expect(liveColors.background).toBe('#0B0A1F');
+    expect(liveColors.background).not.toBe(result.current.c.background);
     expect(result.current.c.live).toBe(liveColors.live);
   });
 
@@ -37,7 +36,7 @@ describe('useTheme', () => {
   });
 
   it('has none of the old rejected pinks in any preset', () => {
-    for (const preset of ['glass-sky', 'midnight', 'aurora', 'daylight', 'neon'] as const) {
+    for (const preset of ['glass-sky', 'midnight', 'aurora', 'daylight', 'neon', 'sunset'] as const) {
       const { light, dark } = brandPalettes({ preset });
       const colours = JSON.stringify([light, dark]).toUpperCase();
       for (const pink of PINK) expect(colours).not.toContain(pink);
@@ -46,9 +45,9 @@ describe('useTheme', () => {
 });
 
 describe('brand', () => {
-  it('defaults to Zynalive on the Night neon preset, with videos switched off', () => {
+  it('defaults to Zynalive on the Sunset preset, with videos switched off', () => {
     expect(brand.name).toBe('Zynalive');
-    expect(brand.theme.preset).toBe('neon');
+    expect(brand.theme.preset).toBe('sunset');
     expect(hasFeature('partyRooms')).toBe(true);
     expect(hasFeature('pkBattles')).toBe(true);
     expect(hasFeature('videos')).toBe(false);

@@ -344,6 +344,52 @@ const neon: Palette = {
   aurora: ['rgba(124,58,237,0.34)', 'rgba(34,211,238,0.14)', 'rgba(192,38,211,0.18)'] as Gradient,
 };
 
+// Sunset (owner's pick, Style B of "Full app redesign — 3 styles", 16 Dec 2026): warm cream pages,
+// white cards, coral-pink buttons and a pink-to-orange gradient on banners, selected tabs and the Go
+// live button; gold coins, red LIVE. Live rooms keep the dark palette (aurora). White text meets
+// 4.5:1 on the primary and every button gradient stop; the brighter banner gradient is for large
+// bold titles only (3:1).
+const sunset: Palette = {
+  background: '#FFF5F1',
+  surface: '#FFFFFF',
+  surfaceRaised: '#FFFFFF',
+  border: '#F6DDD5',
+  divider: '#F9E7E0',
+  tabBar: '#FFFFFF',
+  text: '#2A1620',
+  textMuted: '#6E5560',
+  textFaint: '#78606A',
+  primary: '#E11D5A',
+  primaryText: '#FFFFFF',
+  accent: '#C2410C',
+  live: '#E11D48',
+  gold: '#F59E0B',
+  onGold: '#1A1200',
+  goldSurface: '#FEF3C7',
+  goldBorder: '#FCD34D',
+  goldText: '#92400E',
+  // The "violet" slots hold the brand coral.
+  violet: '#E11D5A',
+  violetSurface: '#FFE9EE',
+  violetBorder: '#FBC1D0',
+  violetText: '#9F1239',
+  success: '#15803D',
+  warning: '#B45309',
+  danger: '#DC2626',
+  overlay: 'rgba(42,22,32,0.45)',
+  gradient: ['#FF4E7A', '#FF7A66', '#FFA14F'] as Gradient,
+  glow: 'rgba(225,29,90,0.22)',
+  sky: ['#FFEBE3', '#FFF5F1', '#FFF5F1'] as Gradient,
+  glassBorder: '#F6DDD5',
+  glassFill: '#FFFFFF',
+  glassSheen: ['rgba(255,255,255,0)', 'rgba(255,255,255,0)', 'rgba(255,255,255,0)'] as Gradient,
+  glassEdge: '#F6DDD5',
+  accentGradient: ['#E11D5A', '#D92D4E', '#C2410C'] as Gradient,
+  goldGradient: ['#FCD34D', '#F59E0B', '#D97706'] as Gradient,
+  dangerGradient: ['#F43F5E', '#E11D48', '#BE123C'] as Gradient,
+  aurora: null,
+};
+
 /** `light` is the palette for everyday screens, `dark` for live video; `appearance` says which one everyday screens look like. */
 type Preset = { light: Palette; dark: Palette; appearance: 'light' | 'dark'; /** The opposite look, for Settings → Dark mode. */ alt?: Palette };
 const PRESETS: Record<ThemePreset, Preset> = {
@@ -352,6 +398,7 @@ const PRESETS: Record<ThemePreset, Preset> = {
   aurora: { light: aurora, dark: aurora, appearance: 'dark' },
   daylight: { light: daylight, dark: aurora, appearance: 'light', alt: aurora },
   neon: { light: neon, dark: neon, appearance: 'dark' },
+  sunset: { light: sunset, dark: aurora, appearance: 'light', alt: aurora },
 };
 
 /** Mixes a #RRGGBB colour toward black (amount < 0) or white (amount > 0). */
