@@ -224,7 +224,7 @@ export function Avatar({ uri, name, size = 40, ring }: { uri?: string | null; na
   return (
     <View
       style={{
-        width: size, height: size, borderRadius: size / 2, backgroundColor: c.surfaceRaised, overflow: 'hidden', alignItems: 'center', justifyContent: 'center',
+        width: size, height: size, borderRadius: size / 2, flexShrink: 0, backgroundColor: c.surfaceRaised, overflow: 'hidden', alignItems: 'center', justifyContent: 'center',
         borderWidth: ring ? Math.max(2, Math.round(size / 26)) : 0, borderColor: ring,
       }}
     >

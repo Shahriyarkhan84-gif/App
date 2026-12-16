@@ -2,9 +2,9 @@ import { useAuth } from '@clerk/clerk-expo';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, TextInput, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { U, units } from '@/lib/brand';
@@ -13,7 +13,7 @@ import { idempotencyKey, rpc } from '@/lib/api';
 import { errorCode, friendlyError } from '@/lib/errors';
 import { useAsync, useRealtime } from '@/lib/hooks';
 import { useSupabase } from '@/lib/supabase';
-import { liveColors } from '@/lib/theme';
+import { liveColors, useTheme } from '@/lib/theme';
 import type { GiftItem } from '@/lib/types';
 
 import { GiftIcon } from './GiftIcon';
@@ -23,22 +23,12 @@ import { Avatar, Coin, GlassBlur, Row, Text } from './ui';
 // Option F "Floating glass" (owner, 20 Nov 2026; Figma "Gift panel — glass options"): no solid panel; the
 // recipient, the gifts card and the send bar are separate dark glass cards over the live video. Android has
 // no backdrop blur, so its glass is a little more opaque to keep text readable.
-const MUTED = '#CBD5E1';
-const ACCENT = '#5EEAD4';
+const ACCENT = '#FF8FA8';
 const GLASS = {
   backgroundColor: Platform.OS === 'android' ? 'rgba(11,18,32,0.72)' : 'rgba(11,18,32,0.45)',
   borderWidth: 1,
   borderColor: 'rgba(255,255,255,0.2)',
 } as const;
-
-function GlassCard({ style, children }: { style?: ViewStyle; children: ReactNode }) {
-  return (
-    <View style={[{ borderRadius: 22, overflow: 'hidden', ...GLASS }, style]}>
-      <GlassBlur intensity={40} tint="dark" />
-      {children}
-    </View>
-  );
-}
 
 // Panel tabs (owner, 20 Nov 2026). Popular = every gift, Recent = what you sent lately; the rest list
 // gifts whose gift_catalog.section names the tab.
@@ -54,7 +44,6 @@ const QUANTITIES = [1, 10, 99];
 const MAX_QUANTITY = 999;
 // 50,000 → 50K so the bottom bar keeps room for every quantity.
 const compact = (n: number) => (n >= 1_000_000 ? `${+(n / 1_000_000).toFixed(1)}M` : n >= 10_000 ? `${+(n / 1000).toFixed(1)}K` : n.toLocaleString());
-const SEND_GRADIENT = ['#2DD4BF', '#14B8A6'] as const;
 
 /**
  * Gift panel (owner, 20 Nov 2026: layout of the reference screenshot in the floating-glass style F, with Zynalive's own gift
@@ -72,7 +61,7 @@ export function GiftSheet({ roomId, visible, onClose, host, hostTag = 'Host', pk
   const supabase = useSupabase();
   const { userId } = useAuth();
   // Gifts are sent from live video, so the panel is always the dark live look.
-  const c = liveColors;
+  const th = useTheme().c;
   const track = useAnalytics();
   const [tab, setTab] = useState<GiftTab>('popular');
   const [category, setCategory] = useState<string | null>(null);
@@ -189,7 +178,8 @@ export function GiftSheet({ roomId, visible, onClose, host, hostTag = 'Host', pk
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
       <Pressable style={{ flex: 1 }} onPress={close} accessibilityLabel="Close gifts" />
-      <SafeAreaView edges={['bottom']} style={{ paddingHorizontal: 8, paddingTop: 8, gap: 8, maxHeight: '78%' }}>
+      {/* Recipient pills float over the live video; the gift sheet below is solid (Sunset, Figma B). */}
+      <View style={{ paddingHorizontal: 8, paddingBottom: 8 }}>
         {/* Who gets the gift */}
         {/* Who gets the gift. No card behind this row and no close arrow (owner, 20 Nov): tap above to close.
             During a PK: the host, All (both), or the opponent. */}
@@ -208,23 +198,27 @@ export function GiftSheet({ roomId, visible, onClose, host, hostTag = 'Host', pk
             </>
           )}
         </Row>
-
-        {/* One glass card: tabs, categories and gifts (owner, 20 Nov: option F, merged) */}
-        <GlassCard style={{ flexShrink: 1, paddingTop: 12 }}>
+      </View>
+      <SafeAreaView edges={['bottom']} style={{ backgroundColor: th.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 16, gap: 8, maxHeight: '78%' }}>
+        <Row style={{ justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 4 }}>
+          <Text color={th.text} accessibilityRole="header" style={{ fontSize: 18, fontWeight: '800' }}>Send a gift</Text>
+          <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close gifts" hitSlop={10}><Ionicons name="close" size={24} color={th.textMuted} /></Pressable>
+        </Row>
+        <View style={{ flexShrink: 1 }}>
         <Row>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 20, paddingHorizontal: 16 }} style={{ flex: 1 }}>
             {GIFT_TABS.map(([t, label]) => {
               const on = tab === t;
               return (
                 <Pressable key={t} onPress={() => { setTab(t); setCategory(null); }} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ alignItems: 'center', gap: 4 }}>
-                  <Text color={on ? '#fff' : MUTED} style={{ fontSize: on ? 18 : 16, fontWeight: on ? '800' : '500' }}>{label}</Text>
-                  <View style={{ width: 14, height: 3, borderRadius: 2, backgroundColor: on ? '#fff' : 'transparent' }} />
+                  <Text color={on ? th.text : th.textMuted} style={{ fontSize: on ? 18 : 16, fontWeight: on ? '800' : '500' }}>{label}</Text>
+                  <LinearGradient colors={on ? th.gradient : ['transparent', 'transparent', 'transparent']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: 18, height: 3, borderRadius: 2 }} />
                 </Pressable>
               );
             })}
           </ScrollView>
           <Pressable onPress={() => { close(); router.push('/item-bag'); }} accessibilityRole="button" accessibilityLabel="Item bag" hitSlop={8} style={{ paddingHorizontal: 14 }}>
-            <Ionicons name="file-tray-outline" size={24} color={MUTED} />
+            <Ionicons name="file-tray-outline" size={24} color={th.textMuted} />
           </Pressable>
         </Row>
 
@@ -235,8 +229,8 @@ export function GiftSheet({ roomId, visible, onClose, host, hostTag = 'Host', pk
               const on = category === cat;
               return (
                 <Pressable key={cat ?? 'all'} onPress={() => setCategory(cat)} accessibilityRole="button" accessibilityState={{ selected: on }}
-                  style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, justifyContent: 'center', backgroundColor: on ? 'rgba(45,212,191,0.35)' : 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: on ? 'transparent' : 'rgba(255,255,255,0.18)' }}>
-                  <Text variant="bodySmall" color={on ? '#fff' : MUTED} style={{ fontWeight: on ? '700' : '500' }}>{cat ?? 'All'}</Text>
+                  style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, justifyContent: 'center', backgroundColor: on ? th.primary : 'transparent', borderWidth: 1, borderColor: on ? 'transparent' : th.border }}>
+                  <Text variant="bodySmall" color={on ? th.primaryText : th.textMuted} style={{ fontWeight: on ? '700' : '500' }}>{cat ?? 'All'}</Text>
                 </Pressable>
               );
             })}
@@ -244,23 +238,23 @@ export function GiftSheet({ roomId, visible, onClose, host, hostTag = 'Host', pk
           <Pressable onPress={() => setPriceSort((p) => (p === 0 ? 1 : p === 1 ? -1 : 0))} accessibilityRole="button"
             accessibilityLabel={priceSort === 1 ? 'Price: low to high' : priceSort === -1 ? 'Price: high to low' : 'Sort by price'}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 12 }}>
-            <Text variant="bodySmall" color={priceSort ? '#fff' : MUTED}>Price</Text>
-            <Ionicons name={priceSort === 1 ? 'caret-up' : priceSort === -1 ? 'caret-down' : 'swap-vertical'} size={14} color={priceSort ? '#fff' : MUTED} />
+            <Text variant="bodySmall" color={priceSort ? th.text : th.textMuted}>Price</Text>
+            <Ionicons name={priceSort === 1 ? 'caret-up' : priceSort === -1 ? 'caret-down' : 'swap-vertical'} size={14} color={priceSort ? th.text : th.textMuted} />
           </Pressable>
         </Row>
 
         {/* Gifts */}
         <ScrollView style={{ flexGrow: 0, minHeight: 240 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8, paddingTop: 10, paddingBottom: 8 }}>
           {catalog.loading && !catalog.data ? (
-            <View style={{ width: '100%', paddingVertical: 60, alignItems: 'center' }}><ActivityIndicator color="#fff" /></View>
+            <View style={{ width: '100%', paddingVertical: 60, alignItems: 'center' }}><ActivityIndicator color={th.primary} /></View>
           ) : catalog.error ? (
             <Pressable onPress={catalog.reload} style={{ width: '100%', paddingVertical: 60, alignItems: 'center' }}>
-              <Text color={MUTED}>Couldn&apos;t load gifts. Tap to try again.</Text>
+              <Text color={th.textMuted}>Couldn&apos;t load gifts. Tap to try again.</Text>
             </Pressable>
           ) : shown.length === 0 ? (
             <View style={{ width: '100%', paddingVertical: 60, alignItems: 'center', gap: 8 }}>
-              <Ionicons name="gift-outline" size={34} color={MUTED} />
-              <Text color={MUTED}>{tab === 'recent' ? (recent.loading ? 'Loading…' : 'Gifts you send show up here.') : tab === 'popular' ? 'No gifts here yet.' : 'New gifts are coming here soon.'}</Text>
+              <Ionicons name="gift-outline" size={34} color={th.textMuted} />
+              <Text color={th.textMuted}>{tab === 'recent' ? (recent.loading ? 'Loading…' : 'Gifts you send show up here.') : tab === 'popular' ? 'No gifts here yet.' : 'New gifts are coming here soon.'}</Text>
             </View>
           ) : (
             shown.map((g, i) => {
@@ -268,13 +262,13 @@ export function GiftSheet({ roomId, visible, onClose, host, hostTag = 'Host', pk
               return (
                 <Pop key={g.id} delay={stagger(i, 25)} from={0.7} style={{ width: '25%', padding: 3 }}>
                   <PressScale onPress={() => pick(g)} accessibilityRole="button" accessibilityLabel={`${g.name}, ${units(g.coin_price)}`} accessibilityState={{ selected: on }}
-                    style={{ alignItems: 'center', paddingVertical: 8, paddingHorizontal: 2, borderRadius: 14, gap: 3,
-                      backgroundColor: on ? 'rgba(45,212,191,0.2)' : 'transparent', borderWidth: 1.5, borderColor: on ? ACCENT : 'transparent' }}>
+                    style={{ alignItems: 'center', paddingVertical: 8, paddingHorizontal: 2, borderRadius: 16, gap: 3,
+                      backgroundColor: on ? th.violetSurface : 'transparent', borderWidth: on ? 1.5 : 1, borderColor: on ? th.primary : th.border }}>
                     <GiftIcon image={g.image} size={62} />
-                    <Text variant="caption" color={on ? '#fff' : '#D6D3D1'} numberOfLines={1} style={{ fontSize: 13 }}>{g.name}</Text>
+                    <Text variant="caption" color={th.text} numberOfLines={1} style={{ fontSize: 13, fontWeight: '600' }}>{g.name}</Text>
                     <Row gap={3}>
                       <Coin size={12} />
-                      <Text variant="caption" color="#fff" style={{ fontSize: 13, fontWeight: '700' }}>{g.coin_price.toLocaleString()}</Text>
+                      <Text variant="caption" color={th.goldText} style={{ fontSize: 13, fontWeight: '700' }}>{g.coin_price.toLocaleString()}</Text>
                     </Row>
                   </PressScale>
                 </Pop>
@@ -282,33 +276,31 @@ export function GiftSheet({ roomId, visible, onClose, host, hostTag = 'Host', pk
             })
           )}
         </ScrollView>
-        </GlassCard>
+        </View>
 
         {/* Messages */}
         {(error || wallet.error || wallet.data?.frozen || insufficient) && (
-          <GlassCard style={{ paddingHorizontal: 14, paddingVertical: 8 }}>
-            {error ? <Text variant="bodySmall" color={c.danger}>{error}</Text>
-              : wallet.error ? <Text variant="bodySmall" color={c.danger}>Couldn&apos;t load your balance. Close and try again.</Text>
-              : wallet.data?.frozen ? <Text variant="bodySmall" color={c.warning}>Your {U.spend} are on hold while a payment is reviewed.</Text>
-              : <Text variant="bodySmall" color={c.gold}>You need {(total - balance).toLocaleString()} more {U.spend}. Tap your balance to recharge.</Text>}
-          </GlassCard>
+          <View style={{ marginHorizontal: 12, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, backgroundColor: th.violetSurface }}>
+            {error ? <Text variant="bodySmall" color={th.danger}>{error}</Text>
+              : wallet.error ? <Text variant="bodySmall" color={th.danger}>Couldn&apos;t load your balance. Close and try again.</Text>
+              : wallet.data?.frozen ? <Text variant="bodySmall" color={th.warning}>Your {U.spend} are on hold while a payment is reviewed.</Text>
+              : <Text variant="bodySmall" color={th.goldText}>You need {(total - balance).toLocaleString()} more {U.spend}. Tap your balance to recharge.</Text>}
+          </View>
         )}
 
         {/* Balance · quantity · Send */}
-        <Row gap={8} style={{ paddingBottom: 10 }}>
+        <Row gap={8} style={{ paddingBottom: 12, paddingHorizontal: 12 }}>
           <Pressable onPress={() => { close(); router.push('/wallet'); }} accessibilityRole="link" accessibilityLabel={`Balance ${units(balance)}. Recharge`}
-            style={{ height: 46, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, borderRadius: 23, overflow: 'hidden', ...GLASS }}>
-            <GlassBlur intensity={40} tint="dark" />
+            style={{ height: 46, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, borderRadius: 23, overflow: 'hidden', backgroundColor: th.violetSurface }}>
             <Coin size={18} />
-            <Text variant="label" color="#fff">{balanceKnown ? compact(balance) : '…'}</Text>
-            <Ionicons name="chevron-forward" size={16} color="#fff" />
+            <Text variant="label" color={th.text}>{balanceKnown ? compact(balance) : '…'}</Text>
+            <Ionicons name="chevron-forward" size={16} color={th.textMuted} />
           </Pressable>
-          <View style={{ flex: 1, height: 46, flexDirection: 'row', alignItems: 'center', borderRadius: 23, paddingLeft: 4, overflow: 'hidden', ...GLASS }}>
-            <GlassBlur intensity={40} tint="dark" />
+          <View style={{ flex: 1, height: 46, flexDirection: 'row', alignItems: 'center', borderRadius: 23, paddingLeft: 4, overflow: 'hidden', backgroundColor: th.violetSurface }}>
             {customOpen ? (
               <TextInput value={customText} onChangeText={(t) => setCustomText(t.replace(/[^0-9]/g, '').slice(0, 3))} onSubmitEditing={applyCustom} onBlur={applyCustom}
-                keyboardType="number-pad" autoFocus placeholder="1–999" placeholderTextColor={MUTED} accessibilityLabel="How many"
-                style={{ flex: 1, color: '#fff', fontSize: 17, paddingHorizontal: 12 }} />
+                keyboardType="number-pad" autoFocus placeholder="1–999" placeholderTextColor={th.textMuted} accessibilityLabel="How many"
+                style={{ flex: 1, color: th.text, fontSize: 17, paddingHorizontal: 12 }} />
             ) : (
               // Spread evenly so the bar has no empty gap before Send (owner, 20 Nov: "Adjust bar").
               <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly' }}>
@@ -316,21 +308,21 @@ export function GiftSheet({ roomId, visible, onClose, host, hostTag = 'Host', pk
                   const on = quantity === q;
                   return (
                     <Pressable key={q} onPress={() => pickQuantity(q)} accessibilityRole="button" accessibilityLabel={`${q} at a time`} accessibilityState={{ selected: on }}
-                      style={{ minWidth: 36, height: 36, borderRadius: 18, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? ACCENT : 'transparent' }}>
-                      <Text color={on ? '#042F2E' : '#fff'} style={{ fontSize: 15, fontWeight: on ? '800' : '500' }}>{q}</Text>
+                      style={{ minWidth: 36, height: 36, borderRadius: 18, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? th.primary : 'transparent' }}>
+                      <Text color={on ? th.primaryText : th.text} style={{ fontSize: 15, fontWeight: on ? '800' : '500' }}>{q}</Text>
                     </Pressable>
                   );
                 })}
                 <Pressable onPress={() => { setCustomText(''); setCustomOpen(true); }} accessibilityRole="button" accessibilityLabel="Type a number" hitSlop={6}
-                  style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' }}>
-                  <Ionicons name="pencil" size={17} color="#fff" />
+                  style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: th.surface }}>
+                  <Ionicons name="pencil" size={17} color={th.text} />
                 </Pressable>
               </View>
             )}
             <PressScale onPress={send} disabled={!selected || !balanceKnown || sending || insufficient || !!wallet.data?.frozen} accessibilityRole="button"
               accessibilityLabel={selected ? `Send ${selected.name} ×${quantity}${recipients.length > 1 ? ' to both hosts' : ''}, ${units(total)}` : 'Send'}
               style={{ opacity: !selected || insufficient || wallet.data?.frozen ? 0.5 : 1 }}>
-              <LinearGradient colors={SEND_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+              <LinearGradient colors={th.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
                 style={{ height: 46, minWidth: 78, paddingHorizontal: 16, borderRadius: 23, alignItems: 'center', justifyContent: 'center' }}>
                 {sending ? <ActivityIndicator color="#fff" /> : <Text color="#fff" style={{ fontSize: 17, fontWeight: '800' }}>Send</Text>}
               </LinearGradient>
@@ -338,7 +330,7 @@ export function GiftSheet({ roomId, visible, onClose, host, hostTag = 'Host', pk
           </View>
         </Row>
         {selected && wallet.data?.hostPct != null && !insufficient && (
-          <Text variant="caption" color={MUTED} style={{ textAlign: 'center', paddingBottom: 6 }}>
+          <Text variant="caption" color={th.textMuted} style={{ textAlign: 'center', paddingBottom: 6 }}>
             {selected.name} ×{quantity} · {units(total)} · the host gets {wallet.data.hostPct}%
           </Text>
         )}
@@ -421,12 +413,12 @@ export function GiftToasts({ roomId }: { roomId: string }) {
         <FadeIn key={t.key} from={0} style={{ alignSelf: 'flex-start' }}>
         {/* Figma "Chat 3" gift card: sender, gift in a gold circle, big ×count. */}
         <SlideIn style={{ borderRadius: 22, overflow: 'hidden' }}>
-          <LinearGradient colors={['#1D4ED8', '#0891B2']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+          <LinearGradient colors={['#E11D5A', '#E8590C']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 6, paddingRight: 14, paddingVertical: 6 }}>
             <Avatar uri={t.avatar} name={t.sender} size={34} />
             <View style={{ maxWidth: 140 }}>
               <Text variant="label" color="#fff" numberOfLines={1} style={{ fontSize: 13 }}>{t.sender}</Text>
-              <Text variant="caption" color="#CFFAFE" numberOfLines={1}>sent {t.gift}</Text>
+              <Text variant="caption" color="#FFE4D6" numberOfLines={1}>sent {t.gift}</Text>
             </View>
             <LinearGradient colors={liveColors.goldGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' }}>
               <GiftIcon image={t.image} size={30} color="#1A1200" />
@@ -484,7 +476,7 @@ function RecipientPill({ name, avatar, tag, on, onPress }: { name: string; avata
       <Avatar uri={avatar} name={name} size={30} />
       <View style={{ flexShrink: 1 }}>
         <Text color="#fff" numberOfLines={1} style={{ maxWidth: 100, fontSize: 13, fontWeight: '700', lineHeight: 16 }}>{name}</Text>
-        <View style={{ alignSelf: 'flex-start', backgroundColor: on ? 'rgba(45,212,191,0.3)' : 'rgba(255,255,255,0.16)', borderRadius: 5, paddingHorizontal: 5 }}>
+        <View style={{ alignSelf: 'flex-start', backgroundColor: on ? 'rgba(255,143,168,0.35)' : 'rgba(255,255,255,0.16)', borderRadius: 5, paddingHorizontal: 5 }}>
           <Text color="#fff" style={{ fontSize: 9, lineHeight: 12, fontWeight: '700' }}>{tag}</Text>
         </View>
       </View>

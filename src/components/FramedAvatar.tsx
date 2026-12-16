@@ -27,7 +27,7 @@ export function FramedAvatar({ uri, name, size = 40, frame, frameId, ring }: {
     const w = size / (2 * art.r);
     const h = w * art.aspect;
     return (
-      <View style={{ width: size, height: size }}>
+      <View style={{ width: size, height: size, flexShrink: 0 }}>
         <Avatar uri={uri} name={name} size={size} />
         <Image testID="frame-art" source={art.src} accessible={false} pointerEvents="none" contentFit="contain"
           style={{ position: 'absolute', width: w, height: h, left: size / 2 - art.cx * w, top: size / 2 - art.cy * h }} />
@@ -39,7 +39,7 @@ export function FramedAvatar({ uri, name, size = 40, frame, frameId, ring }: {
   const outer = size + band * 2;
   const badge = Math.max(16, Math.round(size / 3.2));
   return (
-    <View style={{ width: outer, height: outer, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: outer, height: outer, flexShrink: 0, alignItems: 'center', justifyContent: 'center' }}>
       <View style={{
         position: 'absolute', width: outer, height: outer, borderRadius: outer / 2,
         shadowColor: f.style.glow, shadowOpacity: 0.8, shadowRadius: band * 2.5, shadowOffset: { width: 0, height: 0 }, elevation: 6,

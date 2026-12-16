@@ -148,8 +148,8 @@ export default function ProfileScreen() {
               <Row gap={14}>
                 {/* The photo in a coral-to-orange ring. */}
                 <LinearGradient colors={N.c.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-                  style={{ padding: 3, borderRadius: 52 }}>
-                  <View style={{ padding: 3, borderRadius: 49, backgroundColor: N.bg }}>
+                  style={{ padding: 3, borderRadius: 52, flexShrink: 0 }}>
+                  <View style={{ padding: 3, borderRadius: 49, backgroundColor: N.bg, flexShrink: 0 }}>
                     <FramedAvatar uri={profile.avatar_url} name={displayName(profile)} size={86} frameId={profile.active_frame_id} />
                   </View>
                 </LinearGradient>

@@ -9,7 +9,6 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { brand, units } from '@/lib/brand';
-import { Object3DButton } from '@/components/Object3DButton';
 import { ChatPanel } from '@/components/ChatPanel';
 import { BigGiftBurst, GiftSheet, GiftToasts } from '@/components/GiftSheet';
 import { useLiveGuest } from '@/components/LiveGuest';
@@ -346,7 +345,7 @@ export default function LiveRoomScreen() {
       actions={(
         <>
           <Pressable onPress={reactions.like} accessibilityRole="button" accessibilityLabel="Send a heart" style={[roundButton('rgba(0,0,0,0.45)'), { borderWidth: 1, borderColor: c.glassEdge }]}>
-            <Ionicons name="heart" size={22} color="#2DD4BF" />
+            <Ionicons name="heart" size={22} color="#FF8FA8" />
           </Pressable>
           {!battleLive && (
             <Pressable onPress={() => { setGameCenterOpen(true); gamesSeen.markSeen(); track('game_center_opened', { room_id: roomId }); }} accessibilityRole="button" accessibilityLabel="Games"
@@ -358,8 +357,12 @@ export default function LiveRoomScreen() {
           <Pressable onPress={() => setMenuOpen(true)} accessibilityRole="button" accessibilityLabel="More: share, join, message, report" style={[roundButton('rgba(0,0,0,0.45)'), { borderWidth: 1, borderColor: c.glassEdge }]}>
             <Ionicons name="ellipsis-horizontal" size={22} color={c.text} />
           </Pressable>
-          {/* The 3D present (owner's pick G3, 21 Nov 2026). */}
-          <Object3DButton kind="gift" size={46} accessibilityLabel="Send a gift" onPress={() => setGiftOpen(true)} />
+          {/* Gift: a coral gradient circle (Figma B, 16 Dec 2026; was the 3D present, G3, 21 Nov). */}
+          <Pressable onPress={() => setGiftOpen(true)} accessibilityRole="button" accessibilityLabel="Send a gift" style={{ width: 46, height: 46, borderRadius: 23, overflow: 'hidden' }}>
+            <LinearGradient colors={c.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="gift" size={22} color={c.primaryText} />
+            </LinearGradient>
+          </Pressable>
         </>
       )}
     />

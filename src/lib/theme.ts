@@ -390,6 +390,23 @@ const sunset: Palette = {
   aurora: null,
 };
 
+// Sunset night: the dark side of Sunset, for live rooms, party rooms, PK battles and Settings → Dark
+// mode. Aurora's near-black page and glass with the Sunset coral for buttons, the Follow button, the
+// gift button and selected states (white text on every button colour is 4.6:1 or better).
+const sunsetNight: Palette = {
+  ...aurora,
+  primary: '#E11D5A',
+  accent: '#FF8FA8',
+  violet: '#FF8FA8',
+  violetSurface: 'rgba(225,29,90,0.18)',
+  violetBorder: 'rgba(255,143,168,0.45)',
+  violetText: '#FFD3DC',
+  gradient: ['#E11D5A', '#D92D4E', '#C2410C'] as Gradient,
+  glow: 'rgba(225,29,90,0.55)',
+  accentGradient: ['#E11D5A', '#D92D4E', '#C2410C'] as Gradient,
+  aurora: ['rgba(225,29,90,0.28)', 'rgba(232,89,12,0.14)', 'rgba(124,58,237,0.16)'] as Gradient,
+};
+
 /** `light` is the palette for everyday screens, `dark` for live video; `appearance` says which one everyday screens look like. */
 type Preset = { light: Palette; dark: Palette; appearance: 'light' | 'dark'; /** The opposite look, for Settings → Dark mode. */ alt?: Palette };
 const PRESETS: Record<ThemePreset, Preset> = {
@@ -398,7 +415,7 @@ const PRESETS: Record<ThemePreset, Preset> = {
   aurora: { light: aurora, dark: aurora, appearance: 'dark' },
   daylight: { light: daylight, dark: aurora, appearance: 'light', alt: aurora },
   neon: { light: neon, dark: neon, appearance: 'dark' },
-  sunset: { light: sunset, dark: aurora, appearance: 'light', alt: aurora },
+  sunset: { light: sunset, dark: sunsetNight, appearance: 'light', alt: sunsetNight },
 };
 
 /** Mixes a #RRGGBB colour toward black (amount < 0) or white (amount > 0). */

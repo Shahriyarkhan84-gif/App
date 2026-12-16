@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.54.4 — Gift panel and live room in Sunset (Figma B); round avatars never squash
+
+- Fix (owner screenshots, 16 Dec): avatars and their rings were squeezed into ovals with flat sides on the Me page and in the live room's top gifters, because a narrow row shrank them. `Avatar`, `FramedAvatar` and the Me ring now have `flexShrink: 0`, so the full circle always shows.
+
+- Gift panel (`GiftSheet.tsx`): the floating glass cards became a solid white sheet with 28 px top corners, a "Send a gift" title with a close button, tabs with a coral gradient underline, outlined gift cards (coral border when chosen) with gold prices, and a bar with a cream balance pill, quantities and a gradient Send pill. Recipient pills (host, All, opponent) stay dark glass over the video with a coral outline. All features are unchanged (PK targets, categories, price sort, any number 1–999).
+- Gift toasts in the room use a coral-to-orange gradient instead of blue.
+- Live and party rooms: the app's dark palette in Sunset is now "Sunset night" (`sunsetNight` in `theme.ts`): the same near-black glass with coral buttons, Follow button and selected states (also used by Settings → Dark mode). The heart button is coral and the gift button is a coral gradient circle with a gift icon (it was the 3D present; `Object3DButton` stays for other screens).
+
 ## 0.54.3 — Go live button in the middle of the tab bar (Figma B)
 
 - The round Go live button now sits in the middle of the bar on Home, Party, Messages and Me (a gradient circle with a ring, icon only; label stays for screen readers). It replaces the bottom-right button that showed on Home only (owner's 9 Dec choice, replaced by the Figma B layout on 16 Dec). The bar keeps an empty middle slot so the four tabs stay evenly spaced. Computers still get Go live in the sidebar.
