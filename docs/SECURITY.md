@@ -4,14 +4,23 @@
 
 - Only Clerk sessions are signed-in users: `requesting_user_id()` ignores tokens issued by Supabase
   Auth itself (`…/auth/v1`). Keep Supabase Auth sign-ups and anonymous sign-ins **off** in the dashboard.
-- Platform admin rights need an active, not deleted account; only a super admin can action a super admin.
+- Platform admin rights need an active, not deleted account.
 
 `USER · HOST · AGENCY_MEMBER · AGENCY_ADMIN · OWNER_ADMIN · SUPER_ADMIN`
 (`profiles.role`). Enforced server-side only:
 
 - `profiles.role` / `status` have **no client UPDATE grant** (column-level
   grants allow only `username, display_name, avatar_url, bio, country, language`).
-- Only `SUPER_ADMIN` can call `set_user_role`, and never on themselves.
+- **`OWNER_ADMIN` is senior to `SUPER_ADMIN` everywhere** (owner console, 17 Dec 2026 — fixed an
+  inconsistency where `set_user_role` was `SUPER_ADMIN`-only and `apply_moderation_action` didn't
+  protect an `OWNER_ADMIN` target at all): `is_owner()` is true only for an active, not-deleted
+  `OWNER_ADMIN` (client-side: `useProfile().isOwner`, distinct from `isPlatformAdmin` which is also
+  true for `SUPER_ADMIN`). Only the owner (`is_owner()`) can call `set_user_role`, and it never on
+  themselves, never grants `OWNER_ADMIN`, and never changes an existing `OWNER_ADMIN`'s role —
+  promoting or demoting the owner is a manual, database-level action, never a console button.
+  `apply_moderation_action`: an `OWNER_ADMIN` target is never moderatable by anyone; a `SUPER_ADMIN`
+  target needs `is_owner()` (otherwise `protected_account`, same as before for other staff).
+  `is_platform_admin()` and `current_app_role()` are unchanged — they stay the "any staff admin" check.
 - `profiles.user_number` (public 8-digit ID) is assigned by a trigger on insert and can't be changed by anyone, service role included.
 - `become_host`, `create_agency`, `add_agency_member` set roles as side effects
   of authorized actions, never from client input.
@@ -153,7 +162,7 @@ secrets or stack traces to clients; `{ error: { code, message } }` shape).
 
 ## Staff passwords (5 Nov 2026)
 
-- The staff portals (admin./agency./reseller.zynalive.com) have no sign-up and no self-service password reset. A platform admin resets a staff account's password from the admin console via the `admin-reset-password` Edge Function (Clerk secret stays server-side). The database decides who may reset whom (`internal_staff_password_reset`: admins only, staff targets only, never the owner or yourself, super admins only by the owner) and writes an audit line without the password. The temporary password is shown once to the admin and stored nowhere; the person is signed out of every other session.
+- The staff portals (admin./agency./reseller./h1.zynalive.com) have no sign-up and no self-service password reset. A platform admin resets a staff account's password from the admin console via the `admin-reset-password` Edge Function (Clerk secret stays server-side). The database decides who may reset whom (`internal_staff_password_reset`: admins only, staff targets only, never the owner or yourself, super admins only by the owner) and writes an audit line without the password. The temporary password is shown once to the admin and stored nowhere; the person is signed out of every other session.
 
 ## Withdrawals need a phone code (14 Nov 2026)
 
@@ -162,7 +171,7 @@ Every withdrawal a host asks for needs an SMS code to their verified phone numbe
 
 ## Staff two-step verification (20 Nov 2026)
 
-- **What staff need:** the admin console, agency portal and reseller center open only for accounts with a password **and** an authenticator app (Account management → Two-step verification, `src/app/account/two-step.tsx`). `StaffTwoStepGate` checks this in the app. Backup codes are shown once.
+- **What staff need:** the admin console, owner console, agency portal and reseller center open only for accounts with a password **and** an authenticator app (Account management → Two-step verification, `src/app/account/two-step.tsx`). `StaffTwoStepGate` checks this in the app. Backup codes are shown once. The owner console (`src/app/owner/index.tsx`) adds a "Security & 2FA" section that turns the switch below on/off from the console itself, instead of only `set_staff_two_step` by RPC.
 - **Server-side check:** the database checks the same thing through `staff_second_factor_ok()`. It reads the second value of Clerk's `fva` claim, which is -1 when the session never passed a second factor. It is used by:
   - `is_platform_admin()`;
   - `admin_agency_ids()` / `member_agency_ids()`;

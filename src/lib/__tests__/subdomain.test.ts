@@ -6,6 +6,7 @@ describe('subdomainHome', () => {
     expect(subdomainHome('Agency.zynalive.com')).toBe('/agency');
     expect(subdomainHome('reseller.zynalive.com')).toBe('/reseller-center');
     expect(subdomainHome('admin.zynalive.com')).toBe('/admin');
+    expect(subdomainHome('h1.zynalive.com')).toBe('/owner');
   });
 
   it('leaves every other host alone', () => {
@@ -21,6 +22,7 @@ describe('portalFromHost', () => {
     expect(portalFromHost('admin.zynalive.com')).toBe('admin');
     expect(portalFromHost('Agency.zynalive.com')).toBe('agency');
     expect(portalFromHost('reseller.zynalive.com')).toBe('reseller');
+    expect(portalFromHost('h1.zynalive.com')).toBe('owner');
   });
 
   it('treats the main site and the creator dashboard as normal (sign-up allowed)', () => {

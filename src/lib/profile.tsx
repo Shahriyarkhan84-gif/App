@@ -19,6 +19,8 @@ type ProfileState = {
   reload: () => Promise<void>;
   isHost: boolean;
   isPlatformAdmin: boolean;
+  /** Only the owner (h1.zynalive.com); SUPER_ADMIN is senior staff, not the owner. */
+  isOwner: boolean;
 };
 
 const ProfileContext = createContext<ProfileState | null>(null);
@@ -100,6 +102,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     reload,
     isHost: !!myHost && myHost.status === 'active',
     isPlatformAdmin: mine?.role === 'OWNER_ADMIN' || mine?.role === 'SUPER_ADMIN',
+    isOwner: mine?.role === 'OWNER_ADMIN',
   };
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
 }

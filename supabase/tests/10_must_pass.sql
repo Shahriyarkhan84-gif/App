@@ -126,15 +126,23 @@ set session_replication_role = origin;
 delete from public.profiles where id = 'dup_user';
 
 
--- OWNER_ADMIN cannot grant roles either; only SUPER_ADMIN, and never to themselves.
-select set_config('request.jwt.claims', '{"sub":"owner"}', false);
-set role authenticated;
-select tests.fails($$select public.set_user_role('alice', 'OWNER_ADMIN')$$, '%forbidden%', 'owner cannot set roles');
-reset role;
+-- Only the owner (OWNER_ADMIN) can change roles (17 Dec 2026, owner console): SUPER_ADMIN cannot,
+-- the owner can't grant OWNER_ADMIN or change an OWNER_ADMIN's role (even their own), and never self.
 select set_config('request.jwt.claims', '{"sub":"root"}', false);
 set role authenticated;
-select tests.fails($$select public.set_user_role('root', 'USER')$$, '%cannot_change_own_role%', 'super admin own role');
+select tests.fails($$select public.set_user_role('alice', 'AGENCY_ADMIN')$$, '%forbidden%', 'super admin cannot set roles');
 reset role;
+insert into public.profiles (id, username, role) values ('owner2', 'owner2', 'OWNER_ADMIN');
+select set_config('request.jwt.claims', '{"sub":"owner"}', false);
+set role authenticated;
+select tests.fails($$select public.set_user_role('owner', 'USER')$$, '%cannot_change_own_role%', 'owner cannot change own role');
+select tests.fails($$select public.set_user_role('alice', 'OWNER_ADMIN')$$, '%forbidden%', 'owner cannot grant OWNER_ADMIN');
+select tests.fails($$select public.set_user_role('owner2', 'USER')$$, '%forbidden%', 'owner cannot change another OWNER_ADMIN''s role');
+select public.set_user_role('root', 'AGENCY_ADMIN');
+select tests.ok((select role from public.profiles where id = 'root') = 'AGENCY_ADMIN', 'owner can change a super admin''s role');
+reset role;
+update public.profiles set role = 'SUPER_ADMIN' where id = 'root'; -- restore for later tests (direct write, bypassing client grants)
+delete from public.profiles where id = 'owner2';
 
 ---------------------------------------------------------------------------------------
 -- 2. An agency cannot reach another agency's data
@@ -1178,24 +1186,51 @@ select tests.ok(not exists (
     and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))
 ), 'clients cannot execute any internal_* function');
 
--- Tokens issued by Supabase Auth itself (not Clerk) are not a signed-in user.
-select set_config('request.jwt.claims', '{"sub":"alice","iss":"https://ref.supabase.co/auth/v1"}', false);
+-- A Supabase Auth token (always a real uuid sub) maps to no user unless some profile's
+-- auth_user_id matches it.
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000000","iss":"https://ref.supabase.co/auth/v1"}', false);
 select tests.ok(public.requesting_user_id() is null, 'a Supabase Auth token maps to no user');
 select set_config('request.jwt.claims', '{"sub":"alice","iss":"https://clerk.zynalive.com"}', false);
 select tests.ok(public.requesting_user_id() = 'alice', 'a Clerk token maps to its user');
 
--- A banned owner loses admin rights; an owner cannot action a super admin.
-insert into public.profiles (id, username, role) values ('sec_owner', 'sec_owner', 'OWNER_ADMIN'), ('sec_root', 'sec_root', 'SUPER_ADMIN'), ('sec_user', 'sec_user', 'USER');
+-- A banned owner loses admin rights. OWNER_ADMIN is never moderatable by anyone, even the owner;
+-- a SUPER_ADMIN target can only be moderated by the owner (17 Dec 2026, owner console RBAC fix).
+insert into public.profiles (id, username, role) values ('sec_owner', 'sec_owner', 'OWNER_ADMIN'), ('sec_root', 'sec_root', 'SUPER_ADMIN'), ('sec_root2', 'sec_root2', 'SUPER_ADMIN'), ('sec_user', 'sec_user', 'USER');
 select set_config('request.jwt.claims', '{"sub":"sec_owner"}', false);
 set role authenticated;
 select tests.ok(public.is_platform_admin(), 'an active owner is an admin');
-select tests.fails($$select public.apply_moderation_action('sec_root', 'temp_ban', 'x', 24)$$, '%protected_account%', 'an owner cannot ban the super admin');
+select tests.fails($$select public.apply_moderation_action('sec_owner', 'temp_ban', 'x', 24)$$, '%protected_account%', 'nobody, not even the owner, can moderate OWNER_ADMIN');
+select public.apply_moderation_action('sec_root', 'temp_ban', 'x', 24);
+select tests.ok((select status from public.profiles where id = 'sec_root') = 'banned', 'the owner can moderate a super admin');
+reset role;
+update public.profiles set status = 'active', status_until = null where id = 'sec_root';
+select set_config('request.jwt.claims', '{"sub":"sec_root2"}', false);
+set role authenticated;
+select tests.fails($$select public.apply_moderation_action('sec_root', 'temp_ban', 'x', 24)$$, '%protected_account%', 'a super admin cannot moderate another super admin');
+select tests.fails($$select public.apply_moderation_action('sec_owner', 'temp_ban', 'x', 24)$$, '%protected_account%', 'a super admin cannot moderate the owner');
 reset role;
 update public.profiles set status = 'banned' where id = 'sec_owner';
 select set_config('request.jwt.claims', '{"sub":"sec_owner"}', false);
 set role authenticated;
 select tests.ok(not public.is_platform_admin(), 'a banned owner is not an admin');
 select tests.fails($$select public.apply_moderation_action('sec_user', 'warning', 'x')$$, '%forbidden%', 'a banned owner cannot moderate');
+reset role;
+update public.profiles set status = 'active', status_until = null where id = 'sec_owner';
+
+-- is_owner(): true only for an active OWNER_ADMIN, distinct from is_platform_admin() (also true for SUPER_ADMIN).
+select set_config('request.jwt.claims', '{"sub":"sec_owner"}', false);
+set role authenticated;
+select tests.ok(public.is_owner(), 'OWNER_ADMIN is the owner');
+select tests.ok(exists(select 1 from public.list_staff_accounts()), 'owner can list staff accounts');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"sec_root2"}', false);
+set role authenticated;
+select tests.ok(not public.is_owner(), 'SUPER_ADMIN is not the owner');
+select tests.ok(public.is_platform_admin(), 'SUPER_ADMIN is still a platform admin');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"sec_user"}', false);
+set role authenticated;
+select tests.fails($$select public.list_staff_accounts()$$, '%forbidden%', 'a plain user cannot list staff accounts');
 reset role;
 
 -- Uploads need the host ID check.

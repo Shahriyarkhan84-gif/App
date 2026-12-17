@@ -16,6 +16,7 @@ const COPY: Record<PortalHost, { badge: string; headline: string; points: string
   admin: { badge: 'ADMIN CONSOLE', headline: 'Run Zynalive.\nSafely.', points: ['Users, payments and withdrawals', 'Reports and moderation', 'Events, gifts and settings'] },
   agency: { badge: 'AGENCY PORTAL', headline: 'Grow your hosts.\nTrack your earnings.', points: ['Your hosts and their live hours', 'Applications with your code', 'Earnings and withdrawals'] },
   reseller: { badge: 'RESELLER CENTER', headline: 'Send diamonds.\nTrack your stock.', points: ['Send diamonds by user ID', 'Your stock and history', 'A slip for every sale'] },
+  owner: { badge: 'OWNER CONSOLE', headline: 'Everything in Zynalive.\nYours alone.', points: ['Admins & staff, roles and resets', 'Security & two-step enforcement', 'Everything the admin console has'] },
 };
 
 type CodeStrategy = 'totp' | 'backup_code' | 'email_code' | 'phone_code';

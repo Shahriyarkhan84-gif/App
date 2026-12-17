@@ -1,0 +1,1046 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
+
+import { AuditLogSection, FramesSection, GiftsSection, PackagesSection, WordFiltersSection } from '@/components/admin/CatalogSections';
+import { HostsSection, LiveRoomsSection, PaymentsSection, UsersSection } from '@/components/admin/ConsoleSections';
+import { AdminBackdrop, AdminSidebar, BriefingHero, DecisionList, HealthCard, KpiRow, useLatestHealth, useQueueCounts, waitingTotal, type QueueKey } from '@/components/admin/Dashboard';
+import { listStyle, useAct } from '@/components/admin/shared';
+import { PortalNoAccess } from '@/components/PortalNoAccess';
+import { resolveState, StateView } from '@/components/StateView';
+import { Button, Card, Chip, Input, Row, Screen, Text } from '@/components/ui';
+import { U } from '@/lib/brand';
+import { Alert } from '@/lib/alert';
+import { enforceInRoom, invokeFn, rpc } from '@/lib/api';
+import { friendlyError } from '@/lib/errors';
+import { useFocusedAsync, useOffline } from '@/lib/hooks';
+import { useProfile } from '@/lib/profile';
+import { useSupabase } from '@/lib/supabase';
+import { useTheme } from '@/lib/theme';
+import { EVENT_SELECT, eventPhase, type AppEvent, type EventReward } from '@/lib/events';
+import { displayName, formatMoney } from '@/lib/types';
+import type { AppRole } from '@/lib/types';
+
+type Domain = { status: 'green' | 'amber' | 'red'; headline: string; highlights: string[]; risks: string[]; recommendations: string[] };
+type Briefing = {
+  id: number;
+  headline: string;
+  summary: string;
+  created_at: string;
+  data: {
+    briefing: { priorities: string[]; owner_decisions: string[] };
+    domains: Record<string, Domain>;
+    kpis: { users?: { dau: number; mau: number; new_24h: number; d7_retention_pct: number | null }; streaming?: { live_now: number; viewers_now: number } };
+  };
+};
+
+const ADMIN_SECTIONS = ['Briefing', 'Users', 'Hosts', 'Live rooms', 'Payments', 'Packages', 'Gifts', 'Frames', 'Word filters', 'Audit log', 'Refunds', 'Withdrawals', 'Reports', 'Support', 'Host applications', 'Agencies', 'Resellers', 'Events', 'AI proposals', 'Settings'] as const;
+/** Owner-only, on top of every admin section (owner console · h1.zynalive.com, 17 Dec 2026). */
+const OWNER_SECTIONS = ['Admins & staff', 'Security & 2FA'] as const;
+type Section = (typeof ADMIN_SECTIONS)[number] | (typeof OWNER_SECTIONS)[number];
+const DOMAIN_TITLES: Record<string, string> = { finance_ai: 'Finance AI', economy_ai: 'Economy AI', streaming_ai: 'Streaming AI' };
+
+/**
+ * The console behind both admin.zynalive.com (`variant="admin"`, every staff admin) and
+ * h1.zynalive.com (`variant="owner"`, the owner only, Figma "Owner portal · Neon command"): the
+ * owner console is every admin section plus "Admins & staff" and "Security & 2FA" on top — never a
+ * separate rebuild ("never duplicate what exists", AGENTS.md). Web only: the phone app links out.
+ */
+export function AdminConsole({ variant = 'admin' }: { variant?: 'admin' | 'owner' }) {
+  const owner = variant === 'owner';
+  const { isPlatformAdmin, isOwner, profile } = useProfile();
+  const allowed = owner ? isOwner : isPlatformAdmin;
+  const wide = useWindowDimensions().width >= 900;
+  const [section, setSection] = useState<Section>('Briefing');
+  const queue = useQueueCounts();
+  // On admin.zynalive.com / h1.zynalive.com "/" leads back here, so someone without access gets a
+  // clear "no access" page (with Sign out) instead of a redirect loop.
+  if (profile && !allowed) {
+    return owner
+      ? <PortalNoAccess title="No access" body="The owner console is only for the Zynalive owner." />
+      : <PortalNoAccess title="No access" body="The admin console is only for Zynalive owners and staff." />;
+  }
+  const sections: readonly Section[] = owner ? [...ADMIN_SECTIONS, ...OWNER_SECTIONS] : ADMIN_SECTIONS;
+  const body = (
+    <View style={{ flex: 1 }}>
+      {section === 'Briefing' && <BriefingSection counts={queue.data} onOpen={(s) => setSection(s)} />}
+      {section === 'Admins & staff' && <AdminsStaffSection />}
+      {section === 'Security & 2FA' && <SecurityTwoStepSection />}
+      {section === 'Users' && <UsersSection />}
+      {section === 'Hosts' && <HostsSection />}
+      {section === 'Live rooms' && <LiveRoomsSection />}
+      {section === 'Payments' && <PaymentsSection />}
+      {section === 'Packages' && <PackagesSection />}
+      {section === 'Gifts' && <GiftsSection />}
+      {section === 'Frames' && <FramesSection />}
+      {section === 'Word filters' && <WordFiltersSection />}
+      {section === 'Audit log' && <AuditLogSection />}
+      {section === 'Host applications' && <HostApplicationsSection />}
+      {section === 'Agencies' && <AgenciesSection />}
+      {section === 'Resellers' && <ResellersSection />}
+      {section === 'Events' && <EventsSection />}
+      {section === 'AI proposals' && <ProposalsSection />}
+      {section === 'Reports' && <ReportsSection />}
+      {section === 'Refunds' && <RefundsSection />}
+      {section === 'Support' && <SupportSection />}
+      {section === 'Withdrawals' && <WithdrawalsSection />}
+      {section === 'Settings' && <SettingsSection />}
+    </View>
+  );
+  if (!wide) {
+    return (
+      <Screen edges={[]}>
+        <AdminBackdrop />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 8 }} style={{ flexGrow: 0 }}>
+          {sections.map((s) => <Chip key={s} label={s} selected={section === s} onPress={() => setSection(s)} />)}
+        </ScrollView>
+        {body}
+      </Screen>
+    );
+  }
+  return (
+    <Screen edges={[]} style={{ flexDirection: 'row' }}>
+      <AdminBackdrop />
+      <AdminSidebar section={section} owner={owner} counts={queue.data} onSelect={(s) => { if ((sections as readonly string[]).includes(s)) setSection(s as Section); }} />
+      <View style={{ flex: 1, paddingTop: 16 }}>{body}</View>
+    </Screen>
+  );
+}
+
+const ROLE_LABELS: Record<AppRole, string> = { USER: 'User', HOST: 'Host', AGENCY_MEMBER: 'Agency member', AGENCY_ADMIN: 'Agency admin', OWNER_ADMIN: 'Owner', SUPER_ADMIN: 'Super admin' };
+type StaffRow = { id: string; display_name: string | null; username: string | null; user_number: number | null; role: AppRole; status: string; created_at: string };
+
+/**
+ * Owner-only: every admin/staff account and its role, with a role change. Never OWNER_ADMIN itself
+ * (that stays a manual, database-level change) and never yourself (set_user_role enforces both).
+ */
+function AdminsStaffSection() {
+  const supabase = useSupabase();
+  const { c } = useTheme();
+  const offline = useOffline();
+  const act = useAct();
+  const { profile } = useProfile();
+  const { data, error, loading, reload } = useFocusedAsync(() => rpc<StaffRow[]>(supabase, 'list_staff_accounts', {}), []);
+  return (
+    <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: (d) => d.length === 0, empty: { title: 'No staff accounts yet' } })}>
+      <ScrollView contentContainerStyle={listStyle}>
+        <Text muted>Owner outranks everyone: only the owner can change a role here, and no one — including this page — can change the owner&apos;s own role.</Text>
+        {(data ?? []).map((s) => (
+          <Card key={s.id}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Text variant="h3" style={{ flexShrink: 1 }}>{s.display_name ?? s.username ?? 'Staff'}</Text>
+              <Text variant="label" color={s.role === 'OWNER_ADMIN' ? c.gold : c.accent}>{ROLE_LABELS[s.role]}</Text>
+            </Row>
+            <Text variant="caption" muted>ID {s.user_number ?? '—'} · {s.status} · staff since {new Date(s.created_at).toLocaleDateString()}</Text>
+            {s.role !== 'OWNER_ADMIN' && s.id !== profile?.id && (
+              <Row gap={8} style={{ flexWrap: 'wrap' }}>
+                {(['SUPER_ADMIN', 'AGENCY_ADMIN', 'AGENCY_MEMBER'] as AppRole[]).filter((r) => r !== s.role).map((r) => (
+                  <Button key={r} title={`Make ${ROLE_LABELS[r]}`} size="sm" variant="secondary" disabled={offline}
+                    onPress={() => Alert.alert(`Make ${s.display_name ?? 'this account'} ${ROLE_LABELS[r]}?`, 'They keep access until they next sign in.',
+                      [{ text: 'Cancel', style: 'cancel' }, { text: 'Change role', onPress: () => void act('set_user_role', { p_user: s.id, p_role: r }, reload) }])} />
+                ))}
+              </Row>
+            )}
+          </Card>
+        ))}
+      </ScrollView>
+    </StateView>
+  );
+}
+
+/** Owner-only: whether admin./agency./reseller./h1.zynalive.com require a password + authenticator code. */
+function SecurityTwoStepSection() {
+  const supabase = useSupabase();
+  const { c } = useTheme();
+  const offline = useOffline();
+  const act = useAct();
+  const { data, error, loading, reload } = useFocusedAsync(async () => {
+    const { data, error } = await supabase.from('platform_settings').select('value').eq('key', 'staff_two_step').maybeSingle();
+    if (error) throw error;
+    return (data?.value as { enforced: boolean } | undefined) ?? { enforced: false };
+  }, []);
+  return (
+    <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
+      <ScrollView contentContainerStyle={listStyle}>
+        <Card>
+          <Text variant="h3">Two-step verification for staff</Text>
+          <Text muted>
+            {data?.enforced ? 'On' : 'Off'} — admin, agency, reseller and owner console sign-ins need a password and a code from an authenticator app once this is on.
+            Turning it on needs your own session to have already passed a second factor, so you can&apos;t lock yourself out.
+          </Text>
+          {data?.enforced ? (
+            <Button title="Turn off" variant="secondary" disabled={offline}
+              onPress={() => Alert.alert('Turn off two-step verification?', 'Staff sign-ins only need a password again.',
+                [{ text: 'Cancel', style: 'cancel' }, { text: 'Turn off', style: 'destructive', onPress: () => void act('set_staff_two_step', { p_enforced: false }, reload) }])} />
+          ) : (
+            <Button title="Turn on" disabled={offline}
+              onPress={() => Alert.alert('Turn on two-step verification?', 'Every staff sign-in (including yours, next time) will need a code from an authenticator app.',
+                [{ text: 'Cancel', style: 'cancel' }, { text: 'Turn on', onPress: () => void act('set_staff_two_step', { p_enforced: true }, reload) }])} />
+          )}
+          <Text variant="caption" color={c.textFaint}>Set up your own authenticator app first at Settings → Account → Two-step verification.</Text>
+        </Card>
+      </ScrollView>
+    </StateView>
+  );
+}
+
+function BriefingSection({ counts, onOpen }: { counts: Record<QueueKey, number> | null | undefined; onOpen: (s: QueueKey) => void }) {
+  const supabase = useSupabase();
+  const { c } = useTheme();
+  const offline = useOffline();
+  const act = useAct();
+  const { data, error, loading, reload } = useFocusedAsync(async () => {
+    const { data, error } = await supabase.from('ai_reports').select('*').eq('kind', 'ceo_briefing').order('created_at', { ascending: false }).limit(1).maybeSingle();
+    if (error) throw error;
+    return data as Briefing | null;
+  }, []);
+  const statusColor = { green: c.success, amber: c.warning, red: c.danger };
+  const health = useLatestHealth();
+  const waiting = waitingTotal(counts);
+  const kpis = data?.data.kpis;
+
+  return (
+    <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
+      <ScrollView contentContainerStyle={listStyle}>
+        <BriefingHero waiting={waiting} healthy={health.data ? health.data.ok : null} hasBriefing={!!data} />
+        <KpiRow items={[
+          { label: 'Live now', value: kpis?.streaming ? `${kpis.streaming.live_now} rooms` : '–', note: kpis?.streaming ? `${kpis.streaming.viewers_now} watching` : undefined, tone: 'info' },
+          { label: 'New users (24 h)', value: kpis?.users ? String(kpis.users.new_24h) : '–', note: kpis?.users ? `DAU ${kpis.users.dau}` : undefined, tone: 'good' },
+          { label: 'Day-7 retention', value: kpis?.users?.d7_retention_pct != null ? `${kpis.users.d7_retention_pct}%` : '–', note: kpis?.users ? `MAU ${kpis.users.mau}` : undefined, tone: 'good' },
+          { label: 'Waiting for you', value: String(waiting), note: waiting ? 'see the list below' : 'all clear', tone: waiting ? 'warn' : 'good' },
+        ]} />
+        <DecisionList counts={counts} onOpen={onOpen} />
+        <HealthCard run={health.data} />
+        <Button title="Run AI CEO briefing now" variant="secondary" onPress={() => act('request_ceo_briefing', {}, () => Alert.alert('Queued', 'The AI CEO will publish a new briefing shortly.'))} />
+        {!data ? (
+          <Text muted>No briefing yet — the AI CEO publishes one every hour once the agents worker is running.</Text>
+        ) : (
+          <>
+            <Card>
+              <Text variant="caption" muted>AI CEO · {new Date(data.created_at).toLocaleString()}</Text>
+              <Text variant="h2">{data.headline}</Text>
+              <Text>{data.summary}</Text>
+              <Row style={{ flexWrap: 'wrap' }}>
+                {data.data.kpis.users && <Text variant="label" muted>DAU {data.data.kpis.users.dau} · MAU {data.data.kpis.users.mau} · new {data.data.kpis.users.new_24h} · D7 {data.data.kpis.users.d7_retention_pct ?? '–'}%</Text>}
+                {data.data.kpis.streaming && <Text variant="label" muted>Live now {data.data.kpis.streaming.live_now} · {data.data.kpis.streaming.viewers_now} watching</Text>}
+              </Row>
+            </Card>
+            <Card>
+              <Text variant="h3">Priorities</Text>
+              {data.data.briefing.priorities.map((p, i) => <Text key={i}>{i + 1}. {p}</Text>)}
+            </Card>
+            {data.data.briefing.owner_decisions.length > 0 && (
+              <Card style={{ borderColor: c.warning }}>
+                <Text variant="h3">Needs your decision</Text>
+                {data.data.briefing.owner_decisions.map((d, i) => <Text key={i}>• {d}</Text>)}
+              </Card>
+            )}
+            {Object.entries(data.data.domains).map(([key, d]) => (
+              <Card key={key}>
+                <Row>
+                  <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: statusColor[d.status] }} />
+                  <Text variant="label">{DOMAIN_TITLES[key] ?? key} · {d.status === 'green' ? 'OK' : d.status === 'amber' ? 'Watch' : 'Problem'}</Text>
+                </Row>
+                <Text variant="h3">{d.headline}</Text>
+                {d.highlights.map((h, i) => <Text key={`h${i}`} muted>• {h}</Text>)}
+                {d.risks.map((r, i) => <Row key={`r${i}`} gap={6}><Ionicons name="warning" size={14} color={c.danger} /><Text color={c.danger} style={{ flexShrink: 1 }}>{r}</Text></Row>)}
+                {d.recommendations.map((r, i) => <Text key={`c${i}`} color={c.violet}>→ {r}</Text>)}
+              </Card>
+            ))}
+          </>
+        )}
+      </ScrollView>
+    </StateView>
+  );
+}
+
+/** Ask before an action that's hard to undo (bans, approvals that move money or apply penalties). */
+function confirmThen(title: string, message: string, label: string, run: () => void) {
+  Alert.alert(title, message, [{ text: 'Cancel', style: 'cancel' }, { text: label, style: 'destructive', onPress: run }]);
+}
+
+type Proposal = { id: number; agent: string; action_type: string; target_user_id: string | null; rationale: string; confidence: number | null; params: Record<string, unknown>; created_at: string };
+
+function ProposalsSection() {
+  const supabase = useSupabase();
+  const offline = useOffline();
+  const act = useAct();
+  const { data, error, loading, reload } = useFocusedAsync(async () => {
+    const { data, error } = await supabase.from('ai_actions').select('*').eq('status', 'proposed').order('created_at', { ascending: false }).limit(100);
+    if (error) throw error;
+    return data as Proposal[];
+  }, []);
+  // Show who a proposal is about, not just a raw user id.
+  const ids = [...new Set((data ?? []).map((p) => p.target_user_id).filter((x): x is string => !!x))];
+  const { data: names } = useFocusedAsync(async () => {
+    if (!ids.length) return {} as Record<string, string>;
+    const { data: rows } = await supabase.from('profiles').select('id,user_number,display_name,username').in('id', ids);
+    return Object.fromEntries((rows ?? []).map((r) => [r.id, `${displayName(r)} · ID ${r.user_number ?? '–'}`])) as Record<string, string>;
+  }, [ids.join(',')]);
+  return (
+    <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: (d) => d.length === 0, empty: { title: 'No pending AI proposals' } })}>
+      <ScrollView contentContainerStyle={listStyle}>
+        {(data ?? []).map((p) => (
+          <Card key={p.id}>
+            <Text variant="caption" muted>{p.agent} AI · {new Date(p.created_at).toLocaleString()}{p.confidence != null ? ` · ${Math.round(p.confidence * 100)}% confident` : ''}</Text>
+            <Text variant="h3">{p.action_type.replace(/_/g, ' ')}{p.params.hours ? ` (${String(p.params.hours)}h)` : ''}</Text>
+            <Text variant="caption" muted>{p.target_user_id ? names?.[p.target_user_id] ?? `User ${p.target_user_id}` : 'No user'}</Text>
+            <Text>{p.rationale}</Text>
+            <Row>
+              <Button title="Approve" size="sm" onPress={() => confirmThen('Approve AI proposal?', `${p.action_type.replace(/_/g, ' ')} for ${names?.[p.target_user_id ?? ''] ?? 'this user'} will be applied now.`, 'Approve', () => act('review_ai_action', { p_action_id: p.id, p_approve: true }, reload))} />
+              <Button title="Reject" size="sm" variant="secondary" onPress={() => confirmThen('Reject AI proposal?', 'Nothing will be applied.', 'Reject', () => act('review_ai_action', { p_action_id: p.id, p_approve: false }, reload))} />
+            </Row>
+          </Card>
+        ))}
+      </ScrollView>
+    </StateView>
+  );
+}
+
+type Report = { id: string; target_type: string; target_user_id: string | null; reason: string; status: string; created_at: string; ai_assessment: { summary: string; recommended_action: string; severity: number; confidence: number } | null };
+
+function ReportsSection() {
+  const supabase = useSupabase();
+  const offline = useOffline();
+  const act = useAct();
+  // A ban takes the host's room offline in the database; close it in LiveKit too, so the banned
+  // host's stream stops for everyone watching now.
+  const closeLiveOf = async (userId: string) => {
+    const { data: room } = await supabase.from('rooms').select('id').eq('host_id', userId).maybeSingle();
+    if (room) void enforceInRoom(supabase, room.id, userId);
+  };
+  const { data, error, loading, reload } = useFocusedAsync(async () => {
+    const { data, error } = await supabase.from('reports').select('*').in('status', ['open', 'reviewing']).order('created_at', { ascending: false }).limit(100);
+    if (error) throw error;
+    return data as Report[];
+  }, []);
+  return (
+    <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: (d) => d.length === 0, empty: { title: 'No open reports' } })}>
+      <ScrollView contentContainerStyle={listStyle}>
+        {(data ?? []).map((r) => (
+          <Card key={r.id}>
+            <Text variant="caption" muted>{r.target_type} · user {r.target_user_id} · {new Date(r.created_at).toLocaleString()}</Text>
+            <Text>{r.reason}</Text>
+            {r.ai_assessment ? (
+              <Text muted>AI: {r.ai_assessment.summary} (suggests {r.ai_assessment.recommended_action.replace(/_/g, ' ')}, severity {r.ai_assessment.severity})</Text>
+            ) : (
+              <Text variant="caption" muted>AI review pending…</Text>
+            )}
+            <Row style={{ flexWrap: 'wrap' }}>
+              <Button title="Warn" size="sm" onPress={() => act('apply_moderation_action', { p_user: r.target_user_id, p_action: 'warning', p_reason: r.ai_assessment?.summary ?? r.reason, p_report: r.id }, reload)} />
+              <Button title="Restrict 24h" size="sm" variant="secondary" onPress={() => confirmThen('Restrict for 24 hours?', 'They can watch but not chat, gift or go live for a day.', 'Restrict', () => act('apply_moderation_action', { p_user: r.target_user_id, p_action: 'temp_restriction', p_reason: r.ai_assessment?.summary ?? r.reason, p_hours: 24, p_report: r.id }, reload))} />
+              <Button title="Ban 7d" size="sm" variant="danger" onPress={() => confirmThen('Ban for 7 days?', 'They are signed out of lives, chat and gifts for a week.', 'Ban', () => act('apply_moderation_action', { p_user: r.target_user_id, p_action: 'temp_ban', p_reason: r.ai_assessment?.summary ?? r.reason, p_hours: 168, p_report: r.id }, () => { if (r.target_user_id) void closeLiveOf(r.target_user_id); reload(); }))} />
+              <Button title="Dismiss" size="sm" variant="ghost" onPress={() => act('dismiss_report', { p_report: r.id }, reload)} />
+            </Row>
+          </Card>
+        ))}
+      </ScrollView>
+    </StateView>
+  );
+}
+
+type HostApplication = {
+  id: string; user_id: string; full_name: string; phone: string; cnic_last4: string; agency_code: string;
+  id_status: string | null; face_status: string | null; face_score: number | null; cnic_match: boolean | null; name_match: boolean | null;
+  age: number | null; reasons: string[]; didit_id_request: string | null; created_at: string;
+};
+
+const REASON_LABELS: Record<string, string> = {
+  cnic_mismatch: 'CNIC number differs from card', name_mismatch: 'Name differs from card', id_needs_review: 'Didit: ID needs review',
+  face_needs_review: 'Didit: face needs review', age_unknown: 'Age not read from card',
+};
+
+/** Applications Didit couldn't auto-approve. Photos are in the Didit console (Manual Checks), never here. */
+function HostApplicationsSection() {
+  const supabase = useSupabase();
+  const { c } = useTheme();
+  const offline = useOffline();
+  const act = useAct();
+  const { data, error, loading, reload } = useFocusedAsync(async () => {
+    const { data, error } = await supabase.from('host_applications').select('*').eq('status', 'in_review').order('created_at').limit(100);
+    if (error) throw error;
+    return data as HostApplication[];
+  }, []);
+  return (
+    <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: (d) => d.length === 0, empty: { title: 'No applications to review', body: 'Clear cases are approved or declined automatically.' } })}>
+      <ScrollView contentContainerStyle={listStyle}>
+        {(data ?? []).map((a) => (
+          <Card key={a.id}>
+            <Text variant="h3">{a.full_name}</Text>
+            <Text muted>+{a.phone.replace('+', '')} · CNIC •••{a.cnic_last4} · Agency {a.agency_code}{a.age != null ? ` · ${a.age} yrs` : ''}</Text>
+            <Text variant="caption" muted>
+              ID {a.id_status ?? '–'} · Face {a.face_status ?? '–'}{a.face_score != null ? ` (${a.face_score})` : ''} · {new Date(a.created_at).toLocaleString()}
+            </Text>
+            {a.reasons.map((r) => <Row key={r} gap={6}><Ionicons name="warning" size={13} color={c.warning} /><Text variant="bodySmall" color={c.warning}>{REASON_LABELS[r] ?? r}</Text></Row>)}
+            {a.didit_id_request && <Text variant="caption" faint selectable>Didit request {a.didit_id_request}</Text>}
+            <Row>
+              <Button title="Approve" size="sm" onPress={() => confirmThen('Approve this host?', `${a.full_name} becomes a verified host and can go live.`, 'Approve', () => act('review_host_application', { p_id: a.id, p_approve: true }, reload))} />
+              <Button title="Decline" size="sm" variant="secondary" onPress={() => confirmThen('Decline this application?', `${a.full_name} will be told verification was declined.`, 'Decline', () => act('review_host_application', { p_id: a.id, p_approve: false, p_note: 'Declined by owner' }, reload))} />
+            </Row>
+          </Card>
+        ))}
+      </ScrollView>
+    </StateView>
+  );
+}
+
+type AgencyRow = { id: string; name: string; code: string; status: string; manager_id: string | null; created_at: string; diamond_balance?: number; country?: string | null };
+
+/** Countries for the agency owner tag (owner, 21 Nov 2026); the owner sets it, agency owners can't. */
+const AGENCY_COUNTRIES = ['PK', 'IN', 'BD', 'NG'] as const;
+
+type AgencyRequestRow = {
+  id: string; name: string; whatsapp: string; city: string; created_at: string; user_id: string;
+  display_name: string | null; user_number: number | null; verified: boolean; adult: boolean;
+};
+const AGENCY_TABS = ['Requests', 'Active', 'Suspended'] as const;
+
+/**
+ * Agencies (Figma "Agency · Admin"): review requests from users who want to run an agency, see active and
+ * suspended agencies, top up balances, suspend or reactivate. The owner can still create one directly by user ID.
+ */
+function AgenciesSection() {
+  const supabase = useSupabase();
+  const { c } = useTheme();
+  const offline = useOffline();
+  const act = useAct();
+  const [tab, setTab] = useState<(typeof AGENCY_TABS)[number]>('Requests');
+  const [name, setName] = useState('');
+  const [manager, setManager] = useState('');
+  const { data, error, loading, reload } = useFocusedAsync(async () => {
+    const [list, balances, requests] = await Promise.all([
+      supabase.from('agencies').select('*').order('created_at', { ascending: false }).limit(200),
+      // The balance column isn't readable directly; owners read it through this RPC.
+      supabase.rpc('agency_balance_list'),
+      supabase.rpc('agency_requests_admin', { p_status: 'pending' }),
+    ]);
+    if (list.error) throw list.error;
+    const byId = new Map(((balances.data ?? []) as { agency_id: string; diamond_balance: number }[]).map((b) => [b.agency_id, Number(b.diamond_balance)]));
+    return {
+      agencies: ((list.data ?? []) as AgencyRow[]).map((a) => ({ ...a, diamond_balance: byId.get(a.id) ?? 0 })),
+      requests: (requests.data ?? []) as AgencyRequestRow[],
+    };
+  }, []);
+  const canCreate = name.trim().length >= 2 && /^[1-9]\d{7}$/.test(manager);
+  const agencies = data?.agencies ?? [];
+  const requests = data?.requests ?? [];
+  const shown = agencies.filter((a) => (tab === 'Suspended' ? a.status === 'suspended' : a.status === 'active'));
+  const review = (r: AgencyRequestRow, approve: boolean) => Alert.alert(
+    approve ? `Approve ${r.name}?` : `Reject ${r.name}?`,
+    approve ? `${r.display_name ?? 'The applicant'} becomes the owner and gets a 4-digit code.` : 'They are told it was not approved and can apply again.',
+    [{ text: 'Cancel', style: 'cancel' }, {
+      text: approve ? 'Approve' : 'Reject', style: approve ? 'default' : 'destructive',
+      onPress: () => void act('review_agency_request', { p_id: r.id, p_approve: approve, p_reason: null }, reload),
+    }],
+  );
+  const setStatus = (a: AgencyRow, status: 'active' | 'suspended') => Alert.alert(
+    status === 'suspended' ? `Suspend ${a.name}?` : `Reactivate ${a.name}?`,
+    status === 'suspended' ? 'New hosts cannot join it while it is suspended.' : 'Hosts can join it again with its code.',
+    [{ text: 'Cancel', style: 'cancel' }, { text: status === 'suspended' ? 'Suspend' : 'Reactivate', style: status === 'suspended' ? 'destructive' : 'default',
+      onPress: () => void act('set_agency_status', { p_agency: a.id, p_status: status }, reload) }],
+  );
+  return (
+    <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
+      <ScrollView contentContainerStyle={listStyle}>
+        <Row gap={8}>
+          {([
+            [agencies.filter((a) => a.status === 'active').length, 'Active', c.text],
+            [requests.length, 'Requests', c.gold],
+            [agencies.filter((a) => a.status === 'suspended').length, 'Suspended', c.danger],
+          ] as const).map(([v, l, col]) => (
+            <Card key={l} style={{ flex: 1, alignItems: 'center', gap: 2, paddingVertical: 10 }}>
+              <Text variant="h2" color={col}>{v}</Text>
+              <Text variant="caption" muted>{l}</Text>
+            </Card>
+          ))}
+        </Row>
+        <Row gap={8}>
+          {AGENCY_TABS.map((t) => <Chip key={t} label={t === 'Requests' && requests.length ? `Requests · ${requests.length}` : t} selected={tab === t} onPress={() => setTab(t)} />)}
+        </Row>
+
+        {tab === 'Requests' && (requests.length === 0 ? (
+          <Text muted style={{ textAlign: 'center' }}>No agency requests right now.</Text>
+        ) : requests.map((r) => (
+          <Card key={r.id} style={{ gap: 10 }}>
+            <View style={{ gap: 2 }}>
+              <Text variant="h3">{r.name}</Text>
+              <Text variant="bodySmall" muted>{r.display_name ?? 'User'} · ID {r.user_number ?? '—'}</Text>
+              <Text variant="caption" muted selectable>{r.city} · WhatsApp {r.whatsapp} · {new Date(r.created_at).toLocaleString()}</Text>
+            </View>
+            <Row gap={6} style={{ flexWrap: 'wrap' }}>
+              <Text variant="caption" color={r.verified ? c.success : c.danger}>{r.verified ? 'Hosting verified' : 'Hosting not verified'}</Text>
+              <Text variant="caption" color={r.adult ? c.success : c.danger}>{r.adult ? '18+ confirmed' : 'Age not confirmed'}</Text>
+            </Row>
+            <Row gap={10}>
+              <Button title="Reject" variant="softDanger" style={{ flex: 1 }} disabled={offline} onPress={() => review(r, false)}
+                icon={<Ionicons name="close" size={18} color={c.danger} />} />
+              <Button title="Approve" style={{ flex: 1 }} disabled={offline} onPress={() => review(r, true)}
+                icon={<Ionicons name="checkmark-circle-outline" size={18} color={c.primaryText} />} />
+            </Row>
+          </Card>
+        )))}
+
+        {tab === 'Active' && (
+          <Card>
+            <Text variant="h3">New agency</Text>
+            <Input value={name} onChangeText={setName} placeholder="Agency name" maxLength={80} />
+            <Input value={manager} onChangeText={(v) => setManager(v.replace(/\D/g, '').slice(0, 8))} placeholder="Manager's 8-digit user ID" keyboardType="number-pad" />
+            <Button title="Create agency" disabled={!canCreate || offline}
+              onPress={() => act('create_agency_by_user_number', { p_name: name.trim(), p_user_number: Number(manager) }, () => { setName(''); setManager(''); void reload(); })} />
+            <Text variant="caption" muted>The manager becomes the Agency owner (one agency each) and gets a permanent 4-digit code, shown in their Agency portal. Codes never change.</Text>
+          </Card>
+        )}
+        {tab !== 'Requests' && shown.length === 0 && <Text muted style={{ textAlign: 'center' }}>{tab === 'Suspended' ? 'No suspended agencies.' : 'No agencies yet.'}</Text>}
+        {tab !== 'Requests' && shown.map((a) => (
+          <Card key={a.id}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Text variant="h3" style={{ flexShrink: 1 }}>{a.name}</Text>
+              <Text variant="h3" color={c.gold} selectable style={{ letterSpacing: 4 }}>{a.code}</Text>
+            </Row>
+            <Text variant="caption" muted>{a.status} · since {new Date(a.created_at).toLocaleDateString()}</Text>
+            {/* Country for the owner tag ("PK Owner"); select('*') so this still loads before the column exists. */}
+            <Row gap={6} style={{ flexWrap: 'wrap' }}>
+              <Text variant="caption" muted>Owner tag</Text>
+              {AGENCY_COUNTRIES.map((cc) => (
+                <Chip key={cc} label={cc} selected={a.country === cc}
+                  onPress={offline ? undefined : () => void act('admin_set_agency_country', { p_agency: a.id, p_country: a.country === cc ? null : cc }, reload)} />
+              ))}
+            </Row>
+            <Text variant="label">Balance: {(a.diamond_balance ?? 0).toLocaleString()} {U.spend}</Text>
+            {a.status === 'active' && <TopUpForm name={a.name} current={a.diamond_balance ?? 0} rpcName="add_agency_balance" args={{ p_agency: a.id }} onDone={reload} />}
+            {a.status === 'active' ? (
+              <Button title="Suspend agency" variant="softDanger" size="sm" disabled={offline} onPress={() => setStatus(a, 'suspended')}
+                icon={<Ionicons name="ban-outline" size={16} color={c.danger} />} />
+            ) : (
+              <Button title="Reactivate" variant="secondary" size="sm" disabled={offline} onPress={() => setStatus(a, 'active')}
+                icon={<Ionicons name="refresh-outline" size={16} color={c.text} />} />
+            )}
+          </Card>
+        ))}
+      </ScrollView>
+    </StateView>
+  );
+}
+
+type Withdrawal = {
+  id: string; host_id: string; coins: number; amount_minor: number; currency: string; payout_method: { type: string; account?: string };
+  status: string; auto: boolean; payout_attempts: number; payout_error: string | null; created_at: string;
+};
+
+/** Records a payout the owner sent by hand (the reference is required). */
+function MarkPaidRow({ id, placeholder, refs, setRefs, onPaid }: {
+  id: string; placeholder: string; refs: Record<string, string>;
+  setRefs: (f: (r: Record<string, string>) => Record<string, string>) => void; onPaid: () => void;
+}) {
+  const act = useAct();
+  const ref = (refs[id] ?? '').trim();
+  return (
+    <Row>
+      <View style={{ flex: 1 }}>
+        <Input placeholder={placeholder} value={refs[id] ?? ''} onChangeText={(t) => setRefs((r) => ({ ...r, [id]: t }))} />
+      </View>
+      <Button title="Mark paid" size="sm" disabled={!ref} onPress={() => act('mark_withdrawal_paid', { p_withdrawal_id: id, p_payout_ref: ref }, onPaid)} />
+    </Row>
+  );
+}
+
+type RefundRow = {
+  id: string; reason: string; created_at: string; user_id: string; display_name: string | null; user_number: number | null;
+  provider: string; coins: number; amount_minor: number; currency: string; payment_status: string; paid_at: string | null;
+  coins_now: number | null; past_refunds: number;
+};
+
+/**
+ * Refund requests (Settings → Wallet → Request refund). Approving a card payment sends the money back
+ * through Stripe first (refund-send), then takes the coins back; store purchases are refunded in the
+ * store and approved here (review_refund). Denying uses review_refund.
+ */
+function RefundsSection() {
+  const supabase = useSupabase();
+  const { c } = useTheme();
+  const offline = useOffline();
+  const act = useAct();
+  const { data, error, loading, reload } = useFocusedAsync(() => rpc<RefundRow[]>(supabase, 'refund_requests_admin', { p_status: 'requested' }), []);
+  const card = (r: RefundRow) => r.provider === 'stripe';
+  const sendRefund = async (r: RefundRow) => {
+    try {
+      await invokeFn(supabase, 'refund-send', { request_id: r.id });
+      Alert.alert('Refund sent', `${formatMoney(r.amount_minor, r.currency)} is on its way back to the buyer's card, and the ${U.spend} were taken back.`);
+    } catch (e) {
+      Alert.alert('Refund not sent', friendlyError(e));
+    }
+    reload();
+  };
+  const decide = (r: RefundRow, approve: boolean) => Alert.alert(
+    approve ? 'Approve refund?' : 'Deny refund?',
+    approve
+      ? card(r)
+        ? `${formatMoney(r.amount_minor, r.currency)} goes back to the buyer's card through Stripe, then ${r.coins.toLocaleString()} ${U.spend} are taken back from ${r.display_name ?? 'the buyer'}.`
+        : `${r.coins.toLocaleString()} ${U.spend} are taken back from ${r.display_name ?? 'the buyer'}. Refund the money in the ${r.provider === 'google_play' ? 'Google Play Console' : r.provider === 'app_store' ? 'App Store' : r.provider} too.`
+      : 'The buyer is told the refund was denied.',
+    [{ text: 'Cancel', style: 'cancel' }, { text: approve ? 'Approve' : 'Deny', style: approve ? 'default' : 'destructive',
+      onPress: () => void (approve && card(r) ? sendRefund(r) : act('review_refund', { p_request_id: r.id, p_approve: approve }, reload)) }],
+  );
+  return (
+    <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: (d) => d.length === 0, empty: { title: 'No refund requests', body: 'Requests from buyers show up here.' } })}>
+      <ScrollView contentContainerStyle={listStyle}>
+        {(data ?? []).map((r) => (
+          <Card key={r.id} style={{ gap: 8 }}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Text variant="h3" style={{ flexShrink: 1 }}>{formatMoney(r.amount_minor, r.currency)}</Text>
+              <Text variant="label" color={c.gold}>{r.coins.toLocaleString()} {U.spend}</Text>
+            </Row>
+            <Text variant="bodySmall" muted>{r.display_name ?? 'User'} · ID {r.user_number ?? '—'} · {r.provider} · paid {r.paid_at ? new Date(r.paid_at).toLocaleDateString() : '—'}</Text>
+            <Text>“{r.reason}”</Text>
+            <Text variant="caption" color={(r.coins_now ?? 0) < r.coins ? c.warning : c.textMuted}>
+              Balance now {(r.coins_now ?? 0).toLocaleString()} {U.spend}{(r.coins_now ?? 0) < r.coins ? ' · already spent some' : ''} · past refunds {r.past_refunds}
+            </Text>
+            <Row gap={10}>
+              <Button title="Deny" variant="softDanger" style={{ flex: 1 }} disabled={offline} onPress={() => decide(r, false)}
+                icon={<Ionicons name="close" size={18} color={c.danger} />} />
+              <Button title="Approve" style={{ flex: 1 }} disabled={offline} onPress={() => decide(r, true)}
+                icon={<Ionicons name="checkmark-circle-outline" size={18} color={c.primaryText} />} />
+            </Row>
+          </Card>
+        ))}
+      </ScrollView>
+    </StateView>
+  );
+}
+
+type TicketRow = {
+  id: string; subject: string; body: string; category: string | null; status: string; ai_reply: string | null; created_at: string;
+  profile: { display_name: string | null; username: string | null; user_number: number | null } | null;
+};
+const TICKET_TABS = ['Open', 'Answered', 'Closed'] as const;
+
+/** Support inbox: read tickets, reply (the user gets a notification) or close. AI replies show as drafts already sent. */
+function SupportSection() {
+  const supabase = useSupabase();
+  const { c } = useTheme();
+  const offline = useOffline();
+  const act = useAct();
+  const [tab, setTab] = useState<(typeof TICKET_TABS)[number]>('Open');
+  const [replies, setReplies] = useState<Record<string, string>>({});
+  const statuses = tab === 'Open' ? ['open', 'escalated'] : tab === 'Answered' ? ['answered'] : ['closed'];
+  const { data, error, loading, reload } = useFocusedAsync(async () => {
+    const { data, error } = await supabase.from('support_tickets')
+      .select('id,subject,body,category,status,ai_reply,created_at,profile:profiles(display_name,username,user_number)')
+      .in('status', statuses).order('created_at', { ascending: tab !== 'Open' ? false : true }).limit(100);
+    if (error) throw error;
+    return (data ?? []) as unknown as TicketRow[];
+  }, [tab]);
+  const send = (t: TicketRow, close: boolean) => {
+    const reply = (replies[t.id] ?? '').trim();
+    void act('answer_support_ticket', { p_id: t.id, p_reply: reply || null, p_close: close }, () => { setReplies((r) => ({ ...r, [t.id]: '' })); reload(); });
+  };
+  return (
+    <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
+      <ScrollView contentContainerStyle={listStyle} keyboardShouldPersistTaps="handled">
+        <Row gap={8}>
+          {TICKET_TABS.map((t) => <Chip key={t} label={t} selected={tab === t} onPress={() => setTab(t)} />)}
+        </Row>
+        {(data ?? []).length === 0 && <Text muted style={{ textAlign: 'center' }}>No {tab.toLowerCase()} tickets.</Text>}
+        {(data ?? []).map((t) => (
+          <Card key={t.id} style={{ gap: 8 }}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Text variant="h3" style={{ flexShrink: 1 }}>{t.subject}</Text>
+              {t.status === 'escalated' && <Text variant="caption" color={c.warning}>Escalated</Text>}
+            </Row>
+            <Text variant="caption" muted>
+              {t.profile?.display_name ?? t.profile?.username ?? 'User'} · ID {t.profile?.user_number ?? '—'}{t.category ? ` · ${t.category}` : ''} · {new Date(t.created_at).toLocaleString()}
+            </Text>
+            <Text selectable>{t.body}</Text>
+            {!!t.ai_reply && (
+              <View style={{ padding: 10, borderRadius: 12, backgroundColor: c.violetSurface, gap: 2 }}>
+                <Text variant="caption" muted>Reply sent</Text>
+                <Text variant="bodySmall">{t.ai_reply}</Text>
+              </View>
+            )}
+            {t.status !== 'closed' && (
+              <>
+                <Input value={replies[t.id] ?? ''} onChangeText={(v) => setReplies((r) => ({ ...r, [t.id]: v }))} placeholder="Write a reply…" multiline maxLength={4000} />
+                <Row gap={10}>
+                  <Button title="Close" variant="secondary" size="sm" style={{ flex: 1 }} disabled={offline} onPress={() => send(t, true)} />
+                  <Button title="Send reply" size="sm" style={{ flex: 1 }} disabled={offline || !(replies[t.id] ?? '').trim()} onPress={() => send(t, false)}
+                    icon={<Ionicons name="send" size={14} color={c.primaryText} />} />
+                </Row>
+              </>
+            )}
+          </Card>
+        ))}
+      </ScrollView>
+    </StateView>
+  );
+}
+
+function WithdrawalsSection() {
+  const supabase = useSupabase();
+  const offline = useOffline();
+  const act = useAct();
+  const [refs, setRefs] = useState<Record<string, string>>({});
+  const { data, error, loading, reload } = useFocusedAsync(async () => {
+    const { data, error } = await supabase.from('withdrawals').select('*').in('status', ['requested', 'approved', 'sending']).order('created_at').limit(100);
+    if (error) throw error;
+    return data as Withdrawal[];
+  }, []);
+  return (
+    <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: (d) => d.length === 0, empty: { title: 'No withdrawals to review' } })}>
+      <ScrollView contentContainerStyle={listStyle}>
+        {(data ?? []).map((w) => (
+          <Card key={w.id}>
+            <Text variant="h3">{formatMoney(w.amount_minor, w.currency)} · {w.coins.toLocaleString()} coins</Text>
+            <Text muted>Host {w.host_id} · {w.payout_method.type} {w.payout_method.account ?? ''} · {w.auto ? 'automatic · ' : ''}{w.status}</Text>
+            {w.payout_error && <Text variant="caption" muted>Payout failed: {w.payout_error}</Text>}
+            {w.status === 'sending' || w.auto ? (
+              <Text variant="caption" muted>Being sent automatically.</Text>
+            ) : w.payout_error ? (
+              <>
+              <Row>
+                <Button title="Retry payout" size="sm" onPress={() => act('retry_payout', { p_withdrawal_id: w.id }, reload)} />
+                {/* After unanswered tries the provider may still pay it: only a retry (same id) is safe. */}
+                {w.payout_attempts === 0 && (
+                  <Button title="Reject" size="sm" variant="secondary" onPress={() => confirmThen('Reject withdrawal?', `The ${U.earn} go back to the host's balance.`, 'Reject', () => act('review_withdrawal', { p_withdrawal_id: w.id, p_approve: false, p_note: 'Payout account refused' }, reload))} />
+                )}
+              </Row>
+              {w.payout_attempts === 0 && <MarkPaidRow id={w.id} placeholder="Paid another way? Payout reference" refs={refs} setRefs={setRefs} onPaid={reload} />}
+              </>
+            ) : w.status === 'requested' ? (
+              <Row>
+                <Button title="Approve" size="sm" onPress={() => confirmThen('Approve withdrawal?', `${formatMoney(w.amount_minor, w.currency)} to ${w.payout_method.type} ${w.payout_method.account ?? ''}. Send the payout, then mark it paid.`, 'Approve', () => act('review_withdrawal', { p_withdrawal_id: w.id, p_approve: true }, reload))} />
+                <Button title="Reject" size="sm" variant="secondary" onPress={() => confirmThen('Reject withdrawal?', `The ${U.earn} go back to the host's balance.`, 'Reject', () => act('review_withdrawal', { p_withdrawal_id: w.id, p_approve: false, p_note: 'Rejected by owner' }, reload))} />
+              </Row>
+            ) : (
+              <MarkPaidRow id={w.id} placeholder="Payout reference" refs={refs} setRefs={setRefs} onPaid={reload} />
+            )}
+          </Card>
+        ))}
+      </ScrollView>
+    </StateView>
+  );
+}
+
+function SettingsSection() {
+  const { c } = useTheme();
+  const supabase = useSupabase();
+  const offline = useOffline();
+  const act = useAct();
+  const [rate, setRate] = useState('');
+  const [minCoins, setMinCoins] = useState('');
+  const [beanValue, setBeanValue] = useState('');
+  const [agencyRate, setAgencyRate] = useState('');
+  const { data, error, loading, reload } = useFocusedAsync(async () => {
+    const { data, error } = await supabase.from('platform_settings').select('key,value');
+    if (error) throw error;
+    return Object.fromEntries((data ?? []).map((r) => [r.key, r.value])) as Record<string, Record<string, number | null>>;
+  }, []);
+  const w = data?.withdrawal;
+  const rateNum = Number(rate);
+  const valueNum = Number(beanValue);
+  const paidRate = rate ? rateNum : Number(w?.pkr_per_coin ?? 0);
+  const agencyNum = agencyRate ? Number(agencyRate) : Number(w?.agency_pkr_per_coin ?? 0);
+  const valueNow = beanValue ? valueNum : Number(w?.value_pkr_per_coin ?? w?.pkr_per_coin ?? 0);
+  const settingError = rate && (!Number.isFinite(rateNum) || rateNum <= 0 || rateNum > 1000) ? `PKR per ${U.earnOne} must be a number above 0`
+    : beanValue && (!Number.isFinite(valueNum) || valueNum < paidRate || valueNum > 1000) ? `${U.EarnOne} value must be at least what the host gets (Rs ${paidRate})`
+    : agencyRate && (!Number.isFinite(agencyNum) || agencyNum < 0) ? `Agency share must be 0 or more`
+    : (rate || beanValue || agencyRate) && paidRate + agencyNum > valueNow ? `Host + agency (Rs ${paidRate + agencyNum}) can't be more than the ${U.earnOne} value (Rs ${valueNow})`
+    : minCoins && Number(minCoins) < 1 ? `Minimum ${U.earn} must be at least 1` : null;
+
+  return (
+    <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
+      <ScrollView contentContainerStyle={listStyle}>
+        <Card>
+          <Text variant="h3">Withdrawal rate ({U.earnOne} → PKR)</Text>
+          <Text muted>
+            What a {U.earnOne} is worth and what the host is paid for it; the difference is the withdrawal fee. Withdrawals stay disabled until the host rate is set.
+            Current: worth Rs {w?.value_pkr_per_coin ?? w?.pkr_per_coin ?? 'not set'} · host gets Rs {w?.pkr_per_coin ?? 'not set'} · host&apos;s agency gets Rs {w?.agency_pkr_per_coin ?? 0} · min {w?.min_coins ?? '–'} {U.earn}
+          </Text>
+          <Input label={`${U.EarnOne} value before fee (PKR)`} value={beanValue} onChangeText={setBeanValue} keyboardType="decimal-pad" placeholder={String(w?.value_pkr_per_coin ?? w?.pkr_per_coin ?? '0.03')} />
+          <Input label={`Host gets PKR per ${U.earnOne} (after fee)`} value={rate} onChangeText={setRate} keyboardType="decimal-pad" placeholder={String(w?.pkr_per_coin ?? '0.025')} />
+          <Input label={`Host's agency gets PKR per ${U.earnOne}`} value={agencyRate} onChangeText={setAgencyRate} keyboardType="decimal-pad" placeholder={String(w?.agency_pkr_per_coin ?? '0.001')} />
+          <Text variant="caption" muted>
+            Per 100,000 {U.earn}: host Rs {pkr0(paidRate * 100000)} · agency Rs {pkr0(agencyNum * 100000)} · you keep Rs {pkr0((valueNow - paidRate - agencyNum) * 100000)} (Rs {pkr0((valueNow - paidRate) * 100000)} when the host has no agency). The agency and your shares reach Earnings as {U.earn} when the host is paid.
+          </Text>
+          <Input label={`Minimum ${U.earn}`} value={minCoins} onChangeText={(t) => setMinCoins(t.replace(/\D/g, ''))} keyboardType="number-pad" placeholder={String(w?.min_coins ?? 1000)} />
+          {settingError && <Text variant="caption" color={c.danger}>{settingError}</Text>}
+          <Button
+            title="Save"
+            disabled={(!rate && !minCoins && !beanValue && !agencyRate) || !!settingError}
+            onPress={() =>
+              act('set_platform_setting', {
+                p_key: 'withdrawal',
+                // The setting is replaced whole, so keep its other keys (e.g. hold_days).
+                p_value: { ...(w ?? {}), pkr_per_coin: rate ? Number(rate) : w?.pkr_per_coin ?? null, value_pkr_per_coin: beanValue ? Number(beanValue) : w?.value_pkr_per_coin ?? null, agency_pkr_per_coin: agencyRate ? Number(agencyRate) : w?.agency_pkr_per_coin ?? 0, min_coins: minCoins ? Number(minCoins) : w?.min_coins ?? 1000 },
+              }, () => { setRate(''); setMinCoins(''); setBeanValue(''); setAgencyRate(''); reload(); })
+            }
+          />
+        </Card>
+        <AutoPayoutsCard value={data?.payouts as unknown as AutoPayouts | undefined} onSaved={reload} />
+        <VipPricesCard value={data?.vip_plans as unknown as VipPlans | undefined} onSaved={reload} />
+        <Card>
+          <Text variant="h3">Splits</Text>
+          <Text muted>Gift split: {JSON.stringify(data?.gift_split)}</Text>
+          <Text muted>Purchase split (bps): {JSON.stringify(data?.purchase_split)}</Text>
+        </Card>
+      </ScrollView>
+    </StateView>
+  );
+}
+
+type ResellerRow = { user_number: number; display_name: string; whatsapp: string; note: string | null; discount_pct: number; active: boolean; stock?: number };
+
+/** Official resellers users contact to pay with JazzCash / Easypaisa (listed in the Wallet, outside store builds). */
+function ResellersSection() {
+  const supabase = useSupabase();
+  const offline = useOffline();
+  const act = useAct();
+  const [id, setId] = useState('');
+  const [phone, setPhone] = useState('');
+  const [note, setNote] = useState('');
+  const [discount, setDiscount] = useState('30');
+  const { data, error, loading, reload } = useFocusedAsync(async () => {
+    const [list, stock] = await Promise.all([supabase.rpc('list_resellers'), supabase.rpc('reseller_stock_list')]);
+    if (list.error) throw list.error;
+    const stockBy = new Map(((stock.data ?? []) as { user_number: number; stock: number }[]).map((r) => [Number(r.user_number), Number(r.stock)]));
+    return ((list.data ?? []) as ResellerRow[]).map((r) => ({ ...r, stock: stockBy.get(Number(r.user_number)) ?? 0 }));
+  }, []);
+  const pct = Number(discount);
+  const canSave = /^[1-9]\d{7}$/.test(id) && phone.replace(/\D/g, '').length >= 10 && Number.isInteger(pct) && pct >= 1 && pct <= 90;
+  const save = (r: { user_number: number; whatsapp: string; note: string | null; discount_pct: number }, active: boolean, done?: () => void) =>
+    act('set_reseller', { p_user_number: r.user_number, p_whatsapp: r.whatsapp, p_note: r.note, p_discount_pct: r.discount_pct, p_active: active }, () => { done?.(); void reload(); });
+  return (
+    <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
+      <ScrollView contentContainerStyle={listStyle}>
+        <Card>
+          <Text variant="h3">Add or update a reseller</Text>
+          <Input value={id} onChangeText={(v) => setId(v.replace(/\D/g, '').slice(0, 8))} placeholder="Reseller's 8-digit user ID" keyboardType="number-pad" />
+          <Input value={phone} onChangeText={setPhone} placeholder="WhatsApp number (0300 1234567)" keyboardType="phone-pad" />
+          <Input value={note} onChangeText={setNote} placeholder="Note, e.g. Lahore · 9am to midnight" maxLength={80} />
+          <Input label="Discount (%)" value={discount} onChangeText={(v) => setDiscount(v.replace(/\D/g, '').slice(0, 2))} keyboardType="number-pad" />
+          <Button title="Save reseller" disabled={!canSave || offline}
+            onPress={() => save({ user_number: Number(id), whatsapp: phone, note: note.trim() || null, discount_pct: pct }, true, () => { setId(''); setPhone(''); setNote(''); setDiscount('30'); })} />
+          <Text variant="caption" muted>Users see active resellers in the Wallet (website and downloadable app; hidden in Google Play and App Store builds) and message them on WhatsApp. Resellers buy {U.spend} stock from you (Add stock below) and send it to buyers&apos; IDs from their Reseller center.</Text>
+        </Card>
+        {(data ?? []).length === 0 && <Text muted style={{ textAlign: 'center' }}>No resellers yet.</Text>}
+        {(data ?? []).map((r) => (
+          <Card key={r.user_number}>
+            <Text variant="h3">{r.display_name} · {r.discount_pct}% off{r.active ? '' : ' · hidden'}</Text>
+            <Text muted>ID {r.user_number} · WhatsApp +{r.whatsapp}{r.note ? ` · ${r.note}` : ''}</Text>
+            <Text variant="label">Stock: {(r.stock ?? 0).toLocaleString()} {U.spend}</Text>
+            <TopUpForm name={r.display_name} current={r.stock ?? 0} rpcName="add_reseller_stock" args={{ p_user_number: r.user_number }} onDone={reload} />
+            <Row>
+              <Button title={r.active ? 'Hide' : 'Show'} size="sm" variant="secondary" onPress={() => save(r, !r.active)} />
+              <Button title="Remove" size="sm" variant="secondary"
+                onPress={() => confirmThen('Remove reseller?', `${r.display_name} will no longer be listed.`, 'Remove', () => act('remove_reseller', { p_user_number: r.user_number }, reload))} />
+            </Row>
+          </Card>
+        ))}
+      </ScrollView>
+    </StateView>
+  );
+}
+
+/**
+ * Sells diamonds to a reseller or an agency at the wholesale price. Enter the rupees they paid so the
+ * log shows it; a negative amount takes diamonds back (never below zero).
+ */
+function TopUpForm({ name, current, rpcName, args, onDone }: {
+  name: string; current: number; rpcName: 'add_reseller_stock' | 'add_agency_balance'; args: Record<string, unknown>; onDone: () => void;
+}) {
+  const act = useAct();
+  const offline = useOffline();
+  const [amount, setAmount] = useState('');
+  const [pkr, setPkr] = useState('');
+  const n = Number(amount);
+  const ok = /^-?\d{1,10}$/.test(amount) && n !== 0 && (n > 0 || -n <= current) && (!pkr || Number(pkr) >= 0);
+  return (
+    <View style={{ gap: 8 }}>
+      <Row gap={8}>
+        <View style={{ flex: 1 }}><Input label={`Add ${U.spend}`} value={amount} onChangeText={(t) => setAmount(t.replace(/[^\d-]/g, '').slice(0, 11))} keyboardType="numbers-and-punctuation" placeholder="100000" /></View>
+        <View style={{ flex: 1 }}><Input label="Rupees received" value={pkr} onChangeText={(t) => setPkr(t.replace(/[^\d.]/g, ''))} keyboardType="decimal-pad" placeholder="3000" /></View>
+      </Row>
+      <Button title={n < 0 ? 'Take back' : 'Add'} size="sm" disabled={!ok || offline}
+        onPress={() => confirmThen(n < 0 ? 'Take back diamonds?' : 'Add diamonds?', `${Math.abs(n).toLocaleString()} ${U.spend} ${n < 0 ? 'from' : 'to'} ${name}${pkr ? ` for Rs ${Number(pkr).toLocaleString()}` : ''}.`, 'Confirm',
+          () => act(rpcName, { ...args, p_diamonds: n, p_pkr_received: pkr ? Number(pkr) : null, p_note: null }, () => { setAmount(''); setPkr(''); onDone(); }))} />
+    </View>
+  );
+}
+
+/** Rupees with no decimals, for the split preview. */
+function pkr0(n: number) {
+  return Math.round(n).toLocaleString();
+}
+
+type VipPlans = { currency: string; vip: number | null; super: number | null; diamond: number | null };
+
+/** Monthly VIP prices (Stripe subscription). Empty = not on sale ("coming soon" in the app). */
+function VipPricesCard({ value, onSaved }: { value: VipPlans | undefined; onSaved: () => void }) {
+  const act = useAct();
+  const [edit, setEdit] = useState<Partial<Record<'vip' | 'super' | 'diamond', string>>>({});
+  if (!value) return null;
+  const tiers = [['vip', 'VIP'], ['super', 'Super VIP'], ['diamond', 'Diamond VIP']] as const;
+  const shown = (k: 'vip' | 'super' | 'diamond') => (value[k] ? String(value[k]! / 100) : '');
+  const next = Object.fromEntries(tiers.map(([k]) => {
+    const raw = edit[k] ?? shown(k);
+    return [k, raw ? Math.round(Number(raw) * 100) : null];
+  })) as Record<'vip' | 'super' | 'diamond', number | null>;
+  const bad = tiers.some(([k]) => next[k] !== null && (!Number.isFinite(next[k]!) || next[k]! <= 0));
+  return (
+    <Card>
+      <Text variant="h3">VIP membership prices</Text>
+      <Text muted>Monthly, in Rs, charged by Stripe. Leave a tier empty to keep it as coming soon. Only put VIP on sale once its perks are live in the app.</Text>
+      {tiers.map(([k, label]) => (
+        <Input key={k} label={`${label} (Rs / month)`} value={edit[k] ?? shown(k)} onChangeText={(t) => setEdit((e) => ({ ...e, [k]: t.replace(/[^0-9]/g, '') }))}
+          keyboardType="number-pad" placeholder="Not on sale" />
+      ))}
+      <Button title="Save VIP prices" disabled={bad || Object.keys(edit).length === 0}
+        onPress={() => act('set_platform_setting', { p_key: 'vip_plans', p_value: { ...value, ...next } }, () => { setEdit({}); onSaved(); })} />
+    </Card>
+  );
+}
+
+type AutoPayouts = { auto: boolean; provider: string | null; max_auto_pkr: number; daily_auto_pkr: number; max_attempts: number };
+
+/** Hosts cash out with no review when the payout is small and goes to an account paid once before. */
+function AutoPayoutsCard({ value, onSaved }: { value: AutoPayouts | undefined; onSaved: () => void }) {
+  const { c } = useTheme();
+  const act = useAct();
+  const [provider, setProvider] = useState('');
+  const [max, setMax] = useState('');
+  const [daily, setDaily] = useState('');
+  if (!value) return null;
+  const maxNum = max ? Number(max) : value.max_auto_pkr;
+  const dailyNum = daily ? Number(daily) : value.daily_auto_pkr;
+  const providerName = (provider || value.provider || '').trim().toLowerCase();
+  const err = !Number.isFinite(maxNum) || maxNum < 0 || !Number.isFinite(dailyNum) || dailyNum < maxNum ? 'The daily limit must be at least the per-payout limit' : null;
+  const save = (auto: boolean) =>
+    act('set_platform_setting', {
+      p_key: 'payouts',
+      p_value: { ...value, auto, provider: providerName || null, max_auto_pkr: maxNum, daily_auto_pkr: dailyNum },
+    }, () => { setProvider(''); setMax(''); setDaily(''); onSaved(); });
+  return (
+    <Card>
+      <Text variant="h3">Automatic payouts</Text>
+      <Text muted>
+        {value.auto ? 'On' : 'Off'}{value.provider ? ` · ${value.provider}` : ' · no payout provider connected'}. Withdrawals up to Rs {value.max_auto_pkr.toLocaleString()}
+        {' '}(Rs {value.daily_auto_pkr.toLocaleString()} a day per host) to an account that was paid before are sent with no review.
+        New accounts, hosts under review and frozen wallets always wait for you.
+      </Text>
+      <Input label="Payout provider" value={provider} onChangeText={setProvider} autoCapitalize="none" placeholder={value.provider ?? 'name set as PAYOUT_PROVIDER'} />
+      <Input label="Up to (Rs per payout)" value={max} onChangeText={(t) => setMax(t.replace(/\D/g, ''))} keyboardType="number-pad" placeholder={String(value.max_auto_pkr)} />
+      <Input label="Daily limit per host (Rs)" value={daily} onChangeText={(t) => setDaily(t.replace(/\D/g, ''))} keyboardType="number-pad" placeholder={String(value.daily_auto_pkr)} />
+      {err && <Text variant="caption" color={c.danger}>{err}</Text>}
+      <Row>
+        {value.auto
+          ? <Button title="Turn off" variant="secondary" onPress={() => save(false)} />
+          : <Button title="Turn on" disabled={!providerName || !!err} onPress={() => confirmThen('Turn on automatic payouts?', `Hosts will be paid up to Rs ${maxNum.toLocaleString()} without your review.`, 'Turn on', () => save(true))} />}
+        <Button title="Save limits" variant="secondary" disabled={(!max && !daily && !provider) || !!err} onPress={() => save(value.auto)} />
+      </Row>
+    </Card>
+  );
+}
+
+const DAY = 24 * 3600 * 1000;
+
+/** Engagement events: gifting races and PK battle leagues, global or per region. */
+function EventsSection() {
+  const supabase = useSupabase();
+  const { c } = useTheme();
+  const offline = useOffline();
+  const act = useAct();
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [kind, setKind] = useState<AppEvent['kind']>('gifting');
+  const [region, setRegion] = useState<string | null>(null);
+  const [startIn, setStartIn] = useState(0);
+  const [days, setDays] = useState(3);
+  const [hostReward, setHostReward] = useState('');
+  const [gifterReward, setGifterReward] = useState('');
+
+  const { data, error, loading, reload } = useFocusedAsync(async () => {
+    const [events, regions] = await Promise.all([
+      supabase.from('events').select(EVENT_SELECT).order('starts_at', { ascending: false }).limit(100),
+      supabase.from('regions').select('code,name,active').eq('active', true).order('sort'),
+    ]);
+    if (events.error) throw events.error;
+    return { events: (events.data ?? []) as AppEvent[], regions: (regions.data ?? []) as { code: string; name: string }[] };
+  }, []);
+
+  const save = (publish: boolean) => {
+    const starts = new Date(Date.now() + startIn * DAY);
+    const rewards: EventReward[] = [];
+    if (hostReward.trim()) rewards.push({ role: 'host', rank_from: 1, rank_to: 1, reward: hostReward.trim() });
+    if (gifterReward.trim() && kind === 'gifting') rewards.push({ role: 'gifter', rank_from: 1, rank_to: 3, reward: gifterReward.trim() });
+    void act('upsert_event', {
+      p_id: null, p_title: title.trim(), p_description: description.trim() || null, p_kind: kind, p_region: region,
+      p_starts_at: starts.toISOString(), p_ends_at: new Date(starts.getTime() + days * DAY).toISOString(),
+      p_gift_ids: null, p_rewards: rewards, p_publish: publish,
+    }, () => { setTitle(''); setDescription(''); setHostReward(''); setGifterReward(''); void reload(); });
+  };
+
+  return (
+    <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
+      <ScrollView contentContainerStyle={listStyle}>
+        <Card>
+          <Text variant="h3">New event</Text>
+          <Input value={title} onChangeText={setTitle} placeholder="Title, e.g. Eid Gifting Race" maxLength={80} />
+          <Input value={description} onChangeText={setDescription} placeholder="Description (optional)" maxLength={1000} multiline />
+          <Row gap={8} style={{ flexWrap: 'wrap' }}>
+            <Chip label="Gifting race" selected={kind === 'gifting'} onPress={() => setKind('gifting')} />
+            <Chip label="PK battle league" selected={kind === 'pk_battle'} onPress={() => setKind('pk_battle')} />
+          </Row>
+          <Text variant="caption" muted>Region</Text>
+          <Row gap={8} style={{ flexWrap: 'wrap' }}>
+            <Chip label="Worldwide" selected={region === null} onPress={() => setRegion(null)} />
+            {data?.regions.map((r) => <Chip key={r.code} label={r.name} selected={region === r.code} onPress={() => setRegion(r.code)} />)}
+          </Row>
+          <Text variant="caption" muted>Starts</Text>
+          <Row gap={8} style={{ flexWrap: 'wrap' }}>
+            {[0, 1, 7].map((d) => <Chip key={d} label={d === 0 ? 'Now' : `In ${d} day${d > 1 ? 's' : ''}`} selected={startIn === d} onPress={() => setStartIn(d)} />)}
+          </Row>
+          <Text variant="caption" muted>Runs for</Text>
+          <Row gap={8} style={{ flexWrap: 'wrap' }}>
+            {[1, 3, 7, 14, 30].map((d) => <Chip key={d} label={`${d} day${d > 1 ? 's' : ''}`} selected={days === d} onPress={() => setDays(d)} />)}
+          </Row>
+          <Input value={hostReward} onChangeText={setHostReward} placeholder="Reward for the #1 host (optional)" maxLength={120} />
+          {kind === 'gifting' && <Input value={gifterReward} onChangeText={setGifterReward} placeholder="Reward for the top 3 gifters (optional)" maxLength={120} />}
+          <Row gap={8}>
+            <Button title="Publish" disabled={title.trim().length < 3 || offline} onPress={() => save(true)} style={{ flex: 1 }} />
+            <Button title="Save draft" variant="secondary" disabled={title.trim().length < 3 || offline} onPress={() => save(false)} style={{ flex: 1 }} />
+          </Row>
+          <Text variant="caption" muted>Scores count automatically from gifts and battles. Rewards are announced to winners when the event ends; {U.spendOne} prizes are paid by an owner.</Text>
+        </Card>
+        {(data?.events ?? []).length === 0 && <Text muted style={{ textAlign: 'center' }}>No events yet.</Text>}
+        {(data?.events ?? []).map((e) => {
+          const phase = eventPhase(e);
+          const label = e.status === 'scheduled' ? (phase === 'ended' ? 'ended — ready to finalize' : phase) : e.status;
+          return (
+            <Card key={e.id}>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Text variant="h3" style={{ flexShrink: 1 }}>{e.title}</Text>
+                <Text variant="caption" color={phase === 'live' && e.status === 'scheduled' ? c.gold : c.textMuted}>{label}</Text>
+              </Row>
+              <Text variant="caption" muted>
+                {e.kind === 'pk_battle' ? 'PK battle league' : 'Gifting race'} · {e.region ?? 'Worldwide'} · {new Date(e.starts_at).toLocaleDateString()} – {new Date(e.ends_at).toLocaleDateString()}
+              </Text>
+              <Row gap={8}>
+                {(e.status === 'scheduled' || e.status === 'finalized') && <Button title="Leaderboard" size="sm" variant="secondary" onPress={() => router.push(`/events/${e.id}`)} />}
+                {e.status === 'draft' && (
+                  <Button title="Publish" size="sm" onPress={() => act('upsert_event', {
+                    p_id: e.id, p_title: e.title, p_description: e.description, p_kind: e.kind, p_region: e.region, p_starts_at: e.starts_at,
+                    p_ends_at: e.ends_at, p_gift_ids: e.gift_ids, p_rewards: e.rewards, p_publish: true,
+                  }, reload)} />
+                )}
+                {e.status === 'scheduled' && phase === 'ended' && <Button title="Finalize" size="sm" onPress={() => act('finalize_event', { p_id: e.id }, reload)} />}
+                {(e.status === 'draft' || (e.status === 'scheduled' && phase !== 'ended')) && (
+                  <Button title="Cancel" size="sm" variant="danger" onPress={() => confirmThen('Cancel this event?', 'It disappears for everyone and no rewards are given.', 'Cancel event', () => act('cancel_event', { p_id: e.id }, reload))} />
+                )}
+              </Row>
+            </Card>
+          );
+        })}
+      </ScrollView>
+    </StateView>
+  );
+}

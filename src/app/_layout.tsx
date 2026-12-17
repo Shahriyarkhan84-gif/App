@@ -241,6 +241,7 @@ function RootNavigator() {
         </Stack.Protected>
         <Stack.Screen name="contributions/[id]" options={{ title: 'Contributions' }} />
         <Stack.Screen name="admin/index" options={{ title: 'Owner command center' }} />
+        <Stack.Screen name="owner/index" options={{ title: 'Owner console' }} />
         <Stack.Protected guard={hasFeature('videos')}>
           <Stack.Screen name="videos/index" options={{ title: 'Videos' }} />
         </Stack.Protected>

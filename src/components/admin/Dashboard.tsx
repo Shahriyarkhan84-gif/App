@@ -19,15 +19,18 @@ export { GlassPanel, GlowBackdrop as AdminBackdrop };
 export type QueueKey = 'Withdrawals' | 'Host applications' | 'Reports' | 'AI proposals' | 'Refunds' | 'Support';
 export type QueueCounts = Record<QueueKey, number>;
 
-/** The sidebar: sections in groups, each with an icon. */
-export const NAV_GROUPS: { title: string; items: { name: string; icon: IconName }[] }[] = [
-  { title: 'Overview', items: [{ name: 'Briefing', icon: 'home-outline' }] },
-  { title: 'People', items: [{ name: 'Users', icon: 'person-outline' }, { name: 'Hosts', icon: 'videocam-outline' }, { name: 'Host applications', icon: 'checkbox-outline' }, { name: 'Agencies', icon: 'people-outline' }, { name: 'Resellers', icon: 'diamond-outline' }] },
-  { title: 'Money', items: [{ name: 'Payments', icon: 'card-outline' }, { name: 'Withdrawals', icon: 'trending-up-outline' }, { name: 'Refunds', icon: 'return-down-back-outline' }, { name: 'Packages', icon: 'pricetags-outline' }] },
-  { title: 'Content', items: [{ name: 'Live rooms', icon: 'eye-outline' }, { name: 'Events', icon: 'trophy-outline' }, { name: 'Gifts', icon: 'gift-outline' }, { name: 'Frames', icon: 'images-outline' }] },
-  { title: 'Safety', items: [{ name: 'Reports', icon: 'shield-outline' }, { name: 'Support', icon: 'chatbubble-outline' }, { name: 'AI proposals', icon: 'sparkles-outline' }, { name: 'Word filters', icon: 'filter-outline' }, { name: 'Audit log', icon: 'list-outline' }] },
-  { title: '', items: [{ name: 'Settings', icon: 'settings-outline' }] },
-];
+/** The sidebar: sections in groups, each with an icon. `owner` inserts the OWNER ONLY group (gold dot in Figma). */
+export function navGroups(owner: boolean): { title: string; items: { name: string; icon: IconName }[] }[] {
+  return [
+    { title: 'Overview', items: [{ name: 'Briefing', icon: 'home-outline' }] },
+    ...(owner ? [{ title: 'Owner only', items: [{ name: 'Admins & staff', icon: 'key-outline' as IconName }, { name: 'Security & 2FA', icon: 'shield-checkmark-outline' as IconName }] }] : []),
+    { title: 'People', items: [{ name: 'Users', icon: 'person-outline' }, { name: 'Hosts', icon: 'videocam-outline' }, { name: 'Host applications', icon: 'checkbox-outline' }, { name: 'Agencies', icon: 'people-outline' }, { name: 'Resellers', icon: 'diamond-outline' }] },
+    { title: 'Money', items: [{ name: 'Payments', icon: 'card-outline' }, { name: 'Withdrawals', icon: 'trending-up-outline' }, { name: 'Refunds', icon: 'return-down-back-outline' }, { name: 'Packages', icon: 'pricetags-outline' }] },
+    { title: 'Content', items: [{ name: 'Live rooms', icon: 'eye-outline' }, { name: 'Events', icon: 'trophy-outline' }, { name: 'Gifts', icon: 'gift-outline' }, { name: 'Frames', icon: 'images-outline' }] },
+    { title: 'Safety', items: [{ name: 'Reports', icon: 'shield-outline' }, { name: 'Support', icon: 'chatbubble-outline' }, { name: 'AI proposals', icon: 'sparkles-outline' }, { name: 'Word filters', icon: 'filter-outline' }, { name: 'Audit log', icon: 'list-outline' }] },
+    { title: '', items: [{ name: 'Settings', icon: 'settings-outline' }] },
+  ];
+}
 
 /** Total waiting for the owner across the queues. */
 export function waitingTotal(counts: QueueCounts | null | undefined) {
@@ -61,7 +64,7 @@ export function useQueueCounts() {
   }, [], 'admin-queue-counts');
 }
 
-export function AdminSidebar({ section, onSelect, counts }: { section: string; onSelect: (s: string) => void; counts: QueueCounts | null | undefined }) {
+export function AdminSidebar({ section, onSelect, counts, owner = false }: { section: string; onSelect: (s: string) => void; counts: QueueCounts | null | undefined; owner?: boolean }) {
   const { c, scheme } = useTheme();
   return (
     <View style={{ width: 260 }}>
@@ -69,8 +72,8 @@ export function AdminSidebar({ section, onSelect, counts }: { section: string; o
       <View pointerEvents="none" style={{ position: 'absolute', inset: 0, backgroundColor: scheme === 'dark' ? 'rgba(20,12,16,0.6)' : 'rgba(255,255,255,0.58)', borderRightWidth: 1, borderRightColor: scheme === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.7)' }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingVertical: 24, gap: 2 }}>
       <Text color={c.text} style={{ fontFamily: fonts.brand, fontSize: 24, lineHeight: 28 }}>zynalive</Text>
-      <Text variant="caption" color={c.accent} style={{ marginBottom: 8 }}>Owner console</Text>
-      {NAV_GROUPS.map((g) => (
+      <Text variant="caption" color={c.accent} style={{ marginBottom: 8 }}>{owner ? 'Owner console · h1' : 'Owner console'}</Text>
+      {navGroups(owner).map((g) => (
         <View key={g.title || 'end'} style={{ gap: 2, marginTop: 12 }}>
           {!!g.title && <Text variant="caption" color={c.textFaint} style={{ paddingHorizontal: 12, marginBottom: 2 }}>{g.title}</Text>}
           {g.items.map((it) => {

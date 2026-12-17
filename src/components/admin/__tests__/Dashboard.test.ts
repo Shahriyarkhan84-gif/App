@@ -1,4 +1,4 @@
-import { greeting, NAV_GROUPS, waitingTotal } from '../Dashboard';
+import { greeting, navGroups, waitingTotal } from '../Dashboard';
 
 describe('owner console dashboard', () => {
   it('adds up everything waiting for the owner', () => {
@@ -13,8 +13,17 @@ describe('owner console dashboard', () => {
   });
 
   it('lists every console section exactly once in the sidebar', () => {
-    const names = NAV_GROUPS.flatMap((g) => g.items.map((i) => i.name));
+    const names = navGroups(false).flatMap((g) => g.items.map((i) => i.name));
     expect(new Set(names).size).toBe(names.length);
     expect(names).toHaveLength(20);
+  });
+
+  it('adds the owner-only group, on top of every admin section, only for the owner console', () => {
+    const adminNames = navGroups(false).flatMap((g) => g.items.map((i) => i.name));
+    const ownerNames = navGroups(true).flatMap((g) => g.items.map((i) => i.name));
+    expect(new Set(ownerNames).size).toBe(ownerNames.length);
+    expect(ownerNames).toEqual(expect.arrayContaining(adminNames));
+    expect(ownerNames).toHaveLength(adminNames.length + 2);
+    expect(ownerNames).toEqual(expect.arrayContaining(['Admins & staff', 'Security & 2FA']));
   });
 });

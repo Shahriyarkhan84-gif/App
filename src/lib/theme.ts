@@ -344,6 +344,9 @@ const neon: Palette = {
   aurora: ['rgba(124,58,237,0.34)', 'rgba(34,211,238,0.14)', 'rgba(192,38,211,0.18)'] as Gradient,
 };
 
+/** Owner console (h1.zynalive.com) look: Figma "Owner portal · Neon command" (owner's pick, 17 Dec 2026). */
+export const ownerPalette: Palette = neon;
+
 // Sunset (owner's pick, Style B of "Full app redesign — 3 styles", 16 Dec 2026): warm cream pages,
 // white cards, coral-pink buttons and a pink-to-orange gradient on banners, selected tabs and the Go
 // live button; gold coins, red LIVE. Live rooms keep the dark palette (aurora). White text meets
@@ -464,11 +467,17 @@ export function useIsDark() {
  */
 export const ForceDark = createContext(false);
 
+/** The owner console (h1.zynalive.com): always Neon command, whatever the app's own look or dark-mode setting. */
+export const ForceOwnerTheme = createContext(false);
+
 export function useTheme() {
   const breakpoint = useBreakpoint();
   const forced = useContext(ForceDark);
-  const dark = useIsDark() || forced;
-  const c = forced
+  const owner = useContext(ForceOwnerTheme);
+  const dark = useIsDark() || forced || owner;
+  const c = owner
+    ? ownerPalette
+    : forced
     ? (palettes.appearance === 'dark' ? palettes.light : (palettes.alt ?? palettes.dark))
     : (!!palettes.alt && dark !== (palettes.appearance === 'dark') ? palettes.alt : palettes.light);
   return { c, scheme: dark ? ('dark' as const) : ('light' as const), spacing, radius, type, breakpoint, hPadding: H_PADDING[breakpoint] } as const;
