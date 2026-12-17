@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.54.12 — Agency and Reseller panels: Sunset coral kit + glass (owner, 17 Dec)
+
+- Agency portal (`src/app/agency.tsx`): replaced the "Midnight gold" black-and-gold look (picked 21 Nov) with the same Sunset coral + frosted-glass kit as the admin console — coral commission ring, coral accents, frosted `AgencyCard` panels over the ambient backdrop, the shared `Button`/`Chip` components instead of one-off gold buttons and chips. The screen now also follows the system light/dark theme like every other screen, instead of being forced into dark mode.
+- Reseller portal (`src/app/reseller-center.tsx`): added the same coral ambient backdrop (`GlowBackdrop`) behind its balance/send/history cards.
+- `GlassPanel` and `GlowBackdrop` (the admin console's frosted-card and ambient-backdrop helpers) moved from `src/components/admin/Dashboard.tsx` to `src/components/ui.tsx`, so any screen can reuse them — `src/components/admin/Dashboard.tsx` keeps a re-export so nothing else needed to change. `DiamondBalanceCard`/`SendDiamondsCard` in `src/components/DiamondTransfer.tsx` (used only by Agency and Reseller) now use `GlassPanel` instead of the app-wide `Card`.
+- The app-wide `Card` and `StaffSecurityCard` (also used on the regular profile tab) are unchanged.
+
 ## 0.54.11 — Admin console: glass cards everywhere (owner, 17 Dec)
 
 - Extended the frosted-glass look from the Briefing dashboard to the rest of the admin console: Users, Hosts, Live rooms, Payments, Gifts, Packages, Word filters and every other section now sit on the same frosted `AdminCard` instead of the app's plain `Card`. New `AdminCard` in `src/components/admin/shared.tsx` wraps the existing `GlassPanel` so every admin screen reads from one place.

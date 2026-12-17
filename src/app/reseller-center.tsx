@@ -7,7 +7,7 @@ import { PortalOnWeb } from '@/components/PortalOnWeb';
 import { StaffSecurityCard, StaffTwoStepGate } from '@/components/StaffTwoStepGate';
 import { resolveState, StateView } from '@/components/StateView';
 import { TransferSlip } from '@/components/TransferSlip';
-import { Screen } from '@/components/ui';
+import { GlowBackdrop, Screen } from '@/components/ui';
 import { rpc } from '@/lib/api';
 import { U } from '@/lib/brand';
 import { useFocusedAsync, useOffline } from '@/lib/hooks';
@@ -65,6 +65,7 @@ function ResellerCenterScreenInner() {
 
   return (
     <Screen edges={['bottom']}>
+      <GlowBackdrop />
       <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
         {data && (
           <ScrollView contentContainerStyle={{ padding: 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">

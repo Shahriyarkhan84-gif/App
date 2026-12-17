@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Button, Card, Coin, Input, Row, Text } from './ui';
+import { Button, Coin, GlassPanel, Input, Row, Text } from './ui';
 import { Alert, confirmAction } from '@/lib/alert';
 import { U, units } from '@/lib/brand';
 import { friendlyError } from '@/lib/errors';
@@ -17,11 +17,11 @@ export type TransferEntry = {
 export function DiamondBalanceCard({ label, amount, warning }: { label: string; amount: number; warning?: string | null }) {
   const { c } = useTheme();
   return (
-    <Card style={{ gap: 6 }}>
+    <GlassPanel radius={20} style={{ gap: 6, padding: 16 }}>
       <Text variant="caption" muted>{label}</Text>
       <Row gap={8}><Coin size={22} /><Text variant="display" accessibilityLiveRegion="polite">{amount.toLocaleString()}</Text></Row>
       {warning ? <Text variant="caption" color={c.warning}>{warning}</Text> : null}
-    </Card>
+    </GlassPanel>
   );
 }
 
@@ -65,14 +65,14 @@ export function SendDiamondsCard({ available, disabled, send, onSent }: {
   );
 
   return (
-    <Card style={{ gap: 12 }}>
+    <GlassPanel radius={20} style={{ gap: 12, padding: 16 }}>
       <Text variant="h3">Send {U.spend}</Text>
       <Input label="Buyer's Zynalive ID" value={id} onChangeText={(t) => setId(t.replace(/\D/g, '').slice(0, 8))} keyboardType="number-pad" placeholder="8-digit ID" />
       <Input label={U.Spend} value={amount} onChangeText={(t) => setAmount(t.replace(/\D/g, '').slice(0, 10))} keyboardType="number-pad" placeholder="e.g. 100000"
         error={tooMuch ? `Only ${available.toLocaleString()} available` : undefined} />
       <Button title={`Send ${n > 0 ? units(n) : U.spend}`} onPress={go} loading={busy} disabled={!valid || offline || disabled} />
       <Text variant="caption" muted>Check the buyer&apos;s ID with them and send only after their JazzCash or Easypaisa payment arrives.</Text>
-    </Card>
+    </GlassPanel>
   );
 }
 

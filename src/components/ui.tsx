@@ -124,6 +124,31 @@ export function GlassBlur({ intensity = 40, tint = 'dark' }: { intensity?: numbe
   return <BlurView pointerEvents="none" intensity={intensity} tint={tint} style={StyleSheet.absoluteFill} />;
 }
 
+/** Frosted, translucent panel over a colourful backdrop (real blur on iOS/web, a solid tint on Android). Owner's panels (admin, agency, reseller), 17 Dec 2026. */
+export function GlassPanel({ children, style, radius: r = 18 }: { children: ReactNode; style?: StyleProp<ViewStyle>; radius?: number }) {
+  const { scheme } = useTheme();
+  return (
+    <View style={[{ borderRadius: r, borderWidth: 1, borderColor: scheme === 'dark' ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.6)', backgroundColor: scheme === 'dark' ? 'rgba(30,20,28,0.55)' : 'rgba(255,255,255,0.62)', overflow: 'hidden' }, style]}>
+      {Platform.OS !== 'android' && <GlassBlur intensity={46} tint={scheme === 'dark' ? 'dark' : 'light'} />}
+      <GlassSheen radius={r} />
+      {children}
+    </View>
+  );
+}
+
+/** Soft coral ambient backdrop behind a panel's glass cards — stands in for a blurred photo without a new image asset. */
+export function GlowBackdrop() {
+  const { c, scheme } = useTheme();
+  const base = scheme === 'dark' ? '#140A10' : '#FFF4EF';
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', inset: 0, backgroundColor: base, overflow: 'hidden' }}>
+      <LinearGradient colors={[`${c.primary}3D`, 'transparent']} start={{ x: 0.1, y: 0 }} end={{ x: 0.7, y: 0.6 }} style={{ position: 'absolute', top: -120, left: -100, width: 520, height: 520, borderRadius: 260 }} />
+      <LinearGradient colors={[`${c.accent}33`, 'transparent']} start={{ x: 0.9, y: 0.1 }} end={{ x: 0.3, y: 0.7 }} style={{ position: 'absolute', top: 60, right: -160, width: 480, height: 480, borderRadius: 240 }} />
+      <LinearGradient colors={['#FFA14F2E', 'transparent']} start={{ x: 0.2, y: 1 }} end={{ x: 0.6, y: 0.2 }} style={{ position: 'absolute', bottom: -160, left: '20%', width: 560, height: 560, borderRadius: 280 }} />
+    </View>
+  );
+}
+
 const BUTTON_SHEEN = ['rgba(255,255,255,0.28)', 'rgba(255,255,255,0)', 'rgba(255,255,255,0)'] as const;
 
 type ButtonProps = Omit<PressableProps, 'style'> & {

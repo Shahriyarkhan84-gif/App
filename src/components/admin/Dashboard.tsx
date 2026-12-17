@@ -1,10 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
-import type { ReactNode } from 'react';
-import { Platform, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 
 import { PressScale } from '@/components/Motion';
-import { Button, GlassBlur, GlassSheen, Row, Text, type IconName } from '@/components/ui';
+import { Button, GlassBlur, GlassPanel, GlowBackdrop, Row, Text, type IconName } from '@/components/ui';
 import { useFocusedAsync } from '@/lib/hooks';
 import { useSupabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/lib/theme';
@@ -12,32 +11,10 @@ import { fonts, useTheme } from '@/lib/theme';
 // Owner console look: the Sunset coral kit on a glass surface (owner, 17 Dec 2026, reference video
 // "Glassy Dashboard"): frosted, translucent cards over a soft coral ambient backdrop, instead of flat
 // surfaces. Grouped sidebar with counts, a coral hero with a shield badge, glass number cards, the
-// "Needs your decision" queue and system health.
+// "Needs your decision" queue and system health. `GlassPanel`/`GlowBackdrop` now live in `@/components/ui`
+// so the Agency and Reseller panels can reuse the same glass system (owner, 17 Dec 2026).
 
-/** A frosted glass card: real backdrop blur on iOS/web, a solid tint on Android. */
-export function GlassPanel({ children, style, radius: r = 18 }: { children: ReactNode; style?: StyleProp<ViewStyle>; radius?: number }) {
-  const { scheme } = useTheme();
-  return (
-    <View style={[{ borderRadius: r, borderWidth: 1, borderColor: scheme === 'dark' ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.6)', backgroundColor: scheme === 'dark' ? 'rgba(30,20,28,0.55)' : 'rgba(255,255,255,0.62)', overflow: 'hidden' }, style]}>
-      {Platform.OS !== 'android' && <GlassBlur intensity={46} tint={scheme === 'dark' ? 'dark' : 'light'} />}
-      <GlassSheen radius={r} />
-      {children}
-    </View>
-  );
-}
-
-/** The soft, colorful ambient wash behind the glass console (stands in for the reference's blurred photo). */
-export function AdminBackdrop() {
-  const { c, scheme } = useTheme();
-  const base = scheme === 'dark' ? '#140A10' : '#FFF4EF';
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', inset: 0, backgroundColor: base, overflow: 'hidden' }}>
-      <LinearGradient colors={[`${c.primary}3D`, 'transparent']} start={{ x: 0.1, y: 0 }} end={{ x: 0.7, y: 0.6 }} style={{ position: 'absolute', top: -120, left: -100, width: 520, height: 520, borderRadius: 260 }} />
-      <LinearGradient colors={[`${c.accent}33`, 'transparent']} start={{ x: 0.9, y: 0.1 }} end={{ x: 0.3, y: 0.7 }} style={{ position: 'absolute', top: 60, right: -160, width: 480, height: 480, borderRadius: 240 }} />
-      <LinearGradient colors={['#FFA14F2E', 'transparent']} start={{ x: 0.2, y: 1 }} end={{ x: 0.6, y: 0.2 }} style={{ position: 'absolute', bottom: -160, left: '20%', width: 560, height: 560, borderRadius: 280 }} />
-    </View>
-  );
-}
+export { GlassPanel, GlowBackdrop as AdminBackdrop };
 
 export type QueueKey = 'Withdrawals' | 'Host applications' | 'Reports' | 'AI proposals' | 'Refunds' | 'Support';
 export type QueueCounts = Record<QueueKey, number>;

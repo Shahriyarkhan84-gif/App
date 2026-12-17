@@ -1,9 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { brand, U } from '@/lib/brand';
 import { FadeIn, Pop, PressScale } from '@/components/Motion';
@@ -12,13 +10,13 @@ import { PortalNoAccess } from '@/components/PortalNoAccess';
 import { PortalOnWeb } from '@/components/PortalOnWeb';
 import { StaffSecurityCard, StaffTwoStepGate } from '@/components/StaffTwoStepGate';
 import { resolveState, StateView } from '@/components/StateView';
-import { Avatar, Bean, Card, compactNumber, HostBadge, type IconName, Row, Text } from '@/components/ui';
+import { Avatar, Bean, Button, Chip, compactNumber, GlassPanel, GlowBackdrop, HostBadge, Screen, type IconName, Row, Text } from '@/components/ui';
 import { rpc } from '@/lib/api';
 import { errorCode } from '@/lib/errors';
 import { useFocusedAsync, useOffline } from '@/lib/hooks';
 import { portalsInApp } from '@/lib/portals';
 import { useSupabase } from '@/lib/supabase';
-import { fonts, ForceDark, useTheme } from '@/lib/theme';
+import { fonts, useTheme } from '@/lib/theme';
 import { shareMessage } from '@/lib/share';
 
 type PortalHost = {
@@ -37,12 +35,6 @@ type Portal = {
 const TABS = ['Make Money', 'Manage', 'Data'] as const;
 type Tab = (typeof TABS)[number];
 
-/** AG6 "Midnight gold" (owner's pick, 21 Nov 2026): black page, gold outlines and buttons. */
-const GOLD = '#FBBF24';
-const GOLD_LINE = 'rgba(251,191,36,0.22)';
-const CARD_BG = '#16161A';
-const MUTED = '#9CA3AF';
-
 /** Agency center: commission ring, Make Money / Manage / Data tabs, the 4-digit code, hosts and applications. */
 export default function AgencyPortalScreen() {
   return <StaffTwoStepGate portal="agency portal"><AgencyPortal /></StaffTwoStepGate>;
@@ -50,11 +42,12 @@ export default function AgencyPortalScreen() {
 
 function AgencyPortal() {
   // The phone app links out: the portal has its own web address (agency.<site>).
-  return portalsInApp ? <ForceDark.Provider value><AgencyPortalScreenInner /></ForceDark.Provider> : <PortalOnWeb portal="agency" />;
+  return portalsInApp ? <AgencyPortalScreenInner /> : <PortalOnWeb portal="agency" />;
 }
 
 function AgencyPortalScreenInner() {
   const supabase = useSupabase();
+  const { c } = useTheme();
   const offline = useOffline();
   const [tab, setTab] = useState<Tab>('Make Money');
   const [list, setList] = useState<'Hosts' | 'Applications'>('Hosts');
@@ -77,147 +70,147 @@ function AgencyPortalScreenInner() {
   const active = data?.agency.status === 'active';
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#0A0A0C' }}>
-      <Stack.Screen options={{ title: 'Agency center', headerStyle: { backgroundColor: '#0A0A0C' }, headerTintColor: '#FFFFFF', headerShadowVisible: false }} />
-      <LinearGradient colors={['#0A0A0C', '#111827']} style={StyleSheet.absoluteFill} pointerEvents="none" />
-      <SafeAreaView edges={['bottom']} style={{ flex: 1 }}>
-        <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
-          {data && (
-            <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 32, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-              {/* Only while the password or two-step is missing; hidden once the account is secured (owner, 21 Nov 2026). */}
-              <StaffSecurityCard role="Agency" />
-              <FadeIn style={{ alignItems: 'center', gap: 6 }}>
-                <CommissionRing pct={stats.data?.rate_pct ?? null} />
-                <Text variant="h1" color="#FFFFFF" style={{ textAlign: 'center' }}>{data.agency.name}</Text>
-                <Text style={{ fontFamily: fonts.bold, fontSize: 12, letterSpacing: 1.2 }} color={GOLD}>
-                  {(data.role === 'admin' ? 'Owner' : data.role === 'manager' ? 'Manager' : 'Agent').toUpperCase()}  ·  CODE {data.agency.code}
-                </Text>
-                {!active && <Text variant="caption" color="#F87171">Suspended</Text>}
-              </FadeIn>
+    <Screen edges={['bottom']}>
+      <Stack.Screen options={{ title: 'Agency center' }} />
+      <GlowBackdrop />
+      <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
+        {data && (
+          <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 32, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
+            {/* Only while the password or two-step is missing; hidden once the account is secured (owner, 21 Nov 2026). */}
+            <StaffSecurityCard role="Agency" />
+            <FadeIn style={{ alignItems: 'center', gap: 6 }}>
+              <CommissionRing pct={stats.data?.rate_pct ?? null} />
+              <Text variant="h1" color={c.text} style={{ textAlign: 'center' }}>{data.agency.name}</Text>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 12, letterSpacing: 1.2 }} color={c.primary}>
+                {(data.role === 'admin' ? 'Owner' : data.role === 'manager' ? 'Manager' : 'Agent').toUpperCase()}  ·  CODE {data.agency.code}
+              </Text>
+              {!active && <Text variant="caption" color={c.danger}>Suspended</Text>}
+            </FadeIn>
 
-              <View accessibilityRole="tablist" style={{ flexDirection: 'row' }}>
-                {TABS.map((t) => (
-                  <PressScale key={t} onPress={() => setTab(t)} accessibilityRole="tab" accessibilityState={{ selected: tab === t }}
-                    style={{ flex: 1, alignItems: 'center', gap: 8, paddingVertical: 6 }}>
-                    <Text style={{ fontFamily: tab === t ? fonts.bold : fonts.medium, fontSize: 15 }} color={tab === t ? GOLD : MUTED}>{t}</Text>
-                    <View style={{ width: 40, height: 3, borderRadius: 2, backgroundColor: tab === t ? GOLD : 'transparent' }} />
-                  </PressScale>
-                ))}
-              </View>
+            <View accessibilityRole="tablist" style={{ flexDirection: 'row' }}>
+              {TABS.map((t) => (
+                <PressScale key={t} onPress={() => setTab(t)} accessibilityRole="tab" accessibilityState={{ selected: tab === t }}
+                  style={{ flex: 1, alignItems: 'center', gap: 8, paddingVertical: 6 }}>
+                  <Text style={{ fontFamily: tab === t ? fonts.bold : fonts.medium, fontSize: 15 }} color={tab === t ? c.primary : c.textMuted}>{t}</Text>
+                  <View style={{ width: 40, height: 3, borderRadius: 2, backgroundColor: tab === t ? c.primary : 'transparent' }} />
+                </PressScale>
+              ))}
+            </View>
 
-              {tab === 'Make Money' && (
-                <>
-                  {money && (
-                    <GoldCard>
-                      <StatRow items={[
-                        ['Hosts today', stats.data ? compactNumber(stats.data.totals.today_host_beans) : '—'],
-                        ['Commission 30d', stats.data ? rs(stats.data.totals.commission_minor) : '—'],
-                        ['Host earnings', data.stats.earnings_lifetime != null ? compactNumber(data.stats.earnings_lifetime) : '—'],
-                      ]} />
-                      {data.role === 'admin' && <GoldButton label="Withdraw" onPress={() => router.push('/earnings')} />}
-                    </GoldCard>
-                  )}
-                  <GoldCard>
-                    <Text variant="h3" color="#FFFFFF">Earning tools</Text>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }}>
-                      {active && <Tool icon="person-add-outline" label="Add host" onPress={() => void shareCode(data)} />}
-                      {active && <Tool icon="share-social-outline" label="Share code" onPress={() => void shareCode(data)} />}
-                      {money && <Tool icon="diamond-outline" label="Diamonds" onPress={() => setTab('Manage')} />}
-                      {active && <Tool icon="link-outline" label="Recharge" onPress={() => void shareLink(data)} />}
-                      {data.role === 'admin' && <Tool icon="wallet-outline" label="Withdraw" onPress={() => router.push('/earnings')} />}
-                      <Tool icon="headset-outline" label="Support" onPress={() => router.push('/support')} />
-                    </View>
-                  </GoldCard>
-                  <GoldCard>
-                    <Row style={{ justifyContent: 'space-between' }}>
-                      <Text variant="label" color="#FFFFFF">Your agency code</Text>
-                      <Row gap={4}><Ionicons name="lock-closed" size={12} color={GOLD} /><Text variant="caption" color={GOLD}>Permanent</Text></Row>
-                    </Row>
-                    <View accessible accessibilityLabel={`Agency code ${data.agency.code.split('').join(' ')}`} style={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}>
-                      {data.agency.code.split('').map((d, i) => (
-                        <Pop key={`${i}-${d}`} delay={200 + i * 90} from={0.5}>
-                          <View style={{ width: 58, height: 68, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(251,191,36,0.45)', backgroundColor: 'rgba(251,191,36,0.08)', alignItems: 'center', justifyContent: 'center' }}>
-                            <Text variant="display" selectable color={GOLD} style={{ fontSize: 36, lineHeight: 44 }}>{d}</Text>
-                          </View>
-                        </Pop>
-                      ))}
-                    </View>
-                    <Text variant="bodySmall" color={MUTED}>New hosts enter this code in “Verify with Didit”. Once they pass, they join your agency automatically.</Text>
-                  </GoldCard>
-                  {active && (
-                    <GoldCard>
-                      <Row style={{ justifyContent: 'space-between' }}>
-                        <Text variant="label" color="#FFFFFF">Recharge link</Text>
-                        <Ionicons name="link-outline" size={18} color={GOLD} />
-                      </Row>
-                      <Text variant="bodySmall" selectable color={GOLD}>{rechargeLink(data)}</Text>
-                      <Text variant="caption" color={MUTED}>Send this to your customers. They pay by card for any {brand.name} ID, and every sale through it counts for your agency.</Text>
-                    </GoldCard>
-                  )}
-                </>
-              )}
-
-              {tab === 'Manage' && (
-                <>
-                  <GoldCard>
-                    <StatRow items={[['My hosts', String(data.stats.hosts)], ['Live now', String(data.stats.live_now)], ['To review', String(data.stats.in_review)]]} />
-                  </GoldCard>
-                  <Row gap={8}>
-                    {(['Hosts', 'Applications'] as const).map((t) => <GoldChip key={t} label={t === 'Applications' && data.stats.in_review ? `${t} · ${data.stats.in_review}` : t} selected={list === t} onPress={() => setList(t)} />)}
+            {tab === 'Make Money' && (
+              <>
+                {money && (
+                  <AgencyCard>
+                    <StatRow items={[
+                      ['Hosts today', stats.data ? compactNumber(stats.data.totals.today_host_beans) : '—'],
+                      ['Commission 30d', stats.data ? rs(stats.data.totals.commission_minor) : '—'],
+                      ['Host earnings', data.stats.earnings_lifetime != null ? compactNumber(data.stats.earnings_lifetime) : '—'],
+                    ]} />
+                    {data.role === 'admin' && <Button title="Withdraw" onPress={() => router.push('/earnings')} />}
+                  </AgencyCard>
+                )}
+                <AgencyCard>
+                  <Text variant="h3" color={c.text}>Earning tools</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }}>
+                    {active && <Tool icon="person-add-outline" label="Add host" onPress={() => void shareCode(data)} />}
+                    {active && <Tool icon="share-social-outline" label="Share code" onPress={() => void shareCode(data)} />}
+                    {money && <Tool icon="diamond-outline" label="Diamonds" onPress={() => setTab('Manage')} />}
+                    {active && <Tool icon="link-outline" label="Recharge" onPress={() => void shareLink(data)} />}
+                    {data.role === 'admin' && <Tool icon="wallet-outline" label="Withdraw" onPress={() => router.push('/earnings')} />}
+                    <Tool icon="headset-outline" label="Support" onPress={() => router.push('/support')} />
+                  </View>
+                </AgencyCard>
+                <AgencyCard>
+                  <Row style={{ justifyContent: 'space-between' }}>
+                    <Text variant="label" color={c.text}>Your agency code</Text>
+                    <Row gap={4}><Ionicons name="lock-closed" size={12} color={c.primary} /><Text variant="caption" color={c.primary}>Permanent</Text></Row>
                   </Row>
-                  {list === 'Hosts' && (data.hosts.length === 0 ? (
-                    <Empty icon="people-outline" title="No hosts yet" body="Share your agency code with new hosts to get started." />
-                  ) : (
-                    <GoldCard style={{ gap: 0, paddingVertical: 4 }}>
-                      {data.hosts.map((h, i) => (
-                        <PressScale key={h.user_id} scaleTo={0.98} onPress={() => router.push({ pathname: '/user/[id]', params: { id: h.user_id } })} accessibilityRole="button"
-                          style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i === data.hosts.length - 1 ? 0 : 1, borderBottomColor: 'rgba(255,255,255,0.08)' }}>
-                          <Text style={{ fontFamily: fonts.bold, fontSize: 16, width: 18 }} color={i === 0 ? GOLD : '#6B7280'}>{i + 1}</Text>
-                          <Avatar uri={h.avatar_url} name={h.display_name ?? h.username} size={42} ring={h.live ? GOLD : undefined} />
-                          <View style={{ flex: 1, gap: 2 }}>
-                            <Row gap={6}>
-                              <Text variant="label" color="#FFFFFF" numberOfLines={1} style={{ flexShrink: 1 }}>{h.display_name ?? h.username ?? 'Host'}</Text>
-                              {h.verification_status === 'approved' && <HostBadge small />}
-                            </Row>
-                            <Text variant="caption" color={h.live ? GOLD : MUTED}>ID {h.user_number ?? '—'}{h.live ? ' · Live now' : ''}{h.status !== 'active' ? ' · Suspended' : ''}</Text>
+                  <View accessible accessibilityLabel={`Agency code ${data.agency.code.split('').join(' ')}`} style={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}>
+                    {data.agency.code.split('').map((d, i) => (
+                      <Pop key={`${i}-${d}`} delay={200 + i * 90} from={0.5}>
+                        <View style={{ width: 58, height: 68, borderRadius: 14, borderWidth: 1, borderColor: `${c.primary}45`, backgroundColor: `${c.primary}14` }}>
+                          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+                            <Text variant="display" selectable color={c.primary} style={{ fontSize: 36, lineHeight: 44 }}>{d}</Text>
                           </View>
-                          {h.earnings_lifetime != null && (
-                            <Row gap={4}><Bean size={14} /><Text variant="label" color="#FFFFFF">{compactNumber(h.earnings_lifetime)}</Text></Row>
-                          )}
-                        </PressScale>
-                      ))}
-                    </GoldCard>
-                  ))}
-                  {list === 'Applications' && (data.applications.length === 0 ? (
-                    <Empty icon="document-text-outline" title="No applications yet" body="Applications that use your code appear here." />
-                  ) : (
-                    <GoldCard style={{ gap: 0, paddingVertical: 4 }}>
-                      {data.applications.map((a, i) => (
-                        <View key={a.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i === data.applications.length - 1 ? 0 : 1, borderBottomColor: 'rgba(255,255,255,0.08)' }}>
-                          <View style={{ flex: 1, gap: 2 }}>
-                            <Text variant="label" color="#FFFFFF" numberOfLines={1}>{a.full_name}</Text>
-                            <Text variant="caption" color={MUTED}>
-                              ID {a.user_number ?? '—'}{a.phone ? ` · ${a.phone}` : ''} · {new Date(a.created_at).toLocaleDateString()}
-                            </Text>
-                          </View>
-                          <StatusPill status={a.status} />
                         </View>
-                      ))}
-                    </GoldCard>
-                  ))}
-                  {/* Diamond balance the agency bought from the owner; admins and managers send it to buyers. */}
-                  {money && <AgencyBalanceSection agencyId={data.agency.id} active={active} />}
-                </>
-              )}
+                      </Pop>
+                    ))}
+                  </View>
+                  <Text variant="bodySmall" color={c.textMuted}>New hosts enter this code in “Verify with Didit”. Once they pass, they join your agency automatically.</Text>
+                </AgencyCard>
+                {active && (
+                  <AgencyCard>
+                    <Row style={{ justifyContent: 'space-between' }}>
+                      <Text variant="label" color={c.text}>Recharge link</Text>
+                      <Ionicons name="link-outline" size={18} color={c.primary} />
+                    </Row>
+                    <Text variant="bodySmall" selectable color={c.primary}>{rechargeLink(data)}</Text>
+                    <Text variant="caption" color={c.textMuted}>Send this to your customers. They pay by card for any {brand.name} ID, and every sale through it counts for your agency.</Text>
+                  </AgencyCard>
+                )}
+              </>
+            )}
 
-              {tab === 'Data' && (money
-                ? <DataTab agencyId={data.agency.id} inReview={data.stats.in_review} />
-                : <Empty icon="document-text-outline" title="For owners and managers" body="Agency earnings are shown to the agency owner and managers." />)}
-            </ScrollView>
-          )}
-        </StateView>
-      </SafeAreaView>
-    </View>
+            {tab === 'Manage' && (
+              <>
+                <AgencyCard>
+                  <StatRow items={[['My hosts', String(data.stats.hosts)], ['Live now', String(data.stats.live_now)], ['To review', String(data.stats.in_review)]]} />
+                </AgencyCard>
+                <Row gap={8}>
+                  {(['Hosts', 'Applications'] as const).map((t) => <Chip key={t} label={t === 'Applications' && data.stats.in_review ? `${t} · ${data.stats.in_review}` : t} selected={list === t} onPress={() => setList(t)} />)}
+                </Row>
+                {list === 'Hosts' && (data.hosts.length === 0 ? (
+                  <Empty icon="people-outline" title="No hosts yet" body="Share your agency code with new hosts to get started." />
+                ) : (
+                  <AgencyCard style={{ gap: 0, paddingVertical: 4 }}>
+                    {data.hosts.map((h, i) => (
+                      <PressScale key={h.user_id} scaleTo={0.98} onPress={() => router.push({ pathname: '/user/[id]', params: { id: h.user_id } })} accessibilityRole="button"
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i === data.hosts.length - 1 ? 0 : 1, borderBottomColor: c.border }}>
+                        <Text style={{ fontFamily: fonts.bold, fontSize: 16, width: 18 }} color={i === 0 ? c.primary : c.textFaint}>{i + 1}</Text>
+                        <Avatar uri={h.avatar_url} name={h.display_name ?? h.username} size={42} ring={h.live ? c.primary : undefined} />
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <Row gap={6}>
+                            <Text variant="label" color={c.text} numberOfLines={1} style={{ flexShrink: 1 }}>{h.display_name ?? h.username ?? 'Host'}</Text>
+                            {h.verification_status === 'approved' && <HostBadge small />}
+                          </Row>
+                          <Text variant="caption" color={h.live ? c.primary : c.textMuted}>ID {h.user_number ?? '—'}{h.live ? ' · Live now' : ''}{h.status !== 'active' ? ' · Suspended' : ''}</Text>
+                        </View>
+                        {h.earnings_lifetime != null && (
+                          <Row gap={4}><Bean size={14} /><Text variant="label" color={c.text}>{compactNumber(h.earnings_lifetime)}</Text></Row>
+                        )}
+                      </PressScale>
+                    ))}
+                  </AgencyCard>
+                ))}
+                {list === 'Applications' && (data.applications.length === 0 ? (
+                  <Empty icon="document-text-outline" title="No applications yet" body="Applications that use your code appear here." />
+                ) : (
+                  <AgencyCard style={{ gap: 0, paddingVertical: 4 }}>
+                    {data.applications.map((a, i) => (
+                      <View key={a.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i === data.applications.length - 1 ? 0 : 1, borderBottomColor: c.border }}>
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <Text variant="label" color={c.text} numberOfLines={1}>{a.full_name}</Text>
+                          <Text variant="caption" color={c.textMuted}>
+                            ID {a.user_number ?? '—'}{a.phone ? ` · ${a.phone}` : ''} · {new Date(a.created_at).toLocaleDateString()}
+                          </Text>
+                        </View>
+                        <StatusPill status={a.status} />
+                      </View>
+                    ))}
+                  </AgencyCard>
+                ))}
+                {/* Diamond balance the agency bought from the owner; admins and managers send it to buyers. */}
+                {money && <AgencyBalanceSection agencyId={data.agency.id} active={active} />}
+              </>
+            )}
+
+            {tab === 'Data' && (money
+              ? <DataTab agencyId={data.agency.id} inReview={data.stats.in_review} />
+              : <Empty icon="document-text-outline" title="For owners and managers" body="Agency earnings are shown to the agency owner and managers." />)}
+          </ScrollView>
+        )}
+      </StateView>
+    </Screen>
   );
 }
 
@@ -234,6 +227,7 @@ const PERIODS = [7, 30, 90] as const;
 /** Data tab: commission and host earnings over 7 / 30 / 90 days, with a daily bar chart and host numbers. */
 function DataTab({ agencyId, inReview }: { agencyId: string; inReview: number }) {
   const supabase = useSupabase();
+  const { c } = useTheme();
   const offline = useOffline();
   const [days, setDays] = useState<(typeof PERIODS)[number]>(30);
   const { data, error, loading, reload } = useFocusedAsync(
@@ -244,31 +238,31 @@ function DataTab({ agencyId, inReview }: { agencyId: string; inReview: number })
   return (
     <View style={{ gap: 16 }}>
       <Row gap={8}>
-        {PERIODS.map((p) => <GoldChip key={p} label={`${p} days`} selected={days === p} onPress={() => setDays(p)} />)}
+        {PERIODS.map((p) => <Chip key={p} label={`${p} days`} selected={days === p} onPress={() => setDays(p)} />)}
       </Row>
       <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
         {data && (
           <View style={{ gap: 16 }}>
-            <GoldCard>
-              <Text variant="h3" color="#FFFFFF">Earnings & commission</Text>
-              <Text style={{ fontFamily: fonts.display, fontSize: 30, lineHeight: 36 }} color={GOLD}>{rs(data.totals.commission_minor)}</Text>
-              <Text variant="caption" color={MUTED}>Commission paid to you in the last {data.days_count} days</Text>
+            <AgencyCard>
+              <Text variant="h3" color={c.text}>Earnings & commission</Text>
+              <Text style={{ fontFamily: fonts.display, fontSize: 30, lineHeight: 36 }} color={c.primary}>{rs(data.totals.commission_minor)}</Text>
+              <Text variant="caption" color={c.textMuted}>Commission paid to you in the last {data.days_count} days</Text>
               {/* Daily bar chart of what the agency's hosts earned from gifts. */}
               <View accessible accessibilityLabel={`Host earnings chart, ${data.days_count} days`} style={{ height: 110, flexDirection: 'row', alignItems: 'flex-end', gap: data.days.length > 40 ? 1 : 3, marginTop: 6 }}>
                 {data.days.map((d, i) => (
                   <View key={d.day} style={{ flex: 1, height: Math.max(3, (Number(d.host_beans) / max) * 110), borderRadius: 3,
-                    backgroundColor: i === data.days.length - 1 ? GOLD : 'rgba(251,191,36,0.35)' }} />
+                    backgroundColor: i === data.days.length - 1 ? c.primary : `${c.primary}59` }} />
                 ))}
               </View>
               <StatRow items={[['Host earnings', compactNumber(data.totals.host_beans)], ['Host cash-outs', compactNumber(data.totals.cashout_beans)]]} />
-            </GoldCard>
-            <GoldCard>
-              <Text variant="h3" color="#FFFFFF">Host data</Text>
+            </AgencyCard>
+            <AgencyCard>
+              <Text variant="h3" color={c.text}>Host data</Text>
               <DataLine label="New hosts" value={String(data.hosts.new)} />
               <DataLine label="Hosts with income" value={String(data.hosts.earning)} />
               <DataLine label="Live time" value={`${hours}h ${mins}m`} />
               <DataLine label="In review" value={String(inReview)} />
-            </GoldCard>
+            </AgencyCard>
           </View>
         )}
       </StateView>
@@ -277,49 +271,43 @@ function DataTab({ agencyId, inReview }: { agencyId: string; inReview: number })
 }
 
 function DataLine({ label, value }: { label: string; value: string }) {
+  const { c } = useTheme();
   return (
     <Row style={{ justifyContent: 'space-between' }}>
-      <Text color="#D1D5DB">{label}</Text>
-      <Text variant="label" color="#FFFFFF">{value}</Text>
+      <Text color={c.textMuted}>{label}</Text>
+      <Text variant="label" color={c.text}>{value}</Text>
     </Row>
   );
 }
 
-/** Gold ring with the agency's share of a host cash-out (e.g. 4%). */
+/** Coral ring with the agency's share of a host cash-out (e.g. 4%). */
 function CommissionRing({ pct }: { pct: number | null }) {
+  const { c } = useTheme();
   return (
     <View accessible accessibilityLabel={pct != null ? `Commission ${pct}% of host cash-outs` : 'Commission'} style={{ width: 112, height: 112, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ position: 'absolute', inset: 0, borderRadius: 56, borderWidth: 8, borderColor: 'rgba(251,191,36,0.15)' }} />
-      <View style={{ position: 'absolute', inset: 0, borderRadius: 56, borderWidth: 8, borderColor: 'transparent', borderTopColor: GOLD, borderRightColor: GOLD, transform: [{ rotate: '-20deg' }] }} />
-      <Text style={{ fontFamily: fonts.display, fontSize: 28, lineHeight: 32 }} color="#FFFFFF">{pct != null ? `${pct}%` : '—'}</Text>
-      <Text style={{ fontFamily: fonts.bold, fontSize: 11 }} color={GOLD}>commission</Text>
+      <View style={{ position: 'absolute', inset: 0, borderRadius: 56, borderWidth: 8, borderColor: `${c.primary}26` }} />
+      <View style={{ position: 'absolute', inset: 0, borderRadius: 56, borderWidth: 8, borderColor: 'transparent', borderTopColor: c.primary, borderRightColor: c.primary, transform: [{ rotate: '-20deg' }] }} />
+      <Text style={{ fontFamily: fonts.display, fontSize: 28, lineHeight: 32 }} color={c.text}>{pct != null ? `${pct}%` : '—'}</Text>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 11 }} color={c.primary}>commission</Text>
     </View>
   );
 }
 
-function GoldCard({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[{ gap: 14, padding: 16, borderRadius: 20, backgroundColor: CARD_BG, borderWidth: 1, borderColor: GOLD_LINE }, style]}>{children}</View>;
-}
-
-function GoldButton({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <PressScale onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
-      <LinearGradient colors={['#FDE68A', '#F59E0B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ fontFamily: fonts.bold, fontSize: 16 }} color="#1C1917">{label}</Text>
-      </LinearGradient>
-    </PressScale>
-  );
+/** Frosted glass card over the coral ambient backdrop, matching the admin console (owner, 17 Dec 2026). */
+function AgencyCard({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <GlassPanel radius={20} style={[{ gap: 14, padding: 16 }, style]}>{children}</GlassPanel>;
 }
 
 function StatRow({ items }: { items: [string, string][] }) {
+  const { c } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
       {items.map(([label, value], i) => (
         <View key={label} style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}>
-          {i > 0 && <View style={{ width: 1, height: 36, backgroundColor: 'rgba(255,255,255,0.12)' }} />}
+          {i > 0 && <View style={{ width: 1, height: 36, backgroundColor: c.border }} />}
           <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 19 }} color="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
-            <Text variant="caption" color={MUTED} numberOfLines={1}>{label}</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 19 }} color={c.text} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+            <Text variant="caption" color={c.textMuted} numberOfLines={1}>{label}</Text>
           </View>
         </View>
       ))}
@@ -327,23 +315,14 @@ function StatRow({ items }: { items: [string, string][] }) {
   );
 }
 
-function GoldChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  return (
-    <PressScale onPress={onPress} accessibilityRole="button" accessibilityState={{ selected }}
-      style={{ paddingHorizontal: 14, minHeight: 36, justifyContent: 'center', borderRadius: 18, borderWidth: 1,
-        borderColor: selected ? GOLD : 'rgba(255,255,255,0.14)', backgroundColor: selected ? 'rgba(251,191,36,0.14)' : 'transparent' }}>
-      <Text style={{ fontFamily: fonts.bold, fontSize: 13 }} color={selected ? GOLD : MUTED}>{label}</Text>
-    </PressScale>
-  );
-}
-
 function Tool({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  const { c } = useTheme();
   return (
     <PressScale onPress={onPress} accessibilityRole="button" accessibilityLabel={label} scaleTo={0.94} style={{ width: '25%', alignItems: 'center', gap: 8 }}>
-      <View style={{ width: 50, height: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(251,191,36,0.45)', backgroundColor: 'rgba(251,191,36,0.08)' }}>
-        <Ionicons name={icon} size={23} color={GOLD} />
+      <View style={{ width: 50, height: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: `${c.primary}45`, backgroundColor: `${c.primary}14` }}>
+        <Ionicons name={icon} size={23} color={c.primary} />
       </View>
-      <Text variant="caption" color="#E5E7EB" numberOfLines={1}>{label}</Text>
+      <Text variant="caption" color={c.textMuted} numberOfLines={1}>{label}</Text>
     </PressScale>
   );
 }
@@ -364,12 +343,13 @@ function StatusPill({ status }: { status: PortalApplication['status'] }) {
 }
 
 function Empty({ icon, title, body }: { icon: 'people-outline' | 'document-text-outline'; title: string; body: string }) {
+  const { c } = useTheme();
   return (
-    <GoldCard style={{ alignItems: 'center', gap: 8, paddingVertical: 28 }}>
-      <Ionicons name={icon} size={32} color={GOLD} />
-      <Text variant="h3" color="#FFFFFF">{title}</Text>
-      <Text color={MUTED} style={{ textAlign: 'center' }}>{body}</Text>
-    </GoldCard>
+    <AgencyCard style={{ alignItems: 'center', gap: 8, paddingVertical: 28 }}>
+      <Ionicons name={icon} size={32} color={c.primary} />
+      <Text variant="h3" color={c.text}>{title}</Text>
+      <Text color={c.textMuted} style={{ textAlign: 'center' }}>{body}</Text>
+    </AgencyCard>
   );
 }
 
@@ -421,7 +401,7 @@ function CommissionCard({ agencyId }: { agencyId: string }) {
   if (error) return <Text variant="caption" muted>Couldn&apos;t load the commission.</Text>;
   if (!data) return null;
   return (
-    <Card style={{ gap: 8 }}>
+    <AgencyCard>
       <Text variant="h3">Host withdrawal commission</Text>
       <Text variant="caption" muted>
         {data.pkr_per_coin ? `Your agency earns Rs ${Math.round(data.pkr_per_coin * 100000).toLocaleString()} for every 100,000 ${U.earn} your hosts withdraw. It goes to the agency owner's Earnings as ${U.earn} once the host is paid.` : 'No commission is set right now.'}
@@ -433,6 +413,6 @@ function CommissionCard({ agencyId }: { agencyId: string }) {
         <Ionicons name="cash-outline" size={16} color={c.primary} />
         <Text variant="label" color={c.primary}>Withdraw in Earnings</Text>
       </PressScale>
-    </Card>
+    </AgencyCard>
   );
 }

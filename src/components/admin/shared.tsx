@@ -4,7 +4,7 @@ import { Alert } from '@/lib/alert';
 import { rpc } from '@/lib/api';
 import { friendlyError } from '@/lib/errors';
 import { useSupabase } from '@/lib/supabase';
-import { GlassPanel } from '@/components/admin/Dashboard';
+import { GlassPanel } from '@/components/ui';
 
 /** Runs an admin RPC, then `after()`; failures show a plain-English alert. */
 export function useAct() {
