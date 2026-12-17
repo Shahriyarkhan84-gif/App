@@ -12,6 +12,26 @@ have to change, and it has to stay additive — Clerk working for every existing
 is proven, because **this branch deploys straight to production on every push**, and there is no
 staging environment for either the app or the database.
 
+## Current architecture (dual-auth, Phase 0)
+
+```
+                    Users
+                    │
+      ┌─────────────┴─────────────┐
+      │                           │
+   Clerk Auth                Supabase Auth
+      │                           │
+      └─────────────┬─────────────┘
+                    │
+          User Database / App
+```
+
+Every existing user still signs in through Clerk, unchanged. Supabase Auth is the new path, used today
+only by the staff pilot (Marvin's account, plus her Zynalive-ID sign-in — `docs/CHANGELOG.md` 0.54.14
+and 0.54.17). Both sides converge at `requesting_user_id()` (below), which maps either token type to
+the same `profiles` row via `auth_user_id` — that's the one seam the rest of the app, the database and
+its RLS policies go through without needing to know which provider a given request came from.
+
 ## Why not a one-step cutover
 
 - **Existing users can't be carried over automatically.** Clerk holds their password hashes; Supabase
@@ -95,4 +115,7 @@ change in Phase 0.
 
 ## Status
 
-- Not started. This document is the plan; no code has changed yet.
+- **Phase 0 shipped** (17 Dec 2026): `auth_user_id` column, updated `requesting_user_id()`, Marvin's
+  staff pilot account, staff-portal and consumer-app Supabase-Auth sign-in, and Zynalive-ID sign-in for
+  Supabase-Auth staff accounts (`docs/CHANGELOG.md` 0.54.14, 0.54.16, 0.54.17).
+- Phases 1–4 not started.
