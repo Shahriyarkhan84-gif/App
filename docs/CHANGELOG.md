@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.54.9 — Admin console: Sunset coral kit (owner, 17 Dec)
+
+- Owner reviewed 3 Figma options for the admin console ("Admin console · A/B/C") and picked **B**, the same coral Sunset look used everywhere else, replacing the "Option A · Neon command" violet/navy look picked on 12 Dec. The sidebar, number cards, decision queue and health card already read their colours from the app theme, so they switched automatically; the one hand-drawn piece — the Canva neon header photo — is now a coral gradient card with a shield badge and "Owner · full access", matching the Figma reference.
+- `admin.zynalive.com` is this same screen (the Expo app's web build); there is no separate website admin page to redesign.
+
 ## 0.54.8 — Go live screen: buttons in the coral kit (owner, 16 Dec)
 
 - Kept the Go Live camera screen's layout exactly as it was (dark glass bars, round tools down the right, mode circles, category chips); only the buttons themselves now use the Sunset coral gradient from the Figma kit, matching every other primary button in the app: the round Flip/Cover/Creator Center tools, the selected Live/Audio/Multi mode circle, the selected category chip and seat-layout pill, and the Go live button (now a full-width pill with a radio icon, like the gift Send button).

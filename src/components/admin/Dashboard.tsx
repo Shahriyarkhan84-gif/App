@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ScrollView, View } from 'react-native';
 
@@ -9,9 +8,10 @@ import { useFocusedAsync } from '@/lib/hooks';
 import { useSupabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/lib/theme';
 
-// Owner console look: Option A "Neon command" (owner's pick, 12 Dec 2026; Figma "Admin panel — 3
-// options (Canva + kit)"). Grouped sidebar with counts, a header with Canva art, number cards, the
-// "Needs your decision" queue and system health.
+// Owner console look: Option B, the Sunset coral kit (owner's pick, 16 Dec 2026; Figma "Full app
+// redesign — 3 styles", "Admin console"), same as every other primary surface in the app. Grouped
+// sidebar with counts, a coral hero with a shield badge, number cards, the "Needs your decision"
+// queue and system health.
 
 export type QueueKey = 'Withdrawals' | 'Host applications' | 'Reports' | 'AI proposals' | 'Refunds' | 'Support';
 export type QueueCounts = Record<QueueKey, number>;
@@ -91,21 +91,24 @@ export function AdminSidebar({ section, onSelect, counts }: { section: string; o
   );
 }
 
-/** Header card with the Canva neon art. */
+/** Header card: the Sunset coral gradient with a shield badge (Figma "Admin console · B"). */
 export function BriefingHero({ waiting, healthy, hasBriefing }: { waiting: number; healthy: boolean | null; hasBriefing: boolean }) {
   const { c } = useTheme();
   const title = waiting === 0 ? 'Nothing needs your decision' : `${waiting} ${waiting === 1 ? 'thing needs' : 'things need'} your decision`;
   const sub = [hasBriefing ? 'AI CEO briefing ready' : 'No AI CEO briefing yet', healthy === null ? null : healthy ? 'all health checks passing' : 'a health check is failing'].filter(Boolean).join(' · ');
   return (
-    <View style={{ minHeight: 180, borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: c.border, backgroundColor: '#120F35' }}>
-      <Image source={require('../../../assets/admin/hero-neon.jpg')} contentFit="cover" contentPosition="right" accessible={false} style={{ position: 'absolute', inset: 0 }} />
-      <LinearGradient colors={['rgba(11,10,31,0.92)', 'rgba(11,10,31,0.55)', 'rgba(11,10,31,0)']} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: 'absolute', inset: 0 }} />
+    <LinearGradient colors={c.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ minHeight: 180, borderRadius: 20, overflow: 'hidden' }}>
       <View style={{ padding: 28, gap: 6, maxWidth: 560 }}>
-        <Text variant="label" color={c.accent}>{greeting(new Date().getHours())}</Text>
+        <Row gap={10}>
+          <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="shield-checkmark" size={20} color="#FFFFFF" />
+          </View>
+          <Text variant="label" color="#FFFFFF" style={{ opacity: 0.9 }}>{greeting(new Date().getHours())} · Owner · full access</Text>
+        </Row>
         <Text color="#FFFFFF" style={{ fontFamily: fonts.brand, fontSize: 30, lineHeight: 36 }}>{title}</Text>
-        <Text variant="bodySmall" color={c.textMuted}>{sub}</Text>
+        <Text variant="bodySmall" color="#FFFFFF" style={{ opacity: 0.85 }}>{sub}</Text>
       </View>
-    </View>
+    </LinearGradient>
   );
 }
 
