@@ -6,6 +6,7 @@ import { AuthShell, clerkErrorMessage, Field, FormError, PENDING_TASK_MESSAGE, p
 import { SecondFactorStep } from '@/components/SecondFactorStep';
 import { StaffSignIn } from '@/components/StaffSignIn';
 import { Button } from '@/components/ui';
+import { staffAuthClient } from '@/lib/staffAuth';
 import { fonts, useTheme } from '@/lib/theme';
 import { usePortalHost } from '@/lib/usePortalHost';
 
@@ -33,6 +34,15 @@ export default function SignInScreen() {
     setError(null);
     setLoading(true);
     try {
+      // Staff/admin accounts signed in through Supabase Auth (owner, 17 Dec 2026;
+      // docs/SUPABASE_AUTH_MIGRATION.md, Phase 0) also work on the regular consumer app, with this
+      // same email + password. Nobody else has a Supabase Auth login, so this always fails for them
+      // and falls straight through to the unchanged Clerk flow below.
+      const { data: staffAuth } = await staffAuthClient.auth.signInWithPassword({ email: email.trim(), password });
+      if (staffAuth.session) {
+        void rememberAuthMethod('email');
+        return router.replace('/');
+      }
       const attempt = await signIn.create({ identifier: email.trim(), password });
       if (attempt.status === 'complete') {
         await setActive({ session: attempt.createdSessionId });

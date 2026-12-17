@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.16 — Supabase Auth login also works on the regular consumer app (owner, 17 Dec)
+
+- Marvin tried to sign in to the regular app (not a staff portal) with her Zynalive ID + password and was correctly refused — ID sign-in deliberately blocks staff/admin accounts (`internal_id_sign_in_lookup`, reason `staff`), and her login is Supabase Auth, not Clerk, so it was never going to match there either. Her real login is email + password on admin./agency./reseller.zynalive.com.
+- Owner then asked to wire the same account into the regular zynalive.com app too. `src/app/(auth)/sign-in.tsx` (the plain email + password screen, used on the consumer app when it isn't a staff portal) now tries the Supabase Auth sign-in first, exactly like `StaffSignIn` already does — same `staffAuthClient`, same fallback. Nobody else has a Supabase Auth login, so this is a no-op for every other account and falls straight through to the unchanged Clerk flow.
+- "Sign in with ID" is intentionally untouched: that screen's staff refusal is a security boundary (staff logins must not be guessable/brute-forceable from the public ID-login screen), not a bug, so Marvin's app access goes through the email + password screen, not the ID screen.
+
 ## 0.54.15 — Fix: Phase 0's requesting_user_id() broke every Clerk login app-wide
 
 - **Real outage, caused by this session, fixed same day.** `20261217010000_supabase_auth_login.sql` rewrote `requesting_user_id()` as a plain SQL `CASE`. Postgres can hoist an uncorrelated subquery out of a `CASE THEN` branch as an unconditional InitPlan — it ran the Supabase-Auth lookup (`auth.uid()`, which casts the JWT's `sub` claim to `uuid`) even for Clerk tokens, whose `sub` is `user_...` and isn't a uuid. Every Clerk-signed-in request started failing with `invalid input syntax for type uuid` — reported by the owner from a screenshot of the Me tab erroring on zynalive.com.
