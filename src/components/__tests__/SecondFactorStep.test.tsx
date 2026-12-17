@@ -24,6 +24,9 @@ jest.mock('expo-router', () => {
   return { router: { replace: jest.fn(), push: jest.fn() }, useLocalSearchParams: () => ({}), Link: ({ children }: { children: unknown }) => <Text>{children}</Text> };
 });
 jest.mock('expo-web-browser', () => ({ maybeCompleteAuthSession: jest.fn(), warmUpAsync: jest.fn(), coolDownAsync: jest.fn() }));
+// Nobody in this test has a Supabase Auth login, so sign-in.tsx's dual-auth check (17 Dec 2026) must
+// fall through to the Clerk flow below it.
+jest.mock('@/lib/staffAuth', () => ({ staffAuthClient: { auth: { signInWithPassword: jest.fn(async () => ({ data: { session: null }, error: null })) } } }));
 
 beforeEach(() => jest.clearAllMocks());
 

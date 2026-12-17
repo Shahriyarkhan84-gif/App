@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.54.20 — Fix: sign-in test broken by the Supabase Auth dual-login check (bug check, 17 Dec)
+
+- `SecondFactorStep.test.tsx` started failing after the Supabase Auth dual-login check (`staffAuthClient.auth.signInWithPassword`, ahead of the Clerk flow in `src/app/(auth)/sign-in.tsx`) shipped: the test didn't mock `@/lib/staffAuth`, so the real lazy client tried to build itself with an empty URL (`env.supabaseUrl` is blank under Jest) and threw, short-circuiting `onSubmit` before it ever reached `signIn.create`. This was a test gap only — the real app behaves correctly, since every real user does have a Supabase URL. Fixed by mocking `staffAuthClient` to return no session, same as every real Clerk-only user gets. No other test exercises `sign-in.tsx`, so nothing else was affected.
+
 ## 0.54.19 — Owner console: "Create staff ID" (owner, 17 Dec)
 
 - Owner asked for a way to create a brand-new staff login from the owner console, instead of doing it by hand against the live database (which 0.54.18's finding on Marvin's account needed). New "Create staff ID" card at the top of **Admins & staff**: name, email, and a role (`SUPER_ADMIN` / `AGENCY_ADMIN` / `AGENCY_MEMBER` — never `OWNER_ADMIN`), then a one-time Sheet with the email and a generated temporary password, same UX as the existing "Reset password" (`src/components/admin/OwnerControls.tsx`).
