@@ -3,6 +3,11 @@
 Owner decision, 11 Dec 2026: **Clerk for users, Cloudflare Workers for the backend, Cloudflare D1 for the
 database, Cloudflare R2 for photos and files.** LiveKit (live video) and Stripe/stores (payments) stay.
 
+**Updated, 17 Dec 2026:** the owner decided to retire Clerk in favor of Supabase Auth for logins — see
+`docs/SUPABASE_AUTH_MIGRATION.md`. Everything else on this page (D1, R2, the Worker, the phase order)
+is unchanged. The Worker's "verified Clerk token" check below becomes "verified Clerk **or** Supabase
+Auth token" once that migration's Phase 3 reaches it — until then, nothing here changes.
+
 The move is done in phases. The app keeps running on the current backend (Supabase) until each part is
 built, tested and switched over. Money moves last: D1 has no row locks and no row level security, so
 every rule that protects coins, gifts, payments and withdrawals must be rebuilt in Worker code and

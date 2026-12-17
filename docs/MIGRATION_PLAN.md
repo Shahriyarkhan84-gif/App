@@ -10,7 +10,11 @@ product direction is now a from-scratch platform on:
 - **Mobile**: stays Expo/React Native, repointed at the new API instead of
   Supabase
 - **Auth**: custom JWT issued by the API (email + phone OTP, Google, Apple,
-  2FA) — Clerk is retired
+  2FA) — Clerk is retired. **Note, 17 Dec 2026:** this whole plan (NestJS/Prisma/Next.js/AWS) predates
+  the owner's 11 Dec decision to move the backend to Cloudflare D1/Workers instead
+  (`docs/CLOUDFLARE_MIGRATION.md`), and was never deployed. The owner's separate 17 Dec decision to
+  retire Clerk is being done against Supabase Auth, not this plan's custom JWT API — see
+  `docs/SUPABASE_AUTH_MIGRATION.md`. This document is not currently being executed.
 - **Infra**: Docker, Kubernetes, CloudFront, S3, CI/CD
 
 This is a ground-up rewrite, not a data migration — there is no production

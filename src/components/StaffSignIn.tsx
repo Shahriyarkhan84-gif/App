@@ -8,6 +8,7 @@ import { clerkErrorMessage, pendingTaskMessage, rememberAuthMethod } from './Aut
 import { OtpInput } from './OtpInput';
 import { Button, GlassPanel, GlowBackdrop, Text } from './ui';
 import { brand } from '@/lib/brand';
+import { staffAuthClient } from '@/lib/staffAuth';
 import type { PortalHost } from '@/lib/subdomain';
 import { fonts, useTheme } from '@/lib/theme';
 
@@ -69,6 +70,14 @@ export function StaffSignIn({ portal }: { portal: PortalHost }) {
     setError(null);
     setLoading(true);
     try {
+      // Staff accounts moving off Clerk (owner, 17 Dec 2026; docs/SUPABASE_AUTH_MIGRATION.md, Phase 0)
+      // sign in here first. Existing Clerk staff have no matching Supabase Auth login, so this always
+      // fails for them and falls straight through to the unchanged Clerk flow below.
+      const { data: staffAuth } = await staffAuthClient.auth.signInWithPassword({ email: identifier.trim(), password });
+      if (staffAuth.session) {
+        void rememberAuthMethod('email');
+        return router.replace('/');
+      }
       const attempt = await signIn.create({ identifier: identifier.trim(), password });
       if (attempt.status === 'complete') return await finish(attempt.createdSessionId);
       if (attempt.status === 'needs_second_factor') {

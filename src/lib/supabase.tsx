@@ -5,6 +5,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 
 import { env } from './env';
+import { staffAuthClient } from './staffAuth';
 
 const SupabaseContext = createContext<SupabaseClient | null>(null);
 
@@ -12,6 +13,11 @@ const SupabaseContext = createContext<SupabaseClient | null>(null);
  * Supabase client authenticated with the Clerk session token (Supabase
  * "third-party auth" integration). Row Level Security policies read the Clerk
  * user id from `auth.jwt() ->> 'sub'`.
+ *
+ * Staff accounts moving off Clerk (owner, 17 Dec 2026; docs/SUPABASE_AUTH_MIGRATION.md, Phase 0)
+ * sign in through `staffAuthClient` instead; if that client holds a session, its token is used here
+ * so every query is authenticated the same way regardless of which system the signed-in account used.
+ * Nothing changes for the Clerk path when no such session exists.
  */
 export function SupabaseProvider({ children }: { children: ReactNode }) {
   // Clerk's getToken is stable and returns a fresh (cached) session JWT.
@@ -20,7 +26,13 @@ export function SupabaseProvider({ children }: { children: ReactNode }) {
   const client = useMemo(
     () =>
       createClient(env.supabaseUrl, env.supabaseAnonKey, {
-        accessToken: async () => (await getToken()) ?? null,
+        accessToken: async () => {
+          const {
+            data: { session },
+          } = await staffAuthClient.auth.getSession();
+          if (session?.access_token) return session.access_token;
+          return (await getToken()) ?? null;
+        },
       }),
     [getToken],
   );

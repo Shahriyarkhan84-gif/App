@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.54.14 — Supabase Auth login, Phase 0: staff pilot + Marvin's account (owner, 17 Dec)
+
+- Owner decision: retire Clerk for Supabase Auth logins (everything else — Cloudflare D1/Workers, LiveKit, Stripe — unchanged). Full plan, phases and risks: `docs/SUPABASE_AUTH_MIGRATION.md`. Cross-referenced from `docs/CLOUDFLARE_MIGRATION.md` and `docs/MIGRATION_PLAN.md` (an older, separate, undeployed plan — not what this change does).
+- `requesting_user_id()` now also accepts a Supabase Auth token, mapped to a profile via a new `profiles.auth_user_id` column (`20261217010000_supabase_auth_login.sql`). Every existing Clerk login is unaffected — this is additive only. New `internal_create_staff_account()` (service-role only) creates a profile with no Clerk identity, for an account that only ever logs in through Supabase Auth.
+- `src/lib/staffAuth.ts`: a separate Supabase Auth client for this login path (the main `useSupabase()` client authenticates every query with Clerk's token and can't run its own `auth` session at the same time). `SupabaseProvider` now checks this client's session first, before falling back to Clerk — unchanged for every account that doesn't have one. `StaffSignIn` tries this sign-in first; it always fails (and falls straight through to Clerk, unchanged) for existing staff who have no Supabase Auth login yet. Signing out now also ends this session.
+- Marvin's account created end-to-end on Supabase Auth: admin (`OWNER_ADMIN`), agency owner (new agency "Marvin"), reseller (created **inactive** — no real WhatsApp number given yet, so nothing shows to customers until the owner supplies one), and the owner-verified badge. Zynalive ID `81197561`, display name ᗰᗩᖇᐯƖᑎ, login `marvin@zynalive.com` (temporary password handed to the owner directly, not written here).
+- **Known gap, stated not hidden:** staff two-step verification (`staff_second_factor_ok()`) still only reads Clerk's session claims; a Supabase-Auth staff login isn't covered by it yet. Not a problem today since `platform_settings.staff_two_step.enforced` is still off, but it's real follow-on work before that switch can go on for Supabase-Auth accounts. The Cloudflare Worker's own Clerk-token check is also unchanged by this phase — see the migration doc's Phase 3.
+
 ## 0.54.13 — Staff sign-in (admin./agency./reseller.zynalive.com): Sunset coral kit (owner, 17 Dec)
 
 - Replaced the "Midnight gold" black-and-gold staff sign-in screen (picked 20 Nov) with the Sunset coral + frosted-glass kit: coral badge/headline accents, the form sits on a `GlassPanel` over the same ambient `GlowBackdrop` as the panels behind it, and the Continue/Verify buttons are now the shared `Button` component instead of a one-off gold gradient button.
