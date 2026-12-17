@@ -5,7 +5,7 @@ import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { AuditLogSection, FramesSection, GiftsSection, PackagesSection, WordFiltersSection } from '@/components/admin/CatalogSections';
 import { HostsSection, LiveRoomsSection, PaymentsSection, UsersSection } from '@/components/admin/ConsoleSections';
-import { AdminSidebar, BriefingHero, DecisionList, HealthCard, KpiRow, useLatestHealth, useQueueCounts, waitingTotal, type QueueKey } from '@/components/admin/Dashboard';
+import { AdminBackdrop, AdminSidebar, BriefingHero, DecisionList, HealthCard, KpiRow, useLatestHealth, useQueueCounts, waitingTotal, type QueueKey } from '@/components/admin/Dashboard';
 import { listStyle, useAct } from '@/components/admin/shared';
 import { PortalNoAccess } from '@/components/PortalNoAccess';
 import { PortalOnWeb } from '@/components/PortalOnWeb';
@@ -84,6 +84,7 @@ function AdminConsole() {
   if (!wide) {
     return (
       <Screen edges={[]}>
+        <AdminBackdrop />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 8 }} style={{ flexGrow: 0 }}>
           {SECTIONS.map((s) => <Chip key={s} label={s} selected={section === s} onPress={() => setSection(s)} />)}
         </ScrollView>
@@ -93,6 +94,7 @@ function AdminConsole() {
   }
   return (
     <Screen edges={[]} style={{ flexDirection: 'row' }}>
+      <AdminBackdrop />
       <AdminSidebar section={section} counts={queue.data} onSelect={(s) => { if ((SECTIONS as readonly string[]).includes(s)) setSection(s as Section); }} />
       <View style={{ flex: 1, paddingTop: 16 }}>{body}</View>
     </Screen>

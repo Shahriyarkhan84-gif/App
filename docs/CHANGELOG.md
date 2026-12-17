@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.54.10 — Admin console: glass cards (owner, 17 Dec, reference video "Glassy Dashboard")
+
+- The owner's "Briefing" dashboard (sidebar, number cards, "Needs your decision" queue, system health) now sits on frosted, translucent glass cards over a soft coral ambient backdrop, instead of flat surfaces — real backdrop blur on iOS and web, a solid tint on Android where blur isn't available. New `GlassPanel`/`AdminBackdrop` helpers in `src/components/admin/Dashboard.tsx`, reusing the app's existing glass system (`GlassBlur`/`GlassSheen` from `src/components/ui.tsx`) rather than adding a new one.
+- The rest of the admin sections (Users, Hosts, Payments, etc.) still use the plain `Card` component for now — only the dashboard home got the glass treatment in this pass.
+
 ## 0.54.9 — Admin console: Sunset coral kit (owner, 17 Dec)
 
 - Owner reviewed 3 Figma options for the admin console ("Admin console · A/B/C") and picked **B**, the same coral Sunset look used everywhere else, replacing the "Option A · Neon command" violet/navy look picked on 12 Dec. The sidebar, number cards, decision queue and health card already read their colours from the app theme, so they switched automatically; the one hand-drawn piece — the Canva neon header photo — is now a coral gradient card with a shield badge and "Owner · full access", matching the Figma reference.

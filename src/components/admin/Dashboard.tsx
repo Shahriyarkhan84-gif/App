@@ -1,17 +1,43 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ScrollView, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Platform, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { PressScale } from '@/components/Motion';
-import { Button, Row, Text, type IconName } from '@/components/ui';
+import { Button, GlassBlur, GlassSheen, Row, Text, type IconName } from '@/components/ui';
 import { useFocusedAsync } from '@/lib/hooks';
 import { useSupabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/lib/theme';
 
-// Owner console look: Option B, the Sunset coral kit (owner's pick, 16 Dec 2026; Figma "Full app
-// redesign — 3 styles", "Admin console"), same as every other primary surface in the app. Grouped
-// sidebar with counts, a coral hero with a shield badge, number cards, the "Needs your decision"
-// queue and system health.
+// Owner console look: the Sunset coral kit on a glass surface (owner, 17 Dec 2026, reference video
+// "Glassy Dashboard"): frosted, translucent cards over a soft coral ambient backdrop, instead of flat
+// surfaces. Grouped sidebar with counts, a coral hero with a shield badge, glass number cards, the
+// "Needs your decision" queue and system health.
+
+/** A frosted glass card: real backdrop blur on iOS/web, a solid tint on Android. */
+export function GlassPanel({ children, style, radius: r = 18 }: { children: ReactNode; style?: StyleProp<ViewStyle>; radius?: number }) {
+  const { scheme } = useTheme();
+  return (
+    <View style={[{ borderRadius: r, borderWidth: 1, borderColor: scheme === 'dark' ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.6)', backgroundColor: scheme === 'dark' ? 'rgba(30,20,28,0.55)' : 'rgba(255,255,255,0.62)', overflow: 'hidden' }, style]}>
+      {Platform.OS !== 'android' && <GlassBlur intensity={46} tint={scheme === 'dark' ? 'dark' : 'light'} />}
+      <GlassSheen radius={r} />
+      {children}
+    </View>
+  );
+}
+
+/** The soft, colorful ambient wash behind the glass console (stands in for the reference's blurred photo). */
+export function AdminBackdrop() {
+  const { c, scheme } = useTheme();
+  const base = scheme === 'dark' ? '#140A10' : '#FFF4EF';
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', inset: 0, backgroundColor: base, overflow: 'hidden' }}>
+      <LinearGradient colors={[`${c.primary}3D`, 'transparent']} start={{ x: 0.1, y: 0 }} end={{ x: 0.7, y: 0.6 }} style={{ position: 'absolute', top: -120, left: -100, width: 520, height: 520, borderRadius: 260 }} />
+      <LinearGradient colors={[`${c.accent}33`, 'transparent']} start={{ x: 0.9, y: 0.1 }} end={{ x: 0.3, y: 0.7 }} style={{ position: 'absolute', top: 60, right: -160, width: 480, height: 480, borderRadius: 240 }} />
+      <LinearGradient colors={['#FFA14F2E', 'transparent']} start={{ x: 0.2, y: 1 }} end={{ x: 0.6, y: 0.2 }} style={{ position: 'absolute', bottom: -160, left: '20%', width: 560, height: 560, borderRadius: 280 }} />
+    </View>
+  );
+}
 
 export type QueueKey = 'Withdrawals' | 'Host applications' | 'Reports' | 'AI proposals' | 'Refunds' | 'Support';
 export type QueueCounts = Record<QueueKey, number>;
@@ -59,10 +85,12 @@ export function useQueueCounts() {
 }
 
 export function AdminSidebar({ section, onSelect, counts }: { section: string; onSelect: (s: string) => void; counts: QueueCounts | null | undefined }) {
-  const { c } = useTheme();
+  const { c, scheme } = useTheme();
   return (
-    <ScrollView style={{ width: 260, flexGrow: 0, backgroundColor: c.tabBar, borderRightWidth: 1, borderRightColor: c.border }}
-      contentContainerStyle={{ paddingHorizontal: 18, paddingVertical: 24, gap: 2 }}>
+    <View style={{ width: 260 }}>
+      {Platform.OS !== 'android' && <GlassBlur intensity={46} tint={scheme === 'dark' ? 'dark' : 'light'} />}
+      <View pointerEvents="none" style={{ position: 'absolute', inset: 0, backgroundColor: scheme === 'dark' ? 'rgba(20,12,16,0.6)' : 'rgba(255,255,255,0.58)', borderRightWidth: 1, borderRightColor: scheme === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.7)' }} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingVertical: 24, gap: 2 }}>
       <Text color={c.text} style={{ fontFamily: fonts.brand, fontSize: 24, lineHeight: 28 }}>zynalive</Text>
       <Text variant="caption" color={c.accent} style={{ marginBottom: 8 }}>Owner console</Text>
       {NAV_GROUPS.map((g) => (
@@ -87,7 +115,8 @@ export function AdminSidebar({ section, onSelect, counts }: { section: string; o
           })}
         </View>
       ))}
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -120,11 +149,13 @@ export function KpiRow({ items }: { items: Kpi[] }) {
   return (
     <Row gap={14} style={{ flexWrap: 'wrap' }}>
       {items.map((k) => (
-        <View key={k.label} style={{ flexGrow: 1, flexBasis: 180, padding: 16, borderRadius: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, gap: 2 }}>
-          <Text variant="caption" color={c.textFaint}>{k.label}</Text>
-          <Text color={c.text} style={{ fontFamily: fonts.brand, fontSize: 26, lineHeight: 32 }}>{k.value}</Text>
-          {!!k.note && <Text variant="caption" color={tone[k.tone ?? 'info']}>{k.note}</Text>}
-        </View>
+        <GlassPanel key={k.label} radius={16} style={{ flexGrow: 1, flexBasis: 180 }}>
+          <View style={{ padding: 16, gap: 2 }}>
+            <Text variant="caption" color={c.textFaint}>{k.label}</Text>
+            <Text color={c.text} style={{ fontFamily: fonts.brand, fontSize: 26, lineHeight: 32 }}>{k.value}</Text>
+            {!!k.note && <Text variant="caption" color={tone[k.tone ?? 'info']}>{k.note}</Text>}
+          </View>
+        </GlassPanel>
       ))}
     </Row>
   );
@@ -139,20 +170,22 @@ const QUEUE_ROWS: { key: QueueKey; icon: IconName }[] = [
 export function DecisionList({ counts, onOpen }: { counts: QueueCounts | null | undefined; onOpen: (s: QueueKey) => void }) {
   const { c } = useTheme();
   return (
-    <View style={{ padding: 18, borderRadius: 18, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, gap: 10 }}>
-      <Text variant="h3">Needs your decision</Text>
-      {QUEUE_ROWS.map(({ key, icon }) => {
-        const n = counts?.[key] ?? 0;
-        return (
-          <Row key={key} gap={12} style={{ paddingHorizontal: 14, minHeight: 56, borderRadius: 12, backgroundColor: c.surfaceRaised }}>
-            <Ionicons name={icon} size={20} color={c.accent} />
-            <Text variant="label" style={{ flex: 1 }}>{key}</Text>
-            <Text variant="bodySmall" color={n ? c.text : c.textFaint}>{n ? `${n} waiting` : 'None'}</Text>
-            {n > 0 && <Button title="Review" size="sm" onPress={() => onOpen(key)} />}
-          </Row>
-        );
-      })}
-    </View>
+    <GlassPanel>
+      <View style={{ padding: 18, gap: 10 }}>
+        <Text variant="h3">Needs your decision</Text>
+        {QUEUE_ROWS.map(({ key, icon }) => {
+          const n = counts?.[key] ?? 0;
+          return (
+            <Row key={key} gap={12} style={{ paddingHorizontal: 14, minHeight: 56, borderRadius: 12, backgroundColor: c.surfaceRaised }}>
+              <Ionicons name={icon} size={20} color={c.accent} />
+              <Text variant="label" style={{ flex: 1 }}>{key}</Text>
+              <Text variant="bodySmall" color={n ? c.text : c.textFaint}>{n ? `${n} waiting` : 'None'}</Text>
+              {n > 0 && <Button title="Review" size="sm" onPress={() => onOpen(key)} />}
+            </Row>
+          );
+        })}
+      </View>
+    </GlassPanel>
   );
 }
 
@@ -171,21 +204,23 @@ export function useLatestHealth() {
 export function HealthCard({ run }: { run: HealthRun | null | undefined }) {
   const { c } = useTheme();
   return (
-    <View style={{ padding: 16, borderRadius: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, gap: 10 }}>
-      <Text variant="label">System health · every 5 min</Text>
-      {!run ? <Text variant="bodySmall" muted>No health check has run yet.</Text> : (
-        <>
-          <Row gap={8} style={{ flexWrap: 'wrap' }}>
-            {run.checks.map((ch) => (
-              <Row key={ch.name} gap={6} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, backgroundColor: ch.ok ? 'rgba(52,199,137,0.15)' : 'rgba(255,90,97,0.15)' }}>
-                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: ch.ok ? c.success : c.danger }} />
-                <Text variant="caption" color={c.text}>{ch.name} · {ch.ok ? 'OK' : 'Problem'}</Text>
-              </Row>
-            ))}
-          </Row>
-          <Text variant="caption" color={c.textFaint}>Last run {new Date(run.ran_at).toLocaleTimeString()}</Text>
-        </>
-      )}
-    </View>
+    <GlassPanel>
+      <View style={{ padding: 16, gap: 10 }}>
+        <Text variant="label">System health · every 5 min</Text>
+        {!run ? <Text variant="bodySmall" muted>No health check has run yet.</Text> : (
+          <>
+            <Row gap={8} style={{ flexWrap: 'wrap' }}>
+              {run.checks.map((ch) => (
+                <Row key={ch.name} gap={6} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, backgroundColor: ch.ok ? 'rgba(52,199,137,0.15)' : 'rgba(255,90,97,0.15)' }}>
+                  <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: ch.ok ? c.success : c.danger }} />
+                  <Text variant="caption" color={c.text}>{ch.name} · {ch.ok ? 'OK' : 'Problem'}</Text>
+                </Row>
+              ))}
+            </Row>
+            <Text variant="caption" color={c.textFaint}>Last run {new Date(run.ran_at).toLocaleTimeString()}</Text>
+          </>
+        )}
+      </View>
+    </GlassPanel>
   );
 }
