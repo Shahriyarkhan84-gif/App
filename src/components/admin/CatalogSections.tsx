@@ -2,10 +2,10 @@ import { useState, type ReactNode } from 'react';
 import { ScrollView, Switch, View } from 'react-native';
 
 import { Filters, SearchBox, StatusPill, Table } from '@/components/admin/ConsoleSections';
-import { listStyle, useAct } from '@/components/admin/shared';
+import { AdminCard, listStyle, useAct } from '@/components/admin/shared';
 import { resolveState, StateView } from '@/components/StateView';
 import { GiftIcon } from '@/components/GiftIcon';
-import { Button, Card, Input, Row, Text } from '@/components/ui';
+import { Button, Input, Row, Text } from '@/components/ui';
 import { U } from '@/lib/brand';
 import { rpc } from '@/lib/api';
 import { useFocusedAsync, useOffline } from '@/lib/hooks';
@@ -40,14 +40,14 @@ function OnSwitch({ value, onChange, label }: { value: boolean; onChange: (v: bo
 function Editor({ title, children, onSave, onCancel, saving, canSave }: { title: string; children: ReactNode; onSave: () => void; onCancel: () => void; saving: boolean; canSave: boolean }) {
   const { c } = useTheme();
   return (
-    <Card style={{ gap: 12, borderWidth: 1, borderColor: c.primary }}>
+    <AdminCard style={{ gap: 12, borderWidth: 1, borderColor: c.primary }}>
       <Text variant="h3">{title}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>{children}</View>
       <Row gap={8}>
         <Button title="Save" size="sm" onPress={onSave} loading={saving} disabled={!canSave} />
         <Button title="Cancel" size="sm" variant="secondary" onPress={onCancel} />
       </Row>
-    </Card>
+    </AdminCard>
   );
 }
 
@@ -175,7 +175,7 @@ export function GiftsSection() {
       <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: (d) => d.length === 0, empty: { title: 'No gifts yet', body: 'Add the first gift.' } })}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
           {(data ?? []).map((g) => (
-            <Card key={g.id} style={{ flexGrow: 1, flexBasis: 200, maxWidth: 280, gap: 8, opacity: g.active ? 1 : 0.7 }}>
+            <AdminCard key={g.id} style={{ flexGrow: 1, flexBasis: 200, maxWidth: 280, gap: 8, opacity: g.active ? 1 : 0.7 }}>
               <Row gap={10}>
                 <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.surfaceRaised, alignItems: 'center', justifyContent: 'center' }}>
                   <GiftIcon image={g.image} size={34} />
@@ -190,7 +190,7 @@ export function GiftsSection() {
                 <StatusPill label={g.active ? 'On' : 'Off'} tone={g.active ? 'good' : 'muted'} />
                 <Button title="Edit" size="sm" variant="secondary" onPress={() => edit(g)} />
               </Row>
-            </Card>
+            </AdminCard>
           ))}
         </View>
       </StateView>
@@ -283,13 +283,13 @@ export function WordFiltersSection() {
   return (
     <ScrollView contentContainerStyle={listStyle} keyboardShouldPersistTaps="handled">
       <Text muted>Mask replaces the word with ***; Block stops the message. Matching ignores capitals.</Text>
-      <Card style={{ gap: 10 }}>
+      <AdminCard style={{ gap: 10 }}>
         <Input value={term} onChangeText={setTerm} placeholder="Type a word or phrase…" autoCapitalize="none" maxLength={60} accessibilityLabel="Word or phrase" />
         <Row gap={8}>
           <Button title="Mask" size="sm" variant="secondary" disabled={!ok || offline} onPress={() => add('mask')} />
           <Button title="Block" size="sm" variant="softDanger" disabled={!ok || offline} onPress={() => add('block')} />
         </Row>
-      </Card>
+      </AdminCard>
       <Filters options={WORD_FILTERS} value={filter} onChange={setFilter} />
       <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: () => shown.length === 0, empty: { title: 'No words here', body: 'Add a word above.' } })}>
         <Table

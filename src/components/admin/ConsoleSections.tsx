@@ -4,9 +4,9 @@ import { useState, type ReactNode } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { OwnerControls } from '@/components/admin/OwnerControls';
-import { listStyle, useAct } from '@/components/admin/shared';
+import { AdminCard, listStyle, useAct } from '@/components/admin/shared';
 import { resolveState, StateView } from '@/components/StateView';
-import { Avatar, Button, Card, Chip, Input, Row, Sheet, Text } from '@/components/ui';
+import { Avatar, Button, Chip, Input, Row, Sheet, Text } from '@/components/ui';
 import { U } from '@/lib/brand';
 import { rpc } from '@/lib/api';
 import { useAsync, useFocusedAsync, useOffline } from '@/lib/hooks';
@@ -35,11 +35,11 @@ export function StatTiles({ items }: { items: { value: string; label: string; to
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
       {items.map((s) => (
-        <Card key={s.label} style={{ flexGrow: 1, flexBasis: 150, gap: 2, paddingVertical: 12 }}>
+        <AdminCard key={s.label} style={{ flexGrow: 1, flexBasis: 150, gap: 2, paddingVertical: 12 }}>
           <Text variant="h2" color={s.tone ? { good: c.success, warn: c.warning, bad: c.danger, muted: c.textMuted, live: c.live }[s.tone] : undefined}
             style={{ fontVariant: ['tabular-nums'] }}>{s.value}</Text>
           <Text variant="caption" muted>{s.label}</Text>
-        </Card>
+        </AdminCard>
       ))}
     </View>
   );
@@ -57,20 +57,20 @@ export function Table({ head, rows }: { head: { label: string; flex: number }[];
     return (
       <View style={{ gap: 10 }}>
         {rows.map((r) => (
-          <Card key={r.key} style={{ gap: 8 }}>
+          <AdminCard key={r.key} style={{ gap: 8 }}>
             {r.cells.map((cell, i) => (
               <Row key={i} gap={8} style={{ justifyContent: 'space-between' }}>
                 {i > 0 && !!head[i].label && <Text variant="caption" muted>{head[i].label}</Text>}
                 <View style={{ flexShrink: 1, alignItems: i === 0 ? 'flex-start' : 'flex-end', flexGrow: i === 0 ? 1 : 0 }}>{cell}</View>
               </Row>
             ))}
-          </Card>
+          </AdminCard>
         ))}
       </View>
     );
   }
   return (
-    <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+    <AdminCard style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
       <Row style={{ paddingHorizontal: 16, paddingVertical: 10, backgroundColor: c.surfaceRaised }}>
         {head.map((h, i) => <Text key={i} variant="caption" muted style={{ flex: h.flex, fontWeight: '700', letterSpacing: 0.6 }}>{h.label.toUpperCase()}</Text>)}
       </Row>
@@ -79,7 +79,7 @@ export function Table({ head, rows }: { head: { label: string; flex: number }[];
           {r.cells.map((cell, i) => <View key={i} style={{ flex: head[i].flex, paddingRight: 8 }}>{cell}</View>)}
         </Row>
       ))}
-    </Card>
+    </AdminCard>
   );
 }
 
@@ -190,7 +190,7 @@ function UserDetailCard({ userId, onClose, onChanged }: { userId: string; onClos
     setSheet({ title: `${label}?`, action: label, danger, run: (reason) => void act('apply_moderation_action', { p_user: userId, p_action: action, p_reason: reason, p_hours: hours }, done) });
   const p = data?.profile;
   return (
-    <Card style={{ gap: 12, borderWidth: 1, borderColor: c.primary }}>
+    <AdminCard style={{ gap: 12, borderWidth: 1, borderColor: c.primary }}>
       <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
         {p && data && (
           <>
@@ -249,7 +249,7 @@ function UserDetailCard({ userId, onClose, onChanged }: { userId: string; onClos
         )}
       </StateView>
       {sheet && <ReasonSheet visible title={sheet.title} action={sheet.action} danger={sheet.danger} onClose={() => setSheet(null)} onConfirm={sheet.run} />}
-    </Card>
+    </AdminCard>
   );
 }
 
@@ -337,7 +337,7 @@ export function LiveRoomsSection() {
       <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: (d) => d.length === 0, empty: { title: 'Nobody is live', body: 'Live rooms show up here while they run.' } })}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
           {rows.map((r) => (
-            <Card key={r.room_id} style={{ flexGrow: 1, flexBasis: 240, maxWidth: 360, gap: 8, borderWidth: r.open_reports ? 1 : 0, borderColor: c.warning }}>
+            <AdminCard key={r.room_id} style={{ flexGrow: 1, flexBasis: 240, maxWidth: 360, gap: 8, borderWidth: r.open_reports ? 1 : 0, borderColor: c.warning }}>
               <Row gap={6} style={{ flexWrap: 'wrap' }}>
                 <StatusPill label={`LIVE · ${r.mode ?? 'solo'}`} tone="live" />
                 {r.paused && <StatusPill label="Paused" tone="warn" />}
@@ -349,7 +349,7 @@ export function LiveRoomsSection() {
                 <Button title="Watch" size="sm" variant="secondary" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/live/[roomId]', params: { roomId: r.room_id } })} />
                 <Button title="End live" size="sm" variant="softDanger" style={{ flex: 1 }} disabled={offline} onPress={() => setEnding(r)} />
               </Row>
-            </Card>
+            </AdminCard>
           ))}
         </View>
       </StateView>

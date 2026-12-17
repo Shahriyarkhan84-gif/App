@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.11 — Admin console: glass cards everywhere (owner, 17 Dec)
+
+- Extended the frosted-glass look from the Briefing dashboard to the rest of the admin console: Users, Hosts, Live rooms, Payments, Gifts, Packages, Word filters and every other section now sit on the same frosted `AdminCard` instead of the app's plain `Card`. New `AdminCard` in `src/components/admin/shared.tsx` wraps the existing `GlassPanel` so every admin screen reads from one place.
+- The app-wide `Card` component (used by every other screen) is unchanged — this only touches admin-only files, so nothing outside the admin console is affected.
+- Still open: the owner's separate Agency and Reseller portal screens (`agency.tsx`, `reseller-center.tsx`) use different, app-wide shared components (not the admin console's `Card`), so giving them the same glass treatment is a bigger, separate change — and `agency.tsx` is still waiting on the owner's Figma A/B/C pick before any visual change there.
+
 ## 0.54.10 — Admin console: glass cards (owner, 17 Dec, reference video "Glassy Dashboard")
 
 - The owner's "Briefing" dashboard (sidebar, number cards, "Needs your decision" queue, system health) now sits on frosted, translucent glass cards over a soft coral ambient backdrop, instead of flat surfaces — real backdrop blur on iOS and web, a solid tint on Android where blur isn't available. New `GlassPanel`/`AdminBackdrop` helpers in `src/components/admin/Dashboard.tsx`, reusing the app's existing glass system (`GlassBlur`/`GlassSheen` from `src/components/ui.tsx`) rather than adding a new one.
