@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.54.21 — "Admins & staff" layout: owner's pick (Figma option 3, 17 Dec)
+
+- Three layouts were put in Figma next to the existing owner-console frame for the "Admins & staff" screen (stacked, split columns, list + overlay) — owner picked **option 3**: the staff list is the primary view, and "Create staff ID" opens in a Sheet instead of sitting inline above the list.
+- `src/components/admin/AdminConsole.tsx`: `CreateStaffIdForm` → `CreateStaffIdSheet`, now rendered from a "+ Create staff ID" button next to the list instead of as an always-visible `Card`. On success it swaps its own content for the one-time credentials (same Sheet, no second popup) rather than closing — "Done" then closes it and refreshes the list. No server-side change; `admin-create-staff-id` and `internal_owner_create_staff_id` (0.54.19) are unchanged.
+
 ## 0.54.20 — Fix: sign-in test broken by the Supabase Auth dual-login check (bug check, 17 Dec)
 
 - `SecondFactorStep.test.tsx` started failing after the Supabase Auth dual-login check (`staffAuthClient.auth.signInWithPassword`, ahead of the Clerk flow in `src/app/(auth)/sign-in.tsx`) shipped: the test didn't mock `@/lib/staffAuth`, so the real lazy client tried to build itself with an empty URL (`env.supabaseUrl` is blank under Jest) and threw, short-circuiting `onSubmit` before it ever reached `signIn.create`. This was a test gap only — the real app behaves correctly, since every real user does have a Supabase URL. Fixed by mocking `staffAuthClient` to return no session, same as every real Clerk-only user gets. No other test exercises `sign-in.tsx`, so nothing else was affected.

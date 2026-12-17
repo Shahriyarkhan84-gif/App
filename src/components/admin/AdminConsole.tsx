@@ -117,8 +117,10 @@ type StaffRow = { id: string; display_name: string | null; username: string | nu
  */
 /** Owner-only: create a brand-new staff login (Supabase Auth email + a one-time temporary
  * password) at a role the owner picks. Server-checked (internal_owner_create_staff_id): never
- * OWNER_ADMIN, owner-only, same rule as set_user_role. */
-function CreateStaffIdForm({ onCreated }: { onCreated: () => void }) {
+ * OWNER_ADMIN, owner-only, same rule as set_user_role. Lives in a Sheet opened from "+ Create staff
+ * ID" (owner's pick, Figma option 3: the staff list is the primary view, not a form sitting over
+ * it) — on success it swaps its own content for the one-time credentials rather than closing. */
+function CreateStaffIdSheet({ visible, onClose, onCreated }: { visible: boolean; onClose: () => void; onCreated: () => void }) {
   const supabase = useSupabase();
   const offline = useOffline();
   const [busy, setBusy] = useState(false);
@@ -143,29 +145,33 @@ function CreateStaffIdForm({ onCreated }: { onCreated: () => void }) {
       setBusy(false);
     }
   };
+  const done = () => {
+    setCreated(null);
+    onClose();
+  };
   return (
-    <Card>
-      <Text variant="h3">Create staff ID</Text>
-      <Text muted>A new login for admin./agency./reseller.zynalive.com — never the owner console.</Text>
-      <Input label="Name" value={name} onChangeText={setName} placeholder="Full name" />
-      <Input label="Email" value={email} onChangeText={setEmail} placeholder="name@zynalive.com" keyboardType="email-address" autoCapitalize="none" />
-      <Row gap={8} style={{ flexWrap: 'wrap' }}>
-        {(['SUPER_ADMIN', 'AGENCY_ADMIN', 'AGENCY_MEMBER'] as const).map((r) => (
-          <Chip key={r} label={ROLE_LABELS[r]} selected={role === r} onPress={() => setRole(r)} />
-        ))}
-      </Row>
-      <Button title="Create" size="sm" disabled={!ok || offline} loading={busy} onPress={() => void create()} />
-      <Sheet visible={!!created} onClose={() => setCreated(null)} title="New staff login">
-        {created && (
-          <View style={{ gap: 10 }}>
-            <Text muted>Give this to {created.name ?? 'them'} privately. The password is shown only once and stored nowhere — ask them to change it after signing in.</Text>
-            <Text selectable variant="label">{created.email}</Text>
-            <Text selectable variant="h2" style={{ fontFamily: 'monospace', letterSpacing: 1 }}>{created.password}</Text>
-            <Button title="Done" onPress={() => setCreated(null)} />
-          </View>
-        )}
-      </Sheet>
-    </Card>
+    <Sheet visible={visible} onClose={created ? done : onClose} title={created ? 'New staff login' : 'Create staff ID'}>
+      {created ? (
+        <View style={{ gap: 10 }}>
+          <Text muted>Give this to {created.name ?? 'them'} privately. The password is shown only once and stored nowhere — ask them to change it after signing in.</Text>
+          <Text selectable variant="label">{created.email}</Text>
+          <Text selectable variant="h2" style={{ fontFamily: 'monospace', letterSpacing: 1 }}>{created.password}</Text>
+          <Button title="Done" onPress={done} />
+        </View>
+      ) : (
+        <View style={{ gap: 10 }}>
+          <Text muted>A new login for admin./agency./reseller.zynalive.com — never the owner console.</Text>
+          <Input label="Name" value={name} onChangeText={setName} placeholder="Full name" />
+          <Input label="Email" value={email} onChangeText={setEmail} placeholder="name@zynalive.com" keyboardType="email-address" autoCapitalize="none" />
+          <Row gap={8} style={{ flexWrap: 'wrap' }}>
+            {(['SUPER_ADMIN', 'AGENCY_ADMIN', 'AGENCY_MEMBER'] as const).map((r) => (
+              <Chip key={r} label={ROLE_LABELS[r]} selected={role === r} onPress={() => setRole(r)} />
+            ))}
+          </Row>
+          <Button title="Create" disabled={!ok || offline} loading={busy} onPress={() => void create()} />
+        </View>
+      )}
+    </Sheet>
   );
 }
 
@@ -175,12 +181,16 @@ function AdminsStaffSection() {
   const offline = useOffline();
   const act = useAct();
   const { profile } = useProfile();
+  const [createOpen, setCreateOpen] = useState(false);
   const { data, error, loading, reload } = useFocusedAsync(() => rpc<StaffRow[]>(supabase, 'list_staff_accounts', {}), []);
   return (
     <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: (d) => d.length === 0, empty: { title: 'No staff accounts yet' } })}>
       <ScrollView contentContainerStyle={listStyle}>
-        <CreateStaffIdForm onCreated={reload} />
-        <Text muted>Owner outranks everyone: only the owner can change a role here, and no one — including this page — can change the owner&apos;s own role.</Text>
+        <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text muted style={{ flexShrink: 1 }}>Owner outranks everyone: only the owner can change a role here, and no one — including this page — can change the owner&apos;s own role.</Text>
+          <Button title="+ Create staff ID" size="sm" disabled={offline} onPress={() => setCreateOpen(true)} />
+        </Row>
+        <CreateStaffIdSheet visible={createOpen} onClose={() => setCreateOpen(false)} onCreated={reload} />
         {(data ?? []).map((s) => (
           <Card key={s.id}>
             <Row style={{ justifyContent: 'space-between' }}>
