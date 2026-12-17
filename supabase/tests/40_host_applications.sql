@@ -58,6 +58,7 @@ reset role;
 
 select tests.ok((select verification_status = 'approved' and agency_id = (select id from public.agencies where code = '4821') from public.hosts where user_id = 'ha_ok'), 'approved host verified and linked to agency');
 select tests.ok((select verified_at is not null from public.profiles where id = 'ha_ok'), 'approved user gets Host badge');
+select tests.ok((select verification_method from public.hosts where user_id = 'ha_ok') = 'ai', 'Didit auto-approval is tagged ai, not manual (18 Dec 2026)');
 select tests.ok((select h.host_code = p.user_number::text from public.hosts h join public.profiles p on p.id = h.user_id where h.user_id = 'ha_ok'), 'verified host keeps their user ID as Host ID');
 select tests.ok((select verified_at is not null from public.profiles where id = 'ha_typo'), 'auto-approved user gets Host badge immediately');
 -- Fixed 17 Dec 2026: ensure_host used to run unconditionally on submission, before the status was
@@ -84,6 +85,7 @@ select tests.fails($$select public.review_host_application((select id from publi
 reset role;
 select tests.ok((select verification_status from public.hosts where user_id = 'ha_review') = 'approved', 'admin approval applied');
 select tests.ok((select verified_at is not null from public.profiles where id = 'ha_review'), 'admin approval gives Host badge');
+select tests.ok((select verification_method from public.hosts where user_id = 'ha_review') = 'manual', 'a human review (reviewed_by set) is tagged manual, not ai');
 
 -- The same CNIC on a second account never auto-approves.
 set role service_role;

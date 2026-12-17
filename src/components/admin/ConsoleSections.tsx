@@ -8,6 +8,7 @@ import { AdminCard, listStyle, useAct } from '@/components/admin/shared';
 import { resolveState, StateView } from '@/components/StateView';
 import { Avatar, Button, Chip, Input, Row, Sheet, Text } from '@/components/ui';
 import { U } from '@/lib/brand';
+import { Alert } from '@/lib/alert';
 import { rpc } from '@/lib/api';
 import { useAsync, useFocusedAsync, useOffline } from '@/lib/hooks';
 import { useSupabase } from '@/lib/supabase';
@@ -113,6 +114,10 @@ export function ReasonSheet({ title, action, danger, visible, onClose, onConfirm
   );
 }
 
+function confirmThen(title: string, message: string, label: string, run: () => void) {
+  Alert.alert(title, message, [{ text: 'Cancel', style: 'cancel' }, { text: label, onPress: run }]);
+}
+
 const fmt = (n: number | null | undefined) => (n ?? 0).toLocaleString();
 const date = (d: string | null | undefined) => (d ? new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 const idText = (n: number | null) => (n ? String(n).replace(/(\d{4})(\d{4})/, '$1 $2') : '—');
@@ -129,7 +134,7 @@ type UserDetail = {
   wallet: { coin_balance: number; frozen: boolean } | null;
   spent: Record<string, number>;
   gifts_sent_coins: number;
-  host: { status: string; verification_status: string; live_seconds: number; agency: string | null; beans_balance: number | null; beans_lifetime: number | null } | null;
+  host: { status: string; verification_status: string; verification_method: string | null; live_seconds: number; agency: string | null; beans_balance: number | null; beans_lifetime: number | null } | null;
   payments: { id: string; provider: string; amount_minor: number; currency: string; coins: number; status: string; created_at: string }[];
   moderation: { action: string; reason: string; expires_at: string | null; source: string; created_at: string }[];
   reports: { reason: string; status: string; created_at: string }[];
@@ -212,10 +217,16 @@ function UserDetailCard({ userId, onClose, onChanged }: { userId: string; onClos
             ]} />
             {data.host && (
               <Text variant="bodySmall" muted>
-                Host · {data.host.status} · ID check {data.host.verification_status} · {Math.round(data.host.live_seconds / 3600)} h live · agency {data.host.agency ?? 'none'}
+                Host · {data.host.status} · ID check {data.host.verification_status}
+                {data.host.verification_method ? ` (${data.host.verification_method})` : ''} · {Math.round(data.host.live_seconds / 3600)} h live · agency {data.host.agency ?? 'none'}
               </Text>
             )}
             <Row gap={8} style={{ flexWrap: 'wrap' }}>
+              {data.host?.verification_status !== 'approved' && (
+                <Button title="Verify Zynalive ID" size="sm" onPress={() => confirmThen('Verify Zynalive ID?',
+                  `${p.display_name ?? 'This user'} becomes a verified host immediately — badge, go-live and withdrawals unlock, with no ID check required.`,
+                  'Verify', () => void act('verify_zynalive_id', { p_user: userId, p_note: null }, done))} />
+              )}
               <Button title="Warn" size="sm" variant="secondary" onPress={() => moderate('warning', null, 'Send a warning', false)} />
               <Button title="Restrict 24 h" size="sm" variant="secondary" onPress={() => moderate('temp_restriction', 24, 'Restrict for 24 hours')} />
               <Button title="Ban 7 days" size="sm" variant="softDanger" onPress={() => moderate('temp_ban', 24 * 7, 'Ban for 7 days')} />
@@ -289,9 +300,16 @@ export function HostsSection() {
               <Text key="t" style={{ fontVariant: ['tabular-nums'] }}>{Math.round(h.live_seconds / 3600)} h</Text>,
               <Text key="b" style={{ fontVariant: ['tabular-nums'] }}>{fmt(h.beans_balance)}</Text>,
               <StatusPill key="s" label={h.status === 'suspended' ? 'Suspended' : h.live ? 'Live' : 'Active'} tone={h.status === 'suspended' ? 'bad' : h.live ? 'live' : 'good'} />,
-              h.status === 'suspended'
-                ? <Button key="x" title="Restore" size="sm" onPress={() => setSheet({ host: h, to: 'active' })} />
-                : <Button key="x" title="Suspend" size="sm" variant="softDanger" onPress={() => setSheet({ host: h, to: 'suspended' })} />,
+              <Row key="x" gap={6}>
+                {h.verification_status !== 'approved' && (
+                  <Button title="Verify" size="sm" onPress={() => confirmThen('Verify Zynalive ID?',
+                    `${h.display_name ?? 'This host'} becomes verified immediately, with no ID check required.`,
+                    'Verify', () => void act('verify_zynalive_id', { p_user: h.user_id, p_note: null }, reload))} />
+                )}
+                {h.status === 'suspended'
+                  ? <Button title="Restore" size="sm" onPress={() => setSheet({ host: h, to: 'active' })} />
+                  : <Button title="Suspend" size="sm" variant="softDanger" onPress={() => setSheet({ host: h, to: 'suspended' })} />}
+              </Row>,
             ],
           }))}
         />

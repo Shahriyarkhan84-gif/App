@@ -116,9 +116,13 @@ grandfathered host keeps streaming unverified: `go_live()`'s own verification ch
 togglable, `host_verification.required_to_go_live`, off live) exempts them, and the client's
 `needsVerification` (`create.tsx`) does too. The gate on `become_host()` itself has its own switch,
 `host_verification.required_to_become_host` (defaults on, independent of `required_to_go_live`).
-Manual staff verification ("Verify Zynalive ID" one-click promotion), suspend/ban with a video
-evidence buffer, and the full ID Management dashboard from the owner's architecture spec are later
-phases, not built yet.
+**Manual staff verification (18 Dec 2026)** — `verify_zynalive_id(p_user, p_note)` lets a platform
+admin (any user) or an agency's own owner/manager (their own agency's users only) skip the Didit
+pipeline entirely and promote someone straight to a verified HOST — in the admin console or the
+Agency portal. `hosts.verification_method` (`'ai' | 'manual'`) then distinguishes Didit's own
+approval from a human one. See `docs/HOST_VERIFICATION.md`. Suspend/ban with a video evidence
+buffer and the full ID Management dashboard from the owner's architecture spec are later phases,
+not built yet.
 
 **Chat** — `send_chat_message()` checks status, room bans, rate limits,
 duplicates and the word filter, inserts, and enqueues `moderate_message` for

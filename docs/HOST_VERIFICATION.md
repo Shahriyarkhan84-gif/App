@@ -25,8 +25,8 @@ host), so `required_to_go_live`'s current off state only matters for grandfather
 `required_to_withdraw` stays `true` regardless: gifts to an unverified streamer still build
 earnings, they just can't be withdrawn until approval.
 
-Manual staff "Verify Zynalive ID" (one-click promotion by Owner/Admin/Agency Owner/Moderator),
-suspend/ban with a rolling 2-minute video evidence buffer, and the full ID Management dashboard
+Manual staff "Verify Zynalive ID" (one-click promotion, see below) shipped 18 Dec 2026.
+Suspend/ban with a rolling 2-minute video evidence buffer, and the full ID Management dashboard
 from that architecture spec are later phases of the same plan, not built yet.
 
 ## In-app application (primary)
@@ -67,6 +67,37 @@ the last 4 CNIC digits and the result (`host_applications`). Needs `DIDIT_API_KE
   (Profile → Agency portal). The code is issued once when the agency is created and never changes.
 - **On approval** the host is linked to that agency, unless already linked to one.
 - Hosting → "What you need" tells users to get the code from their agency first.
+
+## Manual staff verification — "Verify Zynalive ID" (18 Dec 2026)
+
+Owner/Admin (`is_platform_admin()`: `OWNER_ADMIN`/`SUPER_ADMIN`) and an agency's own
+owner/manager (`admin_agency_ids()`, scoped to their own agency's users only) can click
+**Verify Zynalive ID** on any user — in the admin console (Users or Hosts) or the Agency portal
+(Manage → Hosts/Applications) — to promote them straight to a verified HOST, bypassing Didit
+entirely. This is for cases staff want to decide themselves: an agency owner who has met the
+person, or an admin handling an edge case the ID-check pipeline can't.
+
+`verify_zynalive_id(p_user, p_note)`:
+- Resolves the target's agency from their existing `hosts.agency_id` first (the agency actually
+  vouching for them today), falling back to their latest `host_applications` row only when they
+  have no `hosts` row yet — an agency's manager/admin can only verify someone tied to their own
+  agency; a platform admin can verify anyone.
+- Works with **no application at all** (a brand-new user, same as the "select user → click
+  Verify" flow in the spec) — it calls the same `private.ensure_host()` as self-serve
+  `become_host()`, but skips `become_host()`'s own `verification_required` check, since a human
+  deciding by hand is the point.
+- Sets `hosts.verification_status = 'approved'`, `verification_method = 'manual'`, and closes
+  out any still-`in_review` application for that user so it drops out of the review queue.
+- Refuses with `already_verified` on an already-approved host, `forbidden` outside the permission
+  matrix above, `agency_suspended` if an agency caller's own agency is suspended (a platform admin
+  is unaffected), `under_age` for a profile with `age_check = 'minor'` (for every caller, including
+  platform admins — the same rule the Didit path always enforces), and notifies the user the same
+  way an admin-reviewed application does.
+
+`hosts.verification_method` (`'ai' | 'manual'`) distinguishes this (and a staff member's
+`review_host_application()` approval — also "manual", since a human decided) from Didit's own
+automatic approval. Surfaced next to "ID check" in the admin console's user detail card
+(`admin_user_detail()`).
 
 ## Hosted-page flow (fallback)
 
@@ -115,7 +146,11 @@ rows; owners can read all.
 ## Tests
 
 - `supabase/tests/20_host_verification.sql`: clients can't set their own status,
-  gating, idempotent replays, stale-session protection, RLS.
+  gating, idempotent replays, stale-session protection, RLS, and `verify_zynalive_id()`'s
+  permission matrix (non-staff forbidden, agency scoped to its own applicants, platform admin can
+  verify anyone including a user with no application, already-verified refused).
+- `supabase/tests/40_host_applications.sql`: `verification_method` is `ai` for Didit's own
+  auto-approval and `manual` for a human `review_host_application()` approval.
 - `supabase/functions/_shared/didit_test.ts`: V2, raw and Simple signatures against vectors from an
   independent Python implementation of Didit's documented algorithms (Unicode, escapes, whole-number
   floats); V2 survives re-encoding while raw does not; rotated secrets; tamper / wrong-secret /

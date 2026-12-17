@@ -11,8 +11,9 @@ import { PortalOnWeb } from '@/components/PortalOnWeb';
 import { StaffSecurityCard, StaffTwoStepGate } from '@/components/StaffTwoStepGate';
 import { resolveState, StateView } from '@/components/StateView';
 import { Avatar, Bean, Button, Chip, compactNumber, GlassPanel, GlowBackdrop, HostBadge, Screen, type IconName, Row, Text } from '@/components/ui';
+import { Alert } from '@/lib/alert';
 import { rpc } from '@/lib/api';
-import { errorCode } from '@/lib/errors';
+import { errorCode, friendlyError } from '@/lib/errors';
 import { useFocusedAsync, useOffline } from '@/lib/hooks';
 import { portalsInApp } from '@/lib/portals';
 import { useSupabase } from '@/lib/supabase';
@@ -23,7 +24,7 @@ type PortalHost = {
   user_id: string; display_name: string | null; username: string | null; avatar_url: string | null; user_number: number | null;
   verification_status: string; status: string; live: boolean | null; earnings_lifetime: number | null;
 };
-type PortalApplication = { id: string; full_name: string; user_number: number | null; status: 'approved' | 'in_review' | 'declined'; created_at: string; phone: string | null };
+type PortalApplication = { id: string; user_id: string; full_name: string; user_number: number | null; status: 'approved' | 'in_review' | 'declined'; created_at: string; phone: string | null };
 type Portal = {
   agency: { id: string; name: string; code: string; status: string };
   role: 'admin' | 'manager' | 'agent';
@@ -61,6 +62,16 @@ function AgencyPortalScreenInner() {
   if (error && errorCode(error) === 'not_agency_member') {
     return <PortalNoAccess title="No agency yet" body={`The agency portal is for agency owners and staff. Ask ${brand.name} to set up your agency.`} />;
   }
+
+  const verify = (userId: string, name: string) => {
+    Alert.alert('Verify Zynalive ID?', `${name} becomes a verified host immediately — badge, go-live and withdrawals unlock, with no ID check required.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Verify', onPress: () => void (async () => {
+        try { await rpc(supabase, 'verify_zynalive_id', { p_user: userId, p_note: null }); reload(); }
+        catch (e) { Alert.alert('Could not verify', friendlyError(e)); }
+      })() },
+    ]);
+  };
 
   const shareCode = (p: Portal) =>
     shareMessage(`Join ${p.agency.name} on ${brand.name}! When you verify for hosting, enter agency code ${p.agency.code}.`);
@@ -164,21 +175,26 @@ function AgencyPortalScreenInner() {
                 ) : (
                   <AgencyCard style={{ gap: 0, paddingVertical: 4 }}>
                     {data.hosts.map((h, i) => (
-                      <PressScale key={h.user_id} scaleTo={0.98} onPress={() => router.push({ pathname: '/user/[id]', params: { id: h.user_id } })} accessibilityRole="button"
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: i === data.hosts.length - 1 ? 0 : 1, borderBottomColor: c.border }}>
-                        <Text style={{ fontFamily: fonts.bold, fontSize: 16, width: 18 }} color={i === 0 ? c.primary : c.textFaint}>{i + 1}</Text>
-                        <Avatar uri={h.avatar_url} name={h.display_name ?? h.username} size={42} ring={h.live ? c.primary : undefined} />
-                        <View style={{ flex: 1, gap: 2 }}>
-                          <Row gap={6}>
-                            <Text variant="label" color={c.text} numberOfLines={1} style={{ flexShrink: 1 }}>{h.display_name ?? h.username ?? 'Host'}</Text>
-                            {h.verification_status === 'approved' && <HostBadge small />}
-                          </Row>
-                          <Text variant="caption" color={h.live ? c.primary : c.textMuted}>ID {h.user_number ?? '—'}{h.live ? ' · Live now' : ''}{h.status !== 'active' ? ' · Suspended' : ''}</Text>
-                        </View>
-                        {h.earnings_lifetime != null && (
-                          <Row gap={4}><Bean size={14} /><Text variant="label" color={c.text}>{compactNumber(h.earnings_lifetime)}</Text></Row>
+                      <View key={h.user_id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, borderBottomWidth: i === data.hosts.length - 1 ? 0 : 1, borderBottomColor: c.border }}>
+                        <PressScale scaleTo={0.98} onPress={() => router.push({ pathname: '/user/[id]', params: { id: h.user_id } })} accessibilityRole="button"
+                          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                          <Text style={{ fontFamily: fonts.bold, fontSize: 16, width: 18 }} color={i === 0 ? c.primary : c.textFaint}>{i + 1}</Text>
+                          <Avatar uri={h.avatar_url} name={h.display_name ?? h.username} size={42} ring={h.live ? c.primary : undefined} />
+                          <View style={{ flex: 1, gap: 2 }}>
+                            <Row gap={6}>
+                              <Text variant="label" color={c.text} numberOfLines={1} style={{ flexShrink: 1 }}>{h.display_name ?? h.username ?? 'Host'}</Text>
+                              {h.verification_status === 'approved' && <HostBadge small />}
+                            </Row>
+                            <Text variant="caption" color={h.live ? c.primary : c.textMuted}>ID {h.user_number ?? '—'}{h.live ? ' · Live now' : ''}{h.status !== 'active' ? ' · Suspended' : ''}</Text>
+                          </View>
+                          {h.earnings_lifetime != null && (
+                            <Row gap={4}><Bean size={14} /><Text variant="label" color={c.text}>{compactNumber(h.earnings_lifetime)}</Text></Row>
+                          )}
+                        </PressScale>
+                        {money && active && h.verification_status !== 'approved' && (
+                          <Button title="Verify" size="sm" onPress={() => verify(h.user_id, h.display_name ?? h.username ?? 'This host')} />
                         )}
-                      </PressScale>
+                      </View>
                     ))}
                   </AgencyCard>
                 ))}
@@ -194,6 +210,9 @@ function AgencyPortalScreenInner() {
                             ID {a.user_number ?? '—'}{a.phone ? ` · ${a.phone}` : ''} · {new Date(a.created_at).toLocaleDateString()}
                           </Text>
                         </View>
+                        {money && active && a.status === 'in_review' && (
+                          <Button title="Verify" size="sm" onPress={() => verify(a.user_id, a.full_name)} />
+                        )}
                         <StatusPill status={a.status} />
                       </View>
                     ))}
