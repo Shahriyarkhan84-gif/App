@@ -5,15 +5,19 @@
 alter table public.profiles add column if not exists auth_user_id uuid unique;
 
 -- A Supabase Auth user is mapped to a profile by this column, never created with one by default.
+-- plpgsql, not a plain SQL CASE: a SQL-language CASE let Postgres hoist the auth.uid() subquery
+-- out as an unconditional InitPlan, running it even for Clerk tokens -- whose 'sub' isn't a uuid --
+-- and breaking every Clerk-signed-in request app-wide. IF/ELSE genuinely only runs the taken branch.
 create or replace function public.requesting_user_id()
-returns text language sql stable set search_path = ''
+returns text language plpgsql stable set search_path = ''
 as $$
-  select case
-    when coalesce(auth.jwt() ->> 'iss', '') like '%/auth/v1'
-      then (select id from public.profiles where auth_user_id = auth.uid())
-    else nullif(auth.jwt() ->> 'sub', '')
-  end
-$$;
+begin
+  if coalesce(auth.jwt() ->> 'iss', '') like '%/auth/v1' then
+    return (select id from public.profiles where auth_user_id = auth.uid());
+  else
+    return nullif(auth.jwt() ->> 'sub', '');
+  end if;
+end $$;
 
 -- Service-role only: a brand-new staff account with no Clerk identity at all, logging in only
 -- through Supabase Auth. (Moving an *existing* Clerk user onto Supabase Auth is Phase 2's job —

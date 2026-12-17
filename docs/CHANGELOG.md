@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.15 — Fix: Phase 0's requesting_user_id() broke every Clerk login app-wide
+
+- **Real outage, caused by this session, fixed same day.** `20261217010000_supabase_auth_login.sql` rewrote `requesting_user_id()` as a plain SQL `CASE`. Postgres can hoist an uncorrelated subquery out of a `CASE THEN` branch as an unconditional InitPlan — it ran the Supabase-Auth lookup (`auth.uid()`, which casts the JWT's `sub` claim to `uuid`) even for Clerk tokens, whose `sub` is `user_...` and isn't a uuid. Every Clerk-signed-in request started failing with `invalid input syntax for type uuid` — reported by the owner from a screenshot of the Me tab erroring on zynalive.com.
+- Fixed in `20261217020000_fix_requesting_user_id_hoisting_bug.sql`: the same function, rewritten as `plpgsql` with a real `IF`/`ELSE` — a procedural branch, not a single planned expression, so only the taken branch ever runs. Verified directly against both a simulated Clerk JWT and a simulated Supabase Auth JWT before shipping.
+- Applied straight to the live database the moment the owner's screenshot showed the error, ahead of this commit landing.
+
 ## 0.54.14 — Supabase Auth login, Phase 0: staff pilot + Marvin's account (owner, 17 Dec)
 
 - Owner decision: retire Clerk for Supabase Auth logins (everything else — Cloudflare D1/Workers, LiveKit, Stripe — unchanged). Full plan, phases and risks: `docs/SUPABASE_AUTH_MIGRATION.md`. Cross-referenced from `docs/CLOUDFLARE_MIGRATION.md` and `docs/MIGRATION_PLAN.md` (an older, separate, undeployed plan — not what this change does).
