@@ -32,6 +32,12 @@ create function tests.balance(p_user text) returns bigint language sql security 
 as $$ select coin_balance from public.wallets where user_id = p_user $$;
 grant execute on function tests.balance(text) to authenticated, service_role;
 
+-- Fixture-only bypass of become_host()'s own verification gate (covered on its own in
+-- 20_host_verification.sql) — this file's fixtures just need a hosts row to exist.
+create function tests.ensure_host(p_user text) returns void language sql security definer
+as $$ select private.ensure_host(p_user) $$;
+grant execute on function tests.ensure_host(text) to authenticated, service_role;
+
 -- Fixtures (as postgres) -----------------------------------------------------------
 insert into public.profiles (id, username, display_name, country) values
   ('alice', 'alice', 'Alice', 'PK'), ('bob', 'bob', 'Bob', 'PK'), ('carol', 'carol', 'Carol', 'IN'),
@@ -44,15 +50,10 @@ update public.profiles set signup_country = country;
 update public.profiles set role = 'OWNER_ADMIN' where id = 'owner';
 update public.profiles set role = 'SUPER_ADMIN' where id = 'root';
 
--- Hosts become hosts through the RPC.
-select set_config('request.jwt.claims', '{"sub":"bob"}', false);
-set role authenticated;
-select public.become_host();
-reset role;
-select set_config('request.jwt.claims', '{"sub":"carol"}', false);
-set role authenticated;
-select public.become_host();
-reset role;
+-- Hosts become hosts directly (become_host()'s own new verification gate — 17 Dec 2026 — is
+-- covered on its own in 20_host_verification.sql; these fixtures just need the rows).
+select tests.ensure_host('bob');
+select tests.ensure_host('carol');
 
 -- Identity verification is covered in 20_host_verification.sql; approve these hosts.
 update public.hosts set verification_status = 'approved', verified_at = now() where user_id in ('bob', 'carol');

@@ -60,8 +60,13 @@ select tests.ok((select verification_status = 'approved' and agency_id = (select
 select tests.ok((select verified_at is not null from public.profiles where id = 'ha_ok'), 'approved user gets Host badge');
 select tests.ok((select h.host_code = p.user_number::text from public.hosts h join public.profiles p on p.id = h.user_id where h.user_id = 'ha_ok'), 'verified host keeps their user ID as Host ID');
 select tests.ok((select verified_at is not null from public.profiles where id = 'ha_typo'), 'auto-approved user gets Host badge immediately');
-select tests.ok((select verification_status from public.hosts where user_id = 'ha_review') = 'in_review', 'review host pending');
-select tests.ok((select verification_status from public.hosts where user_id = 'ha_bad') = 'declined', 'declined host');
+-- Fixed 17 Dec 2026: ensure_host used to run unconditionally on submission, before the status was
+-- even known, so a declined/in_review applicant got a hosts row (and HOST role) anyway. Now they
+-- get neither until approved — only the application record tracks their (pending) status.
+select tests.ok((select status from public.host_applications where user_id = 'ha_review') = 'in_review', 'review host pending');
+select tests.ok(not exists (select 1 from public.hosts where user_id = 'ha_review'), 'in_review grants no host row yet');
+select tests.ok((select status from public.host_applications where user_id = 'ha_bad') = 'declined', 'declined host');
+select tests.ok(not exists (select 1 from public.hosts where user_id = 'ha_bad'), 'declined grants no host row');
 
 -- Users see only their own applications; they can't review.
 select set_config('request.jwt.claims', '{"sub":"ha_review"}', false);

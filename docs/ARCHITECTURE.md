@@ -107,6 +107,19 @@ and out to clients via Realtime.
 `go_live()` creates a `streams` row and notifies followers → `livekit-token`
 with `as: host` grants publish rights for camera + mic only.
 
+**Becoming a host (17 Dec 2026)** — ID verification now gates the HOST role itself, not just
+earning: `become_host()` refuses a brand-new user (`verification_required`) unless they already
+have an approved `host_applications` row (`host-application` Edge Function → Didit ID + face +
+liveness → `internal_submit_host_application()`), or already have a `hosts` row — including every
+host that existed before this change (`hosts.grandfathered = true`, backfilled once). A
+grandfathered host keeps streaming unverified: `go_live()`'s own verification check (separately
+togglable, `host_verification.required_to_go_live`, off live) exempts them, and the client's
+`needsVerification` (`create.tsx`) does too. The gate on `become_host()` itself has its own switch,
+`host_verification.required_to_become_host` (defaults on, independent of `required_to_go_live`).
+Manual staff verification ("Verify Zynalive ID" one-click promotion), suspend/ban with a video
+evidence buffer, and the full ID Management dashboard from the owner's architecture spec are later
+phases, not built yet.
+
 **Chat** — `send_chat_message()` checks status, room bans, rate limits,
 duplicates and the word filter, inserts, and enqueues `moderate_message` for
 the Moderation agent, which can hide the message and warn the sender.

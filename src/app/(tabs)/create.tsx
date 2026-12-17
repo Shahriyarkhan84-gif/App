@@ -84,8 +84,12 @@ export default function CreateScreen() {
     if (settingError) throw settingError;
     const mode = (modeRow?.mode ?? 'live') as 'live' | 'voice' | 'video';
     const partyLayout: PartyLayout = layoutRow?.party_layout === 'round' ? 'round' : 'spotlight';
-    const verificationRequired = (setting?.value as { required_to_go_live?: boolean } | undefined)?.required_to_go_live !== false;
-    return data ? { ...data, mode, partyLayout, verificationRequired } : { verificationRequired, mode, partyLayout, id: null as string | null, status: null, title: '', cover_url: null as string | null };
+    const settingValue = setting?.value as { required_to_go_live?: boolean; required_to_become_host?: boolean } | undefined;
+    const verificationRequired = settingValue?.required_to_go_live !== false;
+    const becomeHostRequired = settingValue?.required_to_become_host !== false;
+    return data
+      ? { ...data, mode, partyLayout, verificationRequired, becomeHostRequired }
+      : { verificationRequired, becomeHostRequired, mode, partyLayout, id: null as string | null, status: null, title: '', cover_url: null as string | null };
   }, [profile?.id, isHost]);
 
   const title = titleEdit ?? room.data?.title ?? '';
@@ -100,8 +104,11 @@ export default function CreateScreen() {
 
   const verification = host?.verification_status ?? 'unverified';
   // Wait for the room/settings before deciding, so the verification card doesn't flash.
-  // Off by default on the hosted project: anyone can stream; the ID check is for earning (withdrawals, Host badge, agency).
-  const needsVerification = !!room.data && room.data.verificationRequired !== false && verification !== 'approved';
+  // required_to_go_live is off live (grandfathered hosts — and go_live() itself exempts them even
+  // if it's switched on — can stream unverified); but becoming a host for the first time (17 Dec
+  // 2026) needs an approved application by default (required_to_become_host), independent of that.
+  const needsVerification = !!room.data && verification !== 'approved' && !(host?.grandfathered)
+    && (host ? room.data.verificationRequired : room.data.becomeHostRequired);
 
   // Streaming needs a room and Host ID (the user's own ID), created the first time someone adds a cover or goes live.
   const ensureHost = async () => {

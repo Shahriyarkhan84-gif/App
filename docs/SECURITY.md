@@ -106,6 +106,10 @@ Didit webhook, after re-reading the decision from Didit's API. Clients can't wri
 
 CNIC photos and the full CNIC number are sent to Didit and never stored by Zynalive. Decisions are written only by `internal_submit_host_application()` (service role, after Didit's responses) or `review_host_application()` (platform admins). Clients can read only their own applications and have no write grants.
 
+## Becoming a host is now gated by verification (17 Dec 2026)
+
+`become_host()` (the self-serve RPC every client calls on first cover-upload/go-live/mode-change) used to grant the HOST role and a `hosts` row to anyone, with no identity check — a direct RPC call, not just the UI, could always become a host. It now refuses (`verification_required`) a caller with no `hosts` row and no `host_applications` row at status `approved`, unless the gate is switched off (`platform_settings.host_verification.required_to_become_host`, defaults on, same `private.host_verification_required()` helper and default-true behaviour as `required_to_go_live`/`required_to_withdraw`). `hosts.grandfathered` (true for every host that existed before this migration) exempts a host from that check entirely (it already has a row) and from `go_live()`'s own, separate verification check, so nobody already streaming was cut off. Two related bugs fixed in the same migration: `internal_submit_host_application()` used to call `ensure_host()` (granting the role) before the application's status was even computed, so a `declined`/`in_review` applicant still got the HOST role — it now runs only on `approved`; and `review_host_application()` (the human-review path) didn't call `ensure_host()` at all, so a later-approved `in_review` application never actually granted host access — fixed to call it on approval. Tests: `supabase/tests/20_host_verification.sql`, `supabase/tests/40_host_applications.sql`.
+
 ## Age check (18+)
 
 - Birth dates live in `private.birthdates` (no client access) and are set once through `set_birth_date()`; the client never decides adult or minor.

@@ -15,13 +15,34 @@ exception when others then
   if sqlerrm not like p_like then raise exception 'TEST FAILED (wrong error "%"): %', sqlerrm, p_msg; end if;
 end $$;
 grant execute on all functions in schema tests to authenticated, service_role;
+-- Fixture-only bypass of become_host()'s own gate (tested explicitly below) — hana here plays an
+-- existing host going through the Didit flow, not a fresh become_host() call.
+create function tests.ensure_host(p_user text) returns void language sql security definer
+as $$ select private.ensure_host(p_user) $$;
+grant execute on function tests.ensure_host(text) to authenticated, service_role;
 
-insert into public.profiles (id, username) values ('hana', 'hana'), ('ivan', 'ivan');
+insert into public.profiles (id, username) values ('hana', 'hana'), ('ivan', 'ivan'), ('zack', 'zack');
 
+-- become_host() (17 Dec 2026): ID verification now gates becoming a host at all, not just going
+-- live, unless grandfathered or turned off. zack has no application and isn't grandfathered.
+select set_config('request.jwt.claims', '{"sub":"zack"}', false);
+set role authenticated;
+select tests.fails($$select public.become_host()$$, '%verification_required%', 'brand-new host needs an approved application first');
+reset role;
+-- A grandfathered host (migrated before 17 Dec 2026) is exempt from this gate and from go_live()'s.
+select tests.ensure_host('zack');
+update public.hosts set grandfathered = true where user_id = 'zack';
+update public.rooms set cover_url = 'https://cdn.test/covers/zack/c.jpg' where host_id = 'zack';
+select set_config('request.jwt.claims', '{"sub":"zack"}', false);
+set role authenticated;
+select public.go_live('Grandfathered', 'chat');
+reset role;
+select tests.ok((select status from public.rooms where host_id = 'zack') = 'live', 'grandfathered host streams unverified');
+
+select tests.ensure_host('hana');
+select tests.ok((select verification_status from public.hosts where user_id = 'hana') = 'unverified', 'new host is unverified');
 select set_config('request.jwt.claims', '{"sub":"hana"}', false);
 set role authenticated;
-select public.become_host();
-select tests.ok((select verification_status from public.hosts where user_id = 'hana') = 'unverified', 'new host is unverified');
 -- Unverified hosts can't go live or withdraw.
 select tests.fails($$select public.go_live('x', 'chat')$$, '%verification_required%', 'unverified host goes live');
 select tests.fails($$select public.request_withdrawal(1000, '{"type":"bank"}')$$, '%verification_required%', 'unverified host withdraws');
@@ -86,8 +107,8 @@ set role authenticated;
 select tests.ok((select count(*) from public.host_verifications) = 0, 'others records hidden');
 reset role;
 
--- Owners can turn the requirement off.
-update public.platform_settings set value = '{"required_to_go_live": false, "required_to_withdraw": true}' where key = 'host_verification';
+-- Owners can turn the requirement off entirely, including becoming a host at all.
+update public.platform_settings set value = '{"required_to_go_live": false, "required_to_withdraw": true, "required_to_become_host": false}' where key = 'host_verification';
 select set_config('request.jwt.claims', '{"sub":"ivan"}', false);
 set role authenticated;
 select public.become_host();

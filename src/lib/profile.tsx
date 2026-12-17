@@ -9,7 +9,14 @@ import { useSupabase } from './supabase';
 import type { Profile } from './types';
 
 export type VerificationStatus = 'unverified' | 'pending' | 'in_review' | 'approved' | 'declined';
-export type HostInfo = { host_code: string; agency_id: string | null; status: string; verification_status: VerificationStatus };
+export type HostInfo = {
+  host_code: string;
+  agency_id: string | null;
+  status: string;
+  verification_status: VerificationStatus;
+  /** Had a hosts row before the 17 Dec 2026 verification gate; exempt from it (go_live, become_host). */
+  grandfathered: boolean;
+};
 
 type ProfileState = {
   profile: Profile | null;
@@ -64,7 +71,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       // Clerk user id, so the host row can be read before ensure_profile returns.
       const [p, { data: h }] = await Promise.all([
         rpc<Profile>(supabase, 'ensure_profile', { p_display_name: fullName, p_region: getLocales()[0]?.regionCode ?? null }),
-        supabase.from('hosts').select('host_code,agency_id,status,verification_status').eq('user_id', userId!).maybeSingle(),
+        supabase.from('hosts').select('host_code,agency_id,status,verification_status,grandfathered').eq('user_id', userId!).maybeSingle(),
       ]);
       if (p.id !== currentUser.current) return;
       setProfile(p);

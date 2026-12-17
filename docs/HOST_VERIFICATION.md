@@ -3,15 +3,31 @@
 Approval marks the user verified (`profiles.verified_at`), which shows the Host badge.
 
 Hosts verify their identity (ID document scan + liveness selfie + face match)
-with [Didit](https://didit.me) before they can **go live** or **withdraw
-earnings**. Both gates are settings (`platform_settings.host_verification`:
-`required_to_go_live`, `required_to_withdraw`, default `true`).
+with [Didit](https://didit.me) before they can **become a host**, **go live** or **withdraw
+earnings**. All three gates are settings (`platform_settings.host_verification`:
+`required_to_become_host`, `required_to_go_live`, `required_to_withdraw`; all default `true`).
 
-**Hosted project (since 2026-10-08):** `required_to_go_live` is `false`, so anyone can go live:
-the Go-live tab opens the camera with a Go live button, and the first cover upload or go-live
-creates the user's room (`become_host`). The ID check is what makes someone a *host*:
-withdrawals (`required_to_withdraw` stays `true`), the Host badge and the agency link. Gifts
-to unverified streamers still build earnings; they just can't be withdrawn until approval.
+**Becoming a host (17 Dec 2026):** `become_host()` — the RPC every client calls on first cover
+upload, go-live or mode-change — now refuses (`verification_required`) a brand-new user unless
+they already have an approved `host_applications` row, or already have a `hosts` row (see
+grandfathering below). This is the owner's "Zynalive Verified ID & Host Management" architecture's
+core piece: verification gates HOST, not just earning. A direct RPC call is gated the same as the
+UI — "never trust the client" — so this can't be bypassed by skipping the app's own checks.
+
+**Grandfathered hosts:** every host that existed before 17 Dec 2026 has `hosts.grandfathered =
+true`, exempting them from `go_live()`'s own verification check (and from `become_host()`'s, though
+that never re-applies to an existing host anyway) — nobody already streaming was cut off by this
+change. **`required_to_go_live` is still `false` live**, left that way on purpose: `create.tsx`
+reads it directly, and flipping it would wall off every unverified existing host (grandfathered or
+not) in front of an app version that doesn't know about `grandfathered` yet. A *new* host who
+becomes one after 17 Dec 2026 is, by definition, already verified (that's what let them become a
+host), so `required_to_go_live`'s current off state only matters for grandfathered hosts anyway.
+`required_to_withdraw` stays `true` regardless: gifts to an unverified streamer still build
+earnings, they just can't be withdrawn until approval.
+
+Manual staff "Verify Zynalive ID" (one-click promotion by Owner/Admin/Agency Owner/Moderator),
+suspend/ban with a rolling 2-minute video evidence buffer, and the full ID Management dashboard
+from that architecture spec are later phases of the same plan, not built yet.
 
 ## In-app application (primary)
 
