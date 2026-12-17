@@ -181,10 +181,16 @@ Since 20 Nov 2026, Clerk SMS codes (`/phone`) can be used to sign in or sign up.
 
 Since 21 Nov 2026 there is `/id-login` and the `id-sign-in` Edge Function. The function's steps:
 1. Rate-limit per IP (20 per 15 min) and per ID (8 per 15 min), failing closed.
-2. Look up the ID number with the service-role RPC `internal_id_sign_in_lookup`.
-3. Have Clerk verify the password (`POST /users/{id}/verify_password`).
-4. Refuse staff, restricted accounts and accounts with Clerk two-step verification (a sign-in ticket skips second factors).
-5. Return a 60-second Clerk sign-in token.
+2. Look up the ID number with the service-role RPC `internal_id_sign_in_lookup`, which now also returns
+   `auth_user_id` when the account signs in through Supabase Auth instead of Clerk.
+3. **Supabase-Auth account** (17 Dec 2026, owner; currently just the staff pilot): verify the password
+   against Supabase Auth itself (`signInWithPassword`, using the account's email) and return a Supabase
+   session (`{ supabaseSession: { access_token, refresh_token } }`) instead of a Clerk ticket — there is
+   no Clerk identity to verify against. This path still refuses staff/restricted accounts whenever
+   `platform_settings.staff_two_step.enforced` is on, exactly like step 4 below, because Supabase-Auth
+   sessions aren't covered by `staff_second_factor_ok()` yet (open gap, see `docs/CHANGELOG.md` 0.54.14):
+   enabling two-step enforcement will also lock Supabase-Auth staff out of ID sign-in until that gap closes.
+4. **Everyone else** (plain Clerk accounts): have Clerk verify the password (`POST /users/{id}/verify_password`), refuse staff, restricted accounts and accounts with Clerk two-step verification (a sign-in ticket skips second factors), and return a 60-second Clerk sign-in token.
 
 Unknown IDs and wrong passwords get the same `wrong_id_or_password`. No password or ID is stored or logged by the function.
 

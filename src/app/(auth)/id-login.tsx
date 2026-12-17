@@ -6,13 +6,15 @@ import { AuthShell, clerkErrorMessage, Field, FormError, pendingTaskMessage, rem
 import { Button } from '@/components/ui';
 import { invokeFn } from '@/lib/api';
 import { errorCode, friendlyError } from '@/lib/errors';
+import { staffAuthClient } from '@/lib/staffAuth';
 import { useSupabase } from '@/lib/supabase';
 import { usePortalHost } from '@/lib/usePortalHost';
 
 /**
  * Sign in with Zynalive ID + password (owner's pick I1 "Classic card", 21 Nov 2026). The server
- * (id-sign-in Edge Function) looks the ID up, has Clerk check the password and returns a one-minute
- * sign-in ticket, which is redeemed here. Staff accounts keep their own sign-in page.
+ * (id-sign-in Edge Function) looks the ID up and checks the password. For a Supabase-Auth staff
+ * account (owner, 17 Dec 2026) it returns a Supabase session instead; everyone else gets a one-minute
+ * Clerk sign-in ticket, redeemed here as before.
  */
 export default function IdLoginGate() {
   const portal = usePortalHost();
@@ -36,8 +38,17 @@ function IdLoginScreen() {
     setError(null);
     setLoading(true);
     try {
-      const { ticket } = await invokeFn<{ ticket: string }>(supabase, 'id-sign-in', { id: digits, password });
-      const attempt = await signIn.create({ strategy: 'ticket', ticket });
+      const result = await invokeFn<{ ticket?: string; supabaseSession?: { access_token: string; refresh_token: string } }>(supabase, 'id-sign-in', {
+        id: digits,
+        password,
+      });
+      if (result.supabaseSession) {
+        await staffAuthClient.auth.setSession(result.supabaseSession);
+        void rememberAuthMethod('id');
+        return router.replace('/');
+      }
+      if (!result.ticket) return setError('Sign-in didn’t finish. Please try again.');
+      const attempt = await signIn.create({ strategy: 'ticket', ticket: result.ticket });
       if (attempt.status !== 'complete') return setError('Sign-in didn’t finish. Please try again.');
       await setActive({ session: attempt.createdSessionId });
       void rememberAuthMethod('id');

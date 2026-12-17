@@ -1,10 +1,16 @@
 # Changelog
 
+## 0.54.17 — Supabase-Auth staff can now sign in with their Zynalive ID too (owner, 17 Dec)
+
+- Owner asked for ID sign-in to work for Marvin's account as well, reversing what 0.54.16 below called a settled boundary. `internal_id_sign_in_lookup()` (`20261217030000_id_sign_in_supabase_auth.sql`) now also returns `auth_user_id`, so a Supabase-Auth staff account (today, just Marvin's) can go through: the `id-sign-in` Edge Function checks its password against Supabase Auth itself instead of Clerk (no Clerk identity to check against), and returns a Supabase session instead of a Clerk ticket. `id-login.tsx` sets that session (`staffAuthClient.auth.setSession`) the same way `StaffSignIn`/`sign-in.tsx` already do.
+- The one real trade-off, kept as small as possible: a Clerk sign-in ticket deliberately skips Clerk's second factor, which is why staff were refused here in the first place. Supabase-Auth sessions aren't covered by `staff_second_factor_ok()` yet (open gap, 0.54.14), so this path still refuses with the same `use_staff_sign_in`/`account_restricted` the Clerk path already used, whenever `platform_settings.staff_two_step.enforced` is on — today that's off, so Marvin's case works, but turning two-step enforcement on will lock Supabase-Auth staff out of ID sign-in until that gap closes too. Plain Clerk staff accounts (no `auth_user_id`) are refused on this screen exactly as before.
+- `docs/SECURITY.md`'s "Sign in with ID" section updated to describe both branches.
+
 ## 0.54.16 — Supabase Auth login also works on the regular consumer app (owner, 17 Dec)
 
 - Marvin tried to sign in to the regular app (not a staff portal) with her Zynalive ID + password and was correctly refused — ID sign-in deliberately blocks staff/admin accounts (`internal_id_sign_in_lookup`, reason `staff`), and her login is Supabase Auth, not Clerk, so it was never going to match there either. Her real login is email + password on admin./agency./reseller.zynalive.com.
 - Owner then asked to wire the same account into the regular zynalive.com app too. `src/app/(auth)/sign-in.tsx` (the plain email + password screen, used on the consumer app when it isn't a staff portal) now tries the Supabase Auth sign-in first, exactly like `StaffSignIn` already does — same `staffAuthClient`, same fallback. Nobody else has a Supabase Auth login, so this is a no-op for every other account and falls straight through to the unchanged Clerk flow.
-- "Sign in with ID" is intentionally untouched: that screen's staff refusal is a security boundary (staff logins must not be guessable/brute-forceable from the public ID-login screen), not a bug, so Marvin's app access goes through the email + password screen, not the ID screen.
+- "Sign in with ID" was intentionally left untouched here as a security boundary — since reversed above, at the owner's explicit request, by gating the new path on `staff_two_step.enforced` instead of removing the check outright.
 
 ## 0.54.15 — Fix: Phase 0's requesting_user_id() broke every Clerk login app-wide
 
