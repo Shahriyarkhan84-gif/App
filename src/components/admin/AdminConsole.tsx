@@ -9,7 +9,7 @@ import { AdminBackdrop, AdminSidebar, BriefingHero, DecisionList, HealthCard, Kp
 import { listStyle, useAct } from '@/components/admin/shared';
 import { PortalNoAccess } from '@/components/PortalNoAccess';
 import { resolveState, StateView } from '@/components/StateView';
-import { Button, Card, Chip, Input, Row, Screen, Text } from '@/components/ui';
+import { Button, Card, Chip, Input, Row, Screen, Sheet, Text } from '@/components/ui';
 import { U } from '@/lib/brand';
 import { Alert } from '@/lib/alert';
 import { enforceInRoom, invokeFn, rpc } from '@/lib/api';
@@ -115,6 +115,60 @@ type StaffRow = { id: string; display_name: string | null; username: string | nu
  * Owner-only: every admin/staff account and its role, with a role change. Never OWNER_ADMIN itself
  * (that stays a manual, database-level change) and never yourself (set_user_role enforces both).
  */
+/** Owner-only: create a brand-new staff login (Supabase Auth email + a one-time temporary
+ * password) at a role the owner picks. Server-checked (internal_owner_create_staff_id): never
+ * OWNER_ADMIN, owner-only, same rule as set_user_role. */
+function CreateStaffIdForm({ onCreated }: { onCreated: () => void }) {
+  const supabase = useSupabase();
+  const offline = useOffline();
+  const [busy, setBusy] = useState(false);
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [role, setRole] = useState<Extract<AppRole, 'SUPER_ADMIN' | 'AGENCY_ADMIN' | 'AGENCY_MEMBER'>>('AGENCY_ADMIN');
+  const [created, setCreated] = useState<{ name: string | null; email: string; password: string } | null>(null);
+  const ok = !!name.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const create = async () => {
+    setBusy(true);
+    try {
+      const result = await invokeFn<{ name: string | null; email: string; password: string }>(supabase, 'admin-create-staff-id', {
+        display_name: name.trim(), email: email.trim(), role,
+      });
+      setCreated(result);
+      setName('');
+      setEmail('');
+      onCreated();
+    } catch (e) {
+      Alert.alert('Could not create the login', friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card>
+      <Text variant="h3">Create staff ID</Text>
+      <Text muted>A new login for admin./agency./reseller.zynalive.com — never the owner console.</Text>
+      <Input label="Name" value={name} onChangeText={setName} placeholder="Full name" />
+      <Input label="Email" value={email} onChangeText={setEmail} placeholder="name@zynalive.com" keyboardType="email-address" autoCapitalize="none" />
+      <Row gap={8} style={{ flexWrap: 'wrap' }}>
+        {(['SUPER_ADMIN', 'AGENCY_ADMIN', 'AGENCY_MEMBER'] as const).map((r) => (
+          <Chip key={r} label={ROLE_LABELS[r]} selected={role === r} onPress={() => setRole(r)} />
+        ))}
+      </Row>
+      <Button title="Create" size="sm" disabled={!ok || offline} loading={busy} onPress={() => void create()} />
+      <Sheet visible={!!created} onClose={() => setCreated(null)} title="New staff login">
+        {created && (
+          <View style={{ gap: 10 }}>
+            <Text muted>Give this to {created.name ?? 'them'} privately. The password is shown only once and stored nowhere — ask them to change it after signing in.</Text>
+            <Text selectable variant="label">{created.email}</Text>
+            <Text selectable variant="h2" style={{ fontFamily: 'monospace', letterSpacing: 1 }}>{created.password}</Text>
+            <Button title="Done" onPress={() => setCreated(null)} />
+          </View>
+        )}
+      </Sheet>
+    </Card>
+  );
+}
+
 function AdminsStaffSection() {
   const supabase = useSupabase();
   const { c } = useTheme();
@@ -125,6 +179,7 @@ function AdminsStaffSection() {
   return (
     <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: (d) => d.length === 0, empty: { title: 'No staff accounts yet' } })}>
       <ScrollView contentContainerStyle={listStyle}>
+        <CreateStaffIdForm onCreated={reload} />
         <Text muted>Owner outranks everyone: only the owner can change a role here, and no one — including this page — can change the owner&apos;s own role.</Text>
         {(data ?? []).map((s) => (
           <Card key={s.id}>

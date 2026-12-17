@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.19 — Owner console: "Create staff ID" (owner, 17 Dec)
+
+- Owner asked for a way to create a brand-new staff login from the owner console, instead of doing it by hand against the live database (which 0.54.18's finding on Marvin's account needed). New "Create staff ID" card at the top of **Admins & staff**: name, email, and a role (`SUPER_ADMIN` / `AGENCY_ADMIN` / `AGENCY_MEMBER` — never `OWNER_ADMIN`), then a one-time Sheet with the email and a generated temporary password, same UX as the existing "Reset password" (`src/components/admin/OwnerControls.tsx`).
+- `supabase/functions/admin-create-staff-id/index.ts`: creates the Supabase Auth account (`auth.admin.createUser`, service role) with a random 16-char password, then calls the new `internal_owner_create_staff_id(p_owner, p_auth_user_id, p_display_name, p_role)` RPC (`20261217050000_owner_create_staff_id.sql`) to link the profile — owner-only, never grants `OWNER_ADMIN`, writes the audit line directly (not `private.audit()`, which would record a null actor under the service role with no JWT — same reasoning as `internal_staff_password_reset`). If the RPC rejects the request, the just-created auth user is deleted so nothing is left orphaned.
+- Test coverage added to `supabase/tests/10_must_pass.sql`: clients can't call the RPC directly, only the owner may call it, it never grants `OWNER_ADMIN` or `USER`, a blank name is refused, and a successful call is audited.
+
 ## 0.54.18 — Owner console at h1.zynalive.com, above the admin console (owner, 17 Dec)
 
 - Owner asked for an owner-only portal, admin "below" the owner, designed first in Figma (3 options on the existing admin console design, `docs/design/admin/admin-options-a-c.png`) and picked Option A, "Neon command" (`https://www.figma.com/design/gUWlwa3yNKt4yH2JiY56hI`).

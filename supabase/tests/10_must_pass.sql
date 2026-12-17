@@ -1233,6 +1233,27 @@ set role authenticated;
 select tests.fails($$select public.list_staff_accounts()$$, '%forbidden%', 'a plain user cannot list staff accounts');
 reset role;
 
+-- internal_owner_create_staff_id(): owner console "Create staff ID" (17 Dec 2026). Service-role
+-- only (the Edge Function creates the Supabase Auth user first); never OWNER_ADMIN, owner-only.
+select set_config('request.jwt.claims', '{"sub":"sec_owner"}', false);
+set role authenticated;
+select tests.fails($$select public.internal_owner_create_staff_id('sec_owner', gen_random_uuid(), 'New Staff', 'AGENCY_ADMIN')$$,
+  '%permission denied%', 'create staff id: clients cannot call it directly (Edge Function only)');
+reset role;
+select tests.fails($$select public.internal_owner_create_staff_id('sec_root2', gen_random_uuid(), 'New Staff', 'AGENCY_ADMIN')$$,
+  '%forbidden%', 'create staff id: a super admin cannot create one');
+select tests.fails($$select public.internal_owner_create_staff_id('sec_user', gen_random_uuid(), 'New Staff', 'AGENCY_ADMIN')$$,
+  '%forbidden%', 'create staff id: a plain user cannot create one');
+select tests.fails($$select public.internal_owner_create_staff_id('sec_owner', gen_random_uuid(), 'New Staff', 'OWNER_ADMIN')$$,
+  '%invalid_role%', 'create staff id: never grants OWNER_ADMIN');
+select tests.fails($$select public.internal_owner_create_staff_id('sec_owner', gen_random_uuid(), 'New Staff', 'USER')$$,
+  '%invalid_role%', 'create staff id: never grants a plain USER role');
+select tests.fails($$select public.internal_owner_create_staff_id('sec_owner', gen_random_uuid(), '  ', 'AGENCY_ADMIN')$$,
+  '%name_required%', 'create staff id: a blank name is refused');
+select tests.ok((public.internal_owner_create_staff_id('sec_owner', gen_random_uuid(), 'New Staff', 'SUPER_ADMIN')).role = 'SUPER_ADMIN',
+  'create staff id: the owner creates one at the role they pick');
+select tests.ok(exists(select 1 from public.audit_logs where action = 'staff_id_created' and actor_id = 'sec_owner'), 'create staff id: audited');
+
 -- Uploads need the host ID check.
 insert into public.profiles (id, username) values ('sec_host', 'sec_host');
 insert into public.hosts (user_id) values ('sec_host');

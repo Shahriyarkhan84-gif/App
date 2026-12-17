@@ -21,6 +21,12 @@
   `apply_moderation_action`: an `OWNER_ADMIN` target is never moderatable by anyone; a `SUPER_ADMIN`
   target needs `is_owner()` (otherwise `protected_account`, same as before for other staff).
   `is_platform_admin()` and `current_app_role()` are unchanged — they stay the "any staff admin" check.
+- **Owner console → "Create staff ID"** (17 Dec 2026): `internal_owner_create_staff_id` is the
+  server-side gate on `admin-create-staff-id` (service role only, creates the Supabase Auth account
+  first with `auth.admin.createUser`, then calls this RPC to link the profile). Owner-only
+  (`is_owner()`-equivalent check against the caller passed by the Edge Function); never grants
+  `OWNER_ADMIN`, only `SUPER_ADMIN` / `AGENCY_ADMIN` / `AGENCY_MEMBER`. The one-time password is
+  returned to the owner and stored nowhere, same as `admin-reset-password`.
 - `profiles.user_number` (public 8-digit ID) is assigned by a trigger on insert and can't be changed by anyone, service role included.
 - `become_host`, `create_agency`, `add_agency_member` set roles as side effects
   of authorized actions, never from client input.
