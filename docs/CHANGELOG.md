@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.54.13 — Staff sign-in (admin./agency./reseller.zynalive.com): Sunset coral kit (owner, 17 Dec)
+
+- Replaced the "Midnight gold" black-and-gold staff sign-in screen (picked 20 Nov) with the Sunset coral + frosted-glass kit: coral badge/headline accents, the form sits on a `GlassPanel` over the same ambient `GlowBackdrop` as the panels behind it, and the Continue/Verify buttons are now the shared `Button` component instead of a one-off gold gradient button.
+- Same screen, same logic (password → optional 6-digit code / backup code) — visual-only change.
+
 ## 0.54.12 — Agency and Reseller panels: Sunset coral kit + glass (owner, 17 Dec)
 
 - Agency portal (`src/app/agency.tsx`): replaced the "Midnight gold" black-and-gold look (picked 21 Nov) with the same Sunset coral + frosted-glass kit as the admin console — coral commission ring, coral accents, frosted `AgencyCard` panels over the ambient backdrop, the shared `Button`/`Chip` components instead of one-off gold buttons and chips. The screen now also follows the system light/dark theme like every other screen, instead of being forced into dark mode.
