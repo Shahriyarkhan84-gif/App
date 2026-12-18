@@ -1,8 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ScrollView, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { AdminSidebar, type NavGroup } from '@/components/admin/Dashboard';
+import { ConsoleTopNav } from '@/components/admin/ConsoleTopNav';
 import { brand, U } from '@/lib/brand';
 import { FadeIn, Pop, PressScale } from '@/components/Motion';
 import { DiamondBalanceCard, SendDiamondsCard, TransferHistory, type TransferEntry } from '@/components/DiamondTransfer';
@@ -36,6 +38,27 @@ type Portal = {
 const TABS = ['Make Money', 'Manage', 'Data'] as const;
 type Tab = (typeof TABS)[number];
 
+/** Wide (web) sidebar for the agency console, matching the architecture-doc's "Agency dashboard" list
+ * (owner, 18 Dec 2026). Each item points at the existing tab that already covers it — this round gives
+ * the agency portal the same shell as owner/admin, not new screens. Money-only rows (agent role can't
+ * see balances or earnings data) are left empty/disabled rather than hidden, so the item is still visible
+ * but explains itself via the "not built yet" style alert `AdminSidebar` already shows for empty items. */
+function agencyNavGroups(money: boolean): NavGroup[] {
+  return [{ title: 'Agency dashboard', items: [
+    { name: 'Dashboard', icon: 'home-outline', sections: ['Make Money'] },
+    { name: 'Recruit Hosts', icon: 'person-add-outline', sections: ['Make Money'] },
+    { name: 'Invite New Hosts', icon: 'share-social-outline', sections: ['Make Money'] },
+    { name: 'Manage Hosts', icon: 'people-outline', sections: ['Manage'] },
+    { name: 'Agency Wallet', icon: 'wallet-outline', sections: money ? ['Manage'] : [] },
+    { name: 'Withdrawal Requests', icon: 'trending-up-outline', sections: ['Make Money'] },
+    { name: 'Host Earnings', icon: 'cash-outline', sections: money ? ['Data'] : [] },
+    { name: 'Agency Statistics', icon: 'bar-chart-outline', sections: money ? ['Data'] : [] },
+    { name: 'Host Performance', icon: 'trophy-outline', sections: ['Manage'] },
+    { name: 'Agency Reports', icon: 'document-text-outline', sections: money ? ['Data'] : [] },
+    { name: 'Training', icon: 'school-outline', sections: [] },
+  ] }];
+}
+
 /** Agency center: commission ring, Make Money / Manage / Data tabs, the 4-digit code, hosts and applications. */
 export default function AgencyPortalScreen() {
   return <StaffTwoStepGate portal="agency portal"><AgencyPortal /></StaffTwoStepGate>;
@@ -50,6 +73,7 @@ function AgencyPortalScreenInner() {
   const supabase = useSupabase();
   const { c } = useTheme();
   const offline = useOffline();
+  const wide = useWindowDimensions().width >= 900;
   const [tab, setTab] = useState<Tab>('Make Money');
   const [list, setList] = useState<'Hosts' | 'Applications'>('Hosts');
   const { data, error, loading, reload } = useFocusedAsync(() => rpc<Portal>(supabase, 'agency_portal', {}), [], 'agency');
@@ -81,9 +105,16 @@ function AgencyPortalScreenInner() {
   const active = data?.agency.status === 'active';
 
   return (
-    <Screen edges={['bottom']}>
-      <Stack.Screen options={{ title: 'Agency center' }} />
+    <Screen edges={['bottom']} style={wide ? { flex: 1 } : undefined}>
+      {/* Wide (web) gets ConsoleTopNav instead; the native header stays for the phone app (owner, 18 Dec 2026). */}
+      <Stack.Screen options={{ title: 'Agency center', headerShown: !wide }} />
       <GlowBackdrop />
+      {wide && <ConsoleTopNav title="Agency console · agency.zynalive.com" />}
+      <View style={wide ? { flex: 1, flexDirection: 'row' } : { flex: 1 }}>
+        {wide && (
+          <AdminSidebar section={tab} groups={agencyNavGroups(money)} counts={null} onSelect={(s) => setTab(s as Tab)} />
+        )}
+        <View style={{ flex: 1 }}>
       <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
         {data && (
           <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 32, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
@@ -98,6 +129,7 @@ function AgencyPortalScreenInner() {
               {!active && <Text variant="caption" color={c.danger}>Suspended</Text>}
             </FadeIn>
 
+            {!wide && (
             <View accessibilityRole="tablist" style={{ flexDirection: 'row' }}>
               {TABS.map((t) => (
                 <PressScale key={t} onPress={() => setTab(t)} accessibilityRole="tab" accessibilityState={{ selected: tab === t }}
@@ -107,6 +139,7 @@ function AgencyPortalScreenInner() {
                 </PressScale>
               ))}
             </View>
+            )}
 
             {tab === 'Make Money' && (
               <>
@@ -229,6 +262,8 @@ function AgencyPortalScreenInner() {
           </ScrollView>
         )}
       </StateView>
+        </View>
+      </View>
     </Screen>
   );
 }

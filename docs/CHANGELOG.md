@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.54.38 — Agency and reseller consoles get the same top-nav + sidebar shell (18 Dec)
+
+- `src/app/agency.tsx` (wide/web only): adds `ConsoleTopNav` and an `AdminSidebar` using the architecture doc's "Agency dashboard" item list, each item pointing at whichever of the existing `Make Money` / `Manage` / `Data` tabs already covers it. Money-gated rows (`Agency Wallet`, `Host Earnings`, `Agency Statistics`, `Agency Reports`) stay empty/disabled for the `agent` role, same as today's tab content; `Training` has no screen and is left disabled rather than invented. Phones are unchanged — the native header and tab-chip row still render exactly as before.
+- `src/app/reseller-center.tsx` (wide/web only): same shell, with the architecture doc's "Diamond distribution" list. The page itself is a single scroll (stock, send form, history), so only `Dashboard` has a real section; `Buy Diamonds from Owner`, `Deposit Funds`, `Sell to Agencies`, `Customer Orders` and `Profit Reports` have no screen behind them yet and show disabled.
+- `ConsoleTopNav` moved out of `Dashboard.tsx` into its own file (`src/components/admin/ConsoleTopNav.tsx`) so agency/reseller — and `Dashboard.test.ts` — don't pull in Clerk just for the shell.
+- `admin/index`, `owner/index`, `agency` and `reseller-center` routes now turn off the native Stack header on wide screens (`headerShown: !wide`) since `ConsoleTopNav` replaces it there; phones keep the native header unchanged.
+- `StaffTwoStepGate`, `portalsInApp`/`PortalOnWeb`, `PortalNoAccess`, the `money` role gate and the suspended-agency checks are all unchanged — this is shell only, no new RPCs or screens.
+- typecheck, lint, check:duplicates, the full jest suite (137 tests) and build:web all pass.
+
 ## 0.54.37 — Real implementation: owner/admin console nav rebuilt around the management architecture (18 Dec)
 
 - Owner confirmed the Figma mockups and said to start on the real build. `src/components/admin/Dashboard.tsx` and `AdminConsole.tsx` now carry the actual nav: a shared `ConsoleTopNav`, a new grouped `AdminSidebar` (owner gets the architecture doc's 14 items + an "Operations" group; admin keeps today's flat 20-section list, unchanged), and `SectionSubTabs` for nav items that cover more than one existing screen. No `Section` key or admin-side screen was removed or renamed — only the navigation shell around them changed.

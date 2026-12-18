@@ -1,6 +1,9 @@
+import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 
+import { AdminSidebar, type NavGroup } from '@/components/admin/Dashboard';
+import { ConsoleTopNav } from '@/components/admin/ConsoleTopNav';
 import { DiamondBalanceCard, SendDiamondsCard, TransferHistory, type TransferEntry } from '@/components/DiamondTransfer';
 import { PortalNoAccess } from '@/components/PortalNoAccess';
 import { PortalOnWeb } from '@/components/PortalOnWeb';
@@ -19,6 +22,19 @@ import { displayName } from '@/lib/types';
 
 type Stock = { stock: number; active: boolean; entries: (Omit<TransferEntry, 'after'> & { stock_after: number })[] } | null;
 
+/** Wide (web) sidebar for the reseller console, matching the architecture-doc's "Diamond distribution"
+ * list (owner, 18 Dec 2026). The screen below is one page (stock, send form, history) — "Dashboard" is
+ * the only item with a real section behind it; the rest of the doc's items have no screen here yet, so
+ * they're left empty/disabled rather than invented. */
+const RESELLER_NAV: NavGroup[] = [{ title: 'Diamond distribution', items: [
+  { name: 'Dashboard', icon: 'home-outline', sections: ['main'] },
+  { name: 'Buy Diamonds from Owner', icon: 'arrow-down-circle-outline', sections: [] },
+  { name: 'Deposit Funds', icon: 'card-outline', sections: [] },
+  { name: 'Sell to Agencies', icon: 'people-outline', sections: [] },
+  { name: 'Customer Orders', icon: 'receipt-outline', sections: [] },
+  { name: 'Profit Reports', icon: 'bar-chart-outline', sections: [] },
+] }];
+
 /**
  * Reseller center: an official reseller's diamond stock (bought from the owner) and a form to send
  * diamonds to a buyer's Zynalive ID after the buyer pays them. The server checks everything again:
@@ -36,6 +52,7 @@ function ResellerCenter() {
 function ResellerCenterScreenInner() {
   const supabase = useSupabase();
   const offline = useOffline();
+  const wide = useWindowDimensions().width >= 900;
   const { profile } = useProfile();
   const [slip, setSlip] = useState<SlipEntry | null>(null);
   // After a send: the id of the newest transfer we already had, so the slip waits for the new one
@@ -64,8 +81,14 @@ function ResellerCenterScreenInner() {
   }
 
   return (
-    <Screen edges={['bottom']}>
+    <Screen edges={['bottom']} style={wide ? { flex: 1 } : undefined}>
+      {/* Wide (web) gets ConsoleTopNav instead; the native header stays for the phone app (owner, 18 Dec 2026). */}
+      <Stack.Screen options={{ title: 'Reseller center', headerShown: !wide }} />
       <GlowBackdrop />
+      {wide && <ConsoleTopNav title="Reseller console · reseller.zynalive.com" />}
+      <View style={wide ? { flex: 1, flexDirection: 'row' } : { flex: 1 }}>
+        {wide && <AdminSidebar section="main" groups={RESELLER_NAV} counts={null} onSelect={() => {}} />}
+        <View style={{ flex: 1 }}>
       <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
         {data && (
           <ScrollView contentContainerStyle={{ padding: 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
@@ -86,6 +109,8 @@ function ResellerCenterScreenInner() {
           </ScrollView>
         )}
       </StateView>
+        </View>
+      </View>
       <TransferSlip entry={slip} sender={{ name: profile ? displayName(profile) : 'Reseller', number: profile?.user_number ?? 0 }} onClose={() => setSlip(null)} />
     </Screen>
   );
