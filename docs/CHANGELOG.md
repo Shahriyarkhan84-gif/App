@@ -5,6 +5,7 @@
 - Owner asked for a reusable Figma component before finalizing the mobile dashboard options: "Figma glassy kit component."
 - Built in Figma (`gUWlwa3yNKt4yH2JiY56hI`, new page "Glassy kit — components"): a `Glass Kit Color` variable collection (Dark/Light modes, matching `theme.ts`'s `neon`/`sunset` exactly) plus three component sets — **Glass Panel** (base frosted container, blur 46, 1px border), **KPI Chip** (value + label), **Queue Row** (severity bar + title/detail + tag, 8 variants across Theme × Severity). All fills/strokes bound to the color variables, not hardcoded.
 - Added a **Showcase — Glassy kit** frame with real component instances placed on the actual dark/light page backgrounds, since a raw component-set node always renders on Figma's flat grey "shelf" background in the editor and in exports, which hid the translucency.
+- Owner asked to change the background colour of the glass surface itself: it's now a translucent 3-stop gradient using the app's real brand gradient tokens (`neon` purple for Dark, `sunset` coral for Light) instead of a flat tint, at the same translucency as before.
 - See `docs/OWNER_DASHBOARD_SPEC.md` for the full breakdown. No app code changed — Figma + docs only.
 
 ## 0.54.41 — Mobile dashboard: 3 Figma design options, not built yet (18 Dec)

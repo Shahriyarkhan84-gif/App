@@ -470,8 +470,11 @@ A raw Figma component-set node always renders on a flat neutral grey "shelf" in 
 that's Figma's own convention, not a design choice, and it hid the real translucency. Added a
 **Showcase — Glassy kit** frame (same page) with real *instances* of all three components placed on
 the app's actual dark (`neon`) and light (`sunset`) page backgrounds, so the frosted/blur effect reads
-correctly:
+correctly. The glass surface itself now carries the app's real brand gradient — `neon`'s
+`#9333EA → #7C3AED → #6D28D9` for Dark, `sunset`'s `#FF4E7A → #FF7A66 → #FFA14F` for Light — at the
+same translucency the flat `color/bg/surface` used before (0.55 dark / 0.62 light), instead of a flat
+tint:
 
-![Glassy kit showcase — Dark (neon) and Light (sunset) columns](design/owner/glassy-kit-showcase.png)
+![Glassy kit showcase — Dark (neon) and Light (sunset) columns, gradient glass surface](design/owner/glassy-kit-showcase.png)
 
 **No app code changed** — Figma + docs only.
