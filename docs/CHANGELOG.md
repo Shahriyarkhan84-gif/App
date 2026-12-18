@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.42 — Glassy kit: reusable Figma component library (18 Dec)
+
+- Owner asked for a reusable Figma component before finalizing the mobile dashboard options: "Figma glassy kit component."
+- Built in Figma (`gUWlwa3yNKt4yH2JiY56hI`, new page "Glassy kit — components"): a `Glass Kit Color` variable collection (Dark/Light modes, matching `theme.ts`'s `neon`/`sunset` exactly) plus three component sets — **Glass Panel** (base frosted container, blur 46, 1px border), **KPI Chip** (value + label), **Queue Row** (severity bar + title/detail + tag, 8 variants across Theme × Severity). All fills/strokes bound to the color variables, not hardcoded.
+- See `docs/OWNER_DASHBOARD_SPEC.md` for the full breakdown. No app code changed — Figma + docs only.
+
 ## 0.54.41 — Mobile dashboard: 3 Figma design options, not built yet (18 Dec)
 
 - Owner asked to redesign the dashboards for mobile. Option B's content already reaches phones on owner/admin, but unmodified from the web layout; agency/reseller's dashboard content is wide/web-only today, so phones there show none of it.

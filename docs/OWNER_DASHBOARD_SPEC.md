@@ -442,3 +442,27 @@ the same real data already used for the web build** (`BriefingSection`'s KPIs/`D
 `stats.in_review`/unverified-hosts/top-earners, reseller's stock + `kind === 'sent'` history) — nothing
 invented. Reseller has no decision queue on mobile either, same as web — its options use the stock
 number itself as the hero/primary content. **No app code changed this round** — Figma + docs only.
+
+## Glassy kit — reusable Figma component library (18 Dec 2026)
+
+Before any of the three mobile options is finalized, the owner asked for a reusable Figma component
+first, matching the glass/frosted look already used across the app (`GlassPanel`/`GlowBackdrop`,
+`src/components/ui.tsx`) instead of the one-off rectangles the mockup frames above use. Built in the
+same Figma file (`gUWlwa3yNKt4yH2JiY56hI`), new page **"Glassy kit — components"**:
+
+- **Color variables** (`Glass Kit Color` collection, modes Dark/Light, matching `neon`/`sunset` from
+  `src/lib/theme.ts` exactly): `color/bg/surface`, `color/border/glass`, `color/text/primary`,
+  `color/text/muted`, `color/bg/page`, and the four severity colors
+  `color/severity/{high,medium,low,ok}` (danger/warning/accent/success).
+- **Glass Panel** — component set, variant `Theme=Dark/Light`. The base frosted container: translucent
+  surface, 1px hairline border, background blur (radius 46, matching `GlassBlur`'s intensity 46), subtle
+  top sheen. Background for any card, chip, or row.
+- **KPI Chip** — component set, variant `Theme=Dark/Light`. Value + label, hug-sized, blur 24.
+- **Queue Row** — component set, variants `Theme=Dark/Light` × `Severity=High/Medium/Low/OK` (8 variants).
+  Severity color bar + title/detail text + severity tag, all bound to the severity color variables —
+  matches `ActionQueue`'s real severity mapping (high=danger, medium=warning, low=accent, ok=success).
+
+All fills/borders/text are bound to the variables above (not hardcoded), so switching a component
+instance's `Theme` variant switches every color at once. This is the piece the three mobile options
+(above) should be rebuilt from once the owner picks one, instead of each option's hand-drawn rectangles.
+**No app code changed** — Figma + docs only.
