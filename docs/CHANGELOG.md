@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.54.36 — Owner/admin/agency/reseller redesigned together around one management architecture (18 Dec)
+
+- Owner pasted a full management-architecture diagram (Owner → Admin → Agency Owner → Reseller → Users/Hosts/VIP/SVIP, with money-flow and permission-hierarchy charts) and asked for owner, admin, agency and reseller to be remade with it. The wireframe shell from the previous round (top nav + sidebar + widget grid) now applies to all four role consoles, each with the architecture doc's own section list as its sidebar.
+- Owner keeps a new "Operations" group under the architecture doc's 14 items (Moderation, Gifts, Events, Support) so it doesn't lose access the console already gives today — flagged to the owner as a question, not decided unilaterally.
+- Every item in the doc mapped to an existing section/RPC in `docs/OWNER_DASHBOARD_SPEC.md`'s new table; only two gaps found (admin-side Reseller Management, and a dedicated Reports & Analytics/BI screen).
+- Four Figma frames built on a new page in the same file (`docs/design/owner/four-consoles-composite.png`); a standalone Canva architecture infographic built alongside for sharing outside the codebase.
+- Still a mockup only — no RPC, RLS, role or payment-flow change was made. The doc's money flow (users → reseller → owner wallet) differs from the live flow (Stripe/Play billing → `internal_credit_payment()`); that stays as-is unless the owner explicitly asks for it.
+
 ## 0.54.35 — Owner dashboard: wireframe layout built exactly as drawn (18 Dec)
 
 - Owner sent a full ASCII wireframe (top nav: logo/search/notifications/messages/profile; sidebar; Dashboard content grid) — built exactly as specified, including all widgets: 4 KPI tiles (Users, Hosts, Revenue, Live), Revenue Chart + Live Activity, Recent Users + Pending Verification, Top Hosts + Recent Withdrawals.

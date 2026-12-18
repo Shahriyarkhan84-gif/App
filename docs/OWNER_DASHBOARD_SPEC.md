@@ -219,3 +219,103 @@ Withdrawals), each with sample data matching the style used everywhere else in t
 
 Page "Owner dashboard: wireframe layout (top nav + sidebar)" in the same Figma file:
 `https://www.figma.com/design/gUWlwa3yNKt4yH2JiY56hI`. Still a mockup — nothing built into the app.
+
+## Management architecture — all four consoles redesigned (18 Dec 2026, owner)
+
+The owner pasted a full management-architecture diagram (Owner → Admin → Agency Owner → Reseller →
+Users/Hosts/VIP/SVIP, with a money-flow and permission-hierarchy chart) and asked for owner, admin,
+agency and reseller to be remade together with this architecture. This supersedes the single-dashboard
+scope above: the wireframe shell (top nav + sidebar + widget grid) chosen two messages earlier now
+applies to **all four role consoles**, not just the owner's.
+
+**The owner box in the pasted doc (14 items) is the newest owner sidebar** — it settles the 13-item vs
+20-item question left open above (see the two notes right above this section): the owner's instruction
+is read as choosing the architecture doc's list as final, with one addition. The doc's owner box leaves
+out Reports, Moderation, Gifts, Events and Support — sections the current owner console *already* has
+(every admin section, since `AdminConsole.tsx`'s owner variant is every admin section plus two more). To
+avoid losing access the console gives today, the owner sidebar keeps an **"Operations" group** underneath
+the 14 architecture items, holding what the admin side covers that the architecture box doesn't. Flagged
+to the owner as a question, not decided unilaterally — see the "Still open" note below.
+
+### Role → section → existing code map
+
+| Architecture doc item | Existing section / RPC | Status |
+|---|---|---|
+| System Settings | `SettingsSection` (`AdminConsole.tsx`) | 🟡 partial |
+| Revenue & Finance | `BriefingSection` KPIs + `ai_reports` | 🟡 partial |
+| Wallet Management | `agency_balance`, `my_reseller_stock`, wallet RPCs | 🟡 partial |
+| Payment Gateways | `PaymentsSection` | ✅ done |
+| User Management | `UsersSection` | ✅ done |
+| Host Management | `HostsSection`, `HostApplicationsSection` | ✅ done |
+| Agency Management | `AgenciesSection` | ✅ done |
+| Reseller Management | *(no admin-side reseller management screen yet)* | ⬜ not started |
+| Admin Management | `AdminsStaffSection` | ✅ done |
+| KYC Verification | `HostApplicationsSection` (Didit review queue) | ✅ done |
+| Diamond & Coin Economy | `PackagesSection`, coin/diamond pricing RPCs | 🟡 partial |
+| Withdraw Approval | `WithdrawalsSection` | ✅ done |
+| Reports & Analytics | `ReportsSection` (moderation reports); no BI/analytics screen | 🟡 partial |
+| Security & Audit Logs | `SecurityTwoStepSection` + `AuditLogSection` | ✅ done |
+| *(Operations group, from admin console)* Moderation | `ReportsSection`, word filters | ✅ done |
+| *(Operations)* Gifts | `GiftsSection` | ✅ done |
+| *(Operations)* Events | `EventsSection` | ✅ done |
+| *(Operations)* Support | `SupportSection` | ✅ done |
+
+Admin console sidebar (per the doc's Admin box): Manage Users, Manage Hosts, Verify Zynalive ID,
+Ban/Suspend/Unban, Review Reports, Moderate Live Streams, Approve Host Applications, Manage Gifts,
+Manage Events, Customer Support, View Transactions, Agency Monitoring, Reseller Monitoring — all map to
+existing `AdminConsole.tsx` sections already (`UsersSection`, `HostsSection`, `HostApplicationsSection`,
+`ReportsSection`, `LiveRoomsSection`, `GiftsSection`, `EventsSection`, `SupportSection`,
+`PaymentsSection`, `AgenciesSection`); "Reseller Monitoring" is the one gap, same as the owner side.
+
+Agency and reseller consoles are **not** built on `AdminConsole.tsx` today — they're separate, simpler
+mobile-first screens (`src/app/agency.tsx`, `src/app/reseller-center.tsx`) reached at `agency.zynalive.com`
+and `reseller.zynalive.com` (`src/lib/subdomain.ts`). Every item in the doc's Agency Owner and Reseller
+boxes already has a working RPC and screen section behind it (recruiting via the agency code, host list,
+earnings, agency wallet/balance via `agency_balance`, withdrawal via `/earnings`, diamond stock via
+`my_reseller_stock`, sends via `reseller_send_diamonds`) — this round gives them the same top-nav +
+sidebar + widget-grid shell as owner/admin, not new functionality.
+
+### Four-console mockup
+
+Built in the same Figma file, new page "Four consoles: owner · admin · agency · reseller"
+(`https://www.figma.com/design/gUWlwa3yNKt4yH2JiY56hI`), reusing the wireframe's top-nav/sidebar/widget
+tokens. Each frame keeps the same dot convention as the gap table above (🟢 done · 🟡 partial · ⬜ not
+started):
+
+![Four consoles: owner, admin, agency, reseller](design/owner/four-consoles-composite.png)
+
+- **Owner** — the wireframe shell with the architecture doc's 14-item sidebar plus the "Operations"
+  group; dashboard adds a platform wallet tile and an admin/agency/reseller rollup.
+- **Admin** — the doc's 13-item Admin sidebar; dashboard surfaces open reports, pending ID checks, live
+  rooms and open support tickets.
+- **Agency** — the doc's 10-item Agency Owner sidebar; dashboard surfaces hosts, host earnings, agency
+  wallet, withdrawal requests and the invite link — all data that already exists in `agency_portal`,
+  `agency_stats`, `agency_balance`.
+- **Reseller** — the doc's 8-item Reseller sidebar; dashboard surfaces diamond stock, wallet balance,
+  sales/profit and customer orders — all data that already exists in `my_reseller_stock` and the
+  reseller transfer RPCs.
+
+Diamond/bean unit names used throughout match the app's real brand units (`U.spend` = diamonds, `U.earn`
+= beans; `src/lib/brand.ts`), not the generic "coins"/"diamonds" wording in the pasted doc.
+
+### Architecture diagram (Canva)
+
+The org chart, money-flow and access-level diagram itself — the document the owner pasted — was also
+rebuilt as a standalone Canva infographic, for sharing outside the codebase (a slide, a printed sheet, a
+page for new staff): https://canva.link/w34b390n50zdysf
+
+### Still open — not decided by this round
+
+- **Owner sidebar's "Operations" group**: added so the owner doesn't lose today's access to Reports,
+  Moderation, Gifts, Events, Support. The owner should confirm this group stays, or say if those should
+  move under Admin only.
+- **Money flow** ("Users → Reseller Payment → Owner Wallet", with Owner Wallet branching to Agency
+  Commissions / Host Withdrawals / Platform Revenue / Operational Expenses) and the **permission
+  hierarchy** in the pasted doc describe a different payment and role flow than what's live today: users
+  pay by Stripe or Google Play billing directly, and coins are credited only by `internal_credit_payment()`
+  from a verified webhook or `payments-reconcile`, not via a reseller-mediated flow for everyone. The
+  mockups above show the new navigation and screens only — **no RPC, RLS policy, or role/payment change
+  has been made**. Any change to how money or roles actually flow needs the owner's explicit go-ahead
+  first, per `AGENTS.md`'s "never trust the client" / "AI proposes, owners approve" rules.
+- **Reseller Management (admin-side) and Reports & Analytics (BI/analytics)** have no existing screen —
+  flagged 🟡/⬜ in the gap table above, not yet scoped as build items.
