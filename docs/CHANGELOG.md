@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.30 — Promoted staff keep ID sign-in until they set up two-step (18 Dec)
+
+- Owner: the moment someone is promoted to agency staff (`add_agency_member`, `create_agency`'s manager) or joins the reseller program, "Sign in with ID" started refusing them outright with "Staff accounts sign in with email, password and their two-step code" — even though nobody has that staff login set up the instant they're promoted; they'd been signing in with their ID like anyone else.
+- `internal_id_sign_in_lookup` (`20261218040000_id_sign_in_before_totp.sql`) now only refuses AGENCY_ADMIN/AGENCY_MEMBER/agency staff/active resellers once they've confirmed their own two-step (`staff_totp.confirmed_at`) — until then, ID sign-in behaves exactly as before the promotion (still needs a correct password, unchanged). `OWNER_ADMIN`/`SUPER_ADMIN` are untouched and still refused immediately: those are created directly through "Create staff ID" with a password handed over on the spot, not a silent promotion, so there's nothing to fix there.
+- `supabase/tests/10_must_pass.sql`: the existing "resellers are refused" case now expects a reseller with no two-step set up to get through, plus a new case for one who has confirmed two-step, who's still refused. `docs/SECURITY.md`'s "Sign in with ID" section updated.
+
 ## 0.54.29 — Search opens right on Home, no jump to Party (18 Dec)
 
 - Owner correction on 0.54.28: tapping Home's search icon shouldn't switch tabs at all — "search someone ID on home page not on party page (party page search and home page search are different but linked)".

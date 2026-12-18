@@ -237,6 +237,8 @@ Since 21 Nov 2026 there is `/id-login` and the `id-sign-in` Edge Function. The f
 
 Unknown IDs and wrong passwords get the same `wrong_id_or_password`. No password or ID is stored or logged by the function.
 
+**Promoted staff keep ID sign-in until they set up two-step (18 Dec 2026, owner):** `add_agency_member`, `create_agency`'s manager, and joining the reseller program all flip `is_staff` the instant they run — but the person being promoted hasn't set up a staff login at that point, so `internal_id_sign_in_lookup` no longer refuses them for being staff until they've confirmed their own `staff_totp` (the app's own two-step record, `confirmed_at` set once "Set up two-step verification" on the Me page is completed). Until then, AGENCY_ADMIN, AGENCY_MEMBER, agency staff and active resellers sign in with their ID exactly as before the promotion — still needing a correct password, same as any account. `OWNER_ADMIN` and `SUPER_ADMIN` are unaffected and still refused immediately: both are created through "Create staff ID" with a temporary password handed over on the spot, not a silent promotion, so there's no lockout to fix there. A Supabase-Auth staff account is also unaffected (step 3 above).
+
 ## Website security headers (`vercel.json`, 10 Dec 2026)
 
 Every page is sent with:

@@ -2155,8 +2155,14 @@ select tests.ok((select count(*) from public.audit_logs where action = 'staff_pa
 select tests.ok(not has_function_privilege('anon', 'public.internal_id_sign_in_lookup(bigint)', 'execute'), 'id sign-in: signed-out visitors cannot call the lookup');
 select tests.ok(not has_function_privilege('authenticated', 'public.internal_id_sign_in_lookup(bigint)', 'execute'), 'id sign-in: signed-in users cannot call the lookup');
 select tests.ok((public.internal_id_sign_in_lookup((select user_number from public.profiles where id = 'pw_user')) ->> 'user_id') = 'pw_user', 'id sign-in: an ordinary user is found by ID');
-select tests.ok((public.internal_id_sign_in_lookup((select user_number from public.profiles where id = 'pw_reseller')) ->> 'reason') = 'staff', 'id sign-in: resellers are refused (staff page only)');
-select tests.ok((public.internal_id_sign_in_lookup((select user_number from public.profiles where id = 'pw_super')) ->> 'reason') = 'staff', 'id sign-in: admins are refused (staff page only)');
+-- Promoted staff (owner/admin/agency owner's doing) keep ID sign-in until they confirm their own
+-- two-step verification (20261218040000) -- pw_reseller has none set up yet, so still gets through.
+select tests.ok((public.internal_id_sign_in_lookup((select user_number from public.profiles where id = 'pw_reseller')) ->> 'ok')::boolean = true, 'id sign-in: a reseller with no two-step set up yet can still sign in with ID');
+insert into public.profiles (id, username, display_name) values ('pw_reseller_2fa', 'pw_reseller_2fa', 'PW Reseller 2FA');
+insert into public.resellers (user_id, whatsapp) values ('pw_reseller_2fa', '923001234569');
+insert into public.staff_totp (user_id, secret, confirmed_at) values ('pw_reseller_2fa', decode('00', 'hex'), now());
+select tests.ok((public.internal_id_sign_in_lookup((select user_number from public.profiles where id = 'pw_reseller_2fa')) ->> 'reason') = 'staff', 'id sign-in: a reseller who has set up two-step is refused (staff page only)');
+select tests.ok((public.internal_id_sign_in_lookup((select user_number from public.profiles where id = 'pw_super')) ->> 'reason') = 'staff', 'id sign-in: OWNER_ADMIN/SUPER_ADMIN are refused immediately, two-step or not (staff ID is handed over with a password already)');
 select tests.ok((public.internal_id_sign_in_lookup(-1) ->> 'ok')::boolean = false, 'id sign-in: an unknown ID is refused');
 
 ---------------------------------------------------------------------------------------
