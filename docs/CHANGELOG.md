@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.41 — Mobile dashboard: 3 Figma design options, not built yet (18 Dec)
+
+- Owner asked to redesign the dashboards for mobile. Option B's content already reaches phones on owner/admin, but unmodified from the web layout; agency/reseller's dashboard content is wide/web-only today, so phones there show none of it.
+- Built three phone-width (390px) options in Figma (`gUWlwa3yNKt4yH2JiY56hI`, page "Mobile dashboards: 3 design options (A/B/C)"), 12 frames: **A** stacked cards with a 2×2 KPI grid and big 72px tap targets, **B** segmented tabs (Overview/Queue/Health) with a horizontal-scroll KPI chip row, **C** a priority feed — one hero number, inline KPI badges, a single dense ranked list. See `docs/OWNER_DASHBOARD_SPEC.md` for the write-up and composite image.
+- Same real data as the web build (no new fields invented); no recommendation made, no app code changed — per `AGENTS.md`'s redesign rule, waits on the owner's pick.
+
 ## 0.54.40 — Dashboard home page: Option B built for all four consoles (18 Dec)
 
 - Owner picked **Option B** (action/queue-first) from the three Figma options below, for owner, admin, agency and reseller alike.

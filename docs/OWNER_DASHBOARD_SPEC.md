@@ -414,3 +414,31 @@ What changed, by console:
   `src/lib/resellerDashboard.ts` (Clerk-free, unit-tested).
 
 Not verified this round: the logged-in UI was not visually checked in a browser.
+
+## Mobile dashboards — 3 design options (18 Dec 2026, not yet built)
+
+Option B's dashboard content reaches phones already on owner/admin (shared `BriefingSection`), but it
+is the unmodified web layout, not a mobile-specific design — and agency/reseller's new dashboard content
+is wide/web-only, so phones there show none of it. Three structurally different **phone-width (390px)**
+options, same data, built in Figma (`gUWlwa3yNKt4yH2JiY56hI`, page "Mobile dashboards: 3 design options
+(A/B/C)"), 12 frames (3 options × 4 roles):
+
+![Three mobile dashboard design options — A, B, C, each with owner/admin/agency/reseller](design/owner/dashboard-mobile-three-options.png)
+
+- **Option A — Stacked cards, 2×2 KPI grid.** A 2-column KPI grid (not a 1-row strip, which wraps badly
+  at 390px) over big 72px-tall queue rows with a full-width severity bar along the top of each card —
+  easier to scan and tap one-handed than the web's thin left bar.
+- **Option B — Segmented tabs (Overview / Queue / Health) + horizontal-scroll KPI chips.** Splits what
+  the web page shows all at once into three swipeable tabs, defaulting to Queue (the actionable one),
+  so a phone screen isn't asked to show hero + KPIs + queue + health all in one scroll. KPIs become a
+  horizontally scrollable chip row instead of a grid or strip.
+- **Option C — Priority feed.** One huge hero number ("12 things need your decision") replaces the KPI
+  tiles/strip entirely; secondary KPIs shrink to small inline pill badges; the queue becomes a single
+  dense 48px-row feed (dot + label + severity, no bars) so more of it fits above the fold.
+
+None is recommended — per `AGENTS.md`'s redesign rule, this is the owner's call, and it can be the same
+option as the already-built web Option B's content pattern or a different one. **Every widget mirrors
+the same real data already used for the web build** (`BriefingSection`'s KPIs/`DecisionList`, agency's
+`stats.in_review`/unverified-hosts/top-earners, reseller's stock + `kind === 'sent'` history) — nothing
+invented. Reseller has no decision queue on mobile either, same as web — its options use the stock
+number itself as the hero/primary content. **No app code changed this round** — Figma + docs only.
