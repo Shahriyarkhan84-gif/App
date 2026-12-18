@@ -359,6 +359,19 @@ export function ViewerCount({ count }: { count: number }) {
   );
 }
 
+/** Small icon + label pill on the brand gradient (or gold). The "Lv N" wealth-level star on Me,
+ * also wired onto the full profile and the mini profile card (owner, 18 Dec 2026). */
+export function GradientBadge({ icon, label, gold }: { icon: IconName; label: string; gold?: boolean }) {
+  const { c } = useTheme();
+  return (
+    <LinearGradient colors={gold ? c.goldGradient : c.accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }}>
+      <Ionicons name={icon} size={11} color={gold ? c.onGold : c.primaryText} />
+      <Text color={gold ? c.onGold : c.primaryText} style={{ fontSize: 12, fontWeight: '800' }}>{label}</Text>
+    </LinearGradient>
+  );
+}
+
 /** Blue verified tick: a blue seal with a white check (people who passed the ID check). */
 export function VerifiedTick({ size = 18, label = 'Verified' }: { size?: number; label?: string }) {
   const { c } = useTheme();

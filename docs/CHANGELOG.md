@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.54.27 — Wealth level star badge, consistent on every profile (18 Dec)
+
+- Owner: the "⭐ Lv N" wealth-level pill on Me should appear the same way on the full profile and the mini profile card — those two instead showed a smaller, tier-coloured square badge (diamond icon) for wealth level.
+- New `GradientBadge` (`src/components/ui.tsx`) is Me's existing star pill (icon + label on the brand gradient, or gold) promoted to a shared component — no visual change on Me, just de-duplicated. Wired onto `user/[id].tsx` (full profile) and `ProfileCard.tsx` (mini profile, shown from a live room) in place of `LevelBadge kind="wealth"`. Host level (the mic badge, tier-coloured) is unrelated and unchanged everywhere.
+
 ## 0.54.26 — New logo everywhere else: website, OG image, install profile (18 Dec)
 
 - Follow-up to 0.54.25: the coral/sunset "Z" wasn't yet on the marketing website or social share image, both still the old neon-on-black mark.

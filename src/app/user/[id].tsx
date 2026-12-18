@@ -16,7 +16,7 @@ import { PressScale } from '@/components/Motion';
 import { OfficialBadge, TestBadge } from '@/components/PinnedProfiles';
 import { resolveState, StateView } from '@/components/StateView';
 import { Object3DButton } from '@/components/Object3DButton';
-import { compactNumber, GlassSheen, IconButton, RoleBadges, Row, Screen, Sheet, Text, TextTabs } from '@/components/ui';
+import { compactNumber, GlassSheen, GradientBadge, IconButton, RoleBadges, Row, Screen, Sheet, Text, TextTabs } from '@/components/ui';
 import { VisitorsList } from '@/components/VisitorsList';
 import { ProfileMedia } from '@/components/ProfileMedia';
 import { Alert } from '@/lib/alert';
@@ -198,7 +198,7 @@ export default function UserProfileScreen() {
                       {/* Level badges on the left, Visitors on the right of the same line (owner, 13 Nov). */}
                       <Row gap={6}>
                         <Row gap={6} style={{ flex: 1, flexWrap: 'wrap' }}>
-                          {lv && lv.wealth > 0 && <LevelBadge kind="wealth" level={lv.wealth} size="md" />}
+                          {lv && lv.wealth > 0 && <GradientBadge icon="star" label={`Lv ${lv.wealth}`} />}
                           {lv && lv.host > 0 && data.host && <LevelBadge kind="host" level={lv.host} size="md" />}
                           <RoleBadges profile={data.profile} small checkOwner />
                         </Row>

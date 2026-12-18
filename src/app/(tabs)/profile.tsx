@@ -13,7 +13,7 @@ import { FadeIn, PressScale } from '@/components/Motion';
 import { useLevelsOf } from '@/components/LevelBadge';
 import { FramedAvatar } from '@/components/FramedAvatar';
 import { CountryOwnerTag } from '@/components/CountryOwnerTag';
-import { AgencyOwnerBadge, compactNumber, Row, Screen, Text, type IconName } from '@/components/ui';
+import { AgencyOwnerBadge, compactNumber, GradientBadge, Row, Screen, Text, type IconName } from '@/components/ui';
 import { hasFeature, U } from '@/lib/brand';
 import { useTheme } from '@/lib/theme';
 import { Alert } from '@/lib/alert';
@@ -160,8 +160,8 @@ export default function ProfileScreen() {
                   </Row>
                   <Text color={N.muted} selectable style={{ fontSize: 13 }}>ID: {profile.user_number}</Text>
                   <Row gap={6} style={{ flexWrap: 'wrap' }}>
-                    <Badge icon="star" label={`Lv ${wealth}`} />
-                    {svip > 0 && <Badge icon="diamond" label={`SVIP ${svip}`} gold />}
+                    <GradientBadge icon="star" label={`Lv ${wealth}`} />
+                    {svip > 0 && <GradientBadge icon="diamond" label={`SVIP ${svip}`} gold />}
                   </Row>
                 </View>
                 <Ionicons name="chevron-forward" size={20} color={N.muted} />
@@ -233,17 +233,6 @@ export default function ProfileScreen() {
 function useN() {
   const { c } = useTheme();
   return { c, bg: c.background, glass: c.surface, line: c.border, text: c.text, muted: c.textMuted, purple: c.primary, violet: c.primary, cyan: c.text, gold: c.goldText };
-}
-
-function Badge({ icon, label, gold }: { icon: IconName; label: string; gold?: boolean }) {
-  const { c } = useTheme();
-  return (
-    <LinearGradient colors={gold ? c.goldGradient : c.accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }}>
-      <Ionicons name={icon} size={11} color={gold ? c.onGold : c.primaryText} />
-      <Text color={gold ? c.onGold : c.primaryText} style={{ fontSize: 12, fontWeight: '800' }}>{label}</Text>
-    </LinearGradient>
-  );
 }
 
 /** Diamonds or Beans: a gradient card with a soft round icon, the balance and an arrow. */

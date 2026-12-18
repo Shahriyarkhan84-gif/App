@@ -18,7 +18,7 @@ import { useSupabase } from '@/lib/supabase';
 import { liveColors as c } from '@/lib/theme';
 
 import { LevelBadge, useLevelsOf } from './LevelBadge';
-import { compactNumber, RoleBadges, Row, Text } from './ui';
+import { compactNumber, GradientBadge, RoleBadges, Row, Text } from './ui';
 
 const CARD = '#0B0E14';
 const BLUE = ['#3B8EF0', '#1E5BB8'] as const;
@@ -177,7 +177,7 @@ export function ProfileCard({ userId, roomId, hostId, canModerate, isHost, onClo
                     <RoleBadges profile={p} small checkOwner />
                   </Row>
                   <Row gap={6} style={{ flexWrap: 'wrap' }}>
-                    {lv && lv.wealth > 0 && <LevelBadge kind="wealth" level={lv.wealth} />}
+                    {lv && lv.wealth > 0 && <GradientBadge icon="star" label={`Lv ${lv.wealth}`} />}
                     {lv && lv.host > 0 && <LevelBadge kind="host" level={lv.host} />}
                     {location ? <Text variant="caption" color="rgba(255,255,255,0.75)">{location}</Text> : null}
                   </Row>
