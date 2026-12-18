@@ -306,9 +306,9 @@ page for new staff): https://canva.link/w34b390n50zdysf
 
 ### Still open — not decided by this round
 
-- **Owner sidebar's "Operations" group**: added so the owner doesn't lose today's access to Reports,
-  Moderation, Gifts, Events, Support. The owner should confirm this group stays, or say if those should
-  move under Admin only.
+- ~~**Owner sidebar's "Operations" group**~~ — owner confirmed (18 Dec 2026): it stays. The owner
+  sidebar is the architecture doc's 14 items plus "Operations" (Moderation, Gifts, Events, Support)
+  underneath, final.
 - **Money flow** ("Users → Reseller Payment → Owner Wallet", with Owner Wallet branching to Agency
   Commissions / Host Withdrawals / Platform Revenue / Operational Expenses) and the **permission
   hierarchy** in the pasted doc describe a different payment and role flow than what's live today: users
