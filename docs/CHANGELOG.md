@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.54.35 — Owner dashboard: wireframe layout built exactly as drawn (18 Dec)
+
+- Owner sent a full ASCII wireframe (top nav: logo/search/notifications/messages/profile; sidebar; Dashboard content grid) — built exactly as specified, including all widgets: 4 KPI tiles (Users, Hosts, Revenue, Live), Revenue Chart + Live Activity, Recent Users + Pending Verification, Top Hosts + Recent Withdrawals.
+- `docs/OWNER_DASHBOARD_SPEC.md` now has this as its own section (`docs/design/owner/owner-wireframe-layout.png`), flagged as not yet reconciled with the 20-item sidebar from the previous round — this wireframe's sidebar is shorter (13 items). Owner needs to confirm which sidebar list is final.
+
 ## 0.54.34 — Owner dashboard: updated 20-item sidebar redesign (18 Dec)
 
 - Owner gave a revised sidebar list for the owner panel, replacing the earlier 14-section tree with 20 top-level items: `VIP & SVIP Management`, `Agency Management` and `Reseller Management` split out on their own, plus `Notifications`, `Security Center`, `Audit Logs` and `System Monitoring` promoted to top-level sections.

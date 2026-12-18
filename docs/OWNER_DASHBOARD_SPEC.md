@@ -173,3 +173,49 @@ Page "Owner dashboard: updated sidebar (20 sections)" in the same Figma file:
 Not built into the app yet — still a Figma mockup. The gap table near the top of this doc (section
 numbers 1–14) predates this list and needs re-mapping to the 20 items above once the owner confirms
 this is the final sidebar; flagged in `docs/REMAINING_WORK.md`.
+
+## Wireframe layout — top nav + sidebar + Dashboard widgets (18 Dec 2026, owner)
+
+Owner then gave a full wireframe (top nav bar, sidebar, and the exact widget layout for the Dashboard
+page itself), built exactly as drawn:
+
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ Top Navigation                                                               │
+│ Logo | Search | Notifications | Messages | Profile                           │
+├───────────────┬──────────────────────────────────────────────────────────────┤
+│ Sidebar       │ Dashboard                                                    │
+│               │ ┌────────┐ ┌────────┐ ┌────────┐ ┌────────┐                  │
+│ Dashboard     │ │Users   │ │Hosts   │ │Revenue │ │Live    │                  │
+│ Users         │ └────────┘ └────────┘ └────────┘ └────────┘                  │
+│ Hosts         │                                                              │
+│ Verification  │ Revenue Chart              Live Activity                     │
+│ Live          │                                                              │
+│ Wallet        │ Recent Users             Pending Verification                │
+│ Payments      │                                                              │
+│ Gifts         │ Top Hosts                Recent Withdrawals                  │
+│ Agencies      │                                                              │
+│ Resellers     │                                                              │
+│ Moderation    │                                                              │
+│ Analytics     │                                                              │
+│ Support       │                                                              │
+│ Settings      │                                                              │
+└───────────────┴──────────────────────────────────────────────────────────────┘
+```
+
+Note: this sidebar (13 items + Dashboard) is shorter than the 20-item list above — it reads as the
+owner narrowing back down to a simpler top level (`Verification` instead of `ID Verification`,
+`Wallet`/`Payments` instead of `Wallet Management`/`Payment Center`, no separate VIP/SVIP, Agency vs
+Reseller still split, no Notifications/Security Center/Audit Logs/System Monitoring rows). Treated as
+the newest sidebar draft; not reconciled with the 20-item list yet — needs the owner to confirm which
+one is final before the gap table gets re-mapped.
+
+Built with a top nav bar (logo, search box, notification/message icon stand-ins, profile avatar) plus
+the exact Dashboard content grid: 4 KPI tiles (Users, Hosts, Revenue, Live), then three two-up widget
+rows (Revenue Chart + Live Activity, Recent Users + Pending Verification, Top Hosts + Recent
+Withdrawals), each with sample data matching the style used everywhere else in these mockups:
+
+![Owner panel wireframe layout - top nav, sidebar, Dashboard widgets](design/owner/owner-wireframe-layout.png)
+
+Page "Owner dashboard: wireframe layout (top nav + sidebar)" in the same Figma file:
+`https://www.figma.com/design/gUWlwa3yNKt4yH2JiY56hI`. Still a mockup — nothing built into the app.
