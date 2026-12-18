@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.54.39 — Dashboard home page: 3 Figma design options, not built yet (18 Dec)
+
+- Owner asked for a new design (same architecture doc, re-pasted unchanged) for "the dashboard" — clarified that what's live today (0.54.37–0.54.38) is only the nav **shell**; the per-role dashboard **home page** (KPI tiles, charts, decision queue) from the earlier Figma mockups was never built into the real app.
+- Built three structurally different design options for that home page in Figma (`gUWlwa3yNKt4yH2JiY56hI`, page "Dashboard home: 3 design options (A/B/C)"), same nav shell, 4 roles each (12 frames): **A** metrics-grid (KPI tiles + chart + decision list), **B** action/queue-first (urgency-ranked task list is the main view, KPIs shrink to a strip), **C** trend/chart-first (one dominant chart, KPIs as inline chips, a real data table instead of a bulleted list). See `docs/OWNER_DASHBOARD_SPEC.md` for the full write-up and composite image.
+- Every widget ties to a data source that already exists (Briefing KPIs/`useQueueCounts`, `agency_portal`/`agency_stats`/`agency_balance`, `my_reseller_stock` + transfer history); anything without a real screen (Reports & Analytics/BI, Wallet Management, Training, the reseller buy/deposit/sell/orders/reports items) is marked as a gap on every frame, not invented.
+- No recommendation made, no app code changed — per `AGENTS.md`'s redesign rule, this waits on the owner's pick (and whether it's the same option across all four consoles or different per console).
+
 ## 0.54.38 — Agency and reseller consoles get the same top-nav + sidebar shell (18 Dec)
 
 - `src/app/agency.tsx` (wide/web only): adds `ConsoleTopNav` and an `AdminSidebar` using the architecture doc's "Agency dashboard" item list, each item pointing at whichever of the existing `Make Money` / `Manage` / `Data` tabs already covers it. Money-gated rows (`Agency Wallet`, `Host Earnings`, `Agency Statistics`, `Agency Reports`) stay empty/disabled for the `agent` role, same as today's tab content; `Training` has no screen and is left disabled rather than invented. Phones are unchanged — the native header and tab-chip row still render exactly as before.

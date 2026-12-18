@@ -326,3 +326,40 @@ page for new staff): https://canva.link/w34b390n50zdysf
 - ~~**Reseller Management (admin-side)**~~ — correction (18 Dec 2026): `ResellersSection` already
   exists and is wired up; this was never actually a gap. **Reports & Analytics (BI/analytics)** is the
   one real gap — flagged 🟡 in the table above, not yet scoped as a build item.
+
+## Dashboard home page — 3 design options (18 Dec 2026, not yet built)
+
+What shipped earlier this round (`src/app/agency.tsx`, `src/app/reseller-center.tsx`,
+`src/components/admin/AdminConsole.tsx`) is only the **nav shell** — `ConsoleTopNav` + `AdminSidebar`
+wrapped around each console's existing screens. The actual dashboard **home page** per role (KPI tiles,
+charts, a decision queue) was mocked up earlier in Figma but never built into the real app; the live
+`/owner`, `/admin`, `agency.tsx` "Make Money" tab and `reseller-center.tsx` still show their original
+content, not a dashboard-style landing view.
+
+Three structurally different options for that home page, same data, same nav shell, 4 roles each (12
+frames), built in Figma (`gUWlwa3yNKt4yH2JiY56hI`, page "Dashboard home: 3 design options (A/B/C)"):
+
+![Three dashboard-home design options — A, B, C, each with owner/admin/agency/reseller](design/owner/dashboard-home-three-options.png)
+
+- **Option A — Metrics-first grid.** KPI tiles across the top (big numbers), then a two-column row:
+  trend chart (left) + "Needs your decision" list (right), then a secondary rollup list.
+- **Option B — Action/queue-first.** KPIs shrink to a slim inline strip; the dominant element is a
+  single urgency-ranked action queue (severity-colored bar per row: high/medium/low/ok), with the
+  rollup and chart demoted below it.
+- **Option C — Trend/chart-first.** One large chart dominates the top; KPIs become small inline chips
+  below it; secondary data is a real table (header row + striped rows) instead of a bulleted list.
+
+None is recommended — per `AGENTS.md`'s redesign rule, this is the owner's call. The three options can
+be picked once for all four consoles, or a different option per console (e.g. Option B for owner/admin
+where approvals are time-sensitive, Option C for agency/reseller where the trend matters more).
+
+**Every widget is tied to a real data source already in the app** — Briefing KPIs / `useQueueCounts` /
+`health_runs` (owner, admin), `agency_portal` / `agency_stats` / `agency_balance` / `agency_commission`
+(agency), `my_reseller_stock` + transfer history (reseller). Nothing shown is invented: each frame also
+has a "Real gaps" banner listing the architecture-doc items with no screen behind them yet (Reports &
+Analytics/BI, Wallet Management, Training, and the reseller items — Buy Diamonds from Owner, Deposit
+Funds, Sell to Agencies, Customer Orders, Profit Reports). Building the admin frames' shorter 13-item
+list (vs. today's 20-section list) would also narrow admin's reach (dropping Withdrawals, Refunds,
+Settings, Packages, Audit log, AI proposals) — that is a staff-access decision for the owner, not made
+here. **No app code changed this round** — Figma + docs only, per the redesign rule (three options,
+no recommendation, no build until the owner picks).
