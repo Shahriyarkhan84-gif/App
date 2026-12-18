@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.54.28 — Home's search icon opens Party's search, keyboard up (18 Dec)
+
+- Owner: tapping the search icon on Home just silently switches to the Party tab — search lives there (rooms, people, Host IDs), but with no visible search box focused it looked like a dead tap or a bug.
+- `index.tsx`'s search button now pushes `/party?focus=1`; Party reads that param (`useLocalSearchParams`) and focuses its existing search input on arrival, so the keyboard is already up and it's clear search is where you landed.
+
 ## 0.54.27 — Wealth level star badge, consistent on every profile (18 Dec)
 
 - Owner: the "⭐ Lv N" wealth-level pill on Me should appear the same way on the full profile and the mini profile card — those two instead showed a smaller, tier-coloured square badge (diamond icon) for wealth level.

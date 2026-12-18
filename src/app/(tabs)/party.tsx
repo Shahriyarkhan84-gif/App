@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, TextInput, View } from 'react-native';
 
 import { useTabBarSpace } from '@/components/Menus';
@@ -27,6 +27,11 @@ export default function PartyScreen() {
   const { c, radius } = useTheme();
   const offline = useOffline();
   const [query, setQuery] = useState('');
+  // Home's search icon lands here with ?focus=1 (search lives on Party, not its own screen); open the
+  // keyboard right away so the tap doesn't look like it just switched tabs for no reason (owner, 18 Dec).
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const searchRef = useRef<TextInput>(null);
+  useEffect(() => { if (focus) searchRef.current?.focus(); }, [focus]);
   const [people, setPeople] = useState<{ q: string; rows: Person[]; failed?: boolean } | null>(null);
   // Smart search (by meaning, en/ur/hi): live rooms ranked by Pinecone; null when it isn't available.
   const [smart, setSmart] = useState<{ q: string; rooms: Room[] } | null>(null);
@@ -143,6 +148,7 @@ export default function PartyScreen() {
         <View style={{ justifyContent: 'center' }}>
           <Ionicons name="search" size={18} color={c.textFaint} style={{ position: 'absolute', left: 16, zIndex: 1 }} />
           <TextInput
+            ref={searchRef}
             value={query}
             onChangeText={setQuery}
             placeholder="Search rooms, people or ID"

@@ -218,7 +218,9 @@ export default function HomeScreen() {
         <Row style={{ justifyContent: 'space-between', paddingTop: insets.top + 4, paddingBottom: 10, paddingHorizontal: GRID_PAD + 8, maxWidth: 1100, width: '100%', alignSelf: 'center' }}>
           <Text color={c.text} style={{ fontFamily: fonts.brand, fontSize: 26, lineHeight: 32 }}>Zynalive</Text>
           <Row gap={4}>
-            {hasFeature('partyRooms') && <IconButton icon="search" label="Search" bg="transparent" color={c.text} onPress={() => router.push('/party')} />}
+            {/* Search lives on Party (rooms, people and IDs); focus=1 opens it with the keyboard up
+                so it doesn't look like a dead tap that just switched tabs (owner, 18 Dec). */}
+            {hasFeature('partyRooms') && <IconButton icon="search" label="Search" bg="transparent" color={c.text} onPress={() => router.push({ pathname: '/party', params: { focus: '1' } })} />}
             <LiveBell rooms={data ? data.followingLive : []} color={c.text} />
           </Row>
         </Row>
