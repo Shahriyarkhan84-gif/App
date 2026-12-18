@@ -22,7 +22,9 @@ import {
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { brand } from '@/lib/brand';
+import type { Person } from '@/lib/peopleSearch';
 import { bodyFont, fonts, liveColors, UI_SCALE, useTheme, type TypeVariant } from '@/lib/theme';
+import { displayName } from '@/lib/types';
 
 import { CountryOwnerTag } from './CountryOwnerTag';
 import { PressScale, Pulse } from './Motion';
@@ -488,6 +490,22 @@ export function Input({ label, error, style, onFocus, onBlur, ...props }: TextIn
 
 export function Row({ children, gap = 12, style }: { children: ReactNode; gap?: number; style?: StyleProp<ViewStyle> }) {
   return <View style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]}>{children}</View>;
+}
+
+/** One person search result: avatar, name, ID/@username/country. Shared by Party's search and
+ * Home's inline search, so a person looks the same wherever they're found (owner, 18 Dec 2026). */
+export function PersonRow({ person, onPress }: { person: Person; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button">
+      <Row style={{ paddingVertical: 8 }}>
+        <Avatar uri={person.avatar_url} name={displayName(person)} />
+        <View style={{ flex: 1 }}>
+          <Text variant="label">{displayName(person)}</Text>
+          <Text variant="caption" faint>{[`ID ${person.user_number}`, person.username && `@${person.username}`, person.country].filter(Boolean).join(' · ')}</Text>
+        </View>
+      </Row>
+    </Pressable>
+  );
 }
 
 /** Tappable list row with icon and chevron (settings / profile menus). */

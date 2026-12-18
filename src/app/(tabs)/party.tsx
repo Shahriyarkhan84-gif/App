@@ -1,24 +1,23 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, TextInput, View } from 'react-native';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { FlatList, RefreshControl, TextInput, View } from 'react-native';
 
 import { useTabBarSpace } from '@/components/Menus';
 import { FadeIn, PressScale, stagger } from '@/components/Motion';
 import { resolveState, StateView } from '@/components/StateView';
-import { Avatar, Button, compactNumber, glassShadow, Row, Screen, Sheet, Text } from '@/components/ui';
+import { Avatar, Button, compactNumber, glassShadow, PersonRow, Row, Screen, Sheet, Text } from '@/components/ui';
 import { Alert } from '@/lib/alert';
 import { rpc, smartSearch } from '@/lib/api';
 import { errorCode, friendlyError } from '@/lib/errors';
 import { useFocusedAsync, useOffline } from '@/lib/hooks';
+import { usePeopleSearch } from '@/lib/peopleSearch';
 import { liveRoomsByIds } from '@/lib/smartSearch';
 import { useSupabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/lib/theme';
-import { categoryLabel, displayName, normalizeRooms, ROOM_SELECT, type Profile, type Room } from '@/lib/types';
+import { categoryLabel, displayName, normalizeRooms, ROOM_SELECT, type Room } from '@/lib/types';
 
 type Mode = 'live' | 'voice' | 'video';
-
-type Person = Pick<Profile, 'id' | 'user_number' | 'display_name' | 'username' | 'avatar_url' | 'country'>;
 
 /** Party: voice and video party rooms first, then every live room; search people and Host IDs. */
 export default function PartyScreen() {
@@ -27,12 +26,7 @@ export default function PartyScreen() {
   const { c, radius } = useTheme();
   const offline = useOffline();
   const [query, setQuery] = useState('');
-  // Home's search icon lands here with ?focus=1 (search lives on Party, not its own screen); open the
-  // keyboard right away so the tap doesn't look like it just switched tabs for no reason (owner, 18 Dec).
-  const { focus } = useLocalSearchParams<{ focus?: string }>();
-  const searchRef = useRef<TextInput>(null);
-  useEffect(() => { if (focus) searchRef.current?.focus(); }, [focus]);
-  const [people, setPeople] = useState<{ q: string; rows: Person[]; failed?: boolean } | null>(null);
+  const people = usePeopleSearch(supabase, query);
   // Smart search (by meaning, en/ur/hi): live rooms ranked by Pinecone; null when it isn't available.
   const [smart, setSmart] = useState<{ q: string; rooms: Room[] } | null>(null);
   const [starting, setStarting] = useState(false);
@@ -77,32 +71,11 @@ export default function PartyScreen() {
     }
   };
 
-  // People search by name, @username, or 8-digit ID (the same number is their Host ID).
+  // Rooms by meaning (en/ur/hi), alongside the exact-word matches below; quietly skipped if it fails.
   const q = query.trim();
   useEffect(() => {
     if (q.length < 2) return;
     let cancelled = false;
-    const t = setTimeout(async () => {
-      let rows: Person[] = [];
-      let failed = false;
-      if (/^\d{8}$/.test(q)) {
-        const { data, error } = await supabase.from('profiles').select('id,user_number,display_name,username,avatar_url,country')
-          .eq('user_number', Number(q)).is('deleted_at', null).limit(1);
-        if (error) failed = true;
-        rows = (data ?? []) as Person[];
-      } else {
-        // Characters that would break the filter syntax are dropped; too short a term searches nothing.
-        const term = q.replace(/[%_,()@*.:"\\]/g, ' ').trim();
-        if (term.length >= 2) {
-          const { data, error } = await supabase.from('profiles').select('id,user_number,display_name,username,avatar_url,country')
-            .or(`username.ilike.%${term}%,display_name.ilike.%${term}%`).is('deleted_at', null).limit(10);
-          if (error) failed = true;
-          rows = (data ?? []) as Person[];
-        }
-      }
-      if (!cancelled) setPeople({ q, rows, failed });
-    }, 300);
-    // Rooms by meaning, alongside the exact-word matches below; quietly skipped if it fails.
     const ts = setTimeout(async () => {
       try {
         const { results } = await smartSearch(supabase, { q, limit: 20 });
@@ -114,12 +87,11 @@ export default function PartyScreen() {
     }, 350);
     return () => {
       cancelled = true;
-      clearTimeout(t);
       clearTimeout(ts);
     };
   }, [q, supabase]);
 
-  const searching = q.length >= 2;
+  const searching = people.searching;
   const needle = q.toLowerCase();
   const wordMatches = (rooms.data ?? []).filter((r) =>
     !searching || [r.title, r.category, displayName(r.host)].some((s) => s.toLowerCase().includes(needle)),
@@ -128,13 +100,13 @@ export default function PartyScreen() {
   const smartRooms = searching && smart?.q === q ? smart.rooms : [];
   const smartIds = new Set(smartRooms.map((r) => r.id));
   const matchingRooms = [...smartRooms, ...wordMatches.filter((r) => !smartIds.has(r.id))];
-  const matchingPeople = searching && people?.q === q ? people.rows : [];
+  const matchingPeople = people.rows;
 
   const state = resolveState({
     offline, loading: rooms.loading, error: rooms.error, data: rooms.data, onRetry: rooms.reload,
-    isEmpty: () => matchingRooms.length === 0 && matchingPeople.length === 0 && !(searching && people?.q !== q),
+    isEmpty: () => matchingRooms.length === 0 && matchingPeople.length === 0 && !people.pending,
     empty: searching
-      ? (people?.failed ? { title: "Couldn't search right now", body: 'Check your connection and try again.' } : { title: 'No matches', body: 'Try another name or an 8-digit ID.' })
+      ? (people.failed ? { title: "Couldn't search right now", body: 'Check your connection and try again.' } : { title: 'No matches', body: 'Try another name or an 8-digit ID.' })
       : { title: 'No rooms are live', body: 'Start your own and invite your fans.' },
   });
 
@@ -148,7 +120,6 @@ export default function PartyScreen() {
         <View style={{ justifyContent: 'center' }}>
           <Ionicons name="search" size={18} color={c.textFaint} style={{ position: 'absolute', left: 16, zIndex: 1 }} />
           <TextInput
-            ref={searchRef}
             value={query}
             onChangeText={setQuery}
             placeholder="Search rooms, people or ID"
@@ -172,15 +143,7 @@ export default function PartyScreen() {
               <View style={{ gap: 4, marginBottom: 8 }}>
                 <Text variant="h3">People</Text>
                 {matchingPeople.map((p) => (
-                  <Pressable key={p.id} onPress={() => router.push({ pathname: '/user/[id]', params: { id: p.id } })} accessibilityRole="button">
-                    <Row style={{ paddingVertical: 8 }}>
-                      <Avatar uri={p.avatar_url} name={displayName(p)} />
-                      <View style={{ flex: 1 }}>
-                        <Text variant="label">{displayName(p)}</Text>
-                        <Text variant="caption" faint>{[`ID ${p.user_number}`, p.username && `@${p.username}`, p.country].filter(Boolean).join(' · ')}</Text>
-                      </View>
-                    </Row>
-                  </Pressable>
+                  <PersonRow key={p.id} person={p} onPress={() => router.push({ pathname: '/user/[id]', params: { id: p.id } })} />
                 ))}
                 {matchingRooms.length > 0 && <Text variant="h3" style={{ marginTop: 8 }}>Rooms</Text>}
               </View>

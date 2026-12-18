@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.29 — Search opens right on Home, no jump to Party (18 Dec)
+
+- Owner correction on 0.54.28: tapping Home's search icon shouldn't switch tabs at all — "search someone ID on home page not on party page (party page search and home page search are different but linked)".
+- `index.tsx`'s search icon now expands into a text input in the header itself; matching people (by name or 8-digit ID) show in a short list right below, and tapping one opens their profile — no navigation to `/party`, and the `?focus=1` redirect from 0.54.28 is removed.
+- The actual lookup (exact-ID or name/`@username` `ilike` match) was pulled out of `party.tsx` into a shared hook, `usePeopleSearch` (`src/lib/peopleSearch.ts`), and the matching-person row into a shared `PersonRow` (`src/components/ui.tsx`). Party's own search box keeps working exactly as before, just now calling the same hook — Home and Party are separate search boxes sharing one search engine, as the owner asked.
+
 ## 0.54.28 — Home's search icon opens Party's search, keyboard up (18 Dec)
 
 - Owner: tapping the search icon on Home just silently switches to the Party tab — search lives there (rooms, people, Host IDs), but with no visible search box focused it looked like a dead tap or a bug.

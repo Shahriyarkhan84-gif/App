@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ScrollView, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 
@@ -16,10 +16,11 @@ import { LiveBell } from '@/components/FollowingLive';
 import { useTabBarSpace } from '@/components/Menus';
 import { FadeIn, PressScale, stagger } from '@/components/Motion';
 import { resolveState, StateView } from '@/components/StateView';
-import { glassShadow, IconButton, Row, Screen, Text } from '@/components/ui';
+import { glassShadow, IconButton, PersonRow, Row, Screen, Text } from '@/components/ui';
 import { hasFeature } from '@/lib/brand';
 import { useFocusedAsync, useOffline, useRealtime } from '@/lib/hooks';
 import { useContentWidth } from '@/lib/layout';
+import { usePeopleSearch } from '@/lib/peopleSearch';
 import { useProfile } from '@/lib/profile';
 import { useSupabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/lib/theme';
@@ -51,10 +52,19 @@ export default function HomeScreen() {
   const supabase = useSupabase();
   const { userId } = useAuth();
   const { profile } = useProfile();
-  const { c } = useTheme();
+  const { c, radius } = useTheme();
   const offline = useOffline();
   const width = useContentWidth();
   const [feed, setFeed] = useState<Feed>('popular');
+  // Inline search right on Home: the icon expands into a text input here, no jump to Party
+  // (owner, 18 Dec 2026: "Don't jump to party page ... home page search" — Party keeps its own
+  // search box; both call the same usePeopleSearch so a person is found the same way either place.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const searchInputRef = useRef<TextInput>(null);
+  const people = usePeopleSearch(supabase, searchOpen ? searchQuery : '');
+  const openSearch = () => { setSearchOpen(true); requestAnimationFrame(() => searchInputRef.current?.focus()); };
+  const closeSearch = () => { setSearchOpen(false); setSearchQuery(''); };
   // Home design A (13 Nov) has no category chips: every category shows.
   const category: string = 'all';
   // 2 columns on every phone width (compact through xlarge); 4 on tablets, 5 on wide computer screens.
@@ -216,15 +226,45 @@ export default function HomeScreen() {
       <View style={{ borderBottomLeftRadius: 36, borderBottomRightRadius: 36, overflow: 'hidden', borderBottomWidth: 2, borderColor: c.accent }}>
         <LinearGradient colors={c.sky} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', inset: 0 }} />
         <Row style={{ justifyContent: 'space-between', paddingTop: insets.top + 4, paddingBottom: 10, paddingHorizontal: GRID_PAD + 8, maxWidth: 1100, width: '100%', alignSelf: 'center' }}>
-          <Text color={c.text} style={{ fontFamily: fonts.brand, fontSize: 26, lineHeight: 32 }}>Zynalive</Text>
-          <Row gap={4}>
-            {/* Search lives on Party (rooms, people and IDs); focus=1 opens it with the keyboard up
-                so it doesn't look like a dead tap that just switched tabs (owner, 18 Dec). */}
-            {hasFeature('partyRooms') && <IconButton icon="search" label="Search" bg="transparent" color={c.text} onPress={() => router.push({ pathname: '/party', params: { focus: '1' } })} />}
-            <LiveBell rooms={data ? data.followingLive : []} color={c.text} />
-          </Row>
+          {searchOpen ? (
+            <>
+              <TextInput
+                ref={searchInputRef}
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder="Search someone by name or ID"
+                placeholderTextColor={c.textFaint}
+                autoCapitalize="none"
+                autoCorrect={false}
+                accessibilityLabel="Search someone by name or ID"
+                style={{ flex: 1, height: 40, borderRadius: radius.pill, borderWidth: 1, borderColor: c.violetBorder, backgroundColor: c.surfaceRaised, color: c.text, paddingHorizontal: 16, fontSize: 15, fontFamily: fonts.regular }}
+              />
+              <IconButton icon="close" label="Close search" bg="transparent" color={c.text} onPress={closeSearch} />
+            </>
+          ) : (
+            <>
+              <Text color={c.text} style={{ fontFamily: fonts.brand, fontSize: 26, lineHeight: 32 }}>Zynalive</Text>
+              <Row gap={4}>
+                {/* Search opens right here on Home — no jump to Party (owner, 18 Dec). */}
+                <IconButton icon="search" label="Search" bg="transparent" color={c.text} onPress={openSearch} />
+                <LiveBell rooms={data ? data.followingLive : []} color={c.text} />
+              </Row>
+            </>
+          )}
         </Row>
       </View>
+      {searchOpen && searchQuery.trim().length >= 2 && (
+        <View style={{ paddingHorizontal: GRID_PAD + 8, paddingTop: 10, gap: 4, maxWidth: 1100, width: '100%', alignSelf: 'center' }}>
+          {people.rows.map((p) => (
+            <PersonRow key={p.id} person={p} onPress={() => { closeSearch(); router.push({ pathname: '/user/[id]', params: { id: p.id } }); }} />
+          ))}
+          {!people.pending && people.rows.length === 0 && (
+            <Text variant="caption" muted style={{ paddingVertical: 12 }}>
+              {people.failed ? "Couldn't search right now." : 'No matches. Try another name or an 8-digit ID.'}
+            </Text>
+          )}
+        </View>
+      )}
       <StateView state={state}>
         <ScrollView
           contentContainerStyle={{ paddingHorizontal: GRID_PAD, paddingTop: GRID_GAP, paddingBottom: tabSpace + 32, gap: GRID_GAP, maxWidth: 1100, width: '100%', alignSelf: 'center' }}
