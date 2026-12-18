@@ -473,7 +473,9 @@ the app's actual dark (`neon`) and light (`sunset`) page backgrounds, so the fro
 correctly. The glass surface itself now carries the app's real brand gradient — `neon`'s
 `#9333EA → #7C3AED → #6D28D9` for Dark, `sunset`'s `#FF4E7A → #FF7A66 → #FFA14F` for Light — at the
 same translucency the flat `color/bg/surface` used before (0.55 dark / 0.62 light), instead of a flat
-tint:
+tint. The gradient made Queue Row's severity tag (HIGH/MEDIUM/LOW/OK) hard to read wherever its color
+was close to the gradient behind it — fixed by giving the tag a solid scrim pill (dark 40%-black /
+light 80%-white) so it reads on any part of the gradient:
 
 ![Glassy kit showcase — Dark (neon) and Light (sunset) columns, gradient glass surface](design/owner/glassy-kit-showcase.png)
 
