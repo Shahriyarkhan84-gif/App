@@ -4,6 +4,7 @@ import { Platform, ScrollView, View } from 'react-native';
 
 import { PressScale } from '@/components/Motion';
 import { Button, GlassBlur, GlassPanel, GlowBackdrop, Row, Text, type IconName } from '@/components/ui';
+import { Alert } from '@/lib/alert';
 import { useFocusedAsync } from '@/lib/hooks';
 import { useSupabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/lib/theme';
@@ -13,23 +14,91 @@ import { fonts, useTheme } from '@/lib/theme';
 // surfaces. Grouped sidebar with counts, a coral hero with a shield badge, glass number cards, the
 // "Needs your decision" queue and system health. `GlassPanel`/`GlowBackdrop` now live in `@/components/ui`
 // so the Agency and Reseller panels can reuse the same glass system (owner, 17 Dec 2026).
+//
+// Management-architecture redesign (owner, 18 Dec 2026): the owner pasted a management hierarchy
+// (Owner > Admin > Agency Owner > Reseller) and asked for owner/admin/agency/reseller to share one
+// nav shape. Each sidebar item now points to one or more existing `AdminConsole` sections (`sections`)
+// instead of exactly one — a nav item with several sections shows them as sub-tab chips in the body,
+// the same pattern `AgenciesSection`/`SupportSection` already use internally. The admin console keeps
+// its existing flat, ungrouped section list (every current admin section still a tab) — only its visual
+// shell changes; the owner console's nav is reorganized around the pasted architecture's 14 items plus
+// an "Operations" group underneath, so nothing the owner could already do becomes unreachable.
 
 export { GlassPanel, GlowBackdrop as AdminBackdrop };
 
 export type QueueKey = 'Withdrawals' | 'Host applications' | 'Reports' | 'AI proposals' | 'Refunds' | 'Support';
 export type QueueCounts = Record<QueueKey, number>;
 
-/** The sidebar: sections in groups, each with an icon. `owner` inserts the OWNER ONLY group (gold dot in Figma). */
-export function navGroups(owner: boolean): { title: string; items: { name: string; icon: IconName }[] }[] {
-  return [
-    { title: 'Overview', items: [{ name: 'Briefing', icon: 'home-outline' }] },
-    ...(owner ? [{ title: 'Owner only', items: [{ name: 'Admins & staff', icon: 'key-outline' as IconName }, { name: 'Security & 2FA', icon: 'shield-checkmark-outline' as IconName }] }] : []),
-    { title: 'People', items: [{ name: 'Users', icon: 'person-outline' }, { name: 'Hosts', icon: 'videocam-outline' }, { name: 'Host applications', icon: 'checkbox-outline' }, { name: 'Agencies', icon: 'people-outline' }, { name: 'Resellers', icon: 'diamond-outline' }] },
-    { title: 'Money', items: [{ name: 'Payments', icon: 'card-outline' }, { name: 'Withdrawals', icon: 'trending-up-outline' }, { name: 'Refunds', icon: 'return-down-back-outline' }, { name: 'Packages', icon: 'pricetags-outline' }] },
-    { title: 'Content', items: [{ name: 'Live rooms', icon: 'eye-outline' }, { name: 'Events', icon: 'trophy-outline' }, { name: 'Gifts', icon: 'gift-outline' }, { name: 'Frames', icon: 'images-outline' }] },
-    { title: 'Safety', items: [{ name: 'Reports', icon: 'shield-outline' }, { name: 'Support', icon: 'chatbubble-outline' }, { name: 'AI proposals', icon: 'sparkles-outline' }, { name: 'Word filters', icon: 'filter-outline' }, { name: 'Audit log', icon: 'list-outline' }] },
-    { title: '', items: [{ name: 'Settings', icon: 'settings-outline' }] },
-  ];
+export type NavItem = { name: string; icon: IconName; sections: string[] };
+export type NavGroup = { title: string; items: NavItem[] };
+
+const ADMIN_FLAT_GROUPS: NavGroup[] = [
+  { title: 'Overview', items: [{ name: 'Briefing', icon: 'home-outline', sections: ['Briefing'] }] },
+  { title: 'People', items: [
+    { name: 'Users', icon: 'person-outline', sections: ['Users'] },
+    { name: 'Hosts', icon: 'videocam-outline', sections: ['Hosts'] },
+    { name: 'Host applications', icon: 'checkbox-outline', sections: ['Host applications'] },
+    { name: 'Agencies', icon: 'people-outline', sections: ['Agencies'] },
+    { name: 'Resellers', icon: 'diamond-outline', sections: ['Resellers'] },
+  ] },
+  { title: 'Money', items: [
+    { name: 'Payments', icon: 'card-outline', sections: ['Payments'] },
+    { name: 'Withdrawals', icon: 'trending-up-outline', sections: ['Withdrawals'] },
+    { name: 'Refunds', icon: 'return-down-back-outline', sections: ['Refunds'] },
+    { name: 'Packages', icon: 'pricetags-outline', sections: ['Packages'] },
+  ] },
+  { title: 'Content', items: [
+    { name: 'Live rooms', icon: 'eye-outline', sections: ['Live rooms'] },
+    { name: 'Events', icon: 'trophy-outline', sections: ['Events'] },
+    { name: 'Gifts', icon: 'gift-outline', sections: ['Gifts'] },
+    { name: 'Frames', icon: 'images-outline', sections: ['Frames'] },
+  ] },
+  { title: 'Safety', items: [
+    { name: 'Reports', icon: 'shield-outline', sections: ['Reports'] },
+    { name: 'Support', icon: 'chatbubble-outline', sections: ['Support'] },
+    { name: 'AI proposals', icon: 'sparkles-outline', sections: ['AI proposals'] },
+    { name: 'Word filters', icon: 'filter-outline', sections: ['Word filters'] },
+    { name: 'Audit log', icon: 'list-outline', sections: ['Audit log'] },
+  ] },
+  { title: '', items: [{ name: 'Settings', icon: 'settings-outline', sections: ['Settings'] }] },
+];
+
+/** Owner nav: the pasted architecture's 14 top-level items, each pointing at the existing section(s)
+ * that already cover it, plus an "Operations" group for what the admin console covers that the
+ * architecture doc's 14 items leave out (owner confirmed 18 Dec 2026: this group stays). */
+const OWNER_ARCHITECTURE_GROUPS: NavGroup[] = [
+  { title: 'Owner · full access', items: [
+    { name: 'Dashboard', icon: 'home-outline', sections: ['Briefing'] },
+    { name: 'User Management', icon: 'person-outline', sections: ['Users'] },
+    { name: 'Host Management', icon: 'videocam-outline', sections: ['Hosts'] },
+    { name: 'Agency Management', icon: 'people-outline', sections: ['Agencies'] },
+    { name: 'Reseller Management', icon: 'diamond-outline', sections: ['Resellers'] },
+    { name: 'Admin Management', icon: 'key-outline', sections: ['Admins & staff'] },
+    { name: 'KYC Verification', icon: 'checkbox-outline', sections: ['Host applications'] },
+    { name: 'Diamond & Coin Economy', icon: 'pricetags-outline', sections: ['Packages'] },
+    // No dedicated wallet-balance screen exists yet — Agencies/Resellers are already reachable above,
+    // and giving this the same sections would make them light up under two nav items at once, with the
+    // Resellers sub-tab unreachable (whichever item's lookup runs first wins). Left as a real gap
+    // instead, same as Reports & Analytics below.
+    { name: 'Wallet Management', icon: 'wallet-outline', sections: [] },
+    { name: 'Payment Gateways', icon: 'card-outline', sections: ['Payments'] },
+    { name: 'Withdraw Approval', icon: 'trending-up-outline', sections: ['Withdrawals', 'Refunds'] },
+    { name: 'Reports & Analytics', icon: 'bar-chart-outline', sections: [] },
+    { name: 'Security & Audit Logs', icon: 'shield-checkmark-outline', sections: ['Security & 2FA', 'Audit log'] },
+    { name: 'System Settings', icon: 'settings-outline', sections: ['Settings'] },
+  ] },
+  { title: 'Operations (from admin console)', items: [
+    { name: 'Moderation', icon: 'shield-outline', sections: ['Reports', 'Live rooms', 'AI proposals', 'Word filters'] },
+    { name: 'Gifts & packages', icon: 'gift-outline', sections: ['Gifts', 'Frames'] },
+    { name: 'Events', icon: 'trophy-outline', sections: ['Events'] },
+    { name: 'Support inbox', icon: 'chatbubble-outline', sections: ['Support'] },
+  ] },
+];
+
+/** The sidebar groups for this console: the admin console's existing flat list, or the owner's
+ * architecture-based nav (owner=true). */
+export function navGroups(owner: boolean): NavGroup[] {
+  return owner ? OWNER_ARCHITECTURE_GROUPS : ADMIN_FLAT_GROUPS;
 }
 
 /** Total waiting for the owner across the queues. */
@@ -64,25 +133,31 @@ export function useQueueCounts() {
   }, [], 'admin-queue-counts');
 }
 
-export function AdminSidebar({ section, onSelect, counts, owner = false }: { section: string; onSelect: (s: string) => void; counts: QueueCounts | null | undefined; owner?: boolean }) {
+/** Sum of the queue badge across every section a nav item covers (0 if none are queues). */
+function itemCount(it: NavItem, counts: QueueCounts | null | undefined) {
+  return it.sections.reduce((sum, s) => sum + (counts?.[s as QueueKey] ?? 0), 0);
+}
+
+export function AdminSidebar({ section, onSelect, counts, owner = false, groups }: { section: string; onSelect: (s: string) => void; counts: QueueCounts | null | undefined; owner?: boolean; /** Override the owner/admin console nav — agency and reseller pass their own groups here. */ groups?: NavGroup[] }) {
   const { c, scheme } = useTheme();
   return (
     <View style={{ width: 260 }}>
       {Platform.OS !== 'android' && <GlassBlur intensity={46} tint={scheme === 'dark' ? 'dark' : 'light'} />}
       <View pointerEvents="none" style={{ position: 'absolute', inset: 0, backgroundColor: scheme === 'dark' ? 'rgba(20,12,16,0.6)' : 'rgba(255,255,255,0.58)', borderRightWidth: 1, borderRightColor: scheme === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.7)' }} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingVertical: 24, gap: 2 }}>
-      <Text color={c.text} style={{ fontFamily: fonts.brand, fontSize: 24, lineHeight: 28 }}>zynalive</Text>
-      <Text variant="caption" color={c.accent} style={{ marginBottom: 8 }}>{owner ? 'Owner console · h1' : 'Owner console'}</Text>
-      {navGroups(owner).map((g) => (
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingVertical: 20, gap: 2 }}>
+      {(groups ?? navGroups(owner)).map((g) => (
         <View key={g.title || 'end'} style={{ gap: 2, marginTop: 12 }}>
           {!!g.title && <Text variant="caption" color={c.textFaint} style={{ paddingHorizontal: 12, marginBottom: 2 }}>{g.title}</Text>}
           {g.items.map((it) => {
-            const on = section === it.name;
-            const n = counts?.[it.name as QueueKey] ?? 0;
+            const on = it.sections.includes(section);
+            const n = itemCount(it, counts);
+            const empty = it.sections.length === 0;
             return (
-              <PressScale key={it.name} onPress={() => onSelect(it.name)} accessibilityRole="button" accessibilityState={{ selected: on }}
+              <PressScale key={it.name}
+                onPress={() => (empty ? Alert.alert(it.name, 'Not built yet — no screen behind this item.') : onSelect(it.sections[0]))}
+                accessibilityRole="button" accessibilityState={{ selected: on, disabled: empty }}
                 accessibilityLabel={n ? `${it.name}, ${n} waiting` : it.name}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, minHeight: 40, borderRadius: 14, backgroundColor: on ? c.violetSurface : 'transparent' }}>
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, minHeight: 40, borderRadius: 14, backgroundColor: on ? c.violetSurface : 'transparent', opacity: empty ? 0.5 : 1 }}>
                 <Ionicons name={it.icon} size={18} color={on ? c.accent : c.textMuted} />
                 <Text variant="label" color={on ? c.text : c.textMuted} style={{ flex: 1, fontFamily: on ? fonts.bold : fonts.medium }}>{it.name}</Text>
                 {n > 0 && (
@@ -96,6 +171,31 @@ export function AdminSidebar({ section, onSelect, counts, owner = false }: { sec
         </View>
       ))}
       </ScrollView>
+    </View>
+  );
+}
+
+/** When the active nav item covers more than one section, a sub-tab row switches between them —
+ * the same chip pattern `AgenciesSection`/`SupportSection` already use for their own internal tabs. */
+export function SectionSubTabs({ items, section, onSelect }: { items: NavItem[]; section: string; onSelect: (s: string) => void }) {
+  const active = items.find((it) => it.sections.includes(section));
+  if (!active || active.sections.length < 2) return null;
+  return (
+    <Row gap={8} style={{ flexWrap: 'wrap', paddingHorizontal: 16, paddingTop: 12 }}>
+      {active.sections.map((s) => (
+        <PressScale key={s} onPress={() => onSelect(s)} accessibilityRole="tab" accessibilityState={{ selected: section === s }}>
+          <SubTabChip label={s} selected={section === s} />
+        </PressScale>
+      ))}
+    </Row>
+  );
+}
+
+function SubTabChip({ label, selected }: { label: string; selected: boolean }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ paddingHorizontal: 14, minHeight: 34, justifyContent: 'center', borderRadius: 999, backgroundColor: selected ? c.accent : c.violetSurface }}>
+      <Text variant="label" color={selected ? c.primaryText : c.textMuted}>{label}</Text>
     </View>
   );
 }

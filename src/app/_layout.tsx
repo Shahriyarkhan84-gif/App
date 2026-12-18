@@ -240,8 +240,9 @@ function RootNavigator() {
           <Stack.Screen name="agency" options={{ title: 'Agency portal' }} />
         </Stack.Protected>
         <Stack.Screen name="contributions/[id]" options={{ title: 'Contributions' }} />
-        <Stack.Screen name="admin/index" options={{ title: 'Owner command center' }} />
-        <Stack.Screen name="owner/index" options={{ title: 'Owner console' }} />
+        {/* AdminConsole now renders its own ConsoleTopNav (owner, 18 Dec 2026) — no native header, or it'd double up. */}
+        <Stack.Screen name="admin/index" options={{ headerShown: false }} />
+        <Stack.Screen name="owner/index" options={{ headerShown: false }} />
         <Stack.Protected guard={hasFeature('videos')}>
           <Stack.Screen name="videos/index" options={{ title: 'Videos' }} />
         </Stack.Protected>

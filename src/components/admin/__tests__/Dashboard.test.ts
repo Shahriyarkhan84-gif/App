@@ -1,5 +1,11 @@
 import { greeting, navGroups, waitingTotal } from '../Dashboard';
 
+/** Every section key `AdminConsole.tsx` renders — kept in sync by hand since the component owns the
+ * type. If this list and `AdminConsole.tsx`'s `ADMIN_SECTIONS`/`OWNER_SECTIONS` ever drift, the
+ * "every section reachable" test below is the one that catches it. */
+const ADMIN_SECTIONS = ['Briefing', 'Users', 'Hosts', 'Live rooms', 'Payments', 'Packages', 'Gifts', 'Frames', 'Word filters', 'Audit log', 'Refunds', 'Withdrawals', 'Reports', 'Support', 'Host applications', 'Agencies', 'Resellers', 'Events', 'AI proposals', 'Settings'];
+const OWNER_SECTIONS = ['Admins & staff', 'Security & 2FA'];
+
 describe('owner console dashboard', () => {
   it('adds up everything waiting for the owner', () => {
     expect(waitingTotal(null)).toBe(0);
@@ -12,18 +18,23 @@ describe('owner console dashboard', () => {
     expect(greeting(21)).toBe('Good evening');
   });
 
-  it('lists every console section exactly once in the sidebar', () => {
-    const names = navGroups(false).flatMap((g) => g.items.map((i) => i.name));
+  it('admin nav: every section exactly once, one nav item each (unchanged for admin.zynalive.com)', () => {
+    const items = navGroups(false).flatMap((g) => g.items);
+    const names = items.map((i) => i.name);
     expect(new Set(names).size).toBe(names.length);
-    expect(names).toHaveLength(20);
+    expect(names).toHaveLength(ADMIN_SECTIONS.length);
+    const sections = items.flatMap((i) => i.sections);
+    expect(new Set(sections)).toEqual(new Set(ADMIN_SECTIONS));
   });
 
-  it('adds the owner-only group, on top of every admin section, only for the owner console', () => {
-    const adminNames = navGroups(false).flatMap((g) => g.items.map((i) => i.name));
-    const ownerNames = navGroups(true).flatMap((g) => g.items.map((i) => i.name));
-    expect(new Set(ownerNames).size).toBe(ownerNames.length);
-    expect(ownerNames).toEqual(expect.arrayContaining(adminNames));
-    expect(ownerNames).toHaveLength(adminNames.length + 2);
-    expect(ownerNames).toEqual(expect.arrayContaining(['Admins & staff', 'Security & 2FA']));
+  it('owner nav: every admin + owner section reachable from some nav item (management-architecture redesign, 18 Dec 2026)', () => {
+    const items = navGroups(true).flatMap((g) => g.items);
+    const sections = items.flatMap((i) => i.sections);
+    expect(new Set(sections)).toEqual(new Set([...ADMIN_SECTIONS, ...OWNER_SECTIONS]));
+  });
+
+  it('owner nav item names are unique (no duplicate sidebar rows)', () => {
+    const names = navGroups(true).flatMap((g) => g.items.map((i) => i.name));
+    expect(new Set(names).size).toBe(names.length);
   });
 });

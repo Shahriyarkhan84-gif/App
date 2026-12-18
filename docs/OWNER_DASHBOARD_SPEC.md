@@ -248,7 +248,7 @@ to the owner as a question, not decided unilaterally — see the "Still open" no
 | User Management | `UsersSection` | ✅ done |
 | Host Management | `HostsSection`, `HostApplicationsSection` | ✅ done |
 | Agency Management | `AgenciesSection` | ✅ done |
-| Reseller Management | *(no admin-side reseller management screen yet)* | ⬜ not started |
+| Reseller Management | `ResellersSection` | ✅ done |
 | Admin Management | `AdminsStaffSection` | ✅ done |
 | KYC Verification | `HostApplicationsSection` (Didit review queue) | ✅ done |
 | Diamond & Coin Economy | `PackagesSection`, coin/diamond pricing RPCs | 🟡 partial |
@@ -265,7 +265,13 @@ Ban/Suspend/Unban, Review Reports, Moderate Live Streams, Approve Host Applicati
 Manage Events, Customer Support, View Transactions, Agency Monitoring, Reseller Monitoring — all map to
 existing `AdminConsole.tsx` sections already (`UsersSection`, `HostsSection`, `HostApplicationsSection`,
 `ReportsSection`, `LiveRoomsSection`, `GiftsSection`, `EventsSection`, `SupportSection`,
-`PaymentsSection`, `AgenciesSection`); "Reseller Monitoring" is the one gap, same as the owner side.
+`PaymentsSection`, `AgenciesSection`, `ResellersSection`) — no gap on the admin side either.
+
+**Correction (18 Dec 2026):** an earlier version of this table and the 0.54.36 changelog entry said
+"Reseller Management — no admin-side screen". That was wrong: `ResellersSection` already exists and
+renders at `AdminConsole.tsx`'s `Resellers` tab (add/update a reseller by user ID, WhatsApp, discount%,
+top up or remove diamond stock via `add_reseller_stock`, hide/show/remove) — it's the same screen behind
+both the owner and admin "Reseller Management" rows. The only real gap below is Reports & Analytics/BI.
 
 Agency and reseller consoles are **not** built on `AdminConsole.tsx` today — they're separate, simpler
 mobile-first screens (`src/app/agency.tsx`, `src/app/reseller-center.tsx`) reached at `agency.zynalive.com`
@@ -317,5 +323,6 @@ page for new staff): https://canva.link/w34b390n50zdysf
   mockups above show the new navigation and screens only — **no RPC, RLS policy, or role/payment change
   has been made**. Any change to how money or roles actually flow needs the owner's explicit go-ahead
   first, per `AGENTS.md`'s "never trust the client" / "AI proposes, owners approve" rules.
-- **Reseller Management (admin-side) and Reports & Analytics (BI/analytics)** have no existing screen —
-  flagged 🟡/⬜ in the gap table above, not yet scoped as build items.
+- ~~**Reseller Management (admin-side)**~~ — correction (18 Dec 2026): `ResellersSection` already
+  exists and is wired up; this was never actually a gap. **Reports & Analytics (BI/analytics)** is the
+  one real gap — flagged 🟡 in the table above, not yet scoped as a build item.

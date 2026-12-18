@@ -5,7 +5,8 @@ import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { AuditLogSection, FramesSection, GiftsSection, PackagesSection, WordFiltersSection } from '@/components/admin/CatalogSections';
 import { HostsSection, LiveRoomsSection, PaymentsSection, UsersSection } from '@/components/admin/ConsoleSections';
-import { AdminBackdrop, AdminSidebar, BriefingHero, DecisionList, HealthCard, KpiRow, useLatestHealth, useQueueCounts, waitingTotal, type QueueKey } from '@/components/admin/Dashboard';
+import { AdminBackdrop, AdminSidebar, BriefingHero, DecisionList, HealthCard, KpiRow, navGroups, SectionSubTabs, useLatestHealth, useQueueCounts, waitingTotal, type QueueKey } from '@/components/admin/Dashboard';
+import { ConsoleTopNav } from '@/components/admin/ConsoleTopNav';
 import { listStyle, useAct } from '@/components/admin/shared';
 import { PortalNoAccess } from '@/components/PortalNoAccess';
 import { resolveState, StateView } from '@/components/StateView';
@@ -88,10 +89,13 @@ export function AdminConsole({ variant = 'admin' }: { variant?: 'admin' | 'owner
       {section === 'Settings' && <SettingsSection />}
     </View>
   );
+  const navTitle = owner ? 'Owner console · h1.zynalive.com' : 'Admin console · admin.zynalive.com';
+  const allItems = navGroups(owner).flatMap((g) => g.items);
   if (!wide) {
     return (
       <Screen edges={[]}>
         <AdminBackdrop />
+        <ConsoleTopNav title={navTitle} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 8 }} style={{ flexGrow: 0 }}>
           {sections.map((s) => <Chip key={s} label={s} selected={section === s} onPress={() => setSection(s)} />)}
         </ScrollView>
@@ -100,10 +104,16 @@ export function AdminConsole({ variant = 'admin' }: { variant?: 'admin' | 'owner
     );
   }
   return (
-    <Screen edges={[]} style={{ flexDirection: 'row' }}>
+    <Screen edges={[]}>
       <AdminBackdrop />
-      <AdminSidebar section={section} owner={owner} counts={queue.data} onSelect={(s) => { if ((sections as readonly string[]).includes(s)) setSection(s as Section); }} />
-      <View style={{ flex: 1, paddingTop: 16 }}>{body}</View>
+      <ConsoleTopNav title={navTitle} />
+      <View style={{ flex: 1, flexDirection: 'row' }}>
+        <AdminSidebar section={section} owner={owner} counts={queue.data} onSelect={(s) => { if ((sections as readonly string[]).includes(s)) setSection(s as Section); }} />
+        <View style={{ flex: 1 }}>
+          <SectionSubTabs items={allItems} section={section} onSelect={(s) => { if ((sections as readonly string[]).includes(s)) setSection(s as Section); }} />
+          <View style={{ flex: 1, paddingTop: 16 }}>{body}</View>
+        </View>
+      </View>
     </Screen>
   );
 }
