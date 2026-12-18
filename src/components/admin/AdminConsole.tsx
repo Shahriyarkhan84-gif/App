@@ -5,7 +5,7 @@ import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { AuditLogSection, FramesSection, GiftsSection, PackagesSection, WordFiltersSection } from '@/components/admin/CatalogSections';
 import { HostsSection, LiveRoomsSection, PaymentsSection, UsersSection } from '@/components/admin/ConsoleSections';
-import { AdminBackdrop, AdminSidebar, BriefingHero, DecisionList, HealthCard, KpiStrip, navGroups, SectionSubTabs, useLatestHealth, useQueueCounts, waitingTotal, type QueueKey } from '@/components/admin/Dashboard';
+import { AdminBackdrop, AdminSidebar, BriefingHero, DecisionList, HealthCard, KpiStrip, MobileBriefing, navGroups, rankedQueue, SectionSubTabs, useLatestHealth, useQueueCounts, waitingTotal, type QueueKey } from '@/components/admin/Dashboard';
 import { ConsoleTopNav } from '@/components/admin/ConsoleTopNav';
 import { listStyle, useAct } from '@/components/admin/shared';
 import { PortalNoAccess } from '@/components/PortalNoAccess';
@@ -274,56 +274,81 @@ function BriefingSection({ counts, onOpen }: { counts: Record<QueueKey, number> 
   const health = useLatestHealth();
   const waiting = waitingTotal(counts);
   const kpis = data?.data.kpis;
+  const wide = useWindowDimensions().width >= 900;
+
+  const kpiItems = [
+    { label: 'Live now', value: kpis?.streaming ? `${kpis.streaming.live_now} rooms` : '–', note: kpis?.streaming ? `${kpis.streaming.viewers_now} watching` : undefined, tone: 'info' as const },
+    { label: 'New users (24 h)', value: kpis?.users ? String(kpis.users.new_24h) : '–', note: kpis?.users ? `DAU ${kpis.users.dau}` : undefined, tone: 'good' as const },
+    { label: 'Day-7 retention', value: kpis?.users?.d7_retention_pct != null ? `${kpis.users.d7_retention_pct}%` : '–', note: kpis?.users ? `MAU ${kpis.users.mau}` : undefined, tone: 'good' as const },
+    { label: 'Waiting for you', value: String(waiting), note: waiting ? 'see the list below' : 'all clear', tone: waiting ? 'warn' as const : 'good' as const },
+  ];
+
+  const briefingBody = !data ? (
+    <Text muted>No briefing yet — the AI CEO publishes one every hour once the agents worker is running.</Text>
+  ) : (
+    <>
+      <Card>
+        <Text variant="caption" muted>AI CEO · {new Date(data.created_at).toLocaleString()}</Text>
+        <Text variant="h2">{data.headline}</Text>
+        <Text>{data.summary}</Text>
+        <Row style={{ flexWrap: 'wrap' }}>
+          {data.data.kpis.users && <Text variant="label" muted>DAU {data.data.kpis.users.dau} · MAU {data.data.kpis.users.mau} · new {data.data.kpis.users.new_24h} · D7 {data.data.kpis.users.d7_retention_pct ?? '–'}%</Text>}
+          {data.data.kpis.streaming && <Text variant="label" muted>Live now {data.data.kpis.streaming.live_now} · {data.data.kpis.streaming.viewers_now} watching</Text>}
+        </Row>
+      </Card>
+      <Card>
+        <Text variant="h3">Priorities</Text>
+        {data.data.briefing.priorities.map((p, i) => <Text key={i}>{i + 1}. {p}</Text>)}
+      </Card>
+      {data.data.briefing.owner_decisions.length > 0 && (
+        <Card style={{ borderColor: c.warning }}>
+          <Text variant="h3">Needs your decision</Text>
+          {data.data.briefing.owner_decisions.map((d, i) => <Text key={i}>• {d}</Text>)}
+        </Card>
+      )}
+      {Object.entries(data.data.domains).map(([key, d]) => (
+        <Card key={key}>
+          <Row>
+            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: statusColor[d.status] }} />
+            <Text variant="label">{DOMAIN_TITLES[key] ?? key} · {d.status === 'green' ? 'OK' : d.status === 'amber' ? 'Watch' : 'Problem'}</Text>
+          </Row>
+          <Text variant="h3">{d.headline}</Text>
+          {d.highlights.map((h, i) => <Text key={`h${i}`} muted>• {h}</Text>)}
+          {d.risks.map((r, i) => <Row key={`r${i}`} gap={6}><Ionicons name="warning" size={14} color={c.danger} /><Text color={c.danger} style={{ flexShrink: 1 }}>{r}</Text></Row>)}
+          {d.recommendations.map((r, i) => <Text key={`c${i}`} color={c.violet}>→ {r}</Text>)}
+        </Card>
+      ))}
+    </>
+  );
 
   return (
     <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
       <ScrollView contentContainerStyle={listStyle}>
         <BriefingHero waiting={waiting} healthy={health.data ? health.data.ok : null} hasBriefing={!!data} />
-        <KpiStrip items={[
-          { label: 'Live now', value: kpis?.streaming ? `${kpis.streaming.live_now} rooms` : '–', note: kpis?.streaming ? `${kpis.streaming.viewers_now} watching` : undefined, tone: 'info' },
-          { label: 'New users (24 h)', value: kpis?.users ? String(kpis.users.new_24h) : '–', note: kpis?.users ? `DAU ${kpis.users.dau}` : undefined, tone: 'good' },
-          { label: 'Day-7 retention', value: kpis?.users?.d7_retention_pct != null ? `${kpis.users.d7_retention_pct}%` : '–', note: kpis?.users ? `MAU ${kpis.users.mau}` : undefined, tone: 'good' },
-          { label: 'Waiting for you', value: String(waiting), note: waiting ? 'see the list below' : 'all clear', tone: waiting ? 'warn' : 'good' },
-        ]} />
-        <DecisionList counts={counts} onOpen={onOpen} />
-        <HealthCard run={health.data} />
-        <Button title="Run AI CEO briefing now" variant="secondary" onPress={() => act('request_ceo_briefing', {}, () => Alert.alert('Queued', 'The AI CEO will publish a new briefing shortly.'))} />
-        {!data ? (
-          <Text muted>No briefing yet — the AI CEO publishes one every hour once the agents worker is running.</Text>
-        ) : (
+        {/* Option B mobile pattern (owner picked 18 Dec 2026, "B" for all four consoles): segmented
+            Overview/Queue/Health tabs + a horizontal KPI chip row, instead of the wide layout's
+            always-stacked KPI strip + queue + health + briefing cards (owner, admin, 18 Dec 2026). */}
+        {wide ? (
           <>
-            <Card>
-              <Text variant="caption" muted>AI CEO · {new Date(data.created_at).toLocaleString()}</Text>
-              <Text variant="h2">{data.headline}</Text>
-              <Text>{data.summary}</Text>
-              <Row style={{ flexWrap: 'wrap' }}>
-                {data.data.kpis.users && <Text variant="label" muted>DAU {data.data.kpis.users.dau} · MAU {data.data.kpis.users.mau} · new {data.data.kpis.users.new_24h} · D7 {data.data.kpis.users.d7_retention_pct ?? '–'}%</Text>}
-                {data.data.kpis.streaming && <Text variant="label" muted>Live now {data.data.kpis.streaming.live_now} · {data.data.kpis.streaming.viewers_now} watching</Text>}
-              </Row>
-            </Card>
-            <Card>
-              <Text variant="h3">Priorities</Text>
-              {data.data.briefing.priorities.map((p, i) => <Text key={i}>{i + 1}. {p}</Text>)}
-            </Card>
-            {data.data.briefing.owner_decisions.length > 0 && (
-              <Card style={{ borderColor: c.warning }}>
-                <Text variant="h3">Needs your decision</Text>
-                {data.data.briefing.owner_decisions.map((d, i) => <Text key={i}>• {d}</Text>)}
-              </Card>
-            )}
-            {Object.entries(data.data.domains).map(([key, d]) => (
-              <Card key={key}>
-                <Row>
-                  <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: statusColor[d.status] }} />
-                  <Text variant="label">{DOMAIN_TITLES[key] ?? key} · {d.status === 'green' ? 'OK' : d.status === 'amber' ? 'Watch' : 'Problem'}</Text>
-                </Row>
-                <Text variant="h3">{d.headline}</Text>
-                {d.highlights.map((h, i) => <Text key={`h${i}`} muted>• {h}</Text>)}
-                {d.risks.map((r, i) => <Row key={`r${i}`} gap={6}><Ionicons name="warning" size={14} color={c.danger} /><Text color={c.danger} style={{ flexShrink: 1 }}>{r}</Text></Row>)}
-                {d.recommendations.map((r, i) => <Text key={`c${i}`} color={c.violet}>→ {r}</Text>)}
-              </Card>
-            ))}
+            <KpiStrip items={kpiItems} />
+            <DecisionList counts={counts} onOpen={onOpen} />
+            <HealthCard run={health.data} />
+            <Button title="Run AI CEO briefing now" variant="secondary" onPress={() => act('request_ceo_briefing', {}, () => Alert.alert('Queued', 'The AI CEO will publish a new briefing shortly.'))} />
+            {briefingBody}
           </>
+        ) : (
+          <MobileBriefing
+            kpis={kpiItems}
+            queueTitle="Needs your decision"
+            queueRows={rankedQueue(counts).map((r) => ({ ...r, onPress: r.count > 0 ? () => onOpen(r.key) : undefined }))}
+            health={<HealthCard run={health.data} />}
+            overview={
+              <>
+                <Button title="Run AI CEO briefing now" variant="secondary" onPress={() => act('request_ceo_briefing', {}, () => Alert.alert('Queued', 'The AI CEO will publish a new briefing shortly.'))} />
+                {briefingBody}
+              </>
+            }
+          />
         )}
       </ScrollView>
     </StateView>

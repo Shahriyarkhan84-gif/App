@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 
-import { AdminSidebar, KpiStrip, type NavGroup } from '@/components/admin/Dashboard';
+import { AdminSidebar, KpiChipRow, KpiStrip, type NavGroup } from '@/components/admin/Dashboard';
 import { ConsoleTopNav } from '@/components/admin/ConsoleTopNav';
 import { DiamondBalanceCard, SendDiamondsCard, TransferHistory } from '@/components/DiamondTransfer';
 import { PortalNoAccess } from '@/components/PortalNoAccess';
@@ -95,15 +95,17 @@ function ResellerCenterScreenInner() {
           <ScrollView contentContainerStyle={{ padding: 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
             <StaffSecurityCard role="Reseller" />
             {/* Option B's KPI strip (owner picked 18 Dec 2026, all four consoles) — "sent" figures come
-                from this same stock's history below, not a new query. There's no approval queue here,
-                so the history list itself (further down) plays the "needs your attention" role. */}
-            {wide && (() => { const sent = sentSummary(data.entries); return (
-              <KpiStrip items={[
-                { label: 'Stock', value: data.stock.toLocaleString() },
-                { label: 'Sent today', value: sent.today.toLocaleString() },
-                { label: 'Sent this week', value: sent.week.toLocaleString() },
-              ]} />
-            ); })()}
+                from this same stock's history below, not a new query. There's no approval queue or
+                health check here, so the history list itself (further down) plays the "needs your
+                attention" role and there's no segmented tabs, just the KPI row — reseller's mobile
+                option uses the stock number itself as the hero/primary content (already the
+                DiamondBalanceCard below). Phones get a horizontal-scroll chip row instead of the
+                wide strip (owner, 18 Dec 2026). */}
+            {(() => { const sent = sentSummary(data.entries); const items = [
+              { label: 'Stock', value: data.stock.toLocaleString() },
+              { label: 'Sent today', value: sent.today.toLocaleString() },
+              { label: 'Sent this week', value: sent.week.toLocaleString() },
+            ]; return wide ? <KpiStrip items={items} /> : <KpiChipRow items={items} />; })()}
             <DiamondBalanceCard label="Your stock" amount={data.stock} warning={data.active ? null : `Your reseller listing is paused. Contact support to send ${U.spend}.`} />
             <SendDiamondsCard
               available={data.stock}

@@ -480,3 +480,26 @@ light 80%-white) so it reads on any part of the gradient:
 ![Glassy kit showcase — Dark (neon) and Light (sunset) columns, gradient glass surface](design/owner/glassy-kit-showcase.png)
 
 **No app code changed** — Figma + docs only.
+
+## Mobile dashboards — Option B built (18 Dec 2026)
+
+The owner picked **Option B, uniform across all four consoles**. Built in
+`src/components/admin/Dashboard.tsx` (`KpiChipRow`, `MobileBriefing`) and wired into each console's
+dashboard home page, branching on the existing `width >= 900` wide/phone check already used throughout
+these screens:
+
+- **Owner/admin** (`AdminConsole.tsx`'s `BriefingSection`) — wide keeps the existing stacked layout
+  (KPI strip, queue, health, full AI CEO briefing cards). Phones get `MobileBriefing`: segmented
+  **Overview / Queue / Health** tabs (defaulting to Queue, the actionable one) over a horizontal-scroll
+  KPI chip row. Overview holds the "Run briefing" button and the AI CEO briefing cards; Queue is the
+  same `rankedQueue`-ranked list; Health is the existing `HealthCard`.
+- **Agency** (`agency.tsx`) — the "Dashboard" tab was wide-sidebar only; it's now in the phone tab row
+  too (`TABS`) and the default tab everywhere. Phones get `MobileBriefing` with **Overview / Queue**
+  only (no Health tab — agency has no health check); Overview holds the top-hosts-by-earnings rollup.
+- **Reseller** (`reseller-center.tsx`) — no tabs needed (the single page already is reseller's "queue":
+  stock + send + history). The KPI strip was wide-only; phones now get `KpiChipRow`, the same
+  horizontal-scroll chip row, always visible above the existing screen.
+
+Same real data as before on every console — no new fields, no new queries. Not yet visually checked in
+a browser (no Clerk/Supabase credentials in this container); `npx tsc --noEmit`, `npx expo lint`, and
+`npm run check:duplicates` all pass.

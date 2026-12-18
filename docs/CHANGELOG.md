@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.54.43 — Mobile dashboard: Option B built for all four consoles (18 Dec)
+
+- Owner picked Option B, uniform across owner/admin/agency/reseller, after the three-option Figma round.
+- Added `KpiChipRow` (horizontal-scroll KPI chips) and `MobileBriefing` (segmented Overview/Queue/Health tabs, defaulting to Queue) to `src/components/admin/Dashboard.tsx`.
+- Owner/admin's `BriefingSection` now branches on the existing wide/phone width check: wide unchanged, phones get `MobileBriefing`.
+- Agency's "Dashboard" tab is reachable on phones now (added to the tab row, now the default tab everywhere); phones get `MobileBriefing` without a Health tab (agency has no health check).
+- Reseller's KPI strip is no longer wide-only; phones get `KpiChipRow` above the existing stock/send/history screen.
+- Same real data as before, no new queries. `npx tsc --noEmit`, `npx expo lint`, `npm run check:duplicates` all pass. Not yet visually checked in a browser (no Clerk/Supabase credentials in this container). See `docs/OWNER_DASHBOARD_SPEC.md`.
+
 ## 0.54.42 — Glassy kit: reusable Figma component library (18 Dec)
 
 - Owner asked for a reusable Figma component before finalizing the mobile dashboard options: "Figma glassy kit component."

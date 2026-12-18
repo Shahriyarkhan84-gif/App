@@ -3,7 +3,7 @@ import { router, Stack } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ScrollView, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { ActionQueue, AdminSidebar, KpiStrip, type Kpi, type NavGroup } from '@/components/admin/Dashboard';
+import { ActionQueue, AdminSidebar, KpiStrip, MobileBriefing, type Kpi, type NavGroup } from '@/components/admin/Dashboard';
 import { ConsoleTopNav } from '@/components/admin/ConsoleTopNav';
 import { brand, U } from '@/lib/brand';
 import { FadeIn, Pop, PressScale } from '@/components/Motion';
@@ -23,10 +23,10 @@ import { useSupabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/lib/theme';
 import { shareMessage } from '@/lib/share';
 
-const TABS = ['Make Money', 'Manage', 'Data'] as const;
-/** 'Dashboard' is reachable only from the wide sidebar (Option B home page) — there's no chip for it in
- * the phone app's tab row, so phones are unaffected by this round (owner, 18 Dec 2026). */
-type Tab = (typeof TABS)[number] | 'Dashboard';
+/** 'Dashboard' (Option B home page, owner picked 18 Dec 2026 for all four consoles) now has a phone
+ * chip too, and is the default tab everywhere — it used to be wide-sidebar only. */
+const TABS = ['Dashboard', 'Make Money', 'Manage', 'Data'] as const;
+type Tab = (typeof TABS)[number];
 
 /** Wide (web) sidebar for the agency console, matching the architecture-doc's "Agency dashboard" list
  * (owner, 18 Dec 2026). Each item points at the existing tab that already covers it — this round gives
@@ -64,8 +64,7 @@ function AgencyPortalScreenInner() {
   const { c } = useTheme();
   const offline = useOffline();
   const wide = useWindowDimensions().width >= 900;
-  // 'Dashboard' only has a sidebar item on wide screens, so default there; phones keep 'Make Money'.
-  const [tab, setTab] = useState<Tab>(wide ? 'Dashboard' : 'Make Money');
+  const [tab, setTab] = useState<Tab>('Dashboard');
   const [list, setList] = useState<'Hosts' | 'Applications'>('Hosts');
   const { data, error, loading, reload } = useFocusedAsync(() => rpc<Portal>(supabase, 'agency_portal', {}), [], 'agency');
   const money = data?.role === 'admin' || data?.role === 'manager';
@@ -94,9 +93,6 @@ function AgencyPortalScreenInner() {
   const rechargeLink = (p: Portal) => `${brand.website.replace(/\/$/, '')}/recharge?a=${encodeURIComponent(p.agency.code)}`;
   const shareLink = (p: Portal) => shareMessage(`Recharge ${brand.name} ${U.spend} with ${p.agency.name}: ${rechargeLink(p)}`);
   const active = data?.agency.status === 'active';
-  // Phones have no chip for 'Dashboard' (it's wide-sidebar only) — if a resize lands on it while narrow,
-  // fall back to 'Make Money' rather than render nothing.
-  const effectiveTab = wide ? tab : tab === 'Dashboard' ? 'Make Money' : tab;
 
   return (
     <Screen edges={['bottom']} style={wide ? { flex: 1 } : undefined}>
@@ -135,39 +131,47 @@ function AgencyPortalScreenInner() {
             </View>
             )}
 
-            {/* Option B dashboard home page (owner picked 18 Dec 2026, all four consoles): wide-sidebar
-                only, reachable from the "Dashboard" nav item. A slim KPI strip, then the urgency-ranked
-                queue, then a de-emphasized rollup — same shape as owner/admin's Briefing section. */}
-            {effectiveTab === 'Dashboard' && (
-              <>
-                <KpiStrip items={[
-                  { label: 'Hosts', value: String(data.stats.hosts) },
-                  { label: 'Live now', value: String(data.stats.live_now) },
-                  { label: 'Verified', value: String(data.stats.verified) },
-                  ...(money && stats.data?.rate_pct != null ? [{ label: 'Commission', value: `${stats.data.rate_pct}%` } as Kpi] : []),
-                ]} />
-                <ActionQueue title="Needs your attention"
-                  rows={agencyDashboardRows(data).map((r) => ({
-                    ...r,
-                    onPress: r.key === 'applications' ? () => { setTab('Manage'); setList('Applications'); }
-                      : r.key === 'verify' ? () => { setTab('Manage'); setList('Hosts'); }
-                      : undefined,
-                  }))} />
-                {topHostsByEarnings(data.hosts).length > 0 && (
-                  <AgencyCard>
-                    <Text variant="h3" color={c.text}>Top hosts by earnings</Text>
-                    {topHostsByEarnings(data.hosts).map((h) => (
-                      <Row key={h.user_id} style={{ justifyContent: 'space-between' }}>
-                        <Text color={c.text}>{h.display_name ?? h.username ?? 'Host'}</Text>
-                        <Row gap={4}><Bean size={14} /><Text variant="label" color={c.text}>{compactNumber(h.earnings_lifetime ?? 0)}</Text></Row>
-                      </Row>
-                    ))}
-                  </AgencyCard>
-                )}
-              </>
-            )}
+            {/* Option B dashboard home page (owner picked 18 Dec 2026, all four consoles): a slim KPI
+                strip/chip row, then the urgency-ranked queue, then a de-emphasized rollup — same shape
+                as owner/admin's Briefing section. Phones get the segmented Overview/Queue tabs +
+                horizontal KPI chips (MobileBriefing); agency has no health check, so no Health tab. */}
+            {tab === 'Dashboard' && (() => {
+              const kpiItems: Kpi[] = [
+                { label: 'Hosts', value: String(data.stats.hosts) },
+                { label: 'Live now', value: String(data.stats.live_now) },
+                { label: 'Verified', value: String(data.stats.verified) },
+                ...(money && stats.data?.rate_pct != null ? [{ label: 'Commission', value: `${stats.data.rate_pct}%` } as Kpi] : []),
+              ];
+              const queueRows = agencyDashboardRows(data).map((r) => ({
+                ...r,
+                onPress: r.key === 'applications' ? () => { setTab('Manage'); setList('Applications'); }
+                  : r.key === 'verify' ? () => { setTab('Manage'); setList('Hosts'); }
+                  : undefined,
+              }));
+              const topHosts = topHostsByEarnings(data.hosts).length > 0 ? (
+                <AgencyCard>
+                  <Text variant="h3" color={c.text}>Top hosts by earnings</Text>
+                  {topHostsByEarnings(data.hosts).map((h) => (
+                    <Row key={h.user_id} style={{ justifyContent: 'space-between' }}>
+                      <Text color={c.text}>{h.display_name ?? h.username ?? 'Host'}</Text>
+                      <Row gap={4}><Bean size={14} /><Text variant="label" color={c.text}>{compactNumber(h.earnings_lifetime ?? 0)}</Text></Row>
+                    </Row>
+                  ))}
+                </AgencyCard>
+              ) : <Text muted>No hosts yet.</Text>;
 
-            {effectiveTab === 'Make Money' && (
+              return wide ? (
+                <>
+                  <KpiStrip items={kpiItems} />
+                  <ActionQueue title="Needs your attention" rows={queueRows} />
+                  {topHosts}
+                </>
+              ) : (
+                <MobileBriefing kpis={kpiItems} queueTitle="Needs your attention" queueRows={queueRows} overview={topHosts} />
+              );
+            })()}
+
+            {tab === 'Make Money' && (
               <>
                 {money && (
                   <AgencyCard>
@@ -221,7 +225,7 @@ function AgencyPortalScreenInner() {
               </>
             )}
 
-            {effectiveTab === 'Manage' && (
+            {tab === 'Manage' && (
               <>
                 <AgencyCard>
                   <StatRow items={[['My hosts', String(data.stats.hosts)], ['Live now', String(data.stats.live_now)], ['To review', String(data.stats.in_review)]]} />
@@ -282,7 +286,7 @@ function AgencyPortalScreenInner() {
               </>
             )}
 
-            {effectiveTab === 'Data' && (money
+            {tab === 'Data' && (money
               ? <DataTab agencyId={data.agency.id} inReview={data.stats.in_review} />
               : <Empty icon="document-text-outline" title="For owners and managers" body="Agency earnings are shown to the agency owner and managers." />)}
           </ScrollView>

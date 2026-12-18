@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useState, type ReactNode } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 
 import { PressScale } from '@/components/Motion';
@@ -191,7 +192,7 @@ export function SectionSubTabs({ items, section, onSelect }: { items: NavItem[];
   );
 }
 
-function SubTabChip({ label, selected }: { label: string; selected: boolean }) {
+export function SubTabChip({ label, selected }: { label: string; selected: boolean }) {
   const { c } = useTheme();
   return (
     <View style={{ paddingHorizontal: 14, minHeight: 34, justifyContent: 'center', borderRadius: 999, backgroundColor: selected ? c.accent : c.violetSurface }}>
@@ -243,6 +244,26 @@ export function KpiStrip({ items }: { items: Kpi[] }) {
   );
 }
 
+/** Option B mobile pattern (owner picked 18 Dec 2026, "B" for all four consoles): KPIs scroll
+ * horizontally as glass chips on phone-width screens, instead of wrapping into multiple rows. */
+export function KpiChipRow({ items }: { items: Kpi[] }) {
+  const { c } = useTheme();
+  const tone = { good: c.success, warn: c.warning, info: c.accent };
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 4 }}>
+      {items.map((k) => (
+        <GlassPanel key={k.label} radius={14}>
+          <View style={{ paddingVertical: 10, paddingHorizontal: 14, gap: 2, minWidth: 92 }}>
+            <Text variant="caption" color={c.textFaint}>{k.label.toUpperCase()}</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 17 }} color={c.text}>{k.value}</Text>
+            {!!k.note && <Text variant="caption" color={tone[k.tone ?? 'info']}>{k.note}</Text>}
+          </View>
+        </GlassPanel>
+      ))}
+    </ScrollView>
+  );
+}
+
 export type Severity = 'high' | 'medium' | 'low' | 'ok';
 
 export type QueueRow = { key: string; icon: IconName; label: string; detail: string; severity: Severity; onPress?: () => void };
@@ -272,6 +293,38 @@ export function ActionQueue({ title, rows }: { title: string; rows: QueueRow[] }
         ))}
       </View>
     </GlassPanel>
+  );
+}
+
+type MobileDashboardTab = 'Overview' | 'Queue' | 'Health';
+
+/** Option B mobile dashboard home (owner picked 18 Dec 2026, "B" for all four consoles): segmented
+ * Overview/Queue/Health tabs — defaulting to Queue, the actionable one — plus the horizontal KPI chip
+ * row above them. Replaces the wide-screen stacked layout on phone-width screens; `health` is omitted
+ * where a console has no health check (agency, reseller), which also drops the Health tab. */
+export function MobileBriefing({ kpis, overview, queueTitle, queueRows, health }: {
+  kpis: Kpi[];
+  overview: ReactNode;
+  queueTitle: string;
+  queueRows: QueueRow[];
+  health?: ReactNode;
+}) {
+  const tabs: MobileDashboardTab[] = health ? ['Overview', 'Queue', 'Health'] : ['Overview', 'Queue'];
+  const [tab, setTab] = useState<MobileDashboardTab>('Queue');
+  return (
+    <View style={{ gap: 14 }}>
+      <Row gap={8}>
+        {tabs.map((t) => (
+          <PressScale key={t} onPress={() => setTab(t)} accessibilityRole="tab" accessibilityState={{ selected: tab === t }}>
+            <SubTabChip label={t} selected={tab === t} />
+          </PressScale>
+        ))}
+      </Row>
+      <KpiChipRow items={kpis} />
+      {tab === 'Overview' && overview}
+      {tab === 'Queue' && <ActionQueue title={queueTitle} rows={queueRows} />}
+      {tab === 'Health' && health}
+    </View>
   );
 }
 
