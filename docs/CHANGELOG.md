@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.25 — New logo & loading screen: coral/sunset "Z" (18 Dec)
+
+- Owner picked "Option A — Coral/Sunset" from the 3 logo + 3 loading-screen concepts shown in Figma (`Zynalive — Logo & Loading Screen (3 options)`), with the tagline "It's Time To enjoy" added to the loading screen.
+- New app icon, splash, and Android adaptive icon layers (`assets/icon.png`, `assets/splash-icon.png`, `assets/android-icon-*.png`, `assets/favicon.png`) generated from the chosen logo; the monochrome Android icon is a saturation-based silhouette of the mark. `assets/logo.png` (the in-app `LogoMark` badge, header/sign-in/etc.) is the same artwork cropped to the mark with a transparent background, color preserved, so it reads on both light and dark surfaces.
+- Splash/loading backgrounds switched from black to the brand's cream (`#FFF5F1`) to match: `app.json` (`android.adaptiveIcon.backgroundColor`, the `expo-splash-screen` plugin's `backgroundColor`, top-level `backgroundColor`), `LaunchScreen.tsx` (native-splash hand-over screen — Z mark, "ZYNALIVE" and the tagline now in coral, no more cyan), and the website's inline instant-loading HTML (`scripts/web-landing.mjs`) and its inlined `assets/web-splash/loading-ring.webp` copy, so app, splash and website hand-over seamlessly.
+
 ## 0.54.24 — Username locked to Zynalive ID (18 Dec)
 
 - Owner: `@username` should always equal the user's Zynalive ID (`profiles.user_number`), not a freely-chosen handle. It was previously optional, independently client-editable (`^[a-z0-9_.]{3,24}$`), and could be left blank or set to anything.

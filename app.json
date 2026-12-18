@@ -22,7 +22,7 @@
       "package": "com.zynalive.app",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "backgroundColor": "#03020C",
+        "backgroundColor": "#FFF5F1",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -51,7 +51,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#000000"
+          "backgroundColor": "#FFF5F1"
         }
       ],
       "expo-secure-store",
@@ -118,6 +118,6 @@
         "projectId": "f451a41a-b7ae-4a50-821e-b6fb8ed9cdb7"
       }
     },
-    "backgroundColor": "#FFFFFF"
+    "backgroundColor": "#FFF5F1"
   }
 }

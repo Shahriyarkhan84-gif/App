@@ -68,7 +68,7 @@ export function Wordmark({ size = 28, color, accent, logo }: { size?: number; co
   );
 }
 
-/** The app logo (the owner's neon Z from Canva, assets/logo.png from scripts/logo-from-canva.py). */
+/** The app logo (owner's coral/sunset Z pick, 18 Dec 2026 Figma "Logo & Loading Screen" Option A). */
 export function LogoMark({ size = 32 }: { size?: number }) {
   return <Image source={require('../../assets/logo.png')} style={{ width: size, height: size }} contentFit="contain" accessible={false} />;
 }

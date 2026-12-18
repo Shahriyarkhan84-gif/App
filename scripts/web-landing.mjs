@@ -49,19 +49,21 @@ renameSync(at('index.html'), at('app.html'));
     writeFileSync(at('app.html'), html.replace('<head>', `<head>${hints}`));
   }
 }
-// Instant loading screen (the owner's Canva loading screen, 10 Dec 2026): plain HTML and CSS inside
-// #root, so it shows at once while the app's code downloads. The glowing ring with the Z on black,
-// "ZYNALIVE" and a cyan "Loading...". React replaces it with the same design (LaunchScreen) when the app
-// starts. The picture is a small inlined copy (assets/web-splash/loading-ring.webp).
+// Instant loading screen (owner's coral/sunset pick, 18 Dec 2026, Figma "Zynalive — Logo & Loading
+// Screen (3 options)", Option A): plain HTML and CSS inside #root, so it shows at once while the app's
+// code downloads. The Z mark on cream, "ZYNALIVE", the tagline "It's Time To enjoy" and a coral
+// "Loading...". React replaces it with the same design (LaunchScreen) when the app starts. The picture
+// is a small inlined copy (assets/web-splash/loading-ring.webp).
 {
   const ring = `data:image/webp;base64,${readFileSync(new URL('../assets/web-splash/loading-ring.webp', import.meta.url)).toString('base64')}`;
   const splash =
-    '<div id="zl-splash" style="position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif">' +
+    '<div id="zl-splash" style="position:fixed;inset:0;background:#FFF5F1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif">' +
     `<img src="${ring}" width="220" height="220" alt="" style="animation:zlp 1.1s ease-in-out infinite alternate" />` +
-    '<div style="margin-top:18px;padding-left:9px;font-size:22px;font-weight:500;letter-spacing:9px;color:#fff">ZYNALIVE</div>' +
-    '<div style="margin-top:14px;font-size:13px;letter-spacing:2px;color:#5EEAD4;animation:zlb 1.1s ease-in-out infinite alternate">Loading...</div>' +
+    '<div style="margin-top:18px;padding-left:9px;font-size:22px;font-weight:500;letter-spacing:9px;color:#E11D5A">ZYNALIVE</div>' +
+    '<div style="margin-top:6px;font-size:14px;font-weight:500;color:#2A1410;opacity:.75">It&#39;s Time To enjoy</div>' +
+    '<div style="margin-top:14px;font-size:13px;letter-spacing:2px;color:#E11D5A;animation:zlb 1.1s ease-in-out infinite alternate">Loading...</div>' +
     '<style>@keyframes zlp{to{transform:scale(1.035)}}@keyframes zlb{from{opacity:.45}}' +
-    '@media (prefers-reduced-motion:reduce){#zl-splash *{animation:none!important}}html,body{background:#000}</style></div>';
+    '@media (prefers-reduced-motion:reduce){#zl-splash *{animation:none!important}}html,body{background:#FFF5F1}</style></div>';
   const html = readFileSync(at('app.html'), 'utf8');
   const out = html.replace('<div id="root"></div>', `<div id="root">${splash}</div>`);
   if (out === html) throw new Error('app.html: root element not found for the instant loading screen');
