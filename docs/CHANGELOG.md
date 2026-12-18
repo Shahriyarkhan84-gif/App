@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.26 — New logo everywhere else: website, OG image, install profile (18 Dec)
+
+- Follow-up to 0.54.25: the coral/sunset "Z" wasn't yet on the marketing website or social share image, both still the old neon-on-black mark.
+- `public/logo.png` (nav wordmark icon, apple-touch-icon, `/pay` and `/recharge` headers, `Organization.logo` JSON-LD) and `public/og-image.png` (the `og:image`/Twitter-card preview) regenerated from the same coral mark — `logo.png` is the mark on a rounded cream square (transparent corners, matches the old file's shape); `og-image.png` is the mark + "ZYNALIVE" + "It's Time To enjoy" on cream, same layout as the loading screen.
+- The iPhone install profile (`/ios.mobileconfig`) already picks up `assets/icon.png` at build time, so it updated automatically with 0.54.25 — no code change needed there.
+
 ## 0.54.25 — New logo & loading screen: coral/sunset "Z" (18 Dec)
 
 - Owner picked "Option A — Coral/Sunset" from the 3 logo + 3 loading-screen concepts shown in Figma (`Zynalive — Logo & Loading Screen (3 options)`), with the tagline "It's Time To enjoy" added to the loading screen.
