@@ -31,6 +31,8 @@ import { fonts, useTheme } from '@/lib/theme';
 import { displayName, type Profile } from '@/lib/types';
 import { shareMessage } from '@/lib/share';
 
+type UserPageProfile = Omit<Profile, 'username'>;
+
 export default function UserProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const supabase = useSupabase();
@@ -48,7 +50,7 @@ export default function UserProfileScreen() {
 
   const { data, error, loading, reload } = useAsync(async () => {
     const [profile, host, room, followers, follow, followingList, pin, hideLocation, card, official] = await Promise.all([
-      supabase.from('profiles').select('id,user_number,verified_at,owner_verified_at,username,display_name,avatar_url,bio,country,signup_country,language,role,status,status_until,deleted_at,active_frame_id,created_at').eq('id', id).maybeSingle(),
+      supabase.from('profiles').select('id,user_number,verified_at,owner_verified_at,display_name,avatar_url,bio,country,signup_country,language,role,status,status_until,deleted_at,active_frame_id,created_at').eq('id', id).maybeSingle(),
       supabase.from('hosts').select('host_code,total_live_seconds').eq('user_id', id).maybeSingle(),
       supabase.from('rooms').select('id,status,title,viewer_count').eq('host_id', id).maybeSingle(),
       supabase.from('follows').select('*', { count: 'exact', head: true }).eq('followee_id', id),
@@ -70,7 +72,7 @@ export default function UserProfileScreen() {
       ? (await supabase.from('follows').select('*', { count: 'exact', head: true }).eq('followee_id', id).in('follower_id', theirFollowees)).count ?? 0
       : 0;
     return {
-      profile: profile.data as Profile, host: host.data, room: room.data, followers: followers.count ?? 0, follows: !!follow.data,
+      profile: profile.data as UserPageProfile, host: host.data, room: room.data, followers: followers.count ?? 0, follows: !!follow.data,
       following: followingList.count ?? 0, friends, pinned: !!pin.data, hideLocation,
       card: (card.error ? null : card.data) as ProfileCardData | null,
       official: !official.error && !!(official.data as { is_official?: boolean } | null)?.is_official,
@@ -191,7 +193,7 @@ export default function UserProfileScreen() {
                         {data.official && <OfficialBadge />}
                       </Row>
                       <Text variant="bodySmall" color="#E2E8F0" selectable style={{ textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 6 }}>
-                        ID {data.profile.user_number}{data.profile.username ? ` · @${data.profile.username}` : ''}{data.profile.signup_country && !data.hideLocation ? ` · ${countryName(data.profile.signup_country)}` : ''}{joined ? ` · Joined ${joined}` : ''}
+                        ID {data.profile.user_number}{data.profile.signup_country && !data.hideLocation ? ` · ${countryName(data.profile.signup_country)}` : ''}{joined ? ` · Joined ${joined}` : ''}
                       </Text>
                       {/* Level badges on the left, Visitors on the right of the same line (owner, 13 Nov). */}
                       <Row gap={6}>

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.54.24 — Username locked to Zynalive ID (18 Dec)
+
+- Owner: `@username` should always equal the user's Zynalive ID (`profiles.user_number`), not a freely-chosen handle. It was previously optional, independently client-editable (`^[a-z0-9_.]{3,24}$`), and could be left blank or set to anything.
+- New `private.profiles_username_is_id()` trigger (mirrors the existing `profiles_user_number` trigger's "client values are ignored" pattern) forces `username := user_number::text` on every insert/update of a live profile. Skipped while `deleted_at is not null`, so it doesn't fight `internal_delete_account()`'s deliberate PII scrub (which nulls `username` along with `display_name`/`bio`/`email`/`avatar_url` — `user_number` itself stays, since IDs are never reused or merged).
+- One-time backfill set every existing, non-deleted profile's `username` to its own ID (already globally unique, so no collisions). Client's `update(username)` grant revoked (same lockdown pattern as `avatar_url` in `20261019010000`) — no longer independently writable.
+- Username was never a login identifier (sign-in is by `user_number` via `internal_id_sign_in_lookup`) or a stable key anywhere server-side, so this is purely a display/search-handle change with no FK/RLS impact.
+- Client: `profile-edit.tsx`'s editable "Username" field replaced with a read-only "Zynalive ID" field; `user/[id].tsx`'s profile header no longer shows a redundant `@username` next to the ID (they're now always the same value).
+- `supabase/migrations/20261218030000_username_equals_zynalive_id.sql`.
+
 ## 0.54.23 — Manual staff "Verify Zynalive ID" (owner's architecture, 18 Dec)
 
 - Next phase of the owner's "Zynalive Verified ID & Host Management" architecture spec, after 0.54.22's core verification gate: Owner/Admin and an agency's own owner/manager can select any user and click **Verify Zynalive ID** to instantly promote them to a verified HOST, no Didit check required — for cases staff decide by hand (an agency owner who has met the person, an admin handling an edge case).

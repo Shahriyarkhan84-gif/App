@@ -10,7 +10,9 @@
 (`profiles.role`). Enforced server-side only:
 
 - `profiles.role` / `status` have **no client UPDATE grant** (column-level
-  grants allow only `username, display_name, avatar_url, bio, country, language`).
+  grants allow only `display_name, bio, country, language`). `username` also has no client UPDATE
+  grant (18 Dec 2026) — it's forced to always equal `user_number` (the Zynalive ID) by a server-side
+  trigger, never client-set.
 - **`OWNER_ADMIN` is senior to `SUPER_ADMIN` everywhere** (owner console, 17 Dec 2026 — fixed an
   inconsistency where `set_user_role` was `SUPER_ADMIN`-only and `apply_moderation_action` didn't
   protect an `OWNER_ADMIN` target at all): `is_owner()` is true only for an active, not-deleted
