@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.54.32 — Owner dashboard: three layout options in Figma (18 Dec)
+
+- Built three structurally-distinct layout options for the 14-section owner dashboard IA in Figma — same visual skin as the existing admin console (`docs/design/admin/`), same sample content in all three, only navigation structure differs: **A** grouped sidebar (all 14 sections stacked, open one expands in place), **B** icon rail + context panel (sub-items drill into a side panel), **C** hub launcher + top tabs (no sidebar — a grid of 14 cards, each showing a build-status dot).
+- `docs/OWNER_DASHBOARD_SPEC.md` now has the Figma link, a side-by-side PNG (`docs/design/owner/owner-options-a-c.png`) and a neutral description of each option. No option recommended — per `AGENTS.md`, the owner picks before anything gets built.
+
 ## 0.54.31 — Owner dashboard target IA, spec only (18 Dec)
 
 - Owner handed over the full 14-section owner dashboard tree (Dashboard, User & Host Management, ID Verification Center, Live Management, Wallet & Finance, Payment Center, Gift Management, Agency & Reseller, Moderation, Content, Analytics, Customer Support, Settings, Infrastructure). Written up as `docs/OWNER_DASHBOARD_SPEC.md`, with a gap table against today's flat 22-tab console (`AdminConsole.tsx`).

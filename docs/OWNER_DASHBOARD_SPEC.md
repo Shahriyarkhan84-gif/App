@@ -79,10 +79,29 @@ name or folded into another screen · ⬜ not started.
 | 13 | Settings | 🟡 | "Settings", "Admins & staff", "Security & 2FA" exist. **Missing:** Roles/Permissions as their own screen (role changes happen on a user's page today), Feature Flags, API Keys, Maintenance Mode. |
 | 14 | Infrastructure | ⬜ | Not in the console at all — this is currently only visible through `docs/HOSTING.md`, `docs/CLOUDFLARE_MIGRATION.md`, `docs/ENVIRONMENT.md` and the Supabase/Vercel/Cloudflare dashboards directly. Would be the first owner-facing view of Clerk/Supabase/Cloudflare/GraphQL/AI-service health in one place. |
 
-## Next step
+## Three layout options (18 Dec 2026) — owner to pick
 
-Three Figma layout options (navigation structure and information density, not final visual style)
-covering all 14 sections, for the owner to pick from before any of this is built — per `AGENTS.md`:
-"For every new screen, feature or redesign: make three options in Figma, show them side by side, and
-let the owner pick. Don't recommend one, don't pick one yourself, and don't build until the owner has
-chosen."
+Built in Figma on the same file and visual skin as the existing admin console
+(`docs/design/admin/admin-options-a-c.png`, Option A "Neon command"): same colours, same type, same
+card style. Only the **navigation structure** differs — not final visual style, per `AGENTS.md`'s
+design rule. All 14 sections appear in every option, with the same sample content (same KPIs, same
+"needs your decision" queue) so they're a fair side-by-side comparison.
+
+Figma file: `https://www.figma.com/design/gUWlwa3yNKt4yH2JiY56hI` — page "Owner dashboard: options A-C".
+
+![Owner dashboard layout options A, B, C](design/owner/owner-options-a-c.png)
+
+- **Option A — Grouped sidebar.** A tall left sidebar lists all 14 sections stacked vertically; the
+  open one (Dashboard, here) expands in place to show its sub-items indented underneath. Closest to
+  how the current admin console already works, just scaled from 22 flat tabs to 14 top-level groups.
+- **Option B — Icon rail + context panel.** A narrow icon rail (numbered circles stand in for icons)
+  holds all 14 sections in minimal space; clicking one opens its sub-items in a dedicated panel next
+  to the rail, leaving the most horizontal room for the main content.
+- **Option C — Hub launcher + top tabs.** No left sidebar at all: a slim top tab bar groups the 14
+  sections into 6 clusters, and the landing page itself is a grid of 14 cards — one per section, each
+  showing its sub-items and a status dot (amber = partly built, grey = not started, matching the table
+  above) so the current build status is visible at a glance from the home screen.
+
+No option is recommended here — the owner picks, per `AGENTS.md`. Once chosen, the next step is
+building out that option's actual screens against the live data (what each section still needs is in
+the table above).
