@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.54.34 — Owner dashboard: updated 20-item sidebar redesign (18 Dec)
+
+- Owner gave a revised sidebar list for the owner panel, replacing the earlier 14-section tree with 20 top-level items: `VIP & SVIP Management`, `Agency Management` and `Reseller Management` split out on their own, plus `Notifications`, `Security Center`, `Audit Logs` and `System Monitoring` promoted to top-level sections.
+- Built as a direct Figma redesign on the grouped-sidebar structure (Options A/D), not another three-way comparison — the owner asked for this exact sidebar. `docs/OWNER_DASHBOARD_SPEC.md` now has the verbatim list, the mockup (`docs/design/owner/owner-panel-20-sidebar.png`) and a note that the old 1-14 gap table still needs re-mapping to these 20 items once this is confirmed final. `docs/REMAINING_WORK.md` updated to match.
+
 ## 0.54.33 — Owner dashboard: compact redesign, options D-F (18 Dec)
 
 - Owner asked for something more unique and denser than the first three layout options. Same Figma file and skin, same three navigation ideas (grouped sidebar, icon rail, hub grid) rebuilt tighter: smaller type/rows, a 6-tile KPI strip, and every section's full sub-item list shown (with a "+N more" chip where it's too long for the card) instead of a 2-line summary.

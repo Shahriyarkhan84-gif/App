@@ -128,3 +128,48 @@ Page "Owner dashboard: compact options D-F" in the same Figma file:
 
 Still no option recommended — owner picks from A/B/C or D/E/F (or asks for another direction) before
 anything gets built.
+
+## Updated sidebar — 20 top-level sections (18 Dec 2026, owner)
+
+Owner gave a revised "ZYNALIVE OWNER PANEL" sidebar list, replacing the 14-section tree at the top of
+this doc with 20 top-level items — splitting some groups out on their own (`VIP & SVIP Management`,
+`Agency Management` and `Reseller Management` separately, rather than nested under `User & Host
+Management` / merged as `Agency & Reseller`) and promoting four items that were sub-items or missing
+before into their own top-level sections: `Notifications`, `Security Center`, `Audit Logs`,
+`System Monitoring`. This list is now the authoritative sidebar order and labels, verbatim:
+
+```
+ZYNALIVE OWNER PANEL
+├── Dashboard
+├── User & Host Management
+├── ID Verification
+├── Live Management
+├── Wallet Management
+├── Payment Center
+├── Gift Management
+├── VIP & SVIP Management
+├── Agency Management
+├── Reseller Management
+├── Content Management
+├── Moderation Center
+├── Customer Support
+├── Analytics & Reports
+├── Notifications
+├── Security Center
+├── Settings
+├── Infrastructure & Services
+├── Audit Logs
+└── System Monitoring
+```
+
+Built as a direct redesign (the owner asked for this sidebar, not another three-way comparison) on the
+grouped-sidebar structure already shown in Options A/D, same file and skin, numbered 01–20:
+
+![Owner panel redesign with the updated 20-item sidebar](design/owner/owner-panel-20-sidebar.png)
+
+Page "Owner dashboard: updated sidebar (20 sections)" in the same Figma file:
+`https://www.figma.com/design/gUWlwa3yNKt4yH2JiY56hI`.
+
+Not built into the app yet — still a Figma mockup. The gap table near the top of this doc (section
+numbers 1–14) predates this list and needs re-mapping to the 20 items above once the owner confirms
+this is the final sidebar; flagged in `docs/REMAINING_WORK.md`.
