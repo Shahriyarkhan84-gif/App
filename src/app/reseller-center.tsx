@@ -2,9 +2,9 @@ import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 
-import { AdminSidebar, type NavGroup } from '@/components/admin/Dashboard';
+import { AdminSidebar, KpiStrip, type NavGroup } from '@/components/admin/Dashboard';
 import { ConsoleTopNav } from '@/components/admin/ConsoleTopNav';
-import { DiamondBalanceCard, SendDiamondsCard, TransferHistory, type TransferEntry } from '@/components/DiamondTransfer';
+import { DiamondBalanceCard, SendDiamondsCard, TransferHistory } from '@/components/DiamondTransfer';
 import { PortalNoAccess } from '@/components/PortalNoAccess';
 import { PortalOnWeb } from '@/components/PortalOnWeb';
 import { StaffSecurityCard, StaffTwoStepGate } from '@/components/StaffTwoStepGate';
@@ -17,10 +17,11 @@ import { useFocusedAsync, useOffline } from '@/lib/hooks';
 import { portalsInApp } from '@/lib/portals';
 import { useProfile } from '@/lib/profile';
 import { newestEntryId, newSentEntry, type SlipEntry } from '@/lib/slip';
+import { sentSummary, type StockEntry } from '@/lib/resellerDashboard';
 import { useSupabase } from '@/lib/supabase';
 import { displayName } from '@/lib/types';
 
-type Stock = { stock: number; active: boolean; entries: (Omit<TransferEntry, 'after'> & { stock_after: number })[] } | null;
+type Stock = { stock: number; active: boolean; entries: StockEntry[] } | null;
 
 /** Wide (web) sidebar for the reseller console, matching the architecture-doc's "Diamond distribution"
  * list (owner, 18 Dec 2026). The screen below is one page (stock, send form, history) — "Dashboard" is
@@ -93,6 +94,16 @@ function ResellerCenterScreenInner() {
         {data && (
           <ScrollView contentContainerStyle={{ padding: 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
             <StaffSecurityCard role="Reseller" />
+            {/* Option B's KPI strip (owner picked 18 Dec 2026, all four consoles) — "sent" figures come
+                from this same stock's history below, not a new query. There's no approval queue here,
+                so the history list itself (further down) plays the "needs your attention" role. */}
+            {wide && (() => { const sent = sentSummary(data.entries); return (
+              <KpiStrip items={[
+                { label: 'Stock', value: data.stock.toLocaleString() },
+                { label: 'Sent today', value: sent.today.toLocaleString() },
+                { label: 'Sent this week', value: sent.week.toLocaleString() },
+              ]} />
+            ); })()}
             <DiamondBalanceCard label="Your stock" amount={data.stock} warning={data.active ? null : `Your reseller listing is paused. Contact support to send ${U.spend}.`} />
             <SendDiamondsCard
               available={data.stock}

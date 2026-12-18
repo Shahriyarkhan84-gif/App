@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.54.40 — Dashboard home page: Option B built for all four consoles (18 Dec)
+
+- Owner picked **Option B** (action/queue-first) from the three Figma options below, for owner, admin, agency and reseller alike.
+- **Owner/admin** (`src/components/admin/Dashboard.tsx`, `AdminConsole.tsx`): this is a re-layout, not new plumbing — `BriefingSection` already had real KPIs, a 6-queue `DecisionList` and `HealthCard`; the 0.54.39 note below calling the dashboard home page "never built" was wrong for owner/admin specifically. `KpiRow` (big tiles) → `KpiStrip` (slim inline row); `DecisionList` now ranks its 6 queues by a fixed severity rule (Withdrawals/Reports = high, Refunds/Host applications/Support = medium, AI proposals = low, all `ok` when empty) instead of a fixed order, with a severity-colored bar per row. `BriefingHero` and `HealthCard` are kept, unchanged, below the queue.
+- **Agency** (`src/app/agency.tsx`, wide/web only): new "Dashboard" tab — a `KpiStrip` (Hosts, Live now, Verified, Commission when visible) and an `ActionQueue` built only from real counts (host applications in review, unverified active hosts); no "pending withdrawals" row, since agency has no real count field for that. Also fixes the "Dashboard" nav item sharing `sections: ['Make Money']` with three other items (would have highlighted all four together) — it now has its own `['Dashboard']` section. Pure data-shaping logic moved to `src/lib/agencyDashboard.ts` (Clerk-free, unit-tested), same pattern as `ConsoleTopNav`.
+- **Reseller** (`src/app/reseller-center.tsx`, wide/web only): a `KpiStrip` (Stock, Sent today, Sent this week) above the existing stock/send/history screen; "sent" figures come from the same transfer history shown below, not a new query. No action queue added — the transfer history already plays that role. Pure logic in `src/lib/resellerDashboard.ts` (Clerk-free, unit-tested).
+- The Figma frames' "Real gaps" banner was a note for that design review only and was intentionally **not** shipped in the app UI; disabled sidebar items already communicate what isn't built.
+- Phones are unaffected on all four consoles — this is a wide/web-only re-layout.
+- Not verified this round: the logged-in UI was not visually checked in a browser.
+
 ## 0.54.39 — Dashboard home page: 3 Figma design options, not built yet (18 Dec)
 
 - Owner asked for a new design (same architecture doc, re-pasted unchanged) for "the dashboard" — clarified that what's live today (0.54.37–0.54.38) is only the nav **shell**; the per-role dashboard **home page** (KPI tiles, charts, decision queue) from the earlier Figma mockups was never built into the real app.

@@ -363,3 +363,50 @@ list (vs. today's 20-section list) would also narrow admin's reach (dropping Wit
 Settings, Packages, Audit log, AI proposals) — that is a staff-access decision for the owner, not made
 here. **No app code changed this round** — Figma + docs only, per the redesign rule (three options,
 no recommendation, no build until the owner picks).
+
+## Option B built for all four consoles (18 Dec 2026)
+
+Owner picked **Option B** for owner, admin, agency and reseller. Two corrections to the write-up above
+once the real code was read:
+
+- **Owner/admin already had the dashboard home page** — `AdminConsole.tsx`'s `BriefingSection` already
+  rendered real KPIs (`BriefingHero`), a `DecisionList` over the same 6 queues (`useQueueCounts`), and
+  `HealthCard` (`health_runs`). "Never built into the real app" was wrong for owner/admin specifically;
+  Option B there is a **re-layout** of existing components, not new plumbing. `BriefingHero` and
+  `HealthCard` were kept, placed below the queue — nothing was deleted.
+- The "Real gaps" banner shown on the Figma frames was a note for that review only and was **not**
+  shipped in the app UI; disabled sidebar items already say what isn't built.
+
+What changed, by console (wide/web layout only — phones are unchanged, since there's no room there for
+a KPI strip above the existing tab content):
+
+- **Owner/admin** (`src/components/admin/Dashboard.tsx`, `AdminConsole.tsx`): `KpiRow` (big tiles) →
+  `KpiStrip` (slim inline row). `DecisionList` now ranks its 6 queues by a fixed severity rule instead of
+  a fixed order:
+
+  | Queue | Severity when waiting |
+  |---|---|
+  | Withdrawals | high |
+  | Reports | high |
+  | Refunds | medium |
+  | Host applications | medium |
+  | Support | medium |
+  | AI proposals | low |
+
+  (`ok` when the queue is empty.) Severity-colored bar per row (`c.danger`/`c.warning`/`c.accent`/`c.success`).
+- **Agency** (`src/app/agency.tsx`): a new "Dashboard" tab (wide only — phones keep the existing
+  Make Money/Manage/Data chips, unaffected) showing a `KpiStrip` (Hosts, Live now, Verified, Commission
+  when visible), an `ActionQueue` built from real counts (`stats.in_review` for applications,
+  unverified-active-hosts for the verify queue — no "pending withdrawal requests" row, since no real
+  count field exists for that), and a "Top hosts by earnings" list. Data-shaping logic and types moved
+  to `src/lib/agencyDashboard.ts` (Clerk-free, unit-tested) so route files stay out of pure-logic tests,
+  the same pattern used for `ConsoleTopNav`. Also fixed the "Dashboard" nav item sharing `sections:
+  ['Make Money']` with three other items (would have highlighted all four together) — it now has its own
+  `['Dashboard']` section.
+- **Reseller** (`src/app/reseller-center.tsx`): a wide-only `KpiStrip` (Stock, Sent today, Sent this
+  week) above the existing stock/send/history screen. "Sent" figures come from the same stock's transfer
+  history already shown below (`kind === 'sent'` entries), not a new query. There's no separate approval
+  queue here — the transfer history itself plays that role, so no `ActionQueue` was added. Pure logic in
+  `src/lib/resellerDashboard.ts` (Clerk-free, unit-tested).
+
+Not verified this round: the logged-in UI was not visually checked in a browser.

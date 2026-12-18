@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Platform, ScrollView, View } from 'react-native';
 
 import { PressScale } from '@/components/Motion';
-import { Button, GlassBlur, GlassPanel, GlowBackdrop, Row, Text, type IconName } from '@/components/ui';
+import { GlassBlur, GlassPanel, GlowBackdrop, Row, Text, type IconName } from '@/components/ui';
 import { Alert } from '@/lib/alert';
 import { useFocusedAsync } from '@/lib/hooks';
 import { useSupabase } from '@/lib/supabase';
@@ -223,21 +223,55 @@ export function BriefingHero({ waiting, healthy, hasBriefing }: { waiting: numbe
 
 export type Kpi = { label: string; value: string; note?: string; tone?: 'good' | 'warn' | 'info' };
 
-export function KpiRow({ items }: { items: Kpi[] }) {
+/** Option B (owner picked 18 Dec 2026, all four consoles): KPIs shrink to a slim inline strip so the
+ * action queue below can be the dominant element, instead of big glass tiles. */
+export function KpiStrip({ items }: { items: Kpi[] }) {
   const { c } = useTheme();
   const tone = { good: c.success, warn: c.warning, info: c.accent };
   return (
-    <Row gap={14} style={{ flexWrap: 'wrap' }}>
-      {items.map((k) => (
-        <GlassPanel key={k.label} radius={16} style={{ flexGrow: 1, flexBasis: 180 }}>
-          <View style={{ padding: 16, gap: 2 }}>
-            <Text variant="caption" color={c.textFaint}>{k.label}</Text>
-            <Text color={c.text} style={{ fontFamily: fonts.brand, fontSize: 26, lineHeight: 32 }}>{k.value}</Text>
+    <GlassPanel radius={14}>
+      <Row gap={0} style={{ paddingVertical: 10, paddingHorizontal: 16, flexWrap: 'wrap' }}>
+        {items.map((k) => (
+          <Row key={k.label} gap={8} style={{ paddingRight: 28, paddingVertical: 4, alignItems: 'baseline' }}>
+            <Text variant="caption" color={c.textFaint}>{k.label.toUpperCase()}</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 15 }} color={c.text}>{k.value}</Text>
             {!!k.note && <Text variant="caption" color={tone[k.tone ?? 'info']}>{k.note}</Text>}
-          </View>
-        </GlassPanel>
-      ))}
-    </Row>
+          </Row>
+        ))}
+      </Row>
+    </GlassPanel>
+  );
+}
+
+export type Severity = 'high' | 'medium' | 'low' | 'ok';
+
+export type QueueRow = { key: string; icon: IconName; label: string; detail: string; severity: Severity; onPress?: () => void };
+
+/** Severity-colored, urgency-ranked list — the dominant element of every console's dashboard home page
+ * under Option B. Shared visual across owner/admin/agency/reseller; each console supplies its own rows. */
+export function ActionQueue({ title, rows }: { title: string; rows: QueueRow[] }) {
+  const { c } = useTheme();
+  const sevColor: Record<Severity, string> = { high: c.danger, medium: c.warning, low: c.accent, ok: c.success };
+  return (
+    <GlassPanel>
+      <View style={{ padding: 18, gap: 10 }}>
+        <Text variant="h3">{title}</Text>
+        {rows.length === 0 && <Text variant="bodySmall" muted>Nothing waiting.</Text>}
+        {rows.map((r) => (
+          <PressScale key={r.key} onPress={r.onPress} disabled={!r.onPress}
+            accessibilityRole="button" accessibilityLabel={`${r.label}, ${r.detail}, ${r.severity}`}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, minHeight: 56, borderRadius: 12, backgroundColor: c.surfaceRaised, opacity: r.onPress ? 1 : 0.9 }}>
+            <View style={{ width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: sevColor[r.severity] }} />
+            <Ionicons name={r.icon} size={20} color={c.accent} />
+            <View style={{ flex: 1 }}>
+              <Text variant="label">{r.label}</Text>
+              <Text variant="caption" color={c.textMuted}>{r.detail}</Text>
+            </View>
+            <Text variant="caption" color={sevColor[r.severity]} style={{ fontFamily: fonts.bold, textTransform: 'uppercase' }}>{r.severity}</Text>
+          </PressScale>
+        ))}
+      </View>
+    </GlassPanel>
   );
 }
 
@@ -246,27 +280,30 @@ const QUEUE_ROWS: { key: QueueKey; icon: IconName }[] = [
   { key: 'AI proposals', icon: 'sparkles-outline' }, { key: 'Refunds', icon: 'return-down-back-outline' }, { key: 'Support', icon: 'chatbubble-outline' },
 ];
 
-/** The owner's queue: each line opens its section. */
+/** Fixed per-queue severity when something is waiting (owner, 18 Dec 2026): money approvals and safety
+ * reports rank highest since they're the most time-sensitive; zero waiting is always 'ok'. */
+const QUEUE_SEVERITY_WHEN_WAITING: Record<QueueKey, Severity> = {
+  Withdrawals: 'high', Reports: 'high', Refunds: 'medium', 'Host applications': 'medium', Support: 'medium', 'AI proposals': 'low',
+};
+
+export function queueSeverity(key: QueueKey, count: number): Severity {
+  return count > 0 ? QUEUE_SEVERITY_WHEN_WAITING[key] : 'ok';
+}
+
+const SEVERITY_RANK: Record<Severity, number> = { high: 3, medium: 2, low: 1, ok: 0 };
+
+/** The owner/admin queue rows, ranked most urgent first (pure — unit-tested in Dashboard.test.ts). */
+export function rankedQueue(counts: QueueCounts | null | undefined) {
+  return QUEUE_ROWS.map(({ key, icon }) => {
+    const n = counts?.[key] ?? 0;
+    return { key, icon, label: key, detail: n ? `${n} waiting` : 'None', severity: queueSeverity(key, n), count: n };
+  }).sort((a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity] || b.count - a.count);
+}
+
+/** The owner/admin queue: each line opens its section. */
 export function DecisionList({ counts, onOpen }: { counts: QueueCounts | null | undefined; onOpen: (s: QueueKey) => void }) {
-  const { c } = useTheme();
-  return (
-    <GlassPanel>
-      <View style={{ padding: 18, gap: 10 }}>
-        <Text variant="h3">Needs your decision</Text>
-        {QUEUE_ROWS.map(({ key, icon }) => {
-          const n = counts?.[key] ?? 0;
-          return (
-            <Row key={key} gap={12} style={{ paddingHorizontal: 14, minHeight: 56, borderRadius: 12, backgroundColor: c.surfaceRaised }}>
-              <Ionicons name={icon} size={20} color={c.accent} />
-              <Text variant="label" style={{ flex: 1 }}>{key}</Text>
-              <Text variant="bodySmall" color={n ? c.text : c.textFaint}>{n ? `${n} waiting` : 'None'}</Text>
-              {n > 0 && <Button title="Review" size="sm" onPress={() => onOpen(key)} />}
-            </Row>
-          );
-        })}
-      </View>
-    </GlassPanel>
-  );
+  const rows = rankedQueue(counts).map((r) => ({ ...r, onPress: r.count > 0 ? () => onOpen(r.key) : undefined }));
+  return <ActionQueue title="Needs your decision" rows={rows} />;
 }
 
 type HealthRun = { ran_at: string; ok: boolean; checks: { name: string; ok: boolean }[] };

@@ -5,7 +5,7 @@ import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { AuditLogSection, FramesSection, GiftsSection, PackagesSection, WordFiltersSection } from '@/components/admin/CatalogSections';
 import { HostsSection, LiveRoomsSection, PaymentsSection, UsersSection } from '@/components/admin/ConsoleSections';
-import { AdminBackdrop, AdminSidebar, BriefingHero, DecisionList, HealthCard, KpiRow, navGroups, SectionSubTabs, useLatestHealth, useQueueCounts, waitingTotal, type QueueKey } from '@/components/admin/Dashboard';
+import { AdminBackdrop, AdminSidebar, BriefingHero, DecisionList, HealthCard, KpiStrip, navGroups, SectionSubTabs, useLatestHealth, useQueueCounts, waitingTotal, type QueueKey } from '@/components/admin/Dashboard';
 import { ConsoleTopNav } from '@/components/admin/ConsoleTopNav';
 import { listStyle, useAct } from '@/components/admin/shared';
 import { PortalNoAccess } from '@/components/PortalNoAccess';
@@ -279,7 +279,7 @@ function BriefingSection({ counts, onOpen }: { counts: Record<QueueKey, number> 
     <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
       <ScrollView contentContainerStyle={listStyle}>
         <BriefingHero waiting={waiting} healthy={health.data ? health.data.ok : null} hasBriefing={!!data} />
-        <KpiRow items={[
+        <KpiStrip items={[
           { label: 'Live now', value: kpis?.streaming ? `${kpis.streaming.live_now} rooms` : '–', note: kpis?.streaming ? `${kpis.streaming.viewers_now} watching` : undefined, tone: 'info' },
           { label: 'New users (24 h)', value: kpis?.users ? String(kpis.users.new_24h) : '–', note: kpis?.users ? `DAU ${kpis.users.dau}` : undefined, tone: 'good' },
           { label: 'Day-7 retention', value: kpis?.users?.d7_retention_pct != null ? `${kpis.users.d7_retention_pct}%` : '–', note: kpis?.users ? `MAU ${kpis.users.mau}` : undefined, tone: 'good' },

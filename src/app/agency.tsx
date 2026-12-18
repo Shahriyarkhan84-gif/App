@@ -3,7 +3,7 @@ import { router, Stack } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ScrollView, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { AdminSidebar, type NavGroup } from '@/components/admin/Dashboard';
+import { ActionQueue, AdminSidebar, KpiStrip, type Kpi, type NavGroup } from '@/components/admin/Dashboard';
 import { ConsoleTopNav } from '@/components/admin/ConsoleTopNav';
 import { brand, U } from '@/lib/brand';
 import { FadeIn, Pop, PressScale } from '@/components/Motion';
@@ -14,6 +14,7 @@ import { StaffSecurityCard, StaffTwoStepGate } from '@/components/StaffTwoStepGa
 import { resolveState, StateView } from '@/components/StateView';
 import { Avatar, Bean, Button, Chip, compactNumber, GlassPanel, GlowBackdrop, HostBadge, Screen, type IconName, Row, Text } from '@/components/ui';
 import { Alert } from '@/lib/alert';
+import { agencyDashboardRows, topHostsByEarnings, type Portal, type PortalApplication } from '@/lib/agencyDashboard';
 import { rpc } from '@/lib/api';
 import { errorCode, friendlyError } from '@/lib/errors';
 import { useFocusedAsync, useOffline } from '@/lib/hooks';
@@ -22,21 +23,10 @@ import { useSupabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/lib/theme';
 import { shareMessage } from '@/lib/share';
 
-type PortalHost = {
-  user_id: string; display_name: string | null; username: string | null; avatar_url: string | null; user_number: number | null;
-  verification_status: string; status: string; live: boolean | null; earnings_lifetime: number | null;
-};
-type PortalApplication = { id: string; user_id: string; full_name: string; user_number: number | null; status: 'approved' | 'in_review' | 'declined'; created_at: string; phone: string | null };
-type Portal = {
-  agency: { id: string; name: string; code: string; status: string };
-  role: 'admin' | 'manager' | 'agent';
-  stats: { hosts: number; verified: number; live_now: number; in_review: number; earnings_lifetime: number | null };
-  hosts: PortalHost[];
-  applications: PortalApplication[];
-};
-
 const TABS = ['Make Money', 'Manage', 'Data'] as const;
-type Tab = (typeof TABS)[number];
+/** 'Dashboard' is reachable only from the wide sidebar (Option B home page) — there's no chip for it in
+ * the phone app's tab row, so phones are unaffected by this round (owner, 18 Dec 2026). */
+type Tab = (typeof TABS)[number] | 'Dashboard';
 
 /** Wide (web) sidebar for the agency console, matching the architecture-doc's "Agency dashboard" list
  * (owner, 18 Dec 2026). Each item points at the existing tab that already covers it — this round gives
@@ -45,7 +35,7 @@ type Tab = (typeof TABS)[number];
  * but explains itself via the "not built yet" style alert `AdminSidebar` already shows for empty items. */
 function agencyNavGroups(money: boolean): NavGroup[] {
   return [{ title: 'Agency dashboard', items: [
-    { name: 'Dashboard', icon: 'home-outline', sections: ['Make Money'] },
+    { name: 'Dashboard', icon: 'home-outline', sections: ['Dashboard'] },
     { name: 'Recruit Hosts', icon: 'person-add-outline', sections: ['Make Money'] },
     { name: 'Invite New Hosts', icon: 'share-social-outline', sections: ['Make Money'] },
     { name: 'Manage Hosts', icon: 'people-outline', sections: ['Manage'] },
@@ -74,7 +64,8 @@ function AgencyPortalScreenInner() {
   const { c } = useTheme();
   const offline = useOffline();
   const wide = useWindowDimensions().width >= 900;
-  const [tab, setTab] = useState<Tab>('Make Money');
+  // 'Dashboard' only has a sidebar item on wide screens, so default there; phones keep 'Make Money'.
+  const [tab, setTab] = useState<Tab>(wide ? 'Dashboard' : 'Make Money');
   const [list, setList] = useState<'Hosts' | 'Applications'>('Hosts');
   const { data, error, loading, reload } = useFocusedAsync(() => rpc<Portal>(supabase, 'agency_portal', {}), [], 'agency');
   const money = data?.role === 'admin' || data?.role === 'manager';
@@ -103,6 +94,9 @@ function AgencyPortalScreenInner() {
   const rechargeLink = (p: Portal) => `${brand.website.replace(/\/$/, '')}/recharge?a=${encodeURIComponent(p.agency.code)}`;
   const shareLink = (p: Portal) => shareMessage(`Recharge ${brand.name} ${U.spend} with ${p.agency.name}: ${rechargeLink(p)}`);
   const active = data?.agency.status === 'active';
+  // Phones have no chip for 'Dashboard' (it's wide-sidebar only) — if a resize lands on it while narrow,
+  // fall back to 'Make Money' rather than render nothing.
+  const effectiveTab = wide ? tab : tab === 'Dashboard' ? 'Make Money' : tab;
 
   return (
     <Screen edges={['bottom']} style={wide ? { flex: 1 } : undefined}>
@@ -141,7 +135,39 @@ function AgencyPortalScreenInner() {
             </View>
             )}
 
-            {tab === 'Make Money' && (
+            {/* Option B dashboard home page (owner picked 18 Dec 2026, all four consoles): wide-sidebar
+                only, reachable from the "Dashboard" nav item. A slim KPI strip, then the urgency-ranked
+                queue, then a de-emphasized rollup — same shape as owner/admin's Briefing section. */}
+            {effectiveTab === 'Dashboard' && (
+              <>
+                <KpiStrip items={[
+                  { label: 'Hosts', value: String(data.stats.hosts) },
+                  { label: 'Live now', value: String(data.stats.live_now) },
+                  { label: 'Verified', value: String(data.stats.verified) },
+                  ...(money && stats.data?.rate_pct != null ? [{ label: 'Commission', value: `${stats.data.rate_pct}%` } as Kpi] : []),
+                ]} />
+                <ActionQueue title="Needs your attention"
+                  rows={agencyDashboardRows(data).map((r) => ({
+                    ...r,
+                    onPress: r.key === 'applications' ? () => { setTab('Manage'); setList('Applications'); }
+                      : r.key === 'verify' ? () => { setTab('Manage'); setList('Hosts'); }
+                      : undefined,
+                  }))} />
+                {topHostsByEarnings(data.hosts).length > 0 && (
+                  <AgencyCard>
+                    <Text variant="h3" color={c.text}>Top hosts by earnings</Text>
+                    {topHostsByEarnings(data.hosts).map((h) => (
+                      <Row key={h.user_id} style={{ justifyContent: 'space-between' }}>
+                        <Text color={c.text}>{h.display_name ?? h.username ?? 'Host'}</Text>
+                        <Row gap={4}><Bean size={14} /><Text variant="label" color={c.text}>{compactNumber(h.earnings_lifetime ?? 0)}</Text></Row>
+                      </Row>
+                    ))}
+                  </AgencyCard>
+                )}
+              </>
+            )}
+
+            {effectiveTab === 'Make Money' && (
               <>
                 {money && (
                   <AgencyCard>
@@ -195,7 +221,7 @@ function AgencyPortalScreenInner() {
               </>
             )}
 
-            {tab === 'Manage' && (
+            {effectiveTab === 'Manage' && (
               <>
                 <AgencyCard>
                   <StatRow items={[['My hosts', String(data.stats.hosts)], ['Live now', String(data.stats.live_now)], ['To review', String(data.stats.in_review)]]} />
@@ -256,7 +282,7 @@ function AgencyPortalScreenInner() {
               </>
             )}
 
-            {tab === 'Data' && (money
+            {effectiveTab === 'Data' && (money
               ? <DataTab agencyId={data.agency.id} inReview={data.stats.in_review} />
               : <Empty icon="document-text-outline" title="For owners and managers" body="Agency earnings are shown to the agency owner and managers." />)}
           </ScrollView>
