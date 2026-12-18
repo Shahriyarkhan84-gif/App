@@ -465,4 +465,13 @@ same Figma file (`gUWlwa3yNKt4yH2JiY56hI`), new page **"Glassy kit — component
 All fills/borders/text are bound to the variables above (not hardcoded), so switching a component
 instance's `Theme` variant switches every color at once. This is the piece the three mobile options
 (above) should be rebuilt from once the owner picks one, instead of each option's hand-drawn rectangles.
+
+A raw Figma component-set node always renders on a flat neutral grey "shelf" in the editor/exports —
+that's Figma's own convention, not a design choice, and it hid the real translucency. Added a
+**Showcase — Glassy kit** frame (same page) with real *instances* of all three components placed on
+the app's actual dark (`neon`) and light (`sunset`) page backgrounds, so the frosted/blur effect reads
+correctly:
+
+![Glassy kit showcase — Dark (neon) and Light (sunset) columns](design/owner/glassy-kit-showcase.png)
+
 **No app code changed** — Figma + docs only.
