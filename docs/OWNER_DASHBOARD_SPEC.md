@@ -377,12 +377,12 @@ once the real code was read:
 - The "Real gaps" banner shown on the Figma frames was a note for that review only and was **not**
   shipped in the app UI; disabled sidebar items already say what isn't built.
 
-What changed, by console (wide/web layout only — phones are unchanged, since there's no room there for
-a KPI strip above the existing tab content):
+What changed, by console:
 
-- **Owner/admin** (`src/components/admin/Dashboard.tsx`, `AdminConsole.tsx`): `KpiRow` (big tiles) →
-  `KpiStrip` (slim inline row). `DecisionList` now ranks its 6 queues by a fixed severity rule instead of
-  a fixed order:
+- **Owner/admin** (`src/components/admin/Dashboard.tsx`, `AdminConsole.tsx`) — **this reaches phones
+  too**, since `BriefingSection` renders the same on narrow and wide (only the surrounding nav chrome
+  differs): `KpiRow` (big tiles) → `KpiStrip` (slim inline row). `DecisionList` now ranks its 6 queues by
+  a fixed severity rule instead of a fixed order:
 
   | Queue | Severity when waiting |
   |---|---|
@@ -394,11 +394,15 @@ a KPI strip above the existing tab content):
   | AI proposals | low |
 
   (`ok` when the queue is empty.) Severity-colored bar per row (`c.danger`/`c.warning`/`c.accent`/`c.success`).
+  This table is a default the owner can change, not their own ranking — it wasn't reviewed with them.
 - **Agency** (`src/app/agency.tsx`): a new "Dashboard" tab (wide only — phones keep the existing
   Make Money/Manage/Data chips, unaffected) showing a `KpiStrip` (Hosts, Live now, Verified, Commission
   when visible), an `ActionQueue` built from real counts (`stats.in_review` for applications,
   unverified-active-hosts for the verify queue — no "pending withdrawal requests" row, since no real
-  count field exists for that), and a "Top hosts by earnings" list. Data-shaping logic and types moved
+  count field exists for that), and a "Top hosts by earnings" list — `agency_portal`'s RPC already
+  returns `earnings_lifetime: null` per host for the `agent` role (only `admin`/`manager` get real
+  figures), so the list naturally stays empty for agents; no extra client-side gate was added or needed.
+  Data-shaping logic and types moved
   to `src/lib/agencyDashboard.ts` (Clerk-free, unit-tested) so route files stay out of pure-logic tests,
   the same pattern used for `ConsoleTopNav`. Also fixed the "Dashboard" nav item sharing `sections:
   ['Make Money']` with three other items (would have highlighted all four together) — it now has its own

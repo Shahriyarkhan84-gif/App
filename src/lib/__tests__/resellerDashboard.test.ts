@@ -6,22 +6,23 @@ function entry(kind: StockEntry['kind'], delta: number, created_at: string): Sto
 }
 
 describe('reseller dashboard sentSummary (Option B, 18 Dec 2026)', () => {
-  const now = new Date('2026-12-18T12:00:00Z');
+  // Built with the local Date constructor (not a "Z" string) so this test passes in any time zone.
+  const now = new Date(2026, 11, 18, 12, 0, 0);
 
   it('sums only "sent" entries, ignoring stock_added/stock_removed', () => {
     const entries: StockEntry[] = [
-      entry('sent', -100, '2026-12-18T09:00:00Z'),
-      entry('stock_added', 500, '2026-12-18T08:00:00Z'),
-      entry('stock_removed', -50, '2026-12-18T07:00:00Z'),
+      entry('sent', -100, new Date(2026, 11, 18, 9).toISOString()),
+      entry('stock_added', 500, new Date(2026, 11, 18, 8).toISOString()),
+      entry('stock_removed', -50, new Date(2026, 11, 18, 7).toISOString()),
     ];
     expect(sentSummary(entries, now)).toEqual({ today: 100, week: 100 });
   });
 
   it('counts today separately from the rolling 7-day week window', () => {
     const entries: StockEntry[] = [
-      entry('sent', -100, '2026-12-18T09:00:00Z'), // today
-      entry('sent', -200, '2026-12-15T09:00:00Z'), // this week, not today
-      entry('sent', -300, '2026-12-01T09:00:00Z'), // outside the week
+      entry('sent', -100, new Date(2026, 11, 18, 9).toISOString()), // today
+      entry('sent', -200, new Date(2026, 11, 15, 9).toISOString()), // this week, not today
+      entry('sent', -300, new Date(2026, 11, 1, 9).toISOString()), // outside the week
     ];
     expect(sentSummary(entries, now)).toEqual({ today: 100, week: 300 });
   });
