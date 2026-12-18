@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.54.33 — Owner dashboard: compact redesign, options D-F (18 Dec)
+
+- Owner asked for something more unique and denser than the first three layout options. Same Figma file and skin, same three navigation ideas (grouped sidebar, icon rail, hub grid) rebuilt tighter: smaller type/rows, a 6-tile KPI strip, and every section's full sub-item list shown (with a "+N more" chip where it's too long for the card) instead of a 2-line summary.
+- `docs/OWNER_DASHBOARD_SPEC.md` now also has the compact set (`docs/design/owner/owner-options-d-f-compact.png`) alongside the original A/B/C. No option recommended — the owner still picks before anything gets built.
+
 ## 0.54.32 — Owner dashboard: three layout options in Figma (18 Dec)
 
 - Built three structurally-distinct layout options for the 14-section owner dashboard IA in Figma — same visual skin as the existing admin console (`docs/design/admin/`), same sample content in all three, only navigation structure differs: **A** grouped sidebar (all 14 sections stacked, open one expands in place), **B** icon rail + context panel (sub-items drill into a side panel), **C** hub launcher + top tabs (no sidebar — a grid of 14 cards, each showing a build-status dot).

@@ -105,3 +105,26 @@ Figma file: `https://www.figma.com/design/gUWlwa3yNKt4yH2JiY56hI` — page "Owne
 No option is recommended here — the owner picks, per `AGENTS.md`. Once chosen, the next step is
 building out that option's actual screens against the live data (what each section still needs is in
 the table above).
+
+## Compact redesign — Options D, E, F (18 Dec 2026)
+
+Owner asked for something more unique and denser than A/B/C above. Same file, same skin, same three
+navigation structures carried over — but noticeably tighter: smaller type and rows, a 6-tile KPI strip
+instead of 4, and every section's full sub-item list shown (not just the first two), with a "+N more"
+chip where a section has too many to fit (`User & Host Management` has 20; `Infrastructure` has 9).
+
+Page "Owner dashboard: compact options D-F" in the same Figma file:
+`https://www.figma.com/design/gUWlwa3yNKt4yH2JiY56hI`.
+
+![Owner dashboard compact layout options D, E, F](design/owner/owner-options-d-f-compact.png)
+
+- **Option D — Compact grouped sidebar.** Same idea as A, denser: 20px nav rows, the open section's
+  full sub-item list inline (wrapped two-per-line) instead of truncated.
+- **Option E — Icon rail + dense panel.** Same idea as B, denser: a narrower rail, and the context
+  panel lists a section's full sub-items as a 2-column grid of small chips instead of 2 lines.
+- **Option F — Dense hub grid.** Same idea as C, denser: 7 columns instead of 4, smaller cards, each
+  showing up to 7 sub-items plus a "+N more" count — the whole 14-section IA visible on one screen with
+  no scrolling.
+
+Still no option recommended — owner picks from A/B/C or D/E/F (or asks for another direction) before
+anything gets built.
