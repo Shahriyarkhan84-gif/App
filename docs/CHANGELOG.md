@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.54.31 — Owner dashboard target IA, spec only (18 Dec)
+
+- Owner handed over the full 14-section owner dashboard tree (Dashboard, User & Host Management, ID Verification Center, Live Management, Wallet & Finance, Payment Center, Gift Management, Agency & Reseller, Moderation, Content, Analytics, Customer Support, Settings, Infrastructure). Written up as `docs/OWNER_DASHBOARD_SPEC.md`, with a gap table against today's flat 22-tab console (`AdminConsole.tsx`).
+- No building yet, per the owner's own choice: next step is three Figma layout options for this IA, to pick from before any of it gets implemented. `docs/REMAINING_WORK.md` and `docs/ARCHITECTURE.md` now point to the spec.
+
 ## 0.54.30 — Promoted staff keep ID sign-in until they set up two-step (18 Dec)
 
 - Owner: the moment someone is promoted to agency staff (`add_agency_member`, `create_agency`'s manager) or joins the reseller program, "Sign in with ID" started refusing them outright with "Staff accounts sign in with email, password and their two-step code" — even though nobody has that staff login set up the instant they're promoted; they'd been signing in with their ID like anyone else.

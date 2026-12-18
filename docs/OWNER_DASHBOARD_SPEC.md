@@ -1,0 +1,88 @@
+# Owner dashboard — target IA (spec, not yet built)
+
+Owner, 18 Dec 2026: the full information architecture for the owner console (h1.zynalive.com,
+`/owner` in the app), replacing today's flat 22-tab layout (`AdminConsole.tsx`'s `ADMIN_SECTIONS` +
+`OWNER_SECTIONS`) with 14 top-level areas. This is the spec referenced from `docs/REMAINING_WORK.md`
+row 5 ("owner/admin platform") and its "Also pending" line ("Web dashboards for ... Owner (14
+sections)"). **Nothing below is built from this doc yet** — per `AGENTS.md`'s design rule, the next
+step is three Figma options (layout only, not committed to any one visual style) for the owner to
+choose from, same process already used for the admin console redesign (`docs/design/admin/`).
+
+## The tree, as given
+
+```
+OWNER DASHBOARD
+├── 1. Dashboard
+│   ├── Live Statistics · Revenue · Online Users · Online Hosts
+│   ├── Active Live Rooms · Pending Requests · Alerts · System Health
+├── 2. User & Host Management
+│   ├── Users · Hosts · Official IDs · Agencies · Resellers · VIP/SVIP
+│   ├── Search · View Profile · Edit Profile · Verify ID
+│   ├── Approve Host · Suspend · Ban · Unban · Delete
+│   ├── Wallet · Devices · Login History · Live History · Activity Logs
+├── 3. ID Verification Center
+│   ├── Pending · Approved · Rejected · Manual Verification
+│   ├── Official Badge · Host Verification
+├── 4. Live Management
+│   ├── Live Rooms · PK Battles · Audio Rooms · Multi Guest
+│   ├── Featured · Trending · Force End Live · Disable Live · Live Analytics
+├── 5. Wallet & Finance
+│   ├── Diamonds · Coins · Host Earnings · Agency Earnings · Reseller Wallet
+│   ├── Top-ups · Withdrawals · Refunds · Transaction Logs · Manual Adjustments
+├── 6. Payment Center
+│   ├── JazzCash · Easypaisa · Stripe · PayPal · Bank Transfer
+│   ├── Payment Requests · Withdrawal Requests · Approve · Reject · Payment Reports
+├── 7. Gift Management
+│   ├── Gift Library · Categories · Animations · Pricing
+│   ├── Combo Gifts · Lucky Gifts · Seasonal Gifts
+├── 8. Agency & Reseller
+│   ├── Agencies · Resellers · Commission · Diamond Allocation
+│   ├── Top-up Requests · Performance · Revenue Reports
+├── 9. Moderation
+│   ├── Reported Users · Reported Streams · 2-Min Videos · AI Moderation
+│   ├── Warning · Suspend · Ban · Appeals
+├── 10. Content
+│   ├── Banners · Events · Notifications · Announcements · Trending Topics · Stickers
+├── 11. Analytics
+│   ├── Revenue · Users · Hosts · Agencies · Gifts
+│   ├── Live Statistics · Country Analytics · Real-time Charts
+├── 12. Customer Support
+│   ├── Live Chat · AI Assistant · Tickets · Call Centre · Complaints · Feedback
+├── 13. Settings
+│   ├── Roles · Permissions · Security · Feature Flags
+│   ├── API Keys · Audit Logs · Notifications · Maintenance Mode
+└── 14. Infrastructure
+    ├── Clerk Authentication · Supabase · Cloudflare Workers · Cloudflare D1 · Cloudflare R2
+    ├── GraphQL · Load Balancer · AI Services · Monitoring
+```
+
+## What already exists today, per section
+
+Status against the live admin/owner console (`src/components/admin/AdminConsole.tsx`'s
+`ADMIN_SECTIONS`/`OWNER_SECTIONS`) and the rest of the app. ✅ built · 🟡 partial, under a different
+name or folded into another screen · ⬜ not started.
+
+| # | Section | Status | Notes |
+|---|---|---|---|
+| 1 | Dashboard | 🟡 | "Briefing" (AI CEO) has live/new-user/retention KPIs and a waiting-on-you count. No dedicated Online Hosts/Alerts/System Health tiles. |
+| 2 | User & Host Management | 🟡 | "Users" and "Hosts" exist with search, view/edit, approve host, suspend/ban/unban, wallet. **Missing:** Official IDs as its own view, VIP/SVIP, Devices, Login History, Live History, Activity Logs, Delete. |
+| 3 | ID Verification Center | ⬜ | "Host applications" approves/rejects; no pending/approved/rejected queues, manual verification flow or Official Badge screen of its own. |
+| 4 | Live Management | 🟡 | "Live rooms" lists what's live. **Missing:** PK Battles/Audio Rooms/Multi Guest as filtered views, Featured/Trending curation, Force End/Disable Live actions, Live Analytics. |
+| 5 | Wallet & Finance | 🟡 | "Payments", "Refunds", "Withdrawals" exist. **Missing:** Diamonds vs Coins split, Host/Agency Earnings and Reseller Wallet as their own views, Manual Adjustments. |
+| 6 | Payment Center | ⬜ | "Payments" is one generic list; JazzCash/Easypaisa aren't integrated at all (owner's decision, see `REMAINING_WORK.md` #8) — Stripe is the only live gateway. No per-gateway breakdown. |
+| 7 | Gift Management | 🟡 | "Gifts" and "Frames" exist (library, pricing). **Missing:** Combo/Lucky/Seasonal gift types and their own catalog sections. |
+| 8 | Agency & Reseller | 🟡 | "Agencies" and "Resellers" exist. **Missing:** Commission/Diamond Allocation/Performance/Revenue Reports as dedicated views — this is the same gap `REMAINING_WORK.md` #3 calls "agency web dashboard (9 sections)". |
+| 9 | Moderation | 🟡 | "Reports" and "Word filters" exist, plus the moderation action ladder (warn/suspend/ban) on a user's own page. **Missing:** 2-Min Videos review queue, a dedicated AI Moderation view, Appeals. |
+| 10 | Content | 🟡 | "Events" exists. **Missing:** Banners, Notifications/Announcements composer, Trending Topics, Stickers. |
+| 11 | Analytics | ⬜ | No dedicated analytics tab; KPIs live inside Briefing and PostHog. **Missing:** Country Analytics, Real-time Charts, per-area (gifts/hosts/agencies) breakdowns — matches `REMAINING_WORK.md` #15's "ARPU/LTV/CPA/ROAS dashboards" gap. |
+| 12 | Customer Support | 🟡 | "Support" (tickets) exists. **Missing:** Live Chat, AI Assistant, Call Centre, a separate Complaints/Feedback view. |
+| 13 | Settings | 🟡 | "Settings", "Admins & staff", "Security & 2FA" exist. **Missing:** Roles/Permissions as their own screen (role changes happen on a user's page today), Feature Flags, API Keys, Maintenance Mode. |
+| 14 | Infrastructure | ⬜ | Not in the console at all — this is currently only visible through `docs/HOSTING.md`, `docs/CLOUDFLARE_MIGRATION.md`, `docs/ENVIRONMENT.md` and the Supabase/Vercel/Cloudflare dashboards directly. Would be the first owner-facing view of Clerk/Supabase/Cloudflare/GraphQL/AI-service health in one place. |
+
+## Next step
+
+Three Figma layout options (navigation structure and information density, not final visual style)
+covering all 14 sections, for the owner to pick from before any of this is built — per `AGENTS.md`:
+"For every new screen, feature or redesign: make three options in Figma, show them side by side, and
+let the owner pick. Don't recommend one, don't pick one yourself, and don't build until the owner has
+chosen."

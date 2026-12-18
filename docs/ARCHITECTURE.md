@@ -12,7 +12,8 @@ is tracked in [REMAINING_WORK.md](REMAINING_WORK.md).
                         👑 Owner
                            │  (Owner console — h1.zynalive.com, /owner in the app; OWNER_ADMIN only.
                            │   The admin console, admin.zynalive.com, /admin, is the same console
-                           │   minus the owner-only sections — see SECURITY.md "Roles".)
+                           │   minus the owner-only sections — see SECURITY.md "Roles". Target IA for
+                           │   a full 14-section owner dashboard: OWNER_DASHBOARD_SPEC.md, not built.)
                     🧠 AI CEO (LangGraph supervisor)
           ┌────────────────┼────────────────┐
      💰 Finance AI     🎁 Economy AI     📡 Streaming AI      ← parallel branches
