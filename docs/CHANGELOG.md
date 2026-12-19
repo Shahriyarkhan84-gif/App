@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.54.53 — Lottie plumbing for animated gift effects (19 Dec)
+
+- Owner asked for `/3dviz-pro-max`-style animated gifts. No tool here can actually author a
+  transparent-background animated clip (Canva's video tool makes AI narrative footage with real
+  backgrounds, not sprite loops; there's no Lottie-authoring tool available) — owner chose to add
+  `lottie-react-native` now and supply the actual `.json` clips separately later.
+- Added `lottie-react-native` (`7.5.2`) and its web peer `@lottiefiles/dotlottie-react` (`0.13.5`,
+  the version its peer range actually allows). **This is native code — Expo Go can no longer run
+  this app; it needs a development build** (`npx expo run:ios|android`, or
+  `eas build --profile development`) per the project's own rule on adding native dependencies.
+- `src/lib/giftAnimations.ts`: new `GIFT_ANIMATIONS` map, keyed the same as `GIFT_IMAGES` — empty
+  for now. Add an entry only once a gift's real `.json` clip is committed under
+  `assets/gifts/animations/`; nothing else needs to change when one is added.
+- `src/components/GiftLottie.tsx`: new — loads `lottie-react-native` on demand (same lazy pattern
+  as `LiveLazy` for LiveKit, so it isn't pulled into the app's startup bundle), freezes on its
+  first frame under Reduce Motion instead of looping.
+- `src/components/GiftIcon.tsx`: new optional `animate` prop — when true and the gift has an entry
+  in `GIFT_ANIMATIONS`, plays the clip instead of the static picture; falls back to the existing
+  static image otherwise. Wired into the two places gift motion actually matters —
+  `BigGiftBurst` (the full-screen big-gift moment) and the stacked combo toasts in
+  `GiftSheet.tsx` — not the gift picker grid, so scrolling it never runs dozens of clips at once.
+- Until real clips are added to `GIFT_ANIMATIONS`, both spots behave exactly as before (static
+  picture) — this change is pure plumbing with no visible effect yet.
+- `npx tsc --noEmit`, `npx expo lint`, `npm test -- --watchAll=false`, `npm run check:duplicates`,
+  `npm run build:web` all pass. `npx expo install` itself couldn't run (the proxy blocks
+  `api.expo.dev`/`reactnative.directory`, which it checks first) — installed with plain `npm
+  install` at the version lottie-react-native's own peer range requires instead.
+
 ## 0.54.52 — Dashboard consoles: Option 2 "Soft gradient cards" built (19 Dec)
 
 - Owner picked Option 2 ("Soft gradient cards — refined glass") from the 3-option round in 0.54.50,
