@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.54.47 — Onboarding flow/animation: 3 redesign options (19 Dec)
+
+- Owner asked for the first-launch/onboarding flow (Welcome → sign-up/sign-in → birthday) to be
+  redesigned "with flow and animation." Built 3 options in Canva, per the design-review rule — no
+  app code changed:
+  - **Option 1 — Staggered cascade (low-risk polish).** Same layout, richer timed entrance motion
+    on top of the app's existing `FadeIn`/`Float`/stagger helpers (`src/components/Motion.tsx`).
+  - **Option 2 — Guided swipe carousel.** 3 new intro slides before sign-in, each making one promise
+    (go live / earn gifts / chat live), with progress dots and a parallax slide transition.
+  - **Option 3 — Cinematic ambient background.** A looping ambient gradient behind a frosted glass
+    card that expands to reveal sign-in, with a glow-ripple button press. Most distinctive, needs a
+    Reduce Motion fallback.
+  - `docs/design/onboarding/onboarding-flow-animation-options.png` — the 3-option comparison image.
+  - Waiting on the owner to pick one before anything is built.
+
 ## 0.54.46 — Owner picked: profile bar Option 1, user-detail Option 1 (19 Dec)
 
 - **Profile Follow/Chat/Gift bar → Option 1 "Glass bar".** `src/app/user/[id].tsx`: the bar is now a
