@@ -5,7 +5,7 @@ import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { AuditLogSection, FramesSection, GiftsSection, PackagesSection, WordFiltersSection } from '@/components/admin/CatalogSections';
 import { HostsSection, LiveRoomsSection, PaymentsSection, UsersSection } from '@/components/admin/ConsoleSections';
-import { AdminBackdrop, AdminSidebar, BriefingHero, DecisionList, HealthCard, KpiStrip, MobileBriefing, navGroups, rankedQueue, SectionSubTabs, useLatestHealth, useQueueCounts, waitingTotal, type QueueKey } from '@/components/admin/Dashboard';
+import { AdminBackdrop, AdminSidebar, BriefingHero, DecisionList, HealthCard, KpiStrip, MobileBriefing, navGroups, rankedQueue, SectionSubTabs, useLatestHealth, useQueueCounts, waitingTotal, type ConsoleRole, type QueueKey } from '@/components/admin/Dashboard';
 import { ConsoleTopNav } from '@/components/admin/ConsoleTopNav';
 import { listStyle, useAct } from '@/components/admin/shared';
 import { PortalNoAccess } from '@/components/PortalNoAccess';
@@ -50,6 +50,7 @@ const DOMAIN_TITLES: Record<string, string> = { finance_ai: 'Finance AI', econom
  */
 export function AdminConsole({ variant = 'admin' }: { variant?: 'admin' | 'owner' }) {
   const owner = variant === 'owner';
+  const consoleRole: ConsoleRole = owner ? 'owner' : 'admin';
   const { isPlatformAdmin, isOwner, profile } = useProfile();
   const allowed = owner ? isOwner : isPlatformAdmin;
   const wide = useWindowDimensions().width >= 900;
@@ -65,7 +66,7 @@ export function AdminConsole({ variant = 'admin' }: { variant?: 'admin' | 'owner
   const sections: readonly Section[] = owner ? [...ADMIN_SECTIONS, ...OWNER_SECTIONS] : ADMIN_SECTIONS;
   const body = (
     <View style={{ flex: 1 }}>
-      {section === 'Briefing' && <BriefingSection counts={queue.data} onOpen={(s) => setSection(s)} />}
+      {section === 'Briefing' && <BriefingSection counts={queue.data} onOpen={(s) => setSection(s)} role={consoleRole} />}
       {section === 'Admins & staff' && <AdminsStaffSection />}
       {section === 'Security & 2FA' && <SecurityTwoStepSection />}
       {section === 'Users' && <UsersSection variant={variant} />}
@@ -94,7 +95,7 @@ export function AdminConsole({ variant = 'admin' }: { variant?: 'admin' | 'owner
   if (!wide) {
     return (
       <Screen edges={[]}>
-        <AdminBackdrop />
+        <AdminBackdrop role={consoleRole} />
         <ConsoleTopNav title={navTitle} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 8 }} style={{ flexGrow: 0 }}>
           {sections.map((s) => <Chip key={s} label={s} selected={section === s} onPress={() => setSection(s)} />)}
@@ -105,7 +106,7 @@ export function AdminConsole({ variant = 'admin' }: { variant?: 'admin' | 'owner
   }
   return (
     <Screen edges={[]}>
-      <AdminBackdrop />
+      <AdminBackdrop role={consoleRole} />
       <ConsoleTopNav title={navTitle} />
       <View style={{ flex: 1, flexDirection: 'row' }}>
         <AdminSidebar section={section} owner={owner} counts={queue.data} onSelect={(s) => { if ((sections as readonly string[]).includes(s)) setSection(s as Section); }} />
@@ -260,7 +261,7 @@ function SecurityTwoStepSection() {
   );
 }
 
-function BriefingSection({ counts, onOpen }: { counts: Record<QueueKey, number> | null | undefined; onOpen: (s: QueueKey) => void }) {
+function BriefingSection({ counts, onOpen, role }: { counts: Record<QueueKey, number> | null | undefined; onOpen: (s: QueueKey) => void; role: ConsoleRole }) {
   const supabase = useSupabase();
   const { c } = useTheme();
   const offline = useOffline();
@@ -324,13 +325,13 @@ function BriefingSection({ counts, onOpen }: { counts: Record<QueueKey, number> 
   return (
     <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
       <ScrollView contentContainerStyle={listStyle}>
-        <BriefingHero waiting={waiting} healthy={health.data ? health.data.ok : null} hasBriefing={!!data} />
+        <BriefingHero waiting={waiting} healthy={health.data ? health.data.ok : null} hasBriefing={!!data} role={role} />
         {/* Option B mobile pattern (owner picked 18 Dec 2026, "B" for all four consoles): segmented
             Overview/Queue/Health tabs + a horizontal KPI chip row, instead of the wide layout's
             always-stacked KPI strip + queue + health + briefing cards (owner, admin, 18 Dec 2026). */}
         {wide ? (
           <>
-            <KpiStrip items={kpiItems} />
+            <KpiStrip items={kpiItems} role={role} />
             <DecisionList counts={counts} onOpen={onOpen} />
             <HealthCard run={health.data} />
             <Button title="Run AI CEO briefing now" variant="secondary" onPress={() => act('request_ceo_briefing', {}, () => Alert.alert('Queued', 'The AI CEO will publish a new briefing shortly.'))} />
@@ -339,6 +340,7 @@ function BriefingSection({ counts, onOpen }: { counts: Record<QueueKey, number> 
         ) : (
           <MobileBriefing
             kpis={kpiItems}
+            role={role}
             queueTitle="Needs your decision"
             queueRows={rankedQueue(counts).map((r) => ({ ...r, onPress: r.count > 0 ? () => onOpen(r.key) : undefined }))}
             health={<HealthCard run={health.data} />}

@@ -138,14 +138,21 @@ export function GlassPanel({ children, style, radius: r = 18 }: { children: Reac
   );
 }
 
-/** Soft coral ambient backdrop behind a panel's glass cards — stands in for a blurred photo without a new image asset. */
-export function GlowBackdrop() {
+/**
+ * Soft coral ambient backdrop behind a panel's glass cards — stands in for a blurred photo without
+ * a new image asset. `tint` (owner's pick, Option 2 "Soft gradient cards" of the dashboard-console
+ * redesign round, 19 Dec 2026): the two top blobs become the console's own role color instead of the
+ * app's generic primary/accent, so owner/admin/agency/reseller read as distinct at a glance; the warm
+ * bottom blob stays the same across all four for a consistent base glow.
+ */
+export function GlowBackdrop({ tint }: { tint?: readonly [string, string] }) {
   const { c, scheme } = useTheme();
   const base = scheme === 'dark' ? '#140A10' : '#FFF4EF';
+  const [top, right] = tint ?? [c.primary, c.accent];
   return (
     <View pointerEvents="none" style={{ position: 'absolute', inset: 0, backgroundColor: base, overflow: 'hidden' }}>
-      <LinearGradient colors={[`${c.primary}3D`, 'transparent']} start={{ x: 0.1, y: 0 }} end={{ x: 0.7, y: 0.6 }} style={{ position: 'absolute', top: -120, left: -100, width: 520, height: 520, borderRadius: 260 }} />
-      <LinearGradient colors={[`${c.accent}33`, 'transparent']} start={{ x: 0.9, y: 0.1 }} end={{ x: 0.3, y: 0.7 }} style={{ position: 'absolute', top: 60, right: -160, width: 480, height: 480, borderRadius: 240 }} />
+      <LinearGradient colors={[`${top}3D`, 'transparent']} start={{ x: 0.1, y: 0 }} end={{ x: 0.7, y: 0.6 }} style={{ position: 'absolute', top: -120, left: -100, width: 520, height: 520, borderRadius: 260 }} />
+      <LinearGradient colors={[`${right}33`, 'transparent']} start={{ x: 0.9, y: 0.1 }} end={{ x: 0.3, y: 0.7 }} style={{ position: 'absolute', top: 60, right: -160, width: 480, height: 480, borderRadius: 240 }} />
       <LinearGradient colors={['#FFA14F2E', 'transparent']} start={{ x: 0.2, y: 1 }} end={{ x: 0.6, y: 0.2 }} style={{ position: 'absolute', bottom: -160, left: '20%', width: 560, height: 560, borderRadius: 280 }} />
     </View>
   );

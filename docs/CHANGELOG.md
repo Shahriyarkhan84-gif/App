@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.54.52 — Dashboard consoles: Option 2 "Soft gradient cards" built (19 Dec)
+
+- Owner picked Option 2 ("Soft gradient cards — refined glass") from the 3-option round in 0.54.50,
+  for all four management consoles (Owner, Admin, Agency, Reseller). Each console now gets its own
+  accent gradient instead of sharing one look:
+  - New `ConsoleRole` type and `ROLE_ACCENT` map in `src/components/admin/Dashboard.tsx` — owner
+    violet, admin cyan, agency gold, reseller emerald.
+  - New `AdminBackdrop({role})` wrapper (replaces the bare `GlowBackdrop` on all four console
+    screens) tints the ambient backdrop blobs with the console's own gradient.
+    `GlowBackdrop` itself (`src/components/ui.tsx`) now takes an optional `tint` prop, defaulting
+    to its old owner-palette colors when omitted — `StaffSignIn.tsx`'s existing no-args call is
+    unaffected.
+  - `BriefingHero`, `KpiStrip`, `KpiChipRow` and `MobileBriefing` all take an optional `role` prop
+    (default `'owner'` for backward compatibility) and render a role-tinted gradient overlay
+    instead of the old flat glass cards — a shared `KpiCard` helper now backs both the KPI strip
+    and the chip row.
+  - `AdminConsole.tsx` (covers Owner and Admin via its `variant` prop), `agency.tsx` and
+    `reseller-center.tsx` all pass their console's role through to every one of these.
+- `npx tsc --noEmit`, `npx expo lint`, `npm test -- --watchAll=false`, `npm run check:duplicates`,
+  `npm run build:web` all pass.
+
 ## 0.54.51 — 3D-style asset samples for review: gifts, frames, mascot, badges (19 Dec)
 
 - Owner asked for new pre-rendered 3D-style image assets (same glossy teal/gold render approach as

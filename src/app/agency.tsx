@@ -3,7 +3,7 @@ import { router, Stack } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ScrollView, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { ActionQueue, AdminSidebar, KpiStrip, MobileBriefing, type Kpi, type NavGroup } from '@/components/admin/Dashboard';
+import { ActionQueue, AdminBackdrop, AdminSidebar, KpiStrip, MobileBriefing, type Kpi, type NavGroup } from '@/components/admin/Dashboard';
 import { ConsoleTopNav } from '@/components/admin/ConsoleTopNav';
 import { brand, U } from '@/lib/brand';
 import { FadeIn, Pop, PressScale } from '@/components/Motion';
@@ -12,7 +12,7 @@ import { PortalNoAccess } from '@/components/PortalNoAccess';
 import { PortalOnWeb } from '@/components/PortalOnWeb';
 import { StaffSecurityCard, StaffTwoStepGate } from '@/components/StaffTwoStepGate';
 import { resolveState, StateView } from '@/components/StateView';
-import { Avatar, Bean, Button, Chip, compactNumber, GlassPanel, GlowBackdrop, HostBadge, Screen, type IconName, Row, Text } from '@/components/ui';
+import { Avatar, Bean, Button, Chip, compactNumber, GlassPanel, HostBadge, Screen, type IconName, Row, Text } from '@/components/ui';
 import { Alert } from '@/lib/alert';
 import { agencyDashboardRows, topHostsByEarnings, type Portal, type PortalApplication } from '@/lib/agencyDashboard';
 import { rpc } from '@/lib/api';
@@ -98,7 +98,7 @@ function AgencyPortalScreenInner() {
     <Screen edges={['bottom']} style={wide ? { flex: 1 } : undefined}>
       {/* Wide (web) gets ConsoleTopNav instead; the native header stays for the phone app (owner, 18 Dec 2026). */}
       <Stack.Screen options={{ title: 'Agency center', headerShown: !wide }} />
-      <GlowBackdrop />
+      <AdminBackdrop role="agency" />
       {wide && <ConsoleTopNav title="Agency console · agency.zynalive.com" />}
       <View style={wide ? { flex: 1, flexDirection: 'row' } : { flex: 1 }}>
         {wide && (
@@ -162,12 +162,12 @@ function AgencyPortalScreenInner() {
 
               return wide ? (
                 <>
-                  <KpiStrip items={kpiItems} />
+                  <KpiStrip items={kpiItems} role="agency" />
                   <ActionQueue title="Needs your attention" rows={queueRows} />
                   {topHosts}
                 </>
               ) : (
-                <MobileBriefing kpis={kpiItems} queueTitle="Needs your attention" queueRows={queueRows} overview={topHosts} />
+                <MobileBriefing kpis={kpiItems} role="agency" queueTitle="Needs your attention" queueRows={queueRows} overview={topHosts} />
               );
             })()}
 

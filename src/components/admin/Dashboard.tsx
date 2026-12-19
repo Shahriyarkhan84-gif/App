@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState, type ReactNode } from 'react';
-import { Platform, ScrollView, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { PressScale } from '@/components/Motion';
 import { GlassBlur, GlassPanel, GlowBackdrop, Row, Text, type IconName } from '@/components/ui';
@@ -24,8 +24,28 @@ import { fonts, useTheme } from '@/lib/theme';
 // its existing flat, ungrouped section list (every current admin section still a tab) — only its visual
 // shell changes; the owner console's nav is reorganized around the pasted architecture's 14 items plus
 // an "Operations" group underneath, so nothing the owner could already do becomes unreachable.
+//
+// "Soft gradient cards" (owner's pick, Option 2 of the dashboard-console redesign round, 19 Dec 2026):
+// evolves this same glass look instead of replacing it. Each console gets its own accent gradient
+// (`ROLE_ACCENT`) — owner violet (unchanged: already the Neon command palette), admin cyan, agency
+// gold, reseller emerald — carried through the ambient backdrop, the hero banner and, new this round,
+// individual soft rounded KPI cards with a gradient tint (replacing the old plain inline strip/chips).
 
-export { GlassPanel, GlowBackdrop as AdminBackdrop };
+export { GlassPanel };
+
+export type ConsoleRole = 'owner' | 'admin' | 'agency' | 'reseller';
+
+/** Each console's own accent gradient, used by `AdminBackdrop`/`BriefingHero`/`KpiStrip`/`KpiChipRow`. */
+export const ROLE_ACCENT: Record<ConsoleRole, readonly [string, string]> = {
+  owner: ['#9333EA', '#6D28D9'],
+  admin: ['#22D3EE', '#0E7490'],
+  agency: ['#FBBF24', '#B45309'],
+  reseller: ['#34D399', '#047857'],
+};
+
+export function AdminBackdrop({ role = 'admin' }: { role?: ConsoleRole }) {
+  return <GlowBackdrop tint={ROLE_ACCENT[role]} />;
+}
 
 export type QueueKey = 'Withdrawals' | 'Host applications' | 'Reports' | 'AI proposals' | 'Refunds' | 'Support';
 export type QueueCounts = Record<QueueKey, number>;
@@ -201,19 +221,22 @@ export function SubTabChip({ label, selected }: { label: string; selected: boole
   );
 }
 
-/** Header card: the Sunset coral gradient with a shield badge (Figma "Admin console · B"). */
-export function BriefingHero({ waiting, healthy, hasBriefing }: { waiting: number; healthy: boolean | null; hasBriefing: boolean }) {
-  const { c } = useTheme();
+const ROLE_LABEL: Record<ConsoleRole, string> = { owner: 'Owner · full access', admin: 'Admin', agency: 'Agency owner', reseller: 'Reseller' };
+
+/** Header card: each console's own accent gradient with a shield badge and a warm highlight glow
+ * (Figma "Admin console · B", refined for "Soft gradient cards"). */
+export function BriefingHero({ waiting, healthy, hasBriefing, role = 'owner' }: { waiting: number; healthy: boolean | null; hasBriefing: boolean; role?: ConsoleRole }) {
   const title = waiting === 0 ? 'Nothing needs your decision' : `${waiting} ${waiting === 1 ? 'thing needs' : 'things need'} your decision`;
   const sub = [hasBriefing ? 'AI CEO briefing ready' : 'No AI CEO briefing yet', healthy === null ? null : healthy ? 'all health checks passing' : 'a health check is failing'].filter(Boolean).join(' · ');
   return (
-    <LinearGradient colors={c.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ minHeight: 180, borderRadius: 20, overflow: 'hidden' }}>
+    <LinearGradient colors={ROLE_ACCENT[role]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ minHeight: 180, borderRadius: 20, overflow: 'hidden' }}>
+      <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.16)', 'transparent']} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 0.8 }} style={StyleSheet.absoluteFill} />
       <View style={{ padding: 28, gap: 6, maxWidth: 560 }}>
         <Row gap={10}>
           <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="shield-checkmark" size={20} color="#FFFFFF" />
           </View>
-          <Text variant="label" color="#FFFFFF" style={{ opacity: 0.9 }}>{greeting(new Date().getHours())} · Owner · full access</Text>
+          <Text variant="label" color="#FFFFFF" style={{ opacity: 0.9 }}>{greeting(new Date().getHours())} · {ROLE_LABEL[role]}</Text>
         </Row>
         <Text color="#FFFFFF" style={{ fontFamily: fonts.brand, fontSize: 30, lineHeight: 36 }}>{title}</Text>
         <Text variant="bodySmall" color="#FFFFFF" style={{ opacity: 0.85 }}>{sub}</Text>
@@ -224,42 +247,43 @@ export function BriefingHero({ waiting, healthy, hasBriefing }: { waiting: numbe
 
 export type Kpi = { label: string; value: string; note?: string; tone?: 'good' | 'warn' | 'info' };
 
-/** Option B (owner picked 18 Dec 2026, all four consoles): KPIs shrink to a slim inline strip so the
- * action queue below can be the dominant element, instead of big glass tiles. */
-export function KpiStrip({ items }: { items: Kpi[] }) {
+/** A single soft rounded KPI card with a subtle role-gradient tint behind the glass (shared by
+ * `KpiStrip` and `KpiChipRow`; "Soft gradient cards", 19 Dec 2026 — replaces the old plain inline
+ * strip/chips, which had no tint at all). */
+function KpiCard({ item: k, role, minWidth }: { item: Kpi; role: ConsoleRole; minWidth?: number }) {
   const { c } = useTheme();
   const tone = { good: c.success, warn: c.warning, info: c.accent };
+  const [a, b] = ROLE_ACCENT[role];
   return (
-    <GlassPanel radius={14}>
-      <Row gap={0} style={{ paddingVertical: 10, paddingHorizontal: 16, flexWrap: 'wrap' }}>
-        {items.map((k) => (
-          <Row key={k.label} gap={8} style={{ paddingRight: 28, paddingVertical: 4, alignItems: 'baseline' }}>
-            <Text variant="caption" color={c.textFaint}>{k.label.toUpperCase()}</Text>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 15 }} color={c.text}>{k.value}</Text>
-            {!!k.note && <Text variant="caption" color={tone[k.tone ?? 'info']}>{k.note}</Text>}
-          </Row>
-        ))}
-      </Row>
+    <GlassPanel radius={16} style={{ minWidth }}>
+      <LinearGradient pointerEvents="none" colors={[`${a}26`, `${b}0D`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <View style={{ paddingVertical: 12, paddingHorizontal: 16, gap: 3 }}>
+        <Text variant="caption" color={c.textFaint}>{k.label.toUpperCase()}</Text>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 19 }} color={c.text}>{k.value}</Text>
+        {!!k.note && <Text variant="caption" color={tone[k.tone ?? 'info']}>{k.note}</Text>}
+      </View>
     </GlassPanel>
   );
 }
 
+/** Option B (owner picked 18 Dec 2026, all four consoles): KPIs as a row of soft gradient-tinted
+ * cards (refined 19 Dec 2026 from a single plain inline strip) so the action queue below is still
+ * the dominant element, without going back to big flat glass tiles. */
+export function KpiStrip({ items, role = 'owner' }: { items: Kpi[]; role?: ConsoleRole }) {
+  return (
+    <Row gap={10} style={{ flexWrap: 'wrap' }}>
+      {items.map((k) => <KpiCard key={k.label} item={k} role={role} minWidth={150} />)}
+    </Row>
+  );
+}
+
 /** Option B mobile pattern (owner picked 18 Dec 2026, "B" for all four consoles): KPIs scroll
- * horizontally as glass chips on phone-width screens, instead of wrapping into multiple rows. */
-export function KpiChipRow({ items }: { items: Kpi[] }) {
-  const { c } = useTheme();
-  const tone = { good: c.success, warn: c.warning, info: c.accent };
+ * horizontally as gradient-tinted glass cards on phone-width screens, instead of wrapping into
+ * multiple rows. */
+export function KpiChipRow({ items, role = 'owner' }: { items: Kpi[]; role?: ConsoleRole }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 4 }}>
-      {items.map((k) => (
-        <GlassPanel key={k.label} radius={14}>
-          <View style={{ paddingVertical: 10, paddingHorizontal: 14, gap: 2, minWidth: 92 }}>
-            <Text variant="caption" color={c.textFaint}>{k.label.toUpperCase()}</Text>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 17 }} color={c.text}>{k.value}</Text>
-            {!!k.note && <Text variant="caption" color={tone[k.tone ?? 'info']}>{k.note}</Text>}
-          </View>
-        </GlassPanel>
-      ))}
+      {items.map((k) => <KpiCard key={k.label} item={k} role={role} minWidth={108} />)}
     </ScrollView>
   );
 }
@@ -302,12 +326,13 @@ type MobileDashboardTab = 'Overview' | 'Queue' | 'Health';
  * Overview/Queue/Health tabs — defaulting to Queue, the actionable one — plus the horizontal KPI chip
  * row above them. Replaces the wide-screen stacked layout on phone-width screens; `health` is omitted
  * where a console has no health check (agency, reseller), which also drops the Health tab. */
-export function MobileBriefing({ kpis, overview, queueTitle, queueRows, health }: {
+export function MobileBriefing({ kpis, overview, queueTitle, queueRows, health, role = 'owner' }: {
   kpis: Kpi[];
   overview: ReactNode;
   queueTitle: string;
   queueRows: QueueRow[];
   health?: ReactNode;
+  role?: ConsoleRole;
 }) {
   const tabs: MobileDashboardTab[] = health ? ['Overview', 'Queue', 'Health'] : ['Overview', 'Queue'];
   const [tab, setTab] = useState<MobileDashboardTab>('Queue');
@@ -320,7 +345,7 @@ export function MobileBriefing({ kpis, overview, queueTitle, queueRows, health }
           </PressScale>
         ))}
       </Row>
-      <KpiChipRow items={kpis} />
+      <KpiChipRow items={kpis} role={role} />
       {tab === 'Overview' && overview}
       {tab === 'Queue' && <ActionQueue title={queueTitle} rows={queueRows} />}
       {tab === 'Health' && health}

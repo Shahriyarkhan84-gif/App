@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 
-import { AdminSidebar, KpiChipRow, KpiStrip, type NavGroup } from '@/components/admin/Dashboard';
+import { AdminBackdrop, AdminSidebar, KpiChipRow, KpiStrip, type NavGroup } from '@/components/admin/Dashboard';
 import { ConsoleTopNav } from '@/components/admin/ConsoleTopNav';
 import { DiamondBalanceCard, SendDiamondsCard, TransferHistory } from '@/components/DiamondTransfer';
 import { PortalNoAccess } from '@/components/PortalNoAccess';
@@ -10,7 +10,7 @@ import { PortalOnWeb } from '@/components/PortalOnWeb';
 import { StaffSecurityCard, StaffTwoStepGate } from '@/components/StaffTwoStepGate';
 import { resolveState, StateView } from '@/components/StateView';
 import { TransferSlip } from '@/components/TransferSlip';
-import { GlowBackdrop, Screen } from '@/components/ui';
+import { Screen } from '@/components/ui';
 import { rpc } from '@/lib/api';
 import { U } from '@/lib/brand';
 import { useFocusedAsync, useOffline } from '@/lib/hooks';
@@ -85,7 +85,7 @@ function ResellerCenterScreenInner() {
     <Screen edges={['bottom']} style={wide ? { flex: 1 } : undefined}>
       {/* Wide (web) gets ConsoleTopNav instead; the native header stays for the phone app (owner, 18 Dec 2026). */}
       <Stack.Screen options={{ title: 'Reseller center', headerShown: !wide }} />
-      <GlowBackdrop />
+      <AdminBackdrop role="reseller" />
       {wide && <ConsoleTopNav title="Reseller console · reseller.zynalive.com" />}
       <View style={wide ? { flex: 1, flexDirection: 'row' } : { flex: 1 }}>
         {wide && <AdminSidebar section="main" groups={RESELLER_NAV} counts={null} onSelect={() => {}} />}
@@ -105,7 +105,7 @@ function ResellerCenterScreenInner() {
               { label: 'Stock', value: data.stock.toLocaleString() },
               { label: 'Sent today', value: sent.today.toLocaleString() },
               { label: 'Sent this week', value: sent.week.toLocaleString() },
-            ]; return wide ? <KpiStrip items={items} /> : <KpiChipRow items={items} />; })()}
+            ]; return wide ? <KpiStrip items={items} role="reseller" /> : <KpiChipRow items={items} role="reseller" />; })()}
             <DiamondBalanceCard label="Your stock" amount={data.stock} warning={data.active ? null : `Your reseller listing is paused. Contact support to send ${U.spend}.`} />
             <SendDiamondsCard
               available={data.stock}
