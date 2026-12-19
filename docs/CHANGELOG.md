@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.54.51 — 3D-style asset samples for review: gifts, frames, mascot, badges (19 Dec)
+
+- Owner asked for new pre-rendered 3D-style image assets (same glossy teal/gold render approach as
+  the existing `Object3DButton` gift/chat icons — no new 3D engine, no new dependencies). Generated
+  one sample per category to check the style direction before producing full sets:
+  - `docs/design/3d-assets-review/sample-gift-rocket.png` — a new virtual gift icon.
+  - `docs/design/3d-assets-review/sample-avatar-frame.png` — a VIP-style profile picture frame.
+  - `docs/design/3d-assets-review/sample-mascot.png` — a brand mascot character concept.
+  - `docs/design/3d-assets-review/sample-badge.png` — an achievement/level badge.
+  - Review-only — not wired into the app. Waiting on the owner to approve the style (or ask for a
+    different one) before producing full sets and committing them under `assets/ui/`.
+
 ## 0.54.50 — Dashboard consoles: 3 fresh visual-style options (19 Dec)
 
 - Owner asked for a fresh visual-style pass across all 4 management dashboards (Owner, Admin,
