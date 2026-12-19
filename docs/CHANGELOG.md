@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.54.48 — Owner picked: onboarding Option 3, "Cinematic ambient background" (19 Dec)
+
+- `src/app/(auth)/welcome.tsx`: the Welcome screen now sits inside a frosted `GlassPanel` card over
+  three slow-drifting ambient glow blobs (`AmbientDrift`, the theme's own `aurora` colors — no new
+  colors added). The sign-in pill list reveals with a height-expand (`Reveal`) after the logo fades
+  in, instead of appearing all at once. Each pill leaves a soft glow burst on press (`Burst`),
+  clipped to the pill's own shape.
+- `src/components/Motion.tsx`: two new reusable animation primitives — `Drift` (endless slow XY
+  drift, for ambient background motion) and `Burst` (one-shot expanding/fading glow fired by a
+  `trigger` counter, for press feedback). Both freeze/no-op under Reduce Motion, same as the
+  existing helpers in this file.
+- Scope: the Welcome screen only (the entry point of the first-launch flow), matching the owner's
+  approved mockup — sign-up/sign-in/birthday screens are unchanged.
+- `npx tsc --noEmit`, `npx expo lint`, `npm test` (148 passed), `npm run build:web`,
+  `npm run check:duplicates` all pass.
+
 ## 0.54.47 — Onboarding flow/animation: 3 redesign options (19 Dec)
 
 - Owner asked for the first-launch/onboarding flow (Welcome → sign-up/sign-in → birthday) to be

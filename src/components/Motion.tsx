@@ -178,6 +178,55 @@ export function SlideIn({ from = -80, delay = 0, children, style }: { from?: num
   return <Animated.View style={[style, { transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }] }]}>{children}</Animated.View>;
 }
 
+/** Endless slow drift on both axes (ambient background blobs). Freezes in place under Reduce Motion. */
+export function Drift({ dx = 22, dy = 16, period = 9000, delay = 0, children, style }: { dx?: number; dy?: number; period?: number; delay?: number; children?: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const reduce = useReduceMotion();
+  const [v] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (reduce) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.delay(delay),
+        Animated.timing(v, { toValue: 1, duration: period / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(v, { toValue: 0, duration: period / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [v, period, delay, reduce]);
+  return (
+    <Animated.View pointerEvents="none" style={[style, {
+      transform: [
+        { translateX: v.interpolate({ inputRange: [0, 1], outputRange: [-dx, dx] }) },
+        { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-dy, dy] }) },
+      ],
+    }]}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/** One-shot expanding, fading glow fired each time `trigger` changes (a button's "press ripple"). No-op under Reduce Motion. */
+export function Burst({ trigger, size = 140, color, style }: { trigger: number; size?: number; color: string; style?: StyleProp<ViewStyle> }) {
+  const reduce = useReduceMotion();
+  const [v] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (trigger === 0 || reduce) return;
+    v.setValue(0);
+    const anim = Animated.timing(v, { toValue: 1, duration: 480, easing: Easing.out(Easing.quad), useNativeDriver: true });
+    anim.start();
+    return () => anim.stop();
+  }, [trigger, v, reduce]);
+  if (reduce) return null;
+  return (
+    <Animated.View pointerEvents="none" style={[style, {
+      position: 'absolute', top: '50%', left: '50%', marginTop: -size / 2, marginLeft: -size / 2, width: size, height: size, borderRadius: size / 2, backgroundColor: color,
+      opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.55, 0] }),
+      transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1.5] }) }],
+    }]} />
+  );
+}
+
 /** Endless rotation (live story ring). */
 export function Spin({ period = 2400, children, style }: { period?: number; children?: ReactNode; style?: StyleProp<ViewStyle> }) {
   const reduce = useReduceMotion();
