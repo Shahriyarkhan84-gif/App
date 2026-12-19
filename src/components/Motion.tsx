@@ -178,6 +178,23 @@ export function SlideIn({ from = -80, delay = 0, children, style }: { from?: num
   return <Animated.View style={[style, { transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }] }]}>{children}</Animated.View>;
 }
 
+/** Rises + fades children in from below with a soft spring bounce (staggered cascades, e.g. onboarding). */
+export function RiseIn({ from = 22, delay = 0, children, style }: { from?: number; delay?: number; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const reduce = useReduceMotion();
+  const [v] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    const anim = Animated.spring(v, { toValue: 1, delay: reduce ? 0 : delay, friction: 7, tension: 120, useNativeDriver: true });
+    if (reduce) v.setValue(1);
+    else anim.start();
+    return () => anim.stop();
+  }, [v, delay, reduce]);
+  return (
+    <Animated.View style={[style, { opacity: v.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }] }]}>
+      {children}
+    </Animated.View>
+  );
+}
+
 /** Endless slow drift on both axes (ambient background blobs). Freezes in place under Reduce Motion. */
 export function Drift({ dx = 22, dy = 16, period = 9000, delay = 0, children, style }: { dx?: number; dy?: number; period?: number; delay?: number; children?: ReactNode; style?: StyleProp<ViewStyle> }) {
   const reduce = useReduceMotion();

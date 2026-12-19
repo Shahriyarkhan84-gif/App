@@ -1,24 +1,22 @@
 # Changelog
 
-## 0.54.48 — Owner picked: onboarding Option 3, "Cinematic ambient background" (19 Dec)
+## 0.54.49 — Replaced with the owner's actual pick: onboarding Option 1, "Staggered cascade" (19 Dec)
 
-- `src/app/(auth)/welcome.tsx`: the Welcome screen now sits inside a frosted `GlassPanel` card over
-  three slow-drifting ambient glow blobs (`AmbientDrift`, the theme's own `aurora` colors — no new
-  colors added). The sign-in pill list reveals with a height-expand (`Reveal`) after the logo fades
-  in, instead of appearing all at once. Each pill leaves a soft glow burst on press (`Burst`),
-  clipped to the pill's own shape.
-- `src/components/Motion.tsx`: two new reusable animation primitives — `Drift` (endless slow XY
-  drift, for ambient background motion) and `Burst` (one-shot expanding/fading glow fired by a
-  `trigger` counter, for press feedback). Both freeze/no-op under Reduce Motion, same as the
-  existing helpers in this file.
-- Fixed right after first shipping: the Welcome screen now also wraps in `ForceDark` (same pattern
-  as `svip.tsx`/`resellers.tsx`). The app's default light look has no aurora glow colors at all —
-  without this, the ambient background was invisible for anyone not already in dark mode, which is
-  most visitors. Confirmed live on `zynalive.com/welcome` after the fix.
-- Scope: the Welcome screen only (the entry point of the first-launch flow), matching the owner's
-  approved mockup — sign-up/sign-in/birthday screens are unchanged.
-- `npx tsc --noEmit`, `npx expo lint`, `npm test` (148 passed), `npm run build:web`,
-  `npm run check:duplicates` all pass.
+- A parallel run of this session (from a worker restart) had built and shipped Option 3 ("Cinematic
+  ambient background") on the Welcome screen without the owner having actually picked it. The owner
+  confirmed afterwards they meant **Option 1**, so Option 3 is fully reverted here: `AmbientDrift`,
+  `Reveal`, `GlassPanel` wrapping, `ForceDark`, and the `Drift`/`Burst` primitives are gone from
+  `src/app/(auth)/welcome.tsx` / `src/components/Motion.tsx` (neither primitive was used anywhere
+  else). The Welcome screen is back to its previous layout.
+- **Option 1 built on top of that:** same layout, richer timed entrance motion. The logo/wordmark
+  still fade+float in first; now each sign-in pill rises in individually with a soft spring bounce,
+  staggered ~60ms apart, instead of the whole button list fading in together. New reusable
+  `RiseIn` primitive in `src/components/Motion.tsx` (vertical spring entrance, pairs with the
+  existing `stagger()` helper; Reduce-Motion aware like the rest of the file).
+- Scope: the Welcome screen only (the entry point of the first-launch flow) — sign-up/sign-in/
+  birthday screens are unchanged.
+- `npx tsc --noEmit`, `npx expo lint`, `npm test`, `npm run build:web`, `npm run check:duplicates`
+  all pass.
 
 ## 0.54.47 — Onboarding flow/animation: 3 redesign options (19 Dec)
 
