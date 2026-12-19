@@ -510,6 +510,31 @@ picked, the build still has to: keep the owner-only gate on `OwnerControls` and 
 admin.zynalive.com's `/` rewrite still resolves any new nested route, and not regress the console's
 existing back-to-Briefing behavior. **No app code changed this round** — Figma + docs only.
 
+### Option 1 built (19 Dec 2026)
+
+The owner picked **Option 1 — one page per area**. The old in-place `UserDetailCard` panel
+(`ConsoleSections.tsx`) is gone; `UsersSection`'s "Open" button now navigates to a route instead of
+setting local state:
+
+- `src/components/admin/UserDetailPages.tsx` — the shared detail logic and all 4 pages
+  (`UserOverviewPage`, `UserModerationPage`, `UserOwnerControlsPage`, `UserHistoryPage`), each with
+  its own `useUserDetail(userId)` fetch of `admin_user_detail` and its own `DetailTopBar` back
+  button. `ConsoleSections.tsx` now exports the small pieces these pages reuse (`Person`,
+  `StatusPill`/`statusTone`, `fmt`/`date`/`idText`, `ReasonSheet`, the `UserDetail` type) instead of
+  duplicating them.
+- Routes: `src/app/owner/users/[id]/{index,moderation,owner-controls,history}.tsx` and the same 4
+  files under `src/app/admin/users/[id]/` — thin wrappers that apply the same `StaffTwoStepGate`
+  (and, for owner, `ForceOwnerTheme`) the existing `src/app/owner/index.tsx` / `admin/index.tsx` use,
+  so the new routes get the same 2FA/role gate as the console itself, never skip it.
+- `src/app/_layout.tsx` — `headerShown: false` added for all 8 new routes (they draw their own
+  `DetailTopBar`, matching how `AdminConsole` already draws its own `ConsoleTopNav`).
+- Owner controls and moderation gating are unchanged from before the split (same RPCs, same
+  server-side role checks) — this was a navigation restructure, not a permissions change.
+- `npx tsc --noEmit`, `npx expo lint`, `npm test` (148 passed), `npm run build:web` and
+  `npm run check:duplicates` all pass; the new routes were spot-checked in a static web build
+  (no console/page errors; shows the same "Configuration needed" fallback as every other console
+  route in a container with no Clerk/Supabase credentials).
+
 ## Mobile dashboards — Option B built (18 Dec 2026)
 
 The owner picked **Option B, uniform across all four consoles**. Built in

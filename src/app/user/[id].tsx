@@ -2,7 +2,7 @@ import { useAuth } from '@clerk/clerk-expo';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,7 +15,6 @@ import { LivePill } from '@/components/LivePill';
 import { PressScale } from '@/components/Motion';
 import { OfficialBadge, TestBadge } from '@/components/PinnedProfiles';
 import { resolveState, StateView } from '@/components/StateView';
-import { Object3DButton } from '@/components/Object3DButton';
 import { compactNumber, GlassSheen, GradientBadge, IconButton, RoleBadges, Row, Screen, Sheet, Text, TextTabs } from '@/components/ui';
 import { VisitorsList } from '@/components/VisitorsList';
 import { ProfileMedia } from '@/components/ProfileMedia';
@@ -32,6 +31,24 @@ import { displayName, type Profile } from '@/lib/types';
 import { shareMessage } from '@/lib/share';
 
 type UserPageProfile = Omit<Profile, 'username'>;
+
+function GlassBarAction({ icon, label, iconColor, accessibilityLabel, onPress }: {
+  icon: ComponentProps<typeof Ionicons>['name'];
+  label: string;
+  iconColor: string;
+  accessibilityLabel?: string;
+  onPress: () => void;
+}) {
+  const { c } = useTheme();
+  return (
+    <PressScale onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} scaleTo={0.94} style={{ alignItems: 'center', gap: 4 }}>
+      <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: c.glassFill, borderWidth: 1, borderColor: c.glassBorder, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={icon} size={21} color={iconColor} />
+      </View>
+      <Text color={c.textMuted} style={{ fontSize: 11 }}>{label}</Text>
+    </PressScale>
+  );
+}
 
 export default function UserProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -283,24 +300,26 @@ export default function UserProfileScreen() {
           </View>
         </Sheet>
       )}
-      {/* Follow · Chat · Gift (owner's picks P1 without Join, RB5 "Gold & navy metal", G3 gift, 21 Nov 2026): a navy
-          Follow pill with a gold rim (polished silver once following), a floating 3D chat bubble and a floating 3D present (Object3DButton).
-          Gift opens their live, so it shows only while they are live. */}
+      {/* Follow · Chat · Gift — "Glass bar" (owner's pick, Option 1 of the Canva redesign round, 19 Dec 2026):
+          translucent frosted bar matching the app's glass surfaces, a purple-gradient Follow pill (the app's
+          own neon gradient, not the old navy/gold), and flat vector icons with text labels for Chat/Gift
+          instead of the floating 3D renders. Gift opens their live, so it shows only while they are live. */}
       {data && !isMe && (
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 12, paddingBottom: insets.bottom + 10, paddingHorizontal: 16, backgroundColor: '#0B1220', borderTopLeftRadius: 22, borderTopRightRadius: 22 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, maxWidth: 608, width: '100%', alignSelf: 'center' }}>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 14, paddingBottom: insets.bottom + 12, paddingHorizontal: 16,
+          backgroundColor: 'rgba(11,10,31,0.88)', borderTopWidth: 1, borderTopColor: c.glassBorder, borderTopLeftRadius: 22, borderTopRightRadius: 22 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, maxWidth: 608, width: '100%', alignSelf: 'center' }}>
             <PressScale onPress={toggleFollow} accessibilityRole="button" accessibilityLabel={isFollowing ? 'Following. Tap to unfollow' : 'Follow'} scaleTo={0.97}
-              style={{ flex: 1, borderRadius: 28, overflow: 'hidden', borderWidth: isFollowing ? 1 : 2, borderColor: isFollowing ? 'rgba(255,255,255,0.8)' : '#E8B54A',
-                shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
-              <LinearGradient colors={isFollowing ? ['#F3F4F6', '#9CA3AF', '#E5E7EB'] : ['#1E3A8A', '#0B1E4A', '#1E3A8A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+              style={{ flex: 1, borderRadius: 28, overflow: 'hidden', borderWidth: 1, borderColor: isFollowing ? 'rgba(255,255,255,0.3)' : c.glassBorder,
+                shadowColor: c.glow, shadowOpacity: isFollowing ? 0 : 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: isFollowing ? 0 : 6 }}>
+              <LinearGradient colors={isFollowing ? ['#2A2860', '#201E4D', '#2A2860'] : c.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
                 style={{ minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                <Ionicons name={isFollowing ? 'checkmark' : 'add'} size={20} color={isFollowing ? '#111827' : '#FDE68A'} />
-                <Text color={isFollowing ? '#111827' : '#FDE68A'} style={{ fontFamily: fonts.display, fontSize: 17 }}>{isFollowing ? 'Following' : 'Follow'}</Text>
+                <Ionicons name={isFollowing ? 'checkmark' : 'add'} size={20} color="#FFFFFF" />
+                <Text color="#FFFFFF" style={{ fontFamily: fonts.display, fontSize: 17 }}>{isFollowing ? 'Following' : 'Follow'}</Text>
               </LinearGradient>
             </PressScale>
-            <Object3DButton kind="chat" label="Chat" labelColor="#FDE68A" accessibilityLabel="Chat" onPress={() => router.push({ pathname: '/chat/[userId]', params: { userId: id } })} />
+            <GlassBarAction icon="chatbubble" label="Chat" iconColor={c.accent} onPress={() => router.push({ pathname: '/chat/[userId]', params: { userId: id } })} />
             {data.room?.status === 'live' && (
-              <Object3DButton kind="gift" label="Gift" accessibilityLabel="Send a gift in their live" onPress={() => router.push({ pathname: '/live/[roomId]', params: { roomId: data.room!.id } })} />
+              <GlassBarAction icon="gift" label="Gift" iconColor={c.gold} accessibilityLabel="Send a gift in their live" onPress={() => router.push({ pathname: '/live/[roomId]', params: { roomId: data.room!.id } })} />
             )}
           </View>
         </View>

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.54.46 — Owner picked: profile bar Option 1, user-detail Option 1 (19 Dec)
+
+- **Profile Follow/Chat/Gift bar → Option 1 "Glass bar".** `src/app/user/[id].tsx`: the bar is now a
+  translucent frosted panel (matching the app's glass surfaces) instead of the old solid navy bar;
+  the Follow pill uses the app's own purple neon gradient instead of navy/gold; Chat and Gift are
+  now flat icon-glyph buttons with text labels (`GlassBarAction`) instead of the floating 3D renders
+  (`Object3DButton`, no longer used on this screen — it's still used elsewhere, e.g. live/party
+  rooms and the PK dock, unaffected by this change).
+- **Users → user-detail card → Option 1 "One page per area".** Split the old in-place
+  `UserDetailCard` panel into 4 routed pages (Overview, Moderation actions, Owner controls, History),
+  hub-and-spoke, each with its own back button. New `src/components/admin/UserDetailPages.tsx` plus
+  8 thin route wrappers under `src/app/{owner,admin}/users/[id]/`, all behind the same
+  `StaffTwoStepGate` the console itself uses. See `docs/OWNER_DASHBOARD_SPEC.md`.
+- `npx tsc --noEmit`, `npx expo lint`, `npm test` (148 passed), `npm run build:web`,
+  `npm run check:duplicates` all pass. Both built from the owner's picks on the two pending Canva/
+  Figma option rounds — no further design decisions pending from either round.
+
 ## 0.54.45 — Profile Follow/Chat/Gift bar: 3 redesign options (19 Dec)
 
 - Owner asked to change the public profile screen's bottom Follow/Chat/Gift action bar (`src/app/user/[id].tsx`); picked all four change categories offered (colors/style, shape/layout, chat icon, split into pages) and then said Canva is the better tool for this design work, so this round was built there instead of Figma.

@@ -3,14 +3,13 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 
-import { OwnerControls } from '@/components/admin/OwnerControls';
 import { AdminCard, listStyle, useAct } from '@/components/admin/shared';
 import { resolveState, StateView } from '@/components/StateView';
 import { Avatar, Button, Chip, Input, Row, Sheet, Text } from '@/components/ui';
 import { U } from '@/lib/brand';
 import { Alert } from '@/lib/alert';
 import { rpc } from '@/lib/api';
-import { useAsync, useFocusedAsync, useOffline } from '@/lib/hooks';
+import { useFocusedAsync, useOffline } from '@/lib/hooks';
 import { useSupabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
 import { formatMoney } from '@/lib/types';
@@ -84,7 +83,7 @@ export function Table({ head, rows }: { head: { label: string; flex: number }[];
   );
 }
 
-function Person({ name, meta, uri }: { name: string; meta: string; uri?: string | null }) {
+export function Person({ name, meta, uri }: { name: string; meta: string; uri?: string | null }) {
   return (
     <Row gap={10} style={{ flexShrink: 1 }}>
       <Avatar uri={uri ?? null} name={name} size={32} />
@@ -118,9 +117,9 @@ function confirmThen(title: string, message: string, label: string, run: () => v
   Alert.alert(title, message, [{ text: 'Cancel', style: 'cancel' }, { text: label, onPress: run }]);
 }
 
-const fmt = (n: number | null | undefined) => (n ?? 0).toLocaleString();
-const date = (d: string | null | undefined) => (d ? new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
-const idText = (n: number | null) => (n ? String(n).replace(/(\d{4})(\d{4})/, '$1 $2') : '—');
+export const fmt = (n: number | null | undefined) => (n ?? 0).toLocaleString();
+export const date = (d: string | null | undefined) => (d ? new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+export const idText = (n: number | null) => (n ? String(n).replace(/(\d{4})(\d{4})/, '$1 $2') : '—');
 
 // ---------------------------------------------------------------------------------- Users
 
@@ -129,7 +128,7 @@ type UserRow = {
   role: string; status: 'active' | 'restricted' | 'banned'; status_until: string | null; country: string | null; created_at: string;
   deleted_at: string | null; coin_balance: number | null; is_host: boolean; open_reports: number;
 };
-type UserDetail = {
+export type UserDetail = {
   profile: UserRow & { email: string | null; age_check: string | null; verified_at: string | null };
   wallet: { coin_balance: number; frozen: boolean } | null;
   spent: Record<string, number>;
@@ -141,15 +140,14 @@ type UserDetail = {
 };
 const USER_FILTERS = ['All', 'Hosts', 'Restricted', 'Banned', 'Staff'] as const;
 
-const statusTone = (u: Pick<UserRow, 'status' | 'deleted_at'>): [string, Tone] =>
+export const statusTone = (u: Pick<UserRow, 'status' | 'deleted_at'>): [string, Tone] =>
   u.deleted_at ? ['Deleted', 'muted'] : u.status === 'banned' ? ['Banned', 'bad'] : u.status === 'restricted' ? ['Restricted', 'warn'] : ['Active', 'good'];
 
-export function UsersSection() {
+export function UsersSection({ variant }: { variant: 'admin' | 'owner' }) {
   const supabase = useSupabase();
   const offline = useOffline();
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<(typeof USER_FILTERS)[number]>('All');
-  const [open, setOpen] = useState<string | null>(null);
   const { data, error, loading, reload } = useFocusedAsync(() => rpc<UserRow[]>(supabase, 'admin_users', { p_q: q.trim() || null, p_limit: 100 }), [q]);
   const shown = (data ?? []).filter((u) =>
     filter === 'All' ? true : filter === 'Hosts' ? u.is_host : filter === 'Restricted' ? u.status === 'restricted'
@@ -172,95 +170,13 @@ export function UsersSection() {
                 <Text key="d" style={{ fontVariant: ['tabular-nums'] }}>{fmt(u.coin_balance)}</Text>,
                 <Text key="r">{u.open_reports}</Text>,
                 <Text key="j" muted>{date(u.created_at)}</Text>,
-                <Button key="o" title="Open" size="sm" variant="secondary" onPress={() => setOpen(u.id)} />,
+                <Button key="o" title="Open" size="sm" variant="secondary" onPress={() => router.push(`/${variant}/users/${u.id}` as never)} />,
               ],
             };
           })}
         />
       </StateView>
-      {open && <UserDetailCard userId={open} onClose={() => setOpen(null)} onChanged={reload} />}
     </ScrollView>
-  );
-}
-
-function UserDetailCard({ userId, onClose, onChanged }: { userId: string; onClose: () => void; onChanged: () => void }) {
-  const supabase = useSupabase();
-  const { c } = useTheme();
-  const act = useAct();
-  const offline = useOffline();
-  const [sheet, setSheet] = useState<null | { title: string; action: string; danger?: boolean; run: (reason: string) => void }>(null);
-  const { data, error, loading, reload } = useAsync(() => rpc<UserDetail>(supabase, 'admin_user_detail', { p_user: userId }), [userId]);
-  const done = () => { reload(); onChanged(); };
-  const moderate = (action: string, hours: number | null, label: string, danger = true) =>
-    setSheet({ title: `${label}?`, action: label, danger, run: (reason) => void act('apply_moderation_action', { p_user: userId, p_action: action, p_reason: reason, p_hours: hours }, done) });
-  const p = data?.profile;
-  return (
-    <AdminCard style={{ gap: 12, borderWidth: 1, borderColor: c.primary }}>
-      <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
-        {p && data && (
-          <>
-            <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <Person name={`${p.display_name ?? p.username ?? 'User'} · ID ${idText(p.user_number)}`}
-                meta={`${p.email ?? 'no email'} · joined ${date(p.created_at)} · role ${p.role}`} uri={p.avatar_url} />
-              <Button title="Close" size="sm" variant="ghost" onPress={onClose} />
-            </Row>
-            <Row gap={8} style={{ flexWrap: 'wrap' }}>
-              <StatusPill label={statusTone(p)[0] + (p.status_until ? ` until ${date(p.status_until)}` : '')} tone={statusTone(p)[1]} />
-              <StatusPill label={p.age_check === 'adult' ? '18+' : p.age_check === 'minor' ? 'Under 18' : 'Age unknown'} tone={p.age_check === 'adult' ? 'good' : 'warn'} />
-              {p.verified_at && <StatusPill label="Hosting verified" tone="good" />}
-            </Row>
-            <StatTiles items={[
-              { value: fmt(data.wallet?.coin_balance), label: `${U.Spend} now${data.wallet?.frozen ? ' (frozen)' : ''}` },
-              { value: Object.entries(data.spent).map(([cur, v]) => formatMoney(v, cur)).join(' + ') || '—', label: 'Spent in total' },
-              { value: fmt(data.gifts_sent_coins), label: `${U.Spend} gifted` },
-              ...(data.host ? [{ value: fmt(data.host.beans_balance), label: `${U.Earn} to withdraw` }] : []),
-            ]} />
-            {data.host && (
-              <Text variant="bodySmall" muted>
-                Host · {data.host.status} · ID check {data.host.verification_status}
-                {data.host.verification_method ? ` (${data.host.verification_method})` : ''} · {Math.round(data.host.live_seconds / 3600)} h live · agency {data.host.agency ?? 'none'}
-              </Text>
-            )}
-            <Row gap={8} style={{ flexWrap: 'wrap' }}>
-              {data.host?.verification_status !== 'approved' && (
-                <Button title="Verify Zynalive ID" size="sm" onPress={() => confirmThen('Verify Zynalive ID?',
-                  `${p.display_name ?? 'This user'} becomes a verified host immediately — badge, go-live and withdrawals unlock, with no ID check required.`,
-                  'Verify', () => void act('verify_zynalive_id', { p_user: userId, p_note: null }, done))} />
-              )}
-              <Button title="Warn" size="sm" variant="secondary" onPress={() => moderate('warning', null, 'Send a warning', false)} />
-              <Button title="Restrict 24 h" size="sm" variant="secondary" onPress={() => moderate('temp_restriction', 24, 'Restrict for 24 hours')} />
-              <Button title="Ban 7 days" size="sm" variant="softDanger" onPress={() => moderate('temp_ban', 24 * 7, 'Ban for 7 days')} />
-              <Button title="Ban" size="sm" variant="softDanger" onPress={() => moderate('permanent_ban', null, 'Ban permanently')} />
-              {p.status !== 'active' && !p.deleted_at && (
-                <Button title="Lift restriction" size="sm" onPress={() => setSheet({ title: 'Lift the restriction?', action: 'Lift restriction',
-                  run: (reason) => void act('admin_lift_restriction', { p_user: userId, p_reason: reason }, done) })} />
-              )}
-              <Button title="View profile" size="sm" variant="ghost" onPress={() => router.push({ pathname: '/user/[id]', params: { id: userId } })} />
-            </Row>
-            <OwnerControls userId={userId} />
-            {data.moderation.length > 0 && (
-              <View style={{ gap: 4 }}>
-                <Text variant="label">History</Text>
-                {data.moderation.map((m, i) => <Text key={i} variant="caption" muted>{date(m.created_at)} · {m.action.replace(/_/g, ' ')} ({m.source}) · {m.reason}</Text>)}
-              </View>
-            )}
-            {data.reports.length > 0 && (
-              <View style={{ gap: 4 }}>
-                <Text variant="label">Reports about them</Text>
-                {data.reports.map((r, i) => <Text key={i} variant="caption" muted>{date(r.created_at)} · {r.status} · {r.reason}</Text>)}
-              </View>
-            )}
-            {data.payments.length > 0 && (
-              <View style={{ gap: 4 }}>
-                <Text variant="label">Recent payments</Text>
-                {data.payments.map((x) => <Text key={x.id} variant="caption" muted>{date(x.created_at)} · {formatMoney(x.amount_minor, x.currency)} · {fmt(x.coins)} {U.spend} · {x.provider} · {x.status}</Text>)}
-              </View>
-            )}
-          </>
-        )}
-      </StateView>
-      {sheet && <ReasonSheet visible title={sheet.title} action={sheet.action} danger={sheet.danger} onClose={() => setSheet(null)} onConfirm={sheet.run} />}
-    </AdminCard>
   );
 }
 

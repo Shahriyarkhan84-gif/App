@@ -68,7 +68,7 @@ export function AdminConsole({ variant = 'admin' }: { variant?: 'admin' | 'owner
       {section === 'Briefing' && <BriefingSection counts={queue.data} onOpen={(s) => setSection(s)} />}
       {section === 'Admins & staff' && <AdminsStaffSection />}
       {section === 'Security & 2FA' && <SecurityTwoStepSection />}
-      {section === 'Users' && <UsersSection />}
+      {section === 'Users' && <UsersSection variant={variant} />}
       {section === 'Hosts' && <HostsSection />}
       {section === 'Live rooms' && <LiveRoomsSection />}
       {section === 'Payments' && <PaymentsSection />}

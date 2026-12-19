@@ -243,6 +243,15 @@ function RootNavigator() {
         {/* AdminConsole now renders its own ConsoleTopNav (owner, 18 Dec 2026) — no native header, or it'd double up. */}
         <Stack.Screen name="admin/index" options={{ headerShown: false }} />
         <Stack.Screen name="owner/index" options={{ headerShown: false }} />
+        {/* Users → user-detail pages (page-split Option 1, 19 Dec 2026) draw their own back-bar top row too. */}
+        <Stack.Screen name="admin/users/[id]/index" options={{ headerShown: false }} />
+        <Stack.Screen name="admin/users/[id]/moderation" options={{ headerShown: false }} />
+        <Stack.Screen name="admin/users/[id]/owner-controls" options={{ headerShown: false }} />
+        <Stack.Screen name="admin/users/[id]/history" options={{ headerShown: false }} />
+        <Stack.Screen name="owner/users/[id]/index" options={{ headerShown: false }} />
+        <Stack.Screen name="owner/users/[id]/moderation" options={{ headerShown: false }} />
+        <Stack.Screen name="owner/users/[id]/owner-controls" options={{ headerShown: false }} />
+        <Stack.Screen name="owner/users/[id]/history" options={{ headerShown: false }} />
         <Stack.Protected guard={hasFeature('videos')}>
           <Stack.Screen name="videos/index" options={{ title: 'Videos' }} />
         </Stack.Protected>
