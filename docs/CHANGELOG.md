@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.45 — Profile Follow/Chat/Gift bar: 3 redesign options (19 Dec)
+
+- Owner asked to change the public profile screen's bottom Follow/Chat/Gift action bar (`src/app/user/[id].tsx`); picked all four change categories offered (colors/style, shape/layout, chat icon, split into pages) and then said Canva is the better tool for this design work, so this round was built there instead of Figma.
+- Built 3 options in Canva (design `DAHeIPgeoBI`): **Option 1** "Glass bar" — translucent frosted dark-glass bar, purple-gradient Follow pill, flat vector icons with text labels; **Option 2** "Compact icon rail" — denser, smaller gold-rimmed navy Follow pill, icon-only Chat/Gift circles (no labels), room for a future 4th action; **Option 3** "Bold gradient bar" — bolder navy/gold, wider glowing Follow pill, larger gold-ringed Chat/Gift circles.
+- None recommended, per `AGENTS.md`. See `docs/design/profile/follow-chat-gift-bar-options.png`. **Canva + docs only — no app code changed.**
+
 ## 0.54.44 — User detail card: 3 page-split options (19 Dec)
 
 - Owner asked to split the Users → user-detail card (Overview, moderation actions, owner controls, history — currently one in-place panel) into separate pages. Scope is this card only, not the console's other sections.
