@@ -11,6 +11,10 @@
   drift, for ambient background motion) and `Burst` (one-shot expanding/fading glow fired by a
   `trigger` counter, for press feedback). Both freeze/no-op under Reduce Motion, same as the
   existing helpers in this file.
+- Fixed right after first shipping: the Welcome screen now also wraps in `ForceDark` (same pattern
+  as `svip.tsx`/`resellers.tsx`). The app's default light look has no aurora glow colors at all —
+  without this, the ambient background was invisible for anyone not already in dark mode, which is
+  most visitors. Confirmed live on `zynalive.com/welcome` after the fix.
 - Scope: the Welcome screen only (the entry point of the first-launch flow), matching the owner's
   approved mockup — sign-up/sign-in/birthday screens are unchanged.
 - `npx tsc --noEmit`, `npx expo lint`, `npm test` (148 passed), `npm run build:web`,

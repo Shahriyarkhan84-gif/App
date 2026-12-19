@@ -10,7 +10,7 @@ import { LogoTile, PENDING_TASK_MESSAGE, useLastAuthMethod, useSSOSignIn } from 
 import { Burst, Drift, FadeIn, Float, PressScale, useReduceMotion } from '@/components/Motion';
 import { GlassPanel, Text, Wordmark } from '@/components/ui';
 import { brand } from '@/lib/brand';
-import { fonts, useTheme } from '@/lib/theme';
+import { fonts, ForceDark, useTheme } from '@/lib/theme';
 import { usePortalHost } from '@/lib/usePortalHost';
 
 /**
@@ -24,11 +24,19 @@ import { usePortalHost } from '@/lib/usePortalHost';
  * 19 Dec 2026): a slow-drifting aurora behind a frosted glass card. The card reveals the sign-in
  * pills with a height-expand (not a hard cut) once the logo has faded in, and each pill leaves a
  * soft glow burst on press. All motion freezes under Reduce Motion.
+ *
+ * Forced dark (`ForceDark`, same as svip.tsx/resellers.tsx): the brand's default *light* look has
+ * no aurora glow colors to drift, so without this the ambient background would be invisible for
+ * most visitors. This matches the dark-palette-for-sign-in intent already noted on `ForceDark`.
  */
 export default function WelcomeScreenGate() {
   const portal = usePortalHost();
   if (portal) return <Redirect href="/sign-in" />;
-  return <WelcomeScreen />;
+  return (
+    <ForceDark.Provider value>
+      <WelcomeScreen />
+    </ForceDark.Provider>
+  );
 }
 
 function WelcomeScreen() {
