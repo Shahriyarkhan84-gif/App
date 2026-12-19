@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.54.50 — Dashboard consoles: 3 fresh visual-style options (19 Dec)
+
+- Owner asked for a fresh visual-style pass across all 4 management dashboards (Owner, Admin,
+  Agency, Reseller — currently the "frosted glass over soft coral glow" look from 17 Dec). Built 3
+  options in Canva, per the design-review rule — no app code changed:
+  - **Option 1 — Monochrome command deck.** Flat graphite surfaces, hairline borders instead of
+    glass blur, one accent color per role used sparingly. Dense, serious-ops-tool feel; lighter to
+    render.
+  - **Option 2 — Soft gradient cards (refined glass).** Evolves the current glass look instead of
+    replacing it — softer rounded cards with a per-role gradient tint. Least disruptive to re-learn.
+  - **Option 3 — Bento grid.** Bold asymmetric tile grid, icon-only collapsed sidebar, strong
+    typography. Biggest layout change, highest visual impact.
+  - `docs/design/dashboards/dashboard-consoles-style-options.png` — the 3-option comparison image.
+  - Waiting on the owner to pick one before anything is built — would apply across
+    `src/components/admin/Dashboard.tsx` and the console sections it shares with all 4 roles.
+
 ## 0.54.49 — Replaced with the owner's actual pick: onboarding Option 1, "Staggered cascade" (19 Dec)
 
 - A parallel run of this session (from a worker restart) had built and shipped Option 3 ("Cinematic
