@@ -481,6 +481,35 @@ light 80%-white) so it reads on any part of the gradient:
 
 **No app code changed** — Figma + docs only.
 
+## User detail — 3 page-split options (19 Dec 2026, not yet built)
+
+Owner asked to split the Users → user-detail card (`UserDetailCard`, `ConsoleSections.tsx:186`,
+currently an in-place panel opened from the Users table — header/status, `StatTiles`, the
+moderation action buttons, `OwnerControls`, and the moderation history list) into separate pages.
+Scope is this card only, not the console's other 21 sections or their own tab/sidebar navigation.
+
+Three structurally different navigation splits, same data, same dark glassy skin as the live
+console, built in Figma (`gUWlwa3yNKt4yH2JiY56hI`, page "User detail: 3 page-split options (owner
+picks)"):
+
+![Three page-split options for the user-detail card](design/owner/user-detail-page-split-options.png)
+
+- **Option 1 — One page per area.** 4 separate pages: an Overview hub (header, stats, three nav
+  rows) plus Moderation actions, Owner controls and History each on their own page with their own
+  back button.
+- **Option 2 — One page, segmented tabs.** Stays a single page/URL. Overview / Actions / History as
+  swipeable tabs, the same pattern already built for the mobile dashboard's Overview/Queue/Health
+  tabs (`MobileBriefing`). Owner controls folds into the Actions tab.
+- **Option 3 — Overview + 2 secondary pages.** Overview is one full page with the moderation
+  buttons inline (the most frequent task), plus two rows that open their own dedicated pages: Owner
+  controls and History.
+
+None is recommended — per `AGENTS.md`'s redesign rule, this is the owner's call. Whichever is
+picked, the build still has to: keep the owner-only gate on `OwnerControls` and the existing
+`StaffTwoStepGate`/role check (new routes must not skip 2FA), make sure h1.zynalive.com/
+admin.zynalive.com's `/` rewrite still resolves any new nested route, and not regress the console's
+existing back-to-Briefing behavior. **No app code changed this round** — Figma + docs only.
+
 ## Mobile dashboards — Option B built (18 Dec 2026)
 
 The owner picked **Option B, uniform across all four consoles**. Built in

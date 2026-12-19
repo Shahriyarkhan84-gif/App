@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.44 — User detail card: 3 page-split options (19 Dec)
+
+- Owner asked to split the Users → user-detail card (Overview, moderation actions, owner controls, history — currently one in-place panel) into separate pages. Scope is this card only, not the console's other sections.
+- Built 3 navigation-structure options in Figma, same dark glassy skin as the live console: **Option 1** one page per area (4 pages, hub-and-spoke); **Option 2** one page, segmented Overview/Actions/History tabs (reuses the `MobileBriefing` tab pattern); **Option 3** Overview page with actions inline plus Owner controls and History as separate pages.
+- None recommended, per `AGENTS.md`. See `docs/OWNER_DASHBOARD_SPEC.md`. **Figma + docs only — no app code changed.**
+
 ## 0.54.43 — Mobile dashboard: Option B built for all four consoles (18 Dec)
 
 - Owner picked Option B, uniform across owner/admin/agency/reseller, after the three-option Figma round.
