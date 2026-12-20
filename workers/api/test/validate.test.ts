@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { bearer } from '../src/auth';
 import { ApiError } from '../src/errors';
 import { verifySvix } from '../src/svix';
-import { MAX_IMAGE_BYTES, profilePatch, uploadKey } from '../src/validate';
+import { animationSlug, MAX_IMAGE_BYTES, profilePatch, uploadKey } from '../src/validate';
 
 const code = (fn: () => unknown) => { try { fn(); } catch (e) { return (e as ApiError).code; } return 'no_error'; };
 
@@ -34,6 +34,20 @@ describe('uploadKey', () => {
     expect(code(() => uploadKey('avatars', 'u1', 'image/jpeg', 0, 'x'))).toBe('empty_file');
     expect(code(() => uploadKey('avatars', 'u1', 'image/jpeg', MAX_IMAGE_BYTES + 1, 'x'))).toBe('file_too_large');
     expect(code(() => uploadKey('avatars', '../etc', 'image/jpeg', 10, 'x'))).toBe('invalid_user');
+  });
+});
+
+describe('animationSlug', () => {
+  it('accepts a lowercase slug', () => {
+    expect(animationSlug('gift', 'category')).toBe('gift');
+    expect(animationSlug('g01', 'id')).toBe('g01');
+  });
+  it('refuses anything that is not a plain lowercase slug', () => {
+    expect(code(() => animationSlug('../secrets', 'category'))).toBe('invalid_category');
+    expect(code(() => animationSlug('Gift', 'category'))).toBe('invalid_category');
+    expect(code(() => animationSlug('gift/g01', 'id'))).toBe('invalid_id');
+    expect(code(() => animationSlug('', 'id'))).toBe('invalid_id');
+    expect(code(() => animationSlug('a'.repeat(41), 'id'))).toBe('invalid_id');
   });
 });
 

@@ -17,6 +17,10 @@ export const env = {
   // Not in missingRequiredEnv yet: nothing reads this until screens are
   // repointed off Supabase/Clerk one at a time.
   apiUrl: process.env.EXPO_PUBLIC_API_URL ?? '',
+  // The Cloudflare Workers backend (workers/api) — see docs/CLOUDFLARE_MIGRATION.md. A different,
+  // already-live thing from apiUrl above (that's the separate, not-yet-started NestJS backend).
+  // Blank until set: features built on it (gift animation clips) degrade to "no clip" instead.
+  cfApiUrl: process.env.EXPO_PUBLIC_CF_API_URL ?? '',
   // 'store' in Google Play / App Store builds (eas.json production). Store rules don't allow
   // pointing buyers of diamonds to other ways to pay, so the reseller list is hidden there.
   distribution: process.env.EXPO_PUBLIC_DISTRIBUTION ?? '',

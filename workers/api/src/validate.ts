@@ -32,6 +32,12 @@ export function profilePatch(body: unknown): ProfilePatch {
 const IMAGE_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
+/** A category or clip id in the animation catalog (e.g. "gift", "g01"). Throws on anything else. */
+export function animationSlug(s: string, what: 'category' | 'id'): string {
+  if (!/^[a-z][a-z0-9_-]{0,39}$/.test(s)) throw new ApiError(400, `invalid_${what}`);
+  return s;
+}
+
 /** R2 key for a user's upload, always inside their own folder. Throws for a bad type or size. */
 export function uploadKey(kind: 'avatars' | 'photos', userId: string, contentType: string | null, size: number, id: string): string {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(userId)) throw new ApiError(400, 'invalid_user');

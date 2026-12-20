@@ -10,7 +10,7 @@ import { bearer, verifyClerk } from './auth';
 import type { Env, Vars } from './env';
 import { ApiError } from './errors';
 import { verifySvix } from './svix';
-import { MAX_IMAGE_BYTES, profilePatch, uploadKey } from './validate';
+import { animationSlug, MAX_IMAGE_BYTES, profilePatch, uploadKey } from './validate';
 
 const app = new Hono<{ Bindings: Env; Variables: Vars }>();
 
@@ -68,6 +68,26 @@ app.get('/v1/public/gifts', async (c) => {
 app.get('/v1/public/events', async (c) => {
   const { results } = await c.env.DB.prepare("SELECT id, title, description, kind, region, starts_at, ends_at FROM events WHERE status = 'scheduled' AND ends_at > strftime('%Y-%m-%dT%H:%M:%fZ','now') ORDER BY starts_at").all();
   return c.json(results, 200, { 'Cache-Control': 'public, max-age=300' });
+});
+
+// ---------- animation catalog (owner, 20 Dec 2026: the first thing the app actually calls on this
+// Worker — see docs/CLOUDFLARE_MIGRATION.md. Clips themselves are put into R2 directly with
+// `wrangler r2 object put`; there is no upload endpoint yet, so nothing here can write a clip. ----------
+app.get('/v1/public/animations/:category', async (c) => {
+  const category = animationSlug(c.req.param('category'), 'category');
+  const list = await c.env.MEDIA.list({ prefix: `animations/${category}/` });
+  const rows = list.objects
+    .filter((o) => o.key.endsWith('.json'))
+    .map((o) => ({ id: o.key.slice(`animations/${category}/`.length, -'.json'.length), etag: o.etag, uploaded: o.uploaded }));
+  return c.json(rows, 200, { 'Cache-Control': 'public, max-age=30' });
+});
+app.get('/media/animations/:category/:id', async (c) => {
+  const category = animationSlug(c.req.param('category'), 'category');
+  const id = animationSlug(c.req.param('id'), 'id');
+  const obj = await c.env.MEDIA.get(`animations/${category}/${id}.json`);
+  if (!obj) throw new ApiError(404, 'not_found');
+  // The app puts the object's own etag in the URL (?v=), so this response never goes stale under it.
+  return new Response(obj.body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=31536000, immutable' } });
 });
 
 app.get('/v1/profiles/:number', async (c) => {

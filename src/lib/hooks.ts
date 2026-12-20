@@ -15,7 +15,7 @@ const cache = new Map<string, { data: unknown; at: number }>();
 /** Results younger than this are shown without asking the server again (realtime keeps them current). */
 export const FRESH_MS = 30_000;
 /** Catalogs that rarely change stay fresh longer. */
-const LONG_FRESH: Record<string, number> = { 'gift-catalog': 10 * 60_000, 'frame-catalog': 10 * 60_000 };
+const LONG_FRESH: Record<string, number> = { 'gift-catalog': 10 * 60_000, 'frame-catalog': 10 * 60_000, 'gift-animations': 10 * 60_000 };
 export function freshMs(cacheKey?: string) {
   return (cacheKey && LONG_FRESH[cacheKey]) || FRESH_MS;
 }

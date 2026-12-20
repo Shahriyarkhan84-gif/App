@@ -11,6 +11,7 @@ import { U, units } from '@/lib/brand';
 import { useAnalytics } from '@/lib/analytics';
 import { idempotencyKey, rpc } from '@/lib/api';
 import { errorCode, friendlyError } from '@/lib/errors';
+import { useGiftAnimations } from '@/lib/giftAnimations';
 import { useAsync, useRealtime } from '@/lib/hooks';
 import { useSupabase } from '@/lib/supabase';
 import { liveColors, useTheme } from '@/lib/theme';
@@ -357,6 +358,7 @@ const bigGiftListeners = new Set<(g: BigGift) => void>();
  * within a few seconds adds up into one combo toast instead of a new one. */
 export function GiftToasts({ roomId }: { roomId: string }) {
   const supabase = useSupabase();
+  const animations = useGiftAnimations();
   const [toasts, setToasts] = useState<{ id: string; key: string; sender: string; avatar: string | null; image: string | null; gift: string; count: number }[]>([]);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   useEffect(() => {
@@ -421,7 +423,7 @@ export function GiftToasts({ roomId }: { roomId: string }) {
               <Text variant="caption" color="#FFE4D6" numberOfLines={1}>sent {t.gift}</Text>
             </View>
             <LinearGradient colors={liveColors.goldGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' }}>
-              <GiftIcon image={t.image} size={30} color="#1A1200" animate />
+              <GiftIcon image={t.image} size={30} color="#1A1200" animationUrl={t.image ? animations[t.image] : undefined} />
             </LinearGradient>
             <Pop key={t.count} delay={250} from={2}><Text variant="display" color="#FDE68A" style={{ fontSize: 22, lineHeight: 26 }}>×{t.count}</Text></Pop>
           </LinearGradient>
@@ -437,6 +439,7 @@ export function GiftToasts({ roomId }: { roomId: string }) {
  * Put it last in the screen so it draws over the video; it never takes touches.
  */
 export function BigGiftBurst() {
+  const animations = useGiftAnimations();
   const [queue, setQueue] = useState<BigGift[]>([]);
   useEffect(() => {
     const add = (g: BigGift) => setQueue((q) => (q.length >= 3 ? q : [...q, g]));
@@ -456,7 +459,7 @@ export function BigGiftBurst() {
     <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(6,24,38,0.35)' }}
       accessibilityLiveRegion="polite" accessibilityLabel={`${current.sender} sent ${current.name}`}>
       <Pop key={current.id} from={0.2} style={{ alignItems: 'center', gap: 10 }}>
-        <GiftIcon image={current.image} size={180} animate />
+        <GiftIcon image={current.image} size={180} animationUrl={current.image ? animations[current.image] : undefined} />
         <View style={{ alignItems: 'center', paddingHorizontal: 18, paddingVertical: 10, borderRadius: 22, backgroundColor: 'rgba(6,24,38,0.8)', borderWidth: 1, borderColor: '#FFC24B' }}>
           <Text variant="label" color="#fff">{current.sender}</Text>
           <Text variant="h3" color="#FFC24B">sent {current.name}{current.count > 1 ? ` ×${current.count}` : ''}</Text>

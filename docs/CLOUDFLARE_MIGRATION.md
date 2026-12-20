@@ -15,7 +15,7 @@ pass the same must-pass tests before any real money runs through it.
 
 | Phase | What moves | Status |
 |---|---|---|
-| 1 | Profiles, follows, blocks, notifications, photo uploads, public catalog (gifts, events, live rooms) | **Live** 11 Dec 2026 at https://zynalive-api.kshahriyar888.workers.dev. Data copied (56 profiles, 72 gifts, 1 follow, 3 rooms). The app does not call it yet |
+| 1 | Profiles, follows, blocks, notifications, photo uploads, public catalog (gifts, events, live rooms) | **Live** 11 Dec 2026 at https://zynalive-api.kshahriyar888.workers.dev. Data copied (56 profiles, 72 gifts, 1 follow, 3 rooms). **20 Dec 2026: the animation catalog below is the first endpoint the app actually calls** — everything else in this phase is still unused by the app |
 | 2 | Chat (DMs, live chat) and live updates (Durable Objects + WebSockets instead of Supabase Realtime) | Not started |
 | 3 | Rooms, parties, PK battles, LiveKit tokens and webhooks, hosts and agencies (non-money parts) | Not started |
 | 4 | Staff and admin, moderation, reports, AI job queue, scheduled jobs (Cron Triggers) | Not started |
@@ -55,7 +55,39 @@ pass the same must-pass tests before any real money runs through it.
 | POST, DELETE | `/v1/follows/:userId`, `/v1/blocks/:userId` | Signed in |
 | GET | `/v1/notifications`, POST `/v1/notifications/read` | Signed in |
 | GET | `/media/*` | Anyone, until `media.zynalive.com` serves the bucket |
+| GET | `/v1/public/animations/:category` | Anyone (cached 30s) — lists clip ids + R2 etags for a category |
+| GET | `/media/animations/:category/:id` | Anyone (cached, immutable — the app's URL carries the etag as `?v=`) |
 | POST | `/webhooks/clerk` | Clerk (Svix signature) |
+
+## Gift animation clips (20 Dec 2026)
+
+The owner asked for animated gift effects (Lottie). No design tool available could actually author a
+transparent-background clip, so the owner chose: add `lottie-react-native` to the app now, and add the
+serving side here on Cloudflare, with real `.json` clips supplied separately later by a commissioned
+animator (no in-house pipeline yet — `docs/CHANGELOG.md` 0.54.53/0.54.54 have the detail).
+
+- **Storage:** clips live in the existing `zynalive-media` R2 bucket, at `animations/<category>/<id>.json`
+  (e.g. `animations/gift/g01.json`). No new bucket.
+- **There is no upload endpoint.** A clip is put into R2 directly: `wrangler r2 object put
+  zynalive-media/animations/gift/g01.json --file=./g01.json --content-type=application/json`
+  (from `workers/api`, needs the Cloudflare API token already saved for this environment). Building a
+  staff-auth upload endpoint was deliberately skipped — Phase 4 (staff/admin) hasn't started, and this
+  is the smallest change that lets real clips show up once they exist.
+- **Serving:** `GET /v1/public/animations/:category` lists what's in R2 for that category (id + the
+  object's own etag); `GET /media/animations/:category/:id` serves one clip's JSON, cached as
+  `immutable` because the app's own request URL carries that etag as `?v=`, so a replaced clip is
+  automatically a new URL.
+- **App side:** `src/lib/giftAnimations.ts`'s `useGiftAnimations()` hook fetches the gift category's
+  catalog once (cached like `gift-catalog`) and resolves it into per-gift clip URLs; `GiftIcon` plays
+  one via `lottie-react-native` when given an `animationUrl`, otherwise shows the static picture exactly
+  as before. Wired into `BigGiftBurst` and the combo toasts (`GiftSheet.tsx`) — not the picker grid.
+- **Needs `EXPO_PUBLIC_CF_API_URL`** set to `https://zynalive-api.kshahriyar888.workers.dev` for this to
+  do anything; unset, it's a no-op (gifts show their static picture, same as before this change).
+- **This is the one piece of Phase 1 the app actually calls** — everything else in the phase 1 table
+  above (profiles, follows, photo uploads, …) still isn't used by any screen yet.
+- **Not yet deployed.** `workers/api`'s code, typecheck and tests are updated and pass; the Worker
+  itself hasn't been redeployed with this change (`cd workers/api && npm run deploy`) — do that before
+  expecting `/v1/public/animations/*` to respond.
 
 ## Checks
 

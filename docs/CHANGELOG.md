@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.54.54 — Runtime-served gift animation clips via Cloudflare (20 Dec)
+
+- Owner shared a motion-platform plan (Lottie pipeline → Cloudflare R2/Workers → app playback,
+  28 animation categories across App UI, Live Room and Status/Rewards). Scoped to what's actually
+  buildable today: gifts only (the one category with a real consumer), served at runtime from
+  Cloudflare rather than bundled into the app — reusing the existing `zynalive-media` R2 bucket
+  and `zynalive-api` Worker, not new infrastructure. The other 27 categories stay on the diagram
+  until they have their own screens and content.
+- **Worker (`workers/api`):** two new public, cached endpoints — `GET /v1/public/animations/:category`
+  (lists clip ids + R2 etags) and `GET /media/animations/:category/:id` (serves one clip,
+  immutably cached under its own etag). No upload endpoint — clips go into R2 directly with
+  `wrangler r2 object put` (see `docs/CLOUDFLARE_MIGRATION.md`); building staff auth for uploads
+  was skipped as out of scope for this change (Phase 4 hasn't started). New `animationSlug`
+  validator + its tests; `cd workers/api && npm run typecheck && npm test && npx wrangler deploy
+  --dry-run` all pass (bundle unchanged at ~26 KB gzip). **Not deployed yet** — needs `npm run
+  deploy` from `workers/api` before the app can actually reach these routes.
+- **App:** replaced yesterday's static, always-empty `GIFT_ANIMATIONS` map with
+  `useGiftAnimations()` (`src/lib/giftAnimations.ts`) — fetches the gift catalog from the new
+  Worker endpoint once, cached like `gift-catalog`/`frame-catalog` (`src/lib/hooks.ts`). `GiftIcon`
+  now takes a resolved `animationUrl` instead of looking the map up itself, so the ~70 static
+  icons in the gift picker grid stay hook-free; `BigGiftBurst` and the combo toasts
+  (`GiftSheet.tsx`) resolve and pass it. New `EXPO_PUBLIC_CF_API_URL` env var (blank is a safe
+  no-op — gifts just show their static picture, exactly like before this change).
+- Still nothing to see yet: no clips exist in R2, and the Worker isn't redeployed. Once both are
+  done, a gift with a clip shows it automatically — no further app change needed.
+- `npx tsc --noEmit`, `npx expo lint`, `npm test -- --watchAll=false`, `npm run check:duplicates`,
+  `npm run build:web` all pass.
+
 ## 0.54.53 — Lottie plumbing for animated gift effects (19 Dec)
 
 - Owner asked for `/3dviz-pro-max`-style animated gifts. No tool here can actually author a
