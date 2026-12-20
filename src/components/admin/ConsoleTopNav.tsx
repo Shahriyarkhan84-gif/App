@@ -2,7 +2,7 @@ import { useAuth } from '@clerk/clerk-expo';
 
 import { PressScale } from '@/components/Motion';
 import { Avatar, Row, Text } from '@/components/ui';
-import { Alert } from '@/lib/alert';
+import { confirmAction } from '@/lib/alert';
 import { useProfile } from '@/lib/profile';
 import { fonts, useTheme } from '@/lib/theme';
 import { displayName } from '@/lib/types';
@@ -21,7 +21,7 @@ export function ConsoleTopNav({ title }: { title: string }) {
         <Text color={c.accent} style={{ fontFamily: fonts.brand, fontSize: 22, lineHeight: 26 }}>zynalive</Text>
         <Text variant="label" color={c.textMuted}>{title}</Text>
       </Row>
-      <PressScale onPress={() => Alert.alert('Sign out?', 'You can sign back in any time.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Sign out', style: 'destructive', onPress: () => void signOut() }])}
+      <PressScale onPress={() => confirmAction('Sign out?', 'You can sign back in any time.', 'Sign out', () => void signOut(), { name: 'log-out-outline', tint: '#FF9868' })}
         accessibilityRole="button" accessibilityLabel="Sign out" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Avatar uri={profile?.avatar_url ?? null} name={profile ? displayName(profile) : null} size={32} />
         <Text variant="label" color={c.text}>{profile ? displayName(profile) : 'Profile'}</Text>

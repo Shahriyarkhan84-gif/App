@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.54.56 — Confirm dialog gets a bento-glow icon, and goes cross-platform (20 Dec)
+
+- Owner reviewed 3 visual-style options for the "Sign out" confirm (frosted glass gem, floating
+  halo orb, bento glow) and picked **Option 3 — Bento Glow**: a rounded-square icon tile with a
+  soft colored glow behind it, above the title.
+- `src/lib/confirm.ts`: `ConfirmRequest`/`requestConfirm` gained an optional `icon: { name, tint }`
+  (Ionicons name + tint color). `src/components/ConfirmHost.tsx` renders it as a bento tile (glow
+  faked with two layered translucent circles — RN has no CSS blur filter) above the title, and
+  widens the Cancel/action buttons to fill the row when an icon is present, matching the mockup.
+- Native (`src/lib/alert.ts`) previously used `RNAlert.alert` for `confirmAction`, so iOS/Android
+  still showed the plain OS box even after 0.54.55 fixed it on web. `confirmAction` now calls the
+  same `requestConfirm()` on both platforms — only the general-purpose `Alert.alert` (arbitrary
+  multi-button alerts) stays on `RNAlert.alert` natively.
+- Wired the new icon onto the two "Sign out" confirmations (`src/app/settings.tsx`,
+  `src/components/admin/ConsoleTopNav.tsx` — the latter also switched from a raw `Alert.alert` call
+  to `confirmAction` for consistency). Other destructive confirmations (end stream, leave party,
+  delete video, etc.) still use the plain card from 0.54.55 — icon not yet picked for those, left
+  for a follow-up once the owner says whether/which ones should get one.
+- Added test coverage in `src/lib/__tests__/confirm.test.ts` for the icon passing through on both
+  the web and native `confirmAction`.
+
 ## 0.54.55 — In-app confirm dialog on web, replacing the bare OS box (20 Dec)
 
 - Owner flagged a screenshot: tapping "Sign out" (and every other destructive confirmation — end

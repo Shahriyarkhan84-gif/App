@@ -92,7 +92,7 @@ export default function SettingsScreen() {
         </Section>
 
         <Button title={t('settings.signOut')} variant="secondary" style={{ backgroundColor: c.surfaceRaised, borderColor: c.violetBorder }}
-          onPress={() => confirmAction(t('settings.signOut'), 'You can sign back in any time.', t('settings.signOut'), () => void unregisterPush(supabase).then(() => staffAuthClient.auth.signOut()).then(() => signOut()).then(() => router.replace('/')))} />
+          onPress={() => confirmAction(t('settings.signOut'), 'You can sign back in any time.', t('settings.signOut'), () => void unregisterPush(supabase).then(() => staffAuthClient.auth.signOut()).then(() => signOut()).then(() => router.replace('/')), { name: 'log-out-outline', tint: '#FF9868' })} />
         <Text variant="caption" faint style={{ textAlign: 'center' }}>{brand.name} {version}{build ? ` (${build})` : ''}</Text>
       </ScrollView>
       <ChoiceSheet visible={picker === 'video'} title="Video quality" note="How sharp live videos look on this device. Data saver uses less mobile data."

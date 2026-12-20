@@ -1,6 +1,6 @@
 import type { AlertButton } from 'react-native';
 
-import { requestConfirm } from './confirm';
+import { requestConfirm, type ConfirmIcon } from './confirm';
 import { isInfoOnly, noticeInstead } from './notice';
 
 /**
@@ -18,6 +18,6 @@ export const Alert = {
 };
 
 /** Asks before an action that's hard to undo; `run` only happens on the destructive button. */
-export function confirmAction(title: string, message: string, label: string, run: () => void) {
-  Alert.alert(title, message, [{ text: 'Cancel', style: 'cancel' }, { text: label, style: 'destructive', onPress: run }]);
+export function confirmAction(title: string, message: string, label: string, run: () => void, icon?: ConfirmIcon) {
+  requestConfirm(title, message, [{ text: 'Cancel', style: 'cancel' }, { text: label, style: 'destructive', onPress: run }], icon);
 }

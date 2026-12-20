@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import type { AlertButton } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Text } from '@/components/ui';
 import { onConfirm, type ConfirmRequest } from '@/lib/confirm';
 import { useTheme } from '@/lib/theme';
 
 /**
- * Web's in-app replacement for window.confirm() (owner, 20 Dec 2026: the bare OS "Sign out /
- * Cancel / OK" box didn't match the app). Mounted once in the root layout, next to <NoticeHost/>.
- * Requests queue one at a time; only alert.web.ts calls requestConfirm.
+ * Cross-platform in-app replacement for the bare OS confirm box (owner, 20 Dec 2026: "Sign out /
+ * Cancel / OK" didn't match the app on either web or native). Mounted once in the root layout,
+ * next to <NoticeHost/>. Requests queue one at a time; alert.ts and alert.web.ts both call
+ * requestConfirm for confirmAction(), so iOS/Android/web all render this same dialog.
  */
 export function ConfirmHost() {
   const [queue, setQueue] = useState<ConfirmRequest[]>([]);
@@ -46,9 +48,11 @@ function ConfirmDialog({ request, onClose }: { request: ConfirmRequest; onClose:
           style={{ backgroundColor: c.surfaceRaised, borderRadius: 20, borderWidth: 1, borderColor: c.glassEdge, padding: 20, gap: 14, width: '100%', maxWidth: 400,
             shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 12 }}
         >
-          <View style={{ gap: 4 }}>
-            <Text variant="h3" color={c.text}>{request.title}</Text>
-            {!!request.message && <Text variant="bodySmall" color={c.textMuted}>{request.message}</Text>}
+          {request.icon && <IconTile icon={request.icon} />}
+
+          <View style={{ gap: 4, alignItems: request.icon ? 'center' : undefined }}>
+            <Text variant="h3" color={c.text} style={request.icon ? { textAlign: 'center' } : undefined}>{request.title}</Text>
+            {!!request.message && <Text variant="bodySmall" color={c.textMuted} style={request.icon ? { textAlign: 'center' } : undefined}>{request.message}</Text>}
           </View>
 
           {stacked ? (
@@ -59,10 +63,10 @@ function ConfirmDialog({ request, onClose }: { request: ConfirmRequest; onClose:
               {cancel && <ActionButton button={cancel} onPress={() => press(cancel)} />}
             </View>
           ) : (
-            <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'flex-end' }}>
-              {cancel && <ActionButton button={cancel} onPress={() => press(cancel)} />}
+            <View style={{ flexDirection: 'row', gap: 10, justifyContent: request.icon ? 'center' : 'flex-end' }}>
+              {cancel && <ActionButton button={cancel} onPress={() => press(cancel)} grow={!!request.icon} />}
               {actions.map((b, i) => (
-                <ActionButton key={i} button={b} onPress={() => press(b)} fill />
+                <ActionButton key={i} button={b} onPress={() => press(b)} fill grow={!!request.icon} />
               ))}
             </View>
           )}
@@ -72,26 +76,44 @@ function ConfirmDialog({ request, onClose }: { request: ConfirmRequest; onClose:
   );
 }
 
-function ActionButton({ button, onPress, fill }: { button: AlertButton; onPress: () => void; fill?: boolean }) {
+function ActionButton({ button, onPress, fill, grow }: { button: AlertButton; onPress: () => void; fill?: boolean; grow?: boolean }) {
   const { c } = useTheme();
   const isDestructive = button.style === 'destructive';
   const isCancel = button.style === 'cancel';
-  const background = fill ? (isDestructive ? c.danger : c.primary) : 'transparent';
+  const background = fill ? (isDestructive ? c.danger : c.primary) : grow ? c.border : 'transparent';
   const textColor = fill ? '#fff' : isCancel ? c.textMuted : c.text;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       style={({ pressed }) => ({
-        paddingVertical: 12,
+        flex: grow ? 1 : undefined,
+        paddingVertical: 14,
         paddingHorizontal: 18,
-        borderRadius: 12,
+        borderRadius: 16,
         alignItems: 'center',
         backgroundColor: background,
         opacity: pressed ? 0.75 : 1,
       })}
     >
-      <Text variant="label" color={textColor} style={{ fontWeight: fill ? '700' : '500' }}>{button.text}</Text>
+      <Text variant="label" color={textColor} style={{ fontWeight: fill ? '700' : '600' }}>{button.text}</Text>
     </Pressable>
+  );
+}
+
+/** Bento-style icon tile with a soft colored glow behind it (Option 3 "Bento Glow", owner's pick
+ * from the 3-option review round, 20 Dec 2026). Glow is faked with two layered translucent
+ * circles since React Native has no CSS blur filter. */
+function IconTile({ icon }: { icon: NonNullable<ConfirmRequest['icon']> }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ alignItems: 'center', justifyContent: 'center', height: 96 }}>
+      <View style={{ position: 'absolute', width: 100, height: 100, borderRadius: 50, backgroundColor: icon.tint, opacity: 0.12 }} />
+      <View style={{ position: 'absolute', width: 72, height: 72, borderRadius: 36, backgroundColor: icon.tint, opacity: 0.18 }} />
+      <View style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: c.surfaceRaised, alignItems: 'center', justifyContent: 'center',
+        borderWidth: 1, borderColor: c.glassEdge }}>
+        <Ionicons name={icon.name} size={24} color={icon.tint} />
+      </View>
+    </View>
   );
 }

@@ -38,4 +38,29 @@ describe('web confirm dialog (replaces window.confirm)', () => {
     expect(confirms[0].title).toBe('Sign out');
     expect(run).not.toHaveBeenCalled(); // only runs once the dialog's button is actually pressed
   });
+
+  it('carries an optional icon through to the dialog (Bento Glow, owner pick 20 Dec 2026)', () => {
+    const confirms: ConfirmRequest[] = [];
+    const stop = onConfirm((r) => confirms.push(r));
+    confirmAction('Sign out', 'You can sign back in any time.', 'Sign out', jest.fn(), { name: 'log-out-outline', tint: '#FF9868' });
+    stop();
+    expect(confirms[0].icon).toEqual({ name: 'log-out-outline', tint: '#FF9868' });
+  });
+});
+
+describe('native confirm dialog (replaces RNAlert.alert for confirmAction)', () => {
+  it('routes confirmAction through the same shared requestConfirm as web, with its icon', () => {
+    jest.resetModules();
+    const { confirmAction: nativeConfirmAction } = require('../alert');
+    const { onConfirm: nativeOnConfirm } = require('../confirm');
+    const confirms: ConfirmRequest[] = [];
+    const stop = nativeOnConfirm((r: ConfirmRequest) => confirms.push(r));
+    const run = jest.fn();
+    nativeConfirmAction('Sign out', 'You can sign back in any time.', 'Sign out', run, { name: 'log-out-outline', tint: '#FF9868' });
+    stop();
+    expect(confirms).toHaveLength(1);
+    expect(confirms[0].title).toBe('Sign out');
+    expect(confirms[0].icon).toEqual({ name: 'log-out-outline', tint: '#FF9868' });
+    expect(run).not.toHaveBeenCalled();
+  });
 });
