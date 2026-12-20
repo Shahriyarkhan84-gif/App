@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.54.55 — In-app confirm dialog on web, replacing the bare OS box (20 Dec)
+
+- Owner flagged a screenshot: tapping "Sign out" (and every other destructive confirmation — end
+  live, delete chat, block/kick, clean cache, etc.) on the website showed the browser's own
+  unstyled `window.confirm()` box, not something that looked like the app. Root cause:
+  `src/lib/alert.web.ts` used `window.confirm()` as React Native's `Alert.alert` is a no-op on web.
+  All ~17 call sites across the app go through the same `Alert`/`confirmAction` helper, so the fix
+  is in one place.
+- New `src/lib/confirm.ts` (pub-sub, mirrors `notice.ts`) + `<ConfirmHost/>`
+  (`src/components/ConfirmHost.tsx`, mounted in `src/app/_layout.tsx` next to `<NoticeHost/>`):
+  a themed modal dialog (same `useTheme()` tokens as `NoticeHost`/`ChoiceSheet` — `c.surfaceRaised`,
+  `c.glassEdge`, `c.danger`, `c.primary`) with a scrim, title/message, and Cancel + action buttons
+  (stacked when there are more than two). `alert.web.ts` now calls `requestConfirm()` instead of
+  `window.confirm()`; the public `Alert.alert`/`confirmAction` signature is unchanged, so every
+  existing call site is fixed without edits. Native (`alert.ts`) is unaffected — it already used
+  React Native's real `Alert.alert`.
+- Added `src/lib/__tests__/confirm.test.ts`.
+
 ## 0.54.54 — Runtime-served gift animation clips via Cloudflare (20 Dec)
 
 - Owner shared a motion-platform plan (Lottie pipeline → Cloudflare R2/Workers → app playback,

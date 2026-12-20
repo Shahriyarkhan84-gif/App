@@ -18,6 +18,7 @@ import { Platform, View } from 'react-native';
 import { useAutoUpdate } from '@/lib/updates';
 import { UpdateReminder } from '@/components/UpdateReminder';
 import { NoticeHost } from '@/components/NoticeHost';
+import { ConfirmHost } from '@/components/ConfirmHost';
 import { LaunchScreen } from '@/components/LaunchScreen';
 import { Text } from '@/components/ui';
 import { hasFeature, U } from '@/lib/brand';
@@ -328,6 +329,7 @@ function RootLayout() {
                 <RootNavigator />
                 <UpdateReminder />
                 <NoticeHost />
+                <ConfirmHost />
               </Analytics>
             </AppI18n>
           </ProfileProvider>
