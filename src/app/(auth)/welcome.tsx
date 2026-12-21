@@ -51,9 +51,7 @@ function WelcomeScreen() {
             <Float>
               <LogoTile size={96} />
             </Float>
-            <View accessibilityRole="header" accessibilityLabel={brand.name}>
-              <Wordmark size={34} color={c.text} accent={c.primary} />
-            </View>
+            <Wordmark size={34} color={c.text} accent={c.primary} />
             <Text color={c.textMuted} style={{ textAlign: 'center', fontSize: 15, lineHeight: 22, maxWidth: 300 }}>{brand.tagline}</Text>
           </FadeIn>
 

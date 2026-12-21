@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.54.57 — Fix nested `<h1>` on the Welcome screen (21 Dec)
+
+- Found while testing the sign-in flow in a real browser: `(auth)/welcome.tsx` wrapped `<Wordmark/>`
+  in a `<View accessibilityRole="header" accessibilityLabel={brand.name}>` — but `Wordmark` already
+  sets its own `accessibilityRole="header"`, so react-native-web rendered two nested `<h1>`
+  elements with the same label. Invalid HTML (`<h1>` cannot contain another heading), logged as a
+  dev-only React warning ("will cause a hydration error") on every load of `/welcome`. Removed the
+  redundant wrapping `View`; `Wordmark` already provides the one heading. No visual change.
+
 ## 0.54.56 — Confirm dialog gets a bento-glow icon, and goes cross-platform (20 Dec)
 
 - Owner reviewed 3 visual-style options for the "Sign out" confirm (frosted glass gem, floating
