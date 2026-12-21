@@ -225,8 +225,8 @@ export default function HomeScreen() {
       <LargeTitleHeader
         title="Home"
         actions={[searchOpen
-          ? { icon: 'close', label: 'Close search', onPress: closeSearch }
-          : { icon: 'search', label: 'Search', onPress: openSearch }]}
+          ? { icon: 'close', label: 'Close search', onPress: closeSearch, expanded: true }
+          : { icon: 'search', label: 'Search', onPress: openSearch, expanded: false }]}
         trailing={!searchOpen ? <LiveBell rooms={data ? data.followingLive : []} /> : undefined}
       />
       {searchOpen && (
