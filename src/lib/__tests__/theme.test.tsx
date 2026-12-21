@@ -7,18 +7,18 @@ import { appIsDark, brandPalettes, liveColors, useTheme } from '../theme';
 const PINK = ['#F48FB8', '#D62872', '#FF7AA2', '#C98CF5', '#9B2FE0'];
 
 describe('useTheme', () => {
-  it('is the brand look (Sunset): light cream pages, whatever the phone setting', async () => {
+  it('is the brand look (iOS Liquid Glass): dark purple-blue-teal pages, whatever the phone setting', async () => {
     jest.spyOn(RN, 'useColorScheme').mockReturnValue('light');
     const { result } = await renderHook(() => useTheme());
-    expect(result.current.scheme).toBe('light');
-    expect(appIsDark).toBe(false);
-    expect(result.current.c.background).toBe('#FFF5F1');
+    expect(result.current.scheme).toBe('dark');
+    expect(appIsDark).toBe(true);
+    expect(result.current.c.background).toBe('#140B29');
     expect(result.current.c.primary).toBe('#E11D5A');
   });
 
-  it('uses coral buttons with white text and a pink-to-orange banner gradient', async () => {
+  it('uses coral buttons with white text and a purple-blue-teal banner gradient', async () => {
     const { result } = await renderHook(() => useTheme());
-    expect(result.current.c.gradient).toEqual(['#FF4E7A', '#FF7A66', '#FFA14F']);
+    expect(result.current.c.gradient).toEqual(['#7C3AED', '#2F7FE4', '#0B6B61']);
     expect(result.current.c.primaryText).toBe('#FFFFFF');
   });
 
@@ -36,18 +36,38 @@ describe('useTheme', () => {
   });
 
   it('has none of the old rejected pinks in any preset', () => {
-    for (const preset of ['glass-sky', 'midnight', 'aurora', 'daylight', 'neon', 'sunset'] as const) {
+    for (const preset of ['glass-sky', 'midnight', 'aurora', 'daylight', 'neon', 'sunset', 'ios-glass'] as const) {
       const { light, dark } = brandPalettes({ preset });
       const colours = JSON.stringify([light, dark]).toUpperCase();
       for (const pink of PINK) expect(colours).not.toContain(pink);
     }
   });
+
+  it('keeps iOS Liquid Glass dark enough that white text passes 4.5:1 once a glass card sits on top', () => {
+    const { light } = brandPalettes({ preset: 'ios-glass' });
+    // A glassFill at 16% white opacity composited over the darkest-reading backdrop stop (teal).
+    const blend = (hex: string, opacity: number) => {
+      const n = parseInt(hex.slice(1), 16);
+      const mix = (v: number) => Math.round(v * (1 - opacity) + 255 * opacity);
+      return [mix(n >> 16), mix((n >> 8) & 255), mix(n & 255)] as const;
+    };
+    const relLuminance = ([r, g, b]: readonly [number, number, number]) => {
+      const lin = (v: number) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+      return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    };
+    const contrast = (l1: number, l2: number) => (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    const tealStop = light.sky[2];
+    const blended = relLuminance(blend(tealStop, 0.16));
+    expect(contrast(1, blended)).toBeGreaterThanOrEqual(4.5); // white text
+    const whiteL = 1;
+    expect(contrast(whiteL, blended)).toBeGreaterThanOrEqual(4.5);
+  });
 });
 
 describe('brand', () => {
-  it('defaults to Zynalive on the Sunset preset, with videos switched off', () => {
+  it('defaults to Zynalive on the iOS Liquid Glass preset, with videos switched off', () => {
     expect(brand.name).toBe('Zynalive');
-    expect(brand.theme.preset).toBe('sunset');
+    expect(brand.theme.preset).toBe('ios-glass');
     expect(hasFeature('partyRooms')).toBe(true);
     expect(hasFeature('pkBattles')).toBe(true);
     expect(hasFeature('videos')).toBe(false);

@@ -410,6 +410,48 @@ const sunsetNight: Palette = {
   aurora: ['rgba(225,29,90,0.28)', 'rgba(232,89,12,0.14)', 'rgba(124,58,237,0.16)'] as Gradient,
 };
 
+// iOS Liquid Glass (owner's pick, 21 Dec 2026; Figma "Whole app: iOS kit direction A-C" → Option C):
+// a dark purple-to-blue-to-teal diagonal backdrop behind frosted, hairline-edged glass cards — the
+// same glass kit as Aurora, with a coloured gradient backdrop instead of a near-black one. The
+// backdrop stops are kept dark on purpose: a glass card lightens whatever sits behind it (its
+// `glassFill` is white at 16% opacity), so white body text and the 4.5:1 rule below only hold if
+// the stop underneath stays dark even after that blend. Buttons use a separate, brighter version of
+// the same three hues (`gradient`/`accentGradient`) — each stop alone passes 4.5:1 with white text.
+// Live rooms keep Aurora's own dark palette (reused, not duplicated: Aurora already *is* the dark
+// side of this look). No `alt`: like Aurora/Midnight/Neon, this preset has one look, so Settings →
+// Dark mode has nothing to switch to for it — same as those three, not a regression.
+const iosGlass: Palette = {
+  ...aurora,
+  background: '#140B29',
+  surface: 'rgba(255,255,255,0.09)',
+  surfaceRaised: 'rgba(255,255,255,0.14)',
+  border: 'rgba(255,255,255,0.18)',
+  divider: 'rgba(255,255,255,0.10)',
+  tabBar: '#140B29',
+  text: '#FFFFFF',
+  textMuted: '#D9D4F0',
+  textFaint: '#C2BBE0',
+  primary: '#E11D5A',
+  accent: '#7CC4FF',
+  violet: '#B79CFF',
+  violetSurface: 'rgba(124,58,237,0.18)',
+  violetBorder: 'rgba(183,156,255,0.45)',
+  violetText: '#E2D9FF',
+  overlay: 'rgba(5,4,18,0.7)',
+  // Button gradient: brighter purple→blue→teal than the backdrop, each stop alone 4.5:1+ with white text.
+  gradient: ['#7C3AED', '#2F7FE4', '#0B6B61'] as Gradient,
+  accentGradient: ['#7C3AED', '#2F7FE4', '#0B6B61'] as Gradient,
+  glow: 'rgba(124,58,237,0.5)',
+  // The screen backdrop: the diagonal purple→blue→teal gradient from the Figma mockup, darkened so
+  // it still passes contrast once a glass card's 16% white fill sits on top of it.
+  sky: ['#2E2158', '#163B66', '#063530'] as Gradient,
+  glassBorder: 'rgba(255,255,255,0.22)',
+  glassFill: 'rgba(255,255,255,0.16)',
+  glassSheen: ['rgba(255,255,255,0.18)', 'rgba(255,255,255,0.04)', 'rgba(255,255,255,0)'] as Gradient,
+  glassEdge: 'rgba(255,255,255,0.28)',
+  aurora: null,
+};
+
 /** `light` is the palette for everyday screens, `dark` for live video; `appearance` says which one everyday screens look like. */
 type Preset = { light: Palette; dark: Palette; appearance: 'light' | 'dark'; /** The opposite look, for Settings → Dark mode. */ alt?: Palette };
 const PRESETS: Record<ThemePreset, Preset> = {
@@ -419,6 +461,7 @@ const PRESETS: Record<ThemePreset, Preset> = {
   daylight: { light: daylight, dark: aurora, appearance: 'light', alt: aurora },
   neon: { light: neon, dark: neon, appearance: 'dark' },
   sunset: { light: sunset, dark: sunsetNight, appearance: 'light', alt: sunsetNight },
+  'ios-glass': { light: iosGlass, dark: aurora, appearance: 'dark' },
 };
 
 /** Mixes a #RRGGBB colour toward black (amount < 0) or white (amount > 0). */

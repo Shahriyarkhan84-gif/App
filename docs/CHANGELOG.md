@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.54.58 — Whole app: iOS Liquid Glass theme (21 Dec)
+
+- Owner picked "Option C — iOS Liquid Glass" from 3 Figma directions (Home + tab bar, then
+  extended to Party, Create, Messages, Profile, Settings): a dark purple-to-blue-to-teal diagonal
+  backdrop behind frosted, hairline-edged glass cards. Added a new `ios-glass` theme preset
+  (`src/lib/theme.ts`) and made it Zynalive's default (`brands/zynalive/brand.json`), reusing the
+  existing Aurora glass kit and `Screen`/`SkyBackground`/`Card`/`TabBarGlass` components — no screen
+  code changed, since every screen already paints its background and cards from theme tokens.
+  Backdrop gradient stops were chosen dark enough that white text still passes 4.5:1 contrast once a
+  glass card's translucent fill sits on top of them (checked by a new theme test). Live rooms keep
+  the Aurora dark palette, unchanged. No `alt` palette, so Settings → Dark mode has nothing to
+  switch to on this preset — same as Aurora/Midnight/Neon before it.
+
 ## 0.54.57 — Fix nested `<h1>` on the Welcome screen (21 Dec)
 
 - Found while testing the sign-in flow in a real browser: `(auth)/welcome.tsx` wrapped `<Wordmark/>`
