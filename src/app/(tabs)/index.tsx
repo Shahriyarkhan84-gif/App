@@ -1,8 +1,6 @@
 import { useAuth } from '@clerk/clerk-expo';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScrollView, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -16,7 +14,7 @@ import { LiveBell } from '@/components/FollowingLive';
 import { useTabBarSpace } from '@/components/Menus';
 import { FadeIn, PressScale, stagger } from '@/components/Motion';
 import { resolveState, StateView } from '@/components/StateView';
-import { glassShadow, IconButton, PersonRow, Row, Screen, Text } from '@/components/ui';
+import { glassShadow, LargeTitleHeader, PersonRow, Row, Screen, Text } from '@/components/ui';
 import { hasFeature } from '@/lib/brand';
 import { useFocusedAsync, useOffline, useRealtime } from '@/lib/hooks';
 import { useContentWidth } from '@/lib/layout';
@@ -48,7 +46,6 @@ type HomeData = { all: Room[]; live: Room[]; followingLive: Room[]; newest: Room
 
 export default function HomeScreen() {
   const tabSpace = useTabBarSpace();
-  const insets = useSafeAreaInsets();
   const supabase = useSupabase();
   const { userId } = useAuth();
   const { profile } = useProfile();
@@ -220,39 +217,33 @@ export default function HomeScreen() {
 
 
   return (
-    <Screen edges={[]}>
-      {/* Header strip in the app's colours (Night neon) with a curved neon edge; the event banner stays
-          hidden above the feed until you pull down. */}
-      <View style={{ borderBottomLeftRadius: 36, borderBottomRightRadius: 36, overflow: 'hidden', borderBottomWidth: 2, borderColor: c.accent }}>
-        <LinearGradient colors={c.sky} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', inset: 0 }} />
-        <Row style={{ justifyContent: 'space-between', paddingTop: insets.top + 4, paddingBottom: 10, paddingHorizontal: GRID_PAD + 8, maxWidth: 1100, width: '100%', alignSelf: 'center' }}>
-          {searchOpen ? (
-            <>
-              <TextInput
-                ref={searchInputRef}
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-                placeholder="Search someone by name or ID"
-                placeholderTextColor={c.textFaint}
-                autoCapitalize="none"
-                autoCorrect={false}
-                accessibilityLabel="Search someone by name or ID"
-                style={{ flex: 1, height: 40, borderRadius: radius.pill, borderWidth: 1, borderColor: c.violetBorder, backgroundColor: c.surfaceRaised, color: c.text, paddingHorizontal: 16, fontSize: 15, fontFamily: fonts.regular }}
-              />
-              <IconButton icon="close" label="Close search" bg="transparent" color={c.text} onPress={closeSearch} />
-            </>
-          ) : (
-            <>
-              <Text color={c.text} style={{ fontFamily: fonts.brand, fontSize: 26, lineHeight: 32 }}>Zynalive</Text>
-              <Row gap={4}>
-                {/* Search opens right here on Home — no jump to Party (owner, 18 Dec). */}
-                <IconButton icon="search" label="Search" bg="transparent" color={c.text} onPress={openSearch} />
-                <LiveBell rooms={data ? data.followingLive : []} color={c.text} />
-              </Row>
-            </>
-          )}
-        </Row>
-      </View>
+    <Screen>
+      {/* Home header (iOS kit, Option A — owner's pick, 21 Dec 2026): the curved neon masthead and
+          "Zynalive" wordmark are gone, same plain large-title shape as Settings/Party/Messages/Me.
+          Search still opens right here on Home — no jump to Party (owner, 18 Dec) — as a row under
+          the title instead of replacing it. */}
+      <LargeTitleHeader
+        title="Home"
+        actions={[searchOpen
+          ? { icon: 'close', label: 'Close search', onPress: closeSearch }
+          : { icon: 'search', label: 'Search', onPress: openSearch }]}
+        trailing={!searchOpen ? <LiveBell rooms={data ? data.followingLive : []} /> : undefined}
+      />
+      {searchOpen && (
+        <View style={{ paddingHorizontal: GRID_PAD + 8, paddingTop: 4, maxWidth: 1100, width: '100%', alignSelf: 'center' }}>
+          <TextInput
+            ref={searchInputRef}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Search someone by name or ID"
+            placeholderTextColor={c.textFaint}
+            autoCapitalize="none"
+            autoCorrect={false}
+            accessibilityLabel="Search someone by name or ID"
+            style={{ height: 40, borderRadius: radius.pill, borderWidth: 1, borderColor: c.violetBorder, backgroundColor: c.surfaceRaised, color: c.text, paddingHorizontal: 16, fontSize: 15, fontFamily: fonts.regular }}
+          />
+        </View>
+      )}
       {searchOpen && searchQuery.trim().length >= 2 && (
         <View style={{ paddingHorizontal: GRID_PAD + 8, paddingTop: 10, gap: 4, maxWidth: 1100, width: '100%', alignSelf: 'center' }}>
           {people.rows.map((p) => (

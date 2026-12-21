@@ -11,10 +11,11 @@
   `settings` is `headerShown: false` in `_layout.tsx`), Party (its "Start a party" text button became
   an icon action), Messages (its ad-hoc back-button-that-switches-tabs became `onBack`), and Me/Profile
   (its hand-rolled title+gear row now uses the shared component, via `titleColor`/action `color`/`bg`
-  overrides so its separate "Neon dark" palette, picked 10 Dec 2026, is unchanged). Home's header was
-  left as is: it's a branded wordmark masthead with a curved neon-edge banner and an expanding search
-  box, not a plain title — forcing it into `LargeTitleHeader` would mean dropping the Zynalive
-  logotype, so it stayed out of this round pending a separate decision if the owner wants it redone.
+  overrides so its separate "Neon dark" palette, picked 10 Dec 2026, is unchanged), and Home (owner
+  confirmed redesigning it too): dropped the curved neon masthead and the "Zynalive" wordmark for the
+  same plain "Home" large title, with search and the live-notifications bell (`LiveBell`, which needed
+  a new `trailing` slot on `LargeTitleHeader` since it carries its own badge count and sheet) as header
+  actions, and the search box moved to a row under the title instead of replacing it when open.
 
 ## 0.54.58 — Whole app: iOS Liquid Glass theme (21 Dec)
 
