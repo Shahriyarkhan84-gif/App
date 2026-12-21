@@ -7,7 +7,7 @@ import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { useTabBarSpace } from '@/components/Menus';
 import { FadeIn, PressScale, stagger } from '@/components/Motion';
 import { resolveState, StateView } from '@/components/StateView';
-import { Avatar, Button, Coin, glassShadow, Row, Screen, Sheet, Text } from '@/components/ui';
+import { Avatar, Button, Coin, glassShadow, LargeTitleHeader, Row, Screen, Sheet, Text } from '@/components/ui';
 import { confirmAction } from '@/lib/alert';
 import { brand, hasFeature, U } from '@/lib/brand';
 import { useFocusedAsync, useOffline, useRealtime } from '@/lib/hooks';
@@ -45,17 +45,11 @@ export default function MessagesScreen() {
   }
   return (
     <Screen>
-      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, gap: 10 }}>
-        <Row gap={12}>
-          {tab !== 'chats' && (
-            // A real back button (owner, 19 Nov: the "‹ Back to chats" text was too small to tap).
-            <Pressable onPress={() => setTab('chats')} accessibilityRole="button" accessibilityLabel="Back to chats" hitSlop={6}
-              style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }}>
-              <Ionicons name="arrow-back" size={22} color={c.text} />
-            </Pressable>
-          )}
-          <Text variant="display" numberOfLines={1} style={{ flexShrink: 1 }}>{tab === 'notifications' ? 'Notifications' : tab === 'gifts' ? 'Gifts received' : 'Messages'}</Text>
-        </Row>
+      <LargeTitleHeader
+        title={tab === 'notifications' ? 'Notifications' : tab === 'gifts' ? 'Gifts received' : 'Messages'}
+        onBack={tab !== 'chats' ? () => setTab('chats') : undefined}
+      />
+      <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10 }}>
         {tab === 'chats' ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
             {FILTERS.map((f) => {

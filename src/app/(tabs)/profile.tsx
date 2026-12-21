@@ -13,7 +13,7 @@ import { FadeIn, PressScale } from '@/components/Motion';
 import { useLevelsOf } from '@/components/LevelBadge';
 import { FramedAvatar } from '@/components/FramedAvatar';
 import { CountryOwnerTag } from '@/components/CountryOwnerTag';
-import { AgencyOwnerBadge, compactNumber, GradientBadge, Row, Screen, Text, type IconName } from '@/components/ui';
+import { AgencyOwnerBadge, compactNumber, GradientBadge, LargeTitleHeader, Row, Screen, Text, type IconName } from '@/components/ui';
 import { hasFeature, U } from '@/lib/brand';
 import { useTheme } from '@/lib/theme';
 import { Alert } from '@/lib/alert';
@@ -31,7 +31,7 @@ import { displayName } from '@/lib/types';
 
 export default function ProfileScreen() {
   const N = useN();
-  const { scheme } = useTheme();
+  const { scheme, hPadding } = useTheme();
   const tabSpace = useTabBarSpace();
   const supabase = useSupabase();
   const { t } = useI18n();
@@ -135,13 +135,13 @@ export default function ProfileScreen() {
       {focused && <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />}
       <SafeAreaView edges={['top']} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: tabSpace + 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-          <Row style={{ justifyContent: 'space-between', paddingTop: 8 }}>
-            <Text color={N.text} style={{ fontSize: 26, fontWeight: '800' }} accessibilityRole="header">Me</Text>
-            <Pressable onPress={() => router.push('/settings')} accessibilityRole="button" accessibilityLabel="Settings" hitSlop={10}
-              style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: N.glass, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="settings-outline" size={22} color={N.text} />
-            </Pressable>
-          </Row>
+          <View style={{ marginHorizontal: -hPadding }}>
+            <LargeTitleHeader
+              title="Me"
+              titleColor={N.text}
+              actions={[{ icon: 'settings-outline', label: 'Settings', color: N.text, bg: N.glass, onPress: () => router.push('/settings') }]}
+            />
+          </View>
 
           <FadeIn>
             <Pressable onPress={openProfile} accessibilityRole="button" accessibilityLabel={`${displayName(profile)}, ID ${profile.user_number}. View your profile`}>

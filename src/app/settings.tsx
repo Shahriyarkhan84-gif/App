@@ -8,7 +8,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 
-import { Button, Card, ListRow, Screen, Text } from '@/components/ui';
+import { Button, Card, LargeTitleHeader, ListRow, Screen, Text } from '@/components/ui';
 import { Alert, confirmAction } from '@/lib/alert';
 import { brand } from '@/lib/brand';
 import { clearSavedCache } from '@/lib/hooks';
@@ -51,7 +51,8 @@ export default function SettingsScreen() {
   };
 
   return (
-    <Screen edges={['bottom']}>
+    <Screen edges={['top', 'bottom']}>
+      <LargeTitleHeader title="Settings" onBack={() => router.back()} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 18, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
         {canInstallIosProfile() && (
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>

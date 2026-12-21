@@ -269,7 +269,8 @@ function RootNavigator() {
           <Stack.Screen name="events/[id]" options={{ title: 'Event' }} />
         </Stack.Protected>
         <Stack.Screen name="menus" options={{ title: 'Menu styles' }} />
-        <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+        {/* Its own LargeTitleHeader (iOS kit, 21 Dec 2026) replaces the native bar. */}
+        <Stack.Screen name="settings" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="(auth)" options={{ headerShown: false, animation: 'fade' }} />

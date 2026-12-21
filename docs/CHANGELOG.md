@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.54.59 — Shared `LargeTitleHeader` component (21 Dec)
+
+- Owner picked Option A ("static large title") from 3 Figma nav-bar/large-title mockups built with
+  the `ui-ux-pro-max` skill, after a sweep of `src/components/ui.tsx` found it already covers almost
+  every other iOS-kit component pattern (grouped-list rows, segmented control, bottom sheet, glass
+  buttons/cards) except a shared screen header. Added `LargeTitleHeader` (bold title + up to 2 round
+  glass action buttons, plus an optional `onBack` for pushed screens) and rolled it out to the 5 main
+  screens' own headers: Settings (previously relied on the native stack header — now has its own, and
+  `settings` is `headerShown: false` in `_layout.tsx`), Party (its "Start a party" text button became
+  an icon action), Messages (its ad-hoc back-button-that-switches-tabs became `onBack`), and Me/Profile
+  (its hand-rolled title+gear row now uses the shared component, via `titleColor`/action `color`/`bg`
+  overrides so its separate "Neon dark" palette, picked 10 Dec 2026, is unchanged). Home's header was
+  left as is: it's a branded wordmark masthead with a curved neon-edge banner and an expanding search
+  box, not a plain title — forcing it into `LargeTitleHeader` would mean dropping the Zynalive
+  logotype, so it stayed out of this round pending a separate decision if the owner wants it redone.
+
 ## 0.54.58 — Whole app: iOS Liquid Glass theme (21 Dec)
 
 - Owner picked "Option C — iOS Liquid Glass" from 3 Figma directions (Home + tab bar, then

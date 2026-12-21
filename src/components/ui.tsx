@@ -247,14 +247,17 @@ export function IconButton({ icon, label, onPress, color, badge, bg }: { icon: I
  * owner's pick, 21 Dec 2026): a bold title with up to 2 round glass action buttons. Put it at the
  * top of a screen's content, inside `Screen`/`SkyBackground` — it doesn't manage scroll itself.
  */
-export function LargeTitleHeader({ title, actions }: { title: string; actions?: { icon: IconName; label: string; onPress?: () => void; badge?: boolean }[] }) {
+export function LargeTitleHeader({ title, titleColor, onBack, actions }: { title: string; /** Override for a screen on its own fixed palette (e.g. Me's neon dark), instead of the theme's text colour. */ titleColor?: string; /** A pushed (not tab-root) screen needs a way back — adds a small back button before the title. */ onBack?: () => void; actions?: { icon: IconName; label: string; onPress?: () => void; badge?: boolean; color?: string; bg?: string }[] }) {
   const { hPadding } = useTheme();
   return (
     <Row style={{ paddingHorizontal: hPadding, paddingTop: 8, paddingBottom: 4, justifyContent: 'space-between' }}>
-      <Text variant="h1" accessibilityRole="header" style={{ flexShrink: 1 }}>{title}</Text>
+      <Row gap={4} style={{ flexShrink: 1 }}>
+        {onBack && <IconButton icon="chevron-back" label="Back" onPress={onBack} color={titleColor} />}
+        <Text variant="h1" color={titleColor} accessibilityRole="header" style={{ flexShrink: 1 }}>{title}</Text>
+      </Row>
       {actions?.length ? (
         <Row gap={8}>
-          {actions.map((a, i) => <IconButton key={i} icon={a.icon} label={a.label} onPress={a.onPress} badge={a.badge} />)}
+          {actions.map((a, i) => <IconButton key={i} icon={a.icon} label={a.label} onPress={a.onPress} badge={a.badge} color={a.color} bg={a.bg} />)}
         </Row>
       ) : null}
     </Row>

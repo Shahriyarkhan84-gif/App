@@ -6,7 +6,7 @@ import { FlatList, RefreshControl, TextInput, View } from 'react-native';
 import { useTabBarSpace } from '@/components/Menus';
 import { FadeIn, PressScale, stagger } from '@/components/Motion';
 import { resolveState, StateView } from '@/components/StateView';
-import { Avatar, Button, compactNumber, glassShadow, PersonRow, Row, Screen, Sheet, Text } from '@/components/ui';
+import { Avatar, compactNumber, glassShadow, LargeTitleHeader, PersonRow, Row, Screen, Sheet, Text } from '@/components/ui';
 import { Alert } from '@/lib/alert';
 import { rpc, smartSearch } from '@/lib/api';
 import { errorCode, friendlyError } from '@/lib/errors';
@@ -112,12 +112,9 @@ export default function PartyScreen() {
 
   return (
     <Screen>
-      <View style={{ paddingHorizontal: 16, paddingTop: 8, gap: 14 }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Text variant="display">Party</Text>
-          <Button title="Start a party" size="sm" icon={<Ionicons name="add" size={18} color={c.primaryText} />} onPress={() => setStarting(true)} />
-        </Row>
-        <View style={{ justifyContent: 'center' }}>
+      <LargeTitleHeader title="Party" actions={[{ icon: 'add', label: 'Start a party', onPress: () => setStarting(true) }]} />
+      <View style={{ paddingHorizontal: 16, gap: 14 }}>
+        <View style={{ justifyContent: 'center', marginTop: 10 }}>
           <Ionicons name="search" size={18} color={c.textFaint} style={{ position: 'absolute', left: 16, zIndex: 1 }} />
           <TextInput
             value={query}
