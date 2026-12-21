@@ -19,7 +19,6 @@ import { displayName } from '@/lib/types';
 type Person = { id: string; display_name: string | null; username: string | null; avatar_url: string | null; joined_at: string; went_live: boolean };
 type Referrals = { count: number; people: Person[] };
 
-const BLUE = '#2F7FE4';
 const GREEN = '#22C55E';
 
 /** Invite friends (owner's pick A, Figma "Referral page · 3 options", 13 Nov). */
@@ -75,8 +74,8 @@ export default function ReferralScreen() {
   return (
     <Screen edges={['bottom']}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}>
-        <View style={{ padding: 20, borderRadius: 14, backgroundColor: BLUE, gap: 8 }}>
-          <View style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1D529A' }}>
+        <View style={{ padding: 20, borderRadius: 14, backgroundColor: c.primary, gap: 8 }}>
+          <View style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.18)' }}>
             <Ionicons name="gift" size={24} color="#fff" />
           </View>
           <Text color="#fff" style={{ fontSize: 20, fontWeight: '800' }}>Invite friends to Zynalive</Text>
@@ -87,7 +86,7 @@ export default function ReferralScreen() {
           <Text variant="caption" color={c.textMuted} style={{ fontWeight: '700' }}>Your invite link</Text>
           <Row style={{ paddingHorizontal: 14, paddingVertical: 12, borderRadius: 14, backgroundColor: c.background, borderWidth: 1, borderColor: c.border }}>
             <Text numberOfLines={1} selectable style={{ flex: 1 }}>{link.replace(/^https?:\/\//, '')}</Text>
-            <Pressable onPress={copy} accessibilityRole="button" hitSlop={8}><Text color={BLUE} style={{ fontWeight: '800' }}>Copy</Text></Pressable>
+            <Pressable onPress={copy} accessibilityRole="button" hitSlop={8}><Text color={c.primary} style={{ fontWeight: '800' }}>Copy</Text></Pressable>
           </Row>
           <Pressable onPress={whatsapp} accessibilityRole="button" style={{ paddingVertical: 13, borderRadius: 14, alignItems: 'center', backgroundColor: GREEN }}>
             <Text color="#fff" style={{ fontSize: 15, fontWeight: '800' }}>Share to WhatsApp</Text>
@@ -111,7 +110,7 @@ export default function ReferralScreen() {
             <Row gap={10}>
               <TextInput value={code} onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 10))} keyboardType="number-pad" placeholder="8-digit ID" placeholderTextColor={c.textMuted}
                 accessibilityLabel="Friend's ID" style={{ flex: 1, color: c.text, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: c.border, backgroundColor: c.background }} />
-              <Pressable onPress={claim} disabled={busy} accessibilityRole="button" style={{ paddingHorizontal: 16, justifyContent: 'center', borderRadius: 14, backgroundColor: BLUE, opacity: busy ? 0.6 : 1 }}>
+              <Pressable onPress={claim} disabled={busy} accessibilityRole="button" style={{ paddingHorizontal: 16, justifyContent: 'center', borderRadius: 14, backgroundColor: c.primary, opacity: busy ? 0.6 : 1 }}>
                 <Text color="#fff" style={{ fontWeight: '800' }}>Add</Text>
               </Pressable>
             </Row>

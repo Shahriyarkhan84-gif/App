@@ -55,8 +55,8 @@ export default function PasswordScreen() {
     <Screen edges={['bottom']}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
         <View style={{ alignItems: 'center', gap: 6, paddingVertical: 8 }}>
-          <View style={{ width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2F7FE42E' }}>
-            <Ionicons name="key-outline" size={32} color="#5AA2F0" />
+          <View style={{ width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: c.violetSurface }}>
+            <Ionicons name="key-outline" size={32} color={c.violet} />
           </View>
           <Text variant="h2" style={{ marginTop: 6 }}>{hasPassword ? 'Change your password' : 'Create a password'}</Text>
           <Text variant="bodySmall" muted style={{ textAlign: 'center' }}>
