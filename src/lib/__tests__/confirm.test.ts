@@ -1,4 +1,9 @@
+/* eslint-disable import/no-duplicates -- alert.ts and alert.web.ts are genuinely two different
+   platform files (native vs web); this file's import resolver isn't RN-platform-extension-aware
+   and otherwise flags them as the same module. */
 import { Alert, confirmAction } from '../alert.web';
+import { confirmAction as nativeConfirmAction } from '../alert';
+/* eslint-enable import/no-duplicates */
 import { onConfirm, requestConfirm, type ConfirmRequest } from '../confirm';
 import { onNotice, type Notice } from '../notice';
 
@@ -50,11 +55,8 @@ describe('web confirm dialog (replaces window.confirm)', () => {
 
 describe('native confirm dialog (replaces RNAlert.alert for confirmAction)', () => {
   it('routes confirmAction through the same shared requestConfirm as web, with its icon', () => {
-    jest.resetModules();
-    const { confirmAction: nativeConfirmAction } = require('../alert');
-    const { onConfirm: nativeOnConfirm } = require('../confirm');
     const confirms: ConfirmRequest[] = [];
-    const stop = nativeOnConfirm((r: ConfirmRequest) => confirms.push(r));
+    const stop = onConfirm((r) => confirms.push(r));
     const run = jest.fn();
     nativeConfirmAction('Sign out', 'You can sign back in any time.', 'Sign out', run, { name: 'log-out-outline', tint: '#FF9868' });
     stop();
