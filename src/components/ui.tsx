@@ -242,6 +242,25 @@ export function IconButton({ icon, label, onPress, color, badge, bg }: { icon: I
   );
 }
 
+/**
+ * Large-title screen header (iOS kit, Figma "Shared component: Nav bar / Large title", Option A —
+ * owner's pick, 21 Dec 2026): a bold title with up to 2 round glass action buttons. Put it at the
+ * top of a screen's content, inside `Screen`/`SkyBackground` — it doesn't manage scroll itself.
+ */
+export function LargeTitleHeader({ title, actions }: { title: string; actions?: { icon: IconName; label: string; onPress?: () => void; badge?: boolean }[] }) {
+  const { hPadding } = useTheme();
+  return (
+    <Row style={{ paddingHorizontal: hPadding, paddingTop: 8, paddingBottom: 4, justifyContent: 'space-between' }}>
+      <Text variant="h1" accessibilityRole="header" style={{ flexShrink: 1 }}>{title}</Text>
+      {actions?.length ? (
+        <Row gap={8}>
+          {actions.map((a, i) => <IconButton key={i} icon={a.icon} label={a.label} onPress={a.onPress} badge={a.badge} />)}
+        </Row>
+      ) : null}
+    </Row>
+  );
+}
+
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { c, radius } = useTheme();
   const r = (StyleSheet.flatten(style)?.borderRadius as number | undefined) ?? radius[24];
