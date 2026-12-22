@@ -218,7 +218,9 @@ Every withdrawal a host asks for needs an SMS code to their verified phone numbe
 
 ## Phone sign-in (optional)
 
-Since 20 Nov 2026, Clerk SMS codes (`/phone`) can be used to sign in or sign up. Phone is never a required field. Clerk sends and checks the codes; the app only passes the number and the code. The staff portals keep email and password plus two-step verification.
+Since 20 Nov 2026, SMS codes (`/phone`) can be used to sign in or sign up. Phone is never a required field. The staff portals keep email and password plus two-step verification.
+
+Since 22 Dec 2026 (owner, "use Vonage for phone OTP", full replacement of Clerk's own SMS — the same provider Clerk used before it, Didit, was tried and reverted on 10 Dec), the code is sent and checked by Vonage Verify, not Clerk. The `phone-otp` Edge Function: `send` asks Vonage to text a 6-digit code (classic Verify API, `POST /verify/json`, sender name "Zynalive"); `verify` checks it with Vonage (`POST /verify/check/json`), and only status `0` (approved) continues. The server then finds the Clerk account with that number, or creates one for a new number (with a random `zl…` username if Clerk requires one), and returns a one-minute sign-in ticket, the same way ID login works (`signIn.create({ strategy: 'ticket' })`). Never says whether a number has an account; staff accounts, restricted accounts and accounts with two-step verification are refused (a ticket would skip their second step). Needs `VONAGE_API_KEY` and `VONAGE_API_SECRET` in Supabase secrets, and a funded Vonage account (Verify sends are billed per attempt).
 
 ## Sign in with ID (Zynalive ID + password)
 

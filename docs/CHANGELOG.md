@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.54.61 — Phone sign-in: Vonage Verify replaces Clerk SMS (22 Dec)
+
+- Owner ("use Vonage for phone OTP", full replacement everywhere): phone sign-in/sign-up no longer
+  uses Clerk's built-in SMS. Codes are sent and checked by Vonage Verify (classic API, API key +
+  secret) through a recreated `phone-otp` Edge Function — the same find-or-create-Clerk-account +
+  one-minute sign-in-ticket pattern the Didit-based version used before it was reverted on 10 Dec
+  (`internal_user_sign_in_check`, staff/restricted/2FA accounts refused a ticket, as in `id-sign-in`).
+  `src/app/(auth)/phone.tsx` now calls the function and redeems the ticket with
+  `signIn.create({ strategy: 'ticket' })` instead of Clerk's `phone_code` first factor (no more
+  `signUp` flow or `/complete-sign-up` redirect for phone — the account is created server-side,
+  already verified, in one step). `supabase/functions/_shared/phone_otp.ts` rewritten for Vonage's
+  status codes (unit-tested in `phone_otp_test.ts`).
+- Needs `VONAGE_API_KEY` and `VONAGE_API_SECRET` in Supabase secrets (owner adds these — a funded
+  Vonage account, Verify sends are billed per attempt) and `CLERK_SECRET_KEY` (already present).
+- Docs: `docs/API.md` (`phone-otp` entry), `docs/SECURITY.md` (Phone sign-in section).
+
 ## 0.54.60 — Explicit "Payment failed" state on Buy Diamonds (22 Dec)
 
 - A 10,000-concurrent-payment load test against the real `internal_credit_payment()` RPC (local
