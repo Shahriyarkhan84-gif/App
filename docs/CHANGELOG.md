@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.54.60 — Explicit "Payment failed" state on Buy Diamonds (22 Dec)
+
+- A 10,000-concurrent-payment load test against the real `internal_credit_payment()` RPC (local
+  Postgres, Supabase branching isn't on this plan) confirmed the row-lock prevents any double-credit
+  even under a simulated webhook-retry storm — no code change needed there.
+- Comparing the wallet screen's buy flow against a reference tap→spinner→success/fail diagram found
+  one real gap: when starting checkout itself fails (network, rate limit, invalid package), the user
+  only saw a native `Alert` and landed back on the picker with no visible terminal state. Added the
+  missing "✕ Payment failed" step-3 screen (red `close-circle`, the error detail, a "Try again"
+  button that resets to the picker) alongside the existing waiting-spinner and green-checkmark states
+  in `src/app/wallet.tsx`. No charge happens on this path — `startCoinCheckout` throwing means the
+  Stripe session was never created.
+
 ## 0.54.59 — Shared `LargeTitleHeader` component (21 Dec)
 
 - Owner picked Option A ("static large title") from 3 Figma nav-bar/large-title mockups built with

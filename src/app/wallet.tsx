@@ -56,6 +56,9 @@ export default function WalletScreen() {
   const { host } = useProfile();
   // After checkout the coins arrive from the payment webhook; show that we're waiting rather than an unchanged balance.
   const [awaiting, setAwaiting] = useState<number | null>(null);
+  // Set when starting checkout itself failed (network/rate-limit/invalid package) — shows the
+  // explicit "Payment failed" / "Try again" state instead of silently returning to the picker.
+  const [buyError, setBuyError] = useState<string | null>(null);
   // Set when Stripe sends the web app back here (?status=success|cancelled).
   const { status: returnStatus } = useLocalSearchParams<{ status?: string }>();
 
@@ -113,6 +116,7 @@ export default function WalletScreen() {
     const detail = errorDetail(e);
     Alert.alert('Purchase not completed', detail ? `${friendlyError(e)}\n\n${detail}` : friendlyError(e));
   };
+  const tryAgain = () => { setDStep(0); setBuyError(null); setAwaiting(null); };
   const store = useStoreBilling({
     supabase,
     userId,
@@ -134,6 +138,7 @@ export default function WalletScreen() {
       return;
     }
     setBuying(pkg.id);
+    setBuyError(null);
     track('coin_checkout_started', { package_id: pkg.id });
     try {
       const returnTo = Linking.createURL('/checkout-return');
@@ -155,7 +160,10 @@ export default function WalletScreen() {
       }
       reload();
     } catch (e) {
-      showError(e);
+      // Checkout never started (network/rate-limit/invalid package) — no charge was made, so this
+      // is the explicit "Payment failed" state, not just a toast the user might miss.
+      setBuyError(friendlyError(e));
+      setDStep(3);
     } finally {
       setBuying(null);
     }
@@ -163,7 +171,7 @@ export default function WalletScreen() {
 
   const back = useCallback(() => {
     if (tab === 'earnings') setEStep((n) => Math.max(0, n - 1));
-    else setDStep(0);
+    else { setDStep(0); setBuyError(null); }
   }, [tab]);
   const step = tab === 'earnings' ? eStep : dStep;
   useStepBack(tab === 'earnings' ? eStep : 0, back);
@@ -211,9 +219,15 @@ export default function WalletScreen() {
             {dStep === 3 ? (
               <ScrollView contentContainerStyle={{ padding: 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center', flexGrow: 1, paddingBottom: 32 }}>
                 <View style={{ alignItems: 'center', gap: 12, paddingTop: 48 }}>
-                  {added ? <Ionicons name="checkmark-circle" size={88} color={c.primary} /> : <ActivityIndicator size="large" color={c.primary} />}
-                  <Text accessibilityRole="alert" style={{ fontFamily: fonts.display, fontSize: 26, lineHeight: 32, textAlign: 'center' }}>{added ? `${U.Spend} added!` : 'Waiting for payment confirmation'}</Text>
-                  {added && awaiting !== null ? (
+                  {buyError ? <Ionicons name="close-circle" size={88} color={c.danger} />
+                    : added ? <Ionicons name="checkmark-circle" size={88} color={c.primary} />
+                    : <ActivityIndicator size="large" color={c.primary} />}
+                  <Text accessibilityRole="alert" style={{ fontFamily: fonts.display, fontSize: 26, lineHeight: 32, textAlign: 'center' }}>
+                    {buyError ? 'Payment failed' : added ? `${U.Spend} added!` : 'Waiting for payment confirmation'}
+                  </Text>
+                  {buyError ? (
+                    <Text muted style={{ textAlign: 'center' }}>{buyError}</Text>
+                  ) : added && awaiting !== null ? (
                     <>
                       <Row gap={6}><Coin size={22} /><Text style={{ fontFamily: fonts.bold, fontSize: 24 }}>+{(data.wallet.coin_balance - awaiting).toLocaleString()}</Text></Row>
                       <Text muted>New balance {units(data.wallet.coin_balance)}</Text>
@@ -223,7 +237,8 @@ export default function WalletScreen() {
                   )}
                 </View>
                 <View style={{ flex: 1 }} />
-                <Button title={added ? 'Send a gift' : 'Back to wallet'} variant={added ? 'primary' : 'secondary'} onPress={() => { setDStep(0); setAwaiting(null); if (added) router.push('/'); }} />
+                <Button title={buyError ? 'Try again' : added ? 'Send a gift' : 'Back to wallet'} variant={added ? 'primary' : 'secondary'}
+                  onPress={() => { if (buyError) { tryAgain(); return; } setDStep(0); setAwaiting(null); if (added) router.push('/'); }} />
               </ScrollView>
             ) : (
             <>
