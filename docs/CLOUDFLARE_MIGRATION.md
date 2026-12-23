@@ -85,9 +85,9 @@ animator (no in-house pipeline yet — `docs/CHANGELOG.md` 0.54.53/0.54.54 have 
   do anything; unset, it's a no-op (gifts show their static picture, same as before this change).
 - **This is the one piece of Phase 1 the app actually calls** — everything else in the phase 1 table
   above (profiles, follows, photo uploads, …) still isn't used by any screen yet.
-- **Not yet deployed.** `workers/api`'s code, typecheck and tests are updated and pass; the Worker
-  itself hasn't been redeployed with this change (`cd workers/api && npm run deploy`) — do that before
-  expecting `/v1/public/animations/*` to respond.
+- **Deployed 23 Dec 2026** (`zynalive-api` version `ea8a5e5a-04dc-436a-9af0-b1a884a3b242`).
+  `GET /v1/public/animations/gift` returns `[]` right now because no clips are in R2 yet — that's
+  expected until the commissioned animator's `.json` files are uploaded (see **Storage** above).
 
 ## Checks
 

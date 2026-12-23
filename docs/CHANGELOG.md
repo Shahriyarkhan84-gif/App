@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.54.63 — Gift animation clips are now actually served (23 Dec)
+
+- Deployed `zynalive-api` with the `/v1/public/animations/:category` and
+  `/media/animations/:category/:id` endpoints added back on 20 Dec (`workers/api`'s code had been
+  ready and tested since then, but the Worker itself was stale). Confirmed live:
+  `GET /v1/public/animations/gift` returns `200 []` — empty because no clips have been uploaded to
+  R2 yet, not because anything's broken. See `docs/CLOUDFLARE_MIGRATION.md`.
+
 ## 0.54.62 — Security fix: phone-otp didn't bind request_id to phone (22 Dec)
 
 - Found a few hours after shipping 0.54.61 (Vonage phone sign-in): Vonage's `verify/check` response,
