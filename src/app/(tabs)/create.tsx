@@ -201,7 +201,7 @@ export default function CreateScreen() {
 
   // Voice parties publish the mic only, so they don't need the camera.
   const voiceOnly = room.data?.mode === 'voice';
-  const needsPermission = Platform.OS !== 'web' && ((!voiceOnly && !camera?.granted) || !mic?.granted);
+  const needsPermission = (!voiceOnly && !camera?.granted) || !mic?.granted;
   const canAsk = (voiceOnly || camera?.canAskAgain !== false) && mic?.canAskAgain !== false;
 
   let state: ViewState = { kind: 'success' };
@@ -224,13 +224,21 @@ export default function CreateScreen() {
       },
     };
   } else if (!needsVerification && room.data && room.data.status !== 'live' && needsPermission) {
-    state = {
-      kind: 'permission',
-      title: 'Permissions blocked',
-      body: voiceOnly ? `Turn on the microphone for ${brand.name} in your phone settings.` : `Turn on the camera and microphone for ${brand.name} in your phone settings.`,
-      grantTitle: 'Open settings',
-      onGrant: () => void Linking.openSettings(),
-    };
+    state = Platform.OS === 'web'
+      ? {
+        kind: 'permission',
+        title: 'Permissions blocked',
+        body: voiceOnly ? `Allow the microphone for ${brand.name} in your browser's site settings, then reload.` : `Allow the camera and microphone for ${brand.name} in your browser's site settings, then reload.`,
+        grantTitle: 'Reload',
+        onGrant: () => globalThis.location?.reload(),
+      }
+      : {
+        kind: 'permission',
+        title: 'Permissions blocked',
+        body: voiceOnly ? `Turn on the microphone for ${brand.name} in your phone settings.` : `Turn on the camera and microphone for ${brand.name} in your phone settings.`,
+        grantTitle: 'Open settings',
+        onGrant: () => void Linking.openSettings(),
+      };
   }
 
   if (state.kind === 'success' && !needsVerification && !room.data) {
@@ -252,7 +260,7 @@ export default function CreateScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: '#000000' }}>
         {focused && <StatusBar style="light" />}
-        {Platform.OS !== 'web' && focused && !voiceOnly && camera?.granted ? (
+        {focused && !voiceOnly && camera?.granted ? (
           <CameraView facing={facing === 'environment' ? 'back' : 'front'} style={StyleSheet.absoluteFill} />
         ) : (
           <LinearGradient colors={['#0A1B24', '#000000']} style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', gap: 10 }]}>
