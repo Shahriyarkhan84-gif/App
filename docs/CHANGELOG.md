@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.54.64 — phone-otp: use the official Vonage SDK instead of raw fetch (23 Dec)
+
+- Owner asked to install `@vonage/server-sdk` and `@vonage/messages`. The Supabase Edge Function
+  (Deno) has no `package.json` to install into — Deno resolves npm packages directly via `npm:`
+  specifiers, same as the existing `npm:@upstash/redis@1` import. Added
+  `npm:@vonage/server-sdk@3.32.0` to `phone-otp/index.ts`, replacing its two hand-rolled `fetch()`
+  calls to `api.nexmo.com` with `vonage.verify.start(...)`/`.check(...)`. Same classic Verify v1 API,
+  same status codes, same request_id/phone HMAC binding from 0.54.62 — this only changes how the
+  HTTP calls are made. `@vonage/messages` wasn't added: nothing in this function sends WhatsApp/SMS
+  messages directly, that package would sit unused.
+- Verified before trusting it: pulled the SDK's actual source from npm/GitHub to confirm method
+  signatures and status-code meanings (not from memory); confirmed with a stubbed-fetch test that it
+  sends HTTP Basic auth + a JSON body to `/verify/json` and `/verify/check/json` (not the classic
+  REST API's form-encoded style, but still Vonage's own endpoints) and parses `status`/`requestId`
+  back correctly for `sent`, `in_progress`, `wrong_code`, `too_many_tries` and `approved`; `deno
+  check` and `deno test` on the real function. Deployed as `phone-otp` v18, then called it live
+  (temporarily allowing this sandbox to reach the project's own Edge Function URL) with a malformed
+  phone and an unassignable-but-valid one — both returned the correct clean 400s, the second only
+  reachable by a real round trip to Vonage with the real production secret, confirming the Basic
+  auth/JSON format Vonage actually accepts it. No error logs from either call. A real SMS send/verify
+  from an actual phone is still unverified.
+
 ## 0.54.63 — Gift animation clips are now actually served (23 Dec)
 
 - Deployed `zynalive-api` with the `/v1/public/animations/:category` and

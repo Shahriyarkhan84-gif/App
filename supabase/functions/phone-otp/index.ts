@@ -1,8 +1,9 @@
 // Phone sign-in with codes sent by Vonage Verify (owner, 22 Dec 2026: full replacement of Clerk's
-// own SMS, "use Vonage for phone OTP").
+// own SMS, "use Vonage for phone OTP"; 23 Dec 2026: switched from raw fetch() calls to the official
+// @vonage/server-sdk, which wraps the same classic Verify v1 API with typed methods).
 // Signed-out callers:
-//   { action: 'send',   phone }                      → Vonage sends a code (POST /verify/json)
-//   { action: 'verify', phone, code, request_id }     → Vonage checks it (POST /verify/check/json);
+//   { action: 'send',   phone }                      → vonage.verify.start(...)
+//   { action: 'verify', phone, code, request_id }     → vonage.verify.check(...);
 //     only status "0" (approved) continues. The Clerk account with that phone number is found, or
 //     created when the number is new, and a one-minute Clerk sign-in ticket is returned; the app
 //     redeems it with signIn.create({ strategy: 'ticket' }), same as ID login.
@@ -10,6 +11,8 @@
 // two-step verification are refused (a ticket would skip their second step), as in id-sign-in.
 // Rate-limited per caller and per number; Vonage also caps tries per code and concurrent requests
 // per number.
+import { Vonage } from 'npm:@vonage/server-sdk@3.32.0';
+
 import { handler, HttpError, json, readJson, requireEnv } from '../_shared/cors.ts';
 import { checkOutcome, isE164, phoneUsername, sendOutcome, signRequestToken, verifyRequestToken, vonageNumber } from '../_shared/phone_otp.ts';
 import { rateLimit } from '../_shared/redis.ts';
@@ -21,23 +24,13 @@ const UNAVAILABLE = new HttpError(502, 'phone_unavailable', 'Phone codes are not
 // server-only.
 const tokenSecret = () => requireEnv('SUPABASE_SERVICE_ROLE_KEY');
 
-async function vonage(path: string, params: Record<string, string>) {
-  const body = new URLSearchParams({
-    api_key: requireEnv('VONAGE_API_KEY'),
-    api_secret: requireEnv('VONAGE_API_SECRET'),
-    ...params,
-  });
-  const res = await fetch(`https://api.nexmo.com${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body,
-  });
-  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (res.status !== 200) {
-    console.error('Vonage phone API error', path, res.status, JSON.stringify(data).slice(0, 300));
-    throw UNAVAILABLE;
+// Built once per isolate, not per request — apiKey/apiSecret never change within a deployment.
+let vonageClient: Vonage | undefined;
+function vonage(): Vonage {
+  if (!vonageClient) {
+    vonageClient = new Vonage({ apiKey: requireEnv('VONAGE_API_KEY'), apiSecret: requireEnv('VONAGE_API_SECRET') });
   }
-  return data;
+  return vonageClient;
 }
 
 Deno.serve(
@@ -49,7 +42,12 @@ Deno.serve(
 
     if (action === 'send') {
       await rateLimit('phone-otp-send', `phone:${phone}`, 5, '1 h', { failClosed: true });
-      const sent = await vonage('/verify/json', { number: vonageNumber(phone), brand: 'Zynalive', code_length: '6' });
+      const sent = await vonage().verify
+        .start({ number: vonageNumber(phone), brand: 'Zynalive', codeLength: 6 })
+        .catch((e) => {
+          console.error('Vonage verify.start threw', e instanceof Error ? e.message : String(e));
+          throw UNAVAILABLE;
+        });
       const outcome = sendOutcome(sent);
       if (outcome === 'failed') {
         const status = sent.status as string | undefined;
@@ -58,9 +56,9 @@ Deno.serve(
         if (status === '29') throw new HttpError(429, 'rate_limited', 'Too many codes. Please wait a few minutes.');
         throw UNAVAILABLE;
       }
-      if (typeof sent.request_id !== 'string') throw UNAVAILABLE;
+      if (typeof sent.requestId !== 'string') throw UNAVAILABLE;
       // Bind this request_id to this phone now, since Vonage's check call won't echo it back later.
-      const token = await signRequestToken(sent.request_id, phone, tokenSecret());
+      const token = await signRequestToken(sent.requestId, phone, tokenSecret());
       return json({ ok: true, request_id: token });
     }
 
@@ -70,7 +68,10 @@ Deno.serve(
     if (typeof request_id !== 'string') throw new HttpError(400, 'code_expired', 'Please request a new code.');
     const vonageRequestId = await verifyRequestToken(request_id, phone, tokenSecret());
     if (!vonageRequestId) throw new HttpError(400, 'code_expired', 'Please request a new code.');
-    const checked = await vonage('/verify/check/json', { request_id: vonageRequestId, code });
+    const checked = await vonage().verify.check(vonageRequestId, code).catch((e) => {
+      console.error('Vonage verify.check threw', e instanceof Error ? e.message : String(e));
+      throw UNAVAILABLE;
+    });
     const outcome = checkOutcome(checked);
     if (outcome !== 'approved') throw new HttpError(400, outcome, outcome);
 

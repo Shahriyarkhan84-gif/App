@@ -224,6 +224,8 @@ Since 22 Dec 2026 (owner, "use Vonage for phone OTP", full replacement of Clerk'
 
 Unlike the Didit-based version before it, Vonage's `check` call does not echo back which phone number a `request_id` belongs to — it only confirms the code matched that `request_id`. `send` therefore wraps Vonage's `request_id` in an HMAC-signed token keyed over `(request_id, phone, expiry)`, using the service-role key as signing secret; `verify` only accepts a token whose signature recomputes for the exact `phone` submitted, and otherwise returns `code_expired`. This closed a hole live for a few hours after the initial Vonage deploy (v16, 22 Dec): without it, a caller could request a code for their own number and then call `verify` with that code's `request_id` but a victim's `phone`, and would receive a sign-in ticket for the victim's account. Fixed same-day in v17.
 
+**23 Dec 2026:** `phone-otp` calls Vonage through the official `@vonage/server-sdk` (`vonage.verify.start`/`.check`, imported as `npm:@vonage/server-sdk@3.32.0` — Deno resolves npm packages directly, no `package.json` needed) instead of hand-rolled `fetch()` calls to `api.nexmo.com`. Same classic Verify v1 API, same status codes, same HMAC request/phone binding above; this only replaces how the HTTP calls are made. `@vonage/messages` (the Messages/WhatsApp API) was not added — nothing in this function uses it.
+
 ## Sign in with ID (Zynalive ID + password)
 
 Since 21 Nov 2026 there is `/id-login` and the `id-sign-in` Edge Function. The function's steps:
