@@ -1,12 +1,38 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps, ReactNode } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 
 import { errorDetail, friendlyError } from '@/lib/errors';
 import { useI18n } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 
+import { Shimmer } from './Motion';
 import { Button, Text } from './ui';
+
+/**
+ * Generic content skeleton (owner's pick, 23 Dec 2026, Figma "Login + loading options A-C" →
+ * Option 2 "Golden Hour"): an avatar + two header lines, then two full-width body lines, all
+ * shimmering. Colours come from the active theme (`c.surfaceRaised`/`c.violetSurface`), so this
+ * automatically renders in Golden Hour on the auth flow and in whatever palette is active
+ * elsewhere — same as every other themed component, never hardcoded to one look.
+ */
+function SkeletonCard() {
+  const { c, radius } = useTheme();
+  const bar = { backgroundColor: c.violetSurface } as const;
+  return (
+    <View style={{ width: '100%', maxWidth: 320, borderRadius: radius[24], backgroundColor: c.surfaceRaised, padding: 20, gap: 14 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Shimmer style={[bar, { width: 44, height: 44, borderRadius: radius[24] }]} />
+        <View style={{ flex: 1, gap: 8 }}>
+          <Shimmer style={[bar, { height: 12, borderRadius: 6 }]} />
+          <Shimmer style={[bar, { height: 10, width: '60%', borderRadius: 5 }]} />
+        </View>
+      </View>
+      <Shimmer style={[bar, { height: 14, borderRadius: 7 }]} />
+      <Shimmer style={[bar, { height: 14, width: '80%', borderRadius: 7 }]} />
+    </View>
+  );
+}
 
 /**
  * The seven screen states (architecture §09): loading · success · error ·
@@ -45,15 +71,15 @@ function Message({ icon, title, body, children, onRefresh }: { icon: IconName; t
 }
 
 export function StateView({ state, children }: { state: ViewState; children?: ReactNode }) {
-  const { c } = useTheme();
   const { t } = useI18n();
   switch (state.kind) {
     case 'success':
       return <>{children}</>;
     case 'loading':
       return (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={t('state.loading')}>
-          <ActivityIndicator size="large" color={c.primary} />
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 }} accessibilityLabel={t('state.loading')}>
+          <SkeletonCard />
+          <Text variant="caption" muted>{t('state.loading')}</Text>
         </View>
       );
     case 'error':

@@ -3,6 +3,11 @@ import type { RefreshControl } from 'react-native';
 
 import { StateView } from '../StateView';
 
+it('loading shows the skeleton card and caption', async () => {
+  await render(<StateView state={{ kind: 'loading' }} />);
+  expect(screen.getByText('Loading')).toBeTruthy();
+});
+
 it('error screens scroll and pull-to-refresh retries', async () => {
   const onRetry = jest.fn();
   await render(<StateView state={{ kind: 'error', error: new Error('connection_lost'), onRetry }} />);

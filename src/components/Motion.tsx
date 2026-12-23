@@ -256,3 +256,21 @@ export function Spin({ period = 2400, children, style }: { period?: number; chil
   }, [v, period, reduce]);
   return <Animated.View style={[style, { transform: [{ rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }]}>{children}</Animated.View>;
 }
+
+/** Endless gentle opacity pulse (skeleton placeholder bars). Still when Reduce Motion is on. */
+export function Shimmer({ min = 0.5, max = 1, period = 900, style }: { min?: number; max?: number; period?: number; style?: StyleProp<ViewStyle> }) {
+  const reduce = useReduceMotion();
+  const [v] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (reduce) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(v, { toValue: 1, duration: period / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(v, { toValue: 0, duration: period / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [v, period, reduce]);
+  return <Animated.View style={[style, { opacity: reduce ? (min + max) / 2 : v.interpolate({ inputRange: [0, 1], outputRange: [min, max] }) }]} />;
+}

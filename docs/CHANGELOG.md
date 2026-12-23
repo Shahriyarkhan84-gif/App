@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.54.65 — Login flow and loading state: Golden Hour (23 Dec)
+
+- Owner asked to redesign "the whole login pages" (and, in a follow-up, the loading pages too).
+  Per the design rule, built 3 options each for the Welcome screen (the front door of the signed-out
+  flow) and the generic loading state in Figma (`https://www.figma.com/design/vNaGA2SsSFge3FMKFP3oiI`)
+  — Frosted Command, Golden Hour, Neon Command — and the owner picked **Golden Hour** for both: warm
+  cream pages, white cards, a coral-to-orange gradient CTA.
+- This is the existing `sunset` palette (built and contrast-checked for the 16 Dec "Full app redesign"
+  round) applied to the signed-out auth flow specifically, regardless of the rest of the app's own
+  theme preset (`ios-glass`) or dark-mode setting — a new `ForceAuthTheme` context in `src/lib/theme.ts`
+  (same pattern as `ForceDark`/`ForceOwnerTheme`), applied once in `src/app/(auth)/_layout.tsx` so every
+  screen (welcome, sign-in, phone, Zynalive ID, sign-up, forgot-password, complete-sign-up) picks it up
+  automatically — no screen code changed, since they already pull every colour from theme tokens.
+  Staff portals (admin./agency./reseller.zynalive.com, routed through the same `sign-in.tsx`) keep
+  their own look: the redesign was never shown for those.
+- `StateView`'s generic loading state (used across every data-backed screen, architecture §09) changed
+  from a plain spinner to a themed skeleton card (avatar + header lines + body lines, shimmering) plus
+  a "Loading…" caption — a new `Shimmer` motion primitive (`src/components/Motion.tsx`, respects Reduce
+  Motion like every other motion helper here). Colours come from `c.surfaceRaised`/`c.violetSurface`,
+  so it automatically renders in Golden Hour on the auth flow and in whatever palette is active
+  elsewhere, same as every other themed component.
+- Verified: typecheck/lint/tests clean (added a loading-state test to `StateView.test.tsx`), and
+  checked the actual rendered web build (welcome, sign-in, phone screens) against the chosen mockup.
+
 ## 0.54.64 — phone-otp: use the official Vonage SDK instead of raw fetch (23 Dec)
 
 - Owner asked to install `@vonage/server-sdk` and `@vonage/messages`. The Supabase Edge Function

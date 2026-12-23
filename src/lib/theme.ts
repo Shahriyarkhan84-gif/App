@@ -513,13 +513,26 @@ export const ForceDark = createContext(false);
 /** The owner console (h1.zynalive.com): always Neon command, whatever the app's own look or dark-mode setting. */
 export const ForceOwnerTheme = createContext(false);
 
+/**
+ * The signed-out auth flow (welcome, sign-in, phone, Zynalive ID, sign-up, forgot-password): always
+ * "Golden Hour" (owner's pick, 23 Dec 2026, Figma "Login + loading options A-C" → Option 2) — warm
+ * cream pages, white cards, a coral-to-orange gradient CTA — whatever the rest of the app's own look
+ * or dark-mode setting is. Reuses the existing `sunset` palette unchanged (built and contrast-checked
+ * for Style B of the 16 Dec "Full app redesign" round); this just applies it outside that preset too.
+ */
+export const ForceAuthTheme = createContext(false);
+
 export function useTheme() {
   const breakpoint = useBreakpoint();
   const forced = useContext(ForceDark);
   const owner = useContext(ForceOwnerTheme);
-  const dark = useIsDark() || forced || owner;
+  const authLight = useContext(ForceAuthTheme);
+  const systemDark = useIsDark();
+  const dark = authLight ? false : systemDark || forced || owner;
   const c = owner
     ? ownerPalette
+    : authLight
+    ? sunset
     : forced
     ? (palettes.appearance === 'dark' ? palettes.light : (palettes.alt ?? palettes.dark))
     : (!!palettes.alt && dark !== (palettes.appearance === 'dark') ? palettes.alt : palettes.light);
