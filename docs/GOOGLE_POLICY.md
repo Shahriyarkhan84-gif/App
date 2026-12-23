@@ -123,16 +123,19 @@ a real-money game require stronger-than-self-declared age assurance for that spe
 
 ## Open items, ranked by rejection/removal/suspension risk
 
-1. **X·Y·Z real-money game: no gambling licence, no geo-block, live in the Android build today** —
-   highest risk, could suspend the whole app, not just the feature. **Lawyer**, urgent.
-2. **In-app Stripe fallback bypassing Google Play Billing for current PK coin packages**
+1. **In-app Stripe fallback bypassing Google Play Billing for current PK coin packages**
    (unregistered `store_product_id`s) — direct Play Billing policy breach while live. Fix: register
    matching Play Console products or hide ungated packages on Android.
-3. **Financial features declaration and Data safety form accuracy** — owner must confirm in Play
+2. **Financial features declaration and Data safety form accuracy** — owner must confirm in Play
    Console; can't verify from the repo, but a wrong/missing declaration is a real suspension risk.
-4. **Per-message report granularity in live chat** — verify or add.
-5. **No login-time ban/appeal gate** — moderate, same as Apple doc.
-6. **Minor trapped on onboarding with no in-app delete button** (only "Sign out") — low priority,
+3. **Per-message report granularity in live chat** — verify or add.
+4. **No login-time ban/appeal gate** — moderate, same as Apple doc.
+5. **Minor trapped on onboarding with no in-app delete button** (only "Sign out") — low priority,
    web-deletion path already satisfies the Google minimum.
-7. **Age rating / age-restriction flags in Play Console for the real-money game and 18+ content** —
-   owner must confirm; tied to item 1's resolution.
+6. **Age rating / age-restriction flags in Play Console for the 18+ content** — owner must confirm.
+
+**Fixed (23 Dec 2026):** X·Y·Z real-money game with no gambling licence/geo-block (was the highest
+risk) — the Android build now stakes free, non-withdrawable game points instead of diamonds
+(`XYZ_CURRENCY` in `src/lib/xyz.ts`); only the web build keeps real-diamond staking, which Google
+Play doesn't review. A **lawyer** should still confirm this is enough and that the store listing
+doesn't otherwise imply real-money gaming.

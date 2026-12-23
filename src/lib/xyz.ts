@@ -1,7 +1,17 @@
+import { Platform } from 'react-native';
+
 /**
- * X · Y · Z mini game, played with real Zynalive diamonds from the wallet (owner, 19 Nov 2026). The server deals and decides; these helpers only turn
- * what `xyz_state()` returns into what the panel shows. Docs: docs/ECONOMY.md "X · Y · Z game".
+ * X · Y · Z mini game. The server deals and decides; these helpers only turn what `xyz_state()`
+ * returns into what the panel shows. Docs: docs/ECONOMY.md "X · Y · Z game".
+ *
+ * Currency (owner, 23 Dec 2026, after docs/APPLE_POLICY.md and docs/GOOGLE_POLICY.md flagged real
+ * money staked on a chance game as an App Store 5.3.3/5.3.4 and Google Play real-money-gaming
+ * violation): real Zynalive diamonds on the web build only; free, non-withdrawable game points on
+ * the native app, so the iOS/Android binaries submitted to Apple/Google never stake real money.
  */
+export const XYZ_CURRENCY: 'points' | 'diamonds' = Platform.OS === 'web' ? 'diamonds' : 'points';
+export const XYZ_LABEL = XYZ_CURRENCY === 'diamonds' ? 'Diamonds' : 'Points';
+
 export type Seat = 'X' | 'Y' | 'Z';
 export const SEATS: readonly Seat[] = ['X', 'Y', 'Z'];
 
@@ -70,5 +80,7 @@ export function handLetter(hand: string) {
 export const XYZ_RULES =
   'Pick a chip, then tap X, Y or Z within 30 seconds (one seat a round, up to 100,000). Each seat gets 3 cards, which turn over one by one.\n\n' +
   'Best hand wins:\n1. Trail: three of the same rank\n2. Sequence: three in a row (A-K-Q highest, A-2-3 lowest)\n3. Pair\n4. High card\n\n' +
-  'A right pick pays 2.9x in diamonds.\n\n' +
-  'You play with your real Zynalive diamonds: a bet leaves your wallet and a win comes back to it. Every bet and win shows in your wallet history. 18+ only.';
+  `A right pick pays 2.9x in ${XYZ_LABEL.toLowerCase()}.\n\n` +
+  (XYZ_CURRENCY === 'diamonds'
+    ? 'You play with your real Zynalive diamonds: a bet leaves your wallet and a win comes back to it. Every bet and win shows in your wallet history. 18+ only.'
+    : "You play with free game points — they can't be bought, gifted, withdrawn or swapped for anything. Everyone starts with 50,000 and tops back up to 50,000 once a day. 18+ only.");

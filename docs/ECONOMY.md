@@ -274,17 +274,40 @@ to Global pricing. The purchase split above applies per payment in its own
 currency; the withdrawal rate (`pkr_per_coin`) is still PKR-only, and
 withdrawals are enabled per region (`regions.features.withdrawals`: PK only).
 
-## X · Y · Z game (real diamonds, owner decision 19 Nov 2026)
+## X · Y · Z game (real diamonds on web, free points on the native app — 23 Dec 2026)
 
-Since 19 Nov 2026 the live-room mini game is played with **real Zynalive diamonds** (`wallets.coin_balance`). The owner chose this after being told that real-money betting needs a gambling licence on Google Play / App Store and is illegal in Pakistan, and that it can get the app removed from the stores (see Risks below). Free game points (`xyz_players.points`) are no longer used for betting; bets placed with them before the change are never paid in diamonds (`xyz_bets.currency = 'points'`).
+From 19 Nov to 23 Dec 2026 the live-room mini game was played with **real Zynalive diamonds**
+(`wallets.coin_balance`) everywhere. Per `docs/APPLE_POLICY.md`/`docs/GOOGLE_POLICY.md`, that broke
+App Store 5.3.3/5.3.4 and Google Play's real-money gaming policy (no gambling licence, no
+geo-block) with a documented cash-out route (diamonds won can be gifted to hosts, whose earnings
+are withdrawable). Since 23 Dec, the currency depends on platform (`XYZ_CURRENCY` in
+`src/lib/xyz.ts`, `Platform.OS === 'web' ? 'diamonds' : 'points'`, sent as `xyz_bet`'s `p_currency`):
 
+- **Web** (zynalive.com, not reviewed by either store): unchanged — real diamonds, same mechanics as
+  the 19 Nov change below.
+- **iOS/Android app** (what gets submitted to Apple/Google): **free game points**
+  (`xyz_players.points`), the original 5 Nov 2026 mechanic — can't be bought, gifted, transferred,
+  withdrawn or swapped for anything, so no money goes in or comes out. Everyone starts with 50,000
+  and tops back up to 50,000 once a day (Pakistan time) if below that.
+
+A round can have both currencies in play at once (`xyz_bets.currency`); each is settled back to its
+own balance (diamonds → wallet, points → `xyz_players.points`), never mixed.
+
+Real-diamonds mechanics (web only):
 - Stakes: chips of 100, 1K, 10K or 100K diamonds; one seat a round; up to 100,000 a round. The stake leaves the wallet when placed (`coin_transactions.kind = 'game_bet'`).
-- Payout: a right pick pays 2.9x the stake (rounded down) back to the wallet (`game_win`), exactly once (settled flag + unique wallet key). Three seats, so players lose about 3% of what they stake over time; the house result per round goes to `platform_ledger` bucket `xyz_net`.
+- Payout: a right pick pays 2.9x the stake (rounded down) back to the wallet (`game_win`), exactly once (settled flag + unique wallet key). Three seats, so players lose about 3% of what they stake over time; the house result per round goes to `platform_ledger` bucket `xyz_net` (diamonds bets only).
 - Who can play: active accounts only; under-18s are restricted (and refused again by an age check); frozen wallets can't bet.
+
+Free-points mechanics (native app):
+- Same chips, same 2.9x payout, same one-seat-a-round/100,000-cap rules, same active/18+ checks —
+  just paid from and back to `xyz_players.points` instead of the wallet, and never ledgered
+  (`platform_ledger` only tracks diamonds bets).
+
+Shared, both currencies:
 - The server deals and fixes the winner when the round is created; clients can't read the deal before bets close (no table grants).
 - Zyna AI's pick follows the owner's fixed pattern A C B B A A B B B B A B A B (A = X, B = Y, C = Z), repeating every 14 rounds (`private.xyz_ai_seat`). It only sets the AI's own pick: the cards and the winner stay random and hidden. Its stake isn't counted in the seat totals, and its badge is no longer shown in the app (owner, 19 Nov). Scripting the winners would be rigging and is not allowed.
 - History: the last 20 rounds, newest first, each with your own bet and result.
-- Risks (told to the owner, 19 Nov): Google Play / App Store real-money gambling rules (removal), Pakistani gambling law, and a cash-out route (diamonds won can be gifted to hosts, whose earnings are withdrawable). Store listings must declare it; a legal review is still recommended.
+- Risks that remain on web (told to the owner, 19 Nov): Google Play / App Store real-money gambling rules don't apply there (not a store build), but Pakistani gambling law and the cash-out route still do. A legal review is still recommended before relying on the web/app split alone.
 
 ## Event rewards
 

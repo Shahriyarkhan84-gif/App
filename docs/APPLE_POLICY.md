@@ -126,13 +126,17 @@ matches what's actually collected — that's a Console entry, not code; not revi
 
 ## Open items, ranked by rejection/removal risk
 
-1. **X·Y·Z real-money game with IAP-bought currency, no licence, no geo-block, live in all builds**
-   (5.3.3, 5.3.4). Highest risk — could remove the whole app, not just the feature. **Lawyer.**
-2. **In-app Stripe fallback for coin packages with no registered App Store product** (3.1.1) —
+1. **In-app Stripe fallback for coin packages with no registered App Store product** (3.1.1) —
    fix: register matching products or hide ungated packages on iOS before each new tier ships.
-3. **Per-message/per-viewer report granularity in live chat** unconfirmed (1.2) — verify or add.
-4. **No login-time ban/appeal gate** (1.2 enforcement expectation) — moderate.
-5. **Apple token revocation on account deletion** unconfirmed (5.1.1(v)) — verify with Clerk.
-6. **VIP native-subscription path doesn't exist yet** — fine while off sale; must be built (3.1.2)
+2. **Per-message/per-viewer report granularity in live chat** unconfirmed (1.2) — verify or add.
+3. **No login-time ban/appeal gate** (1.2 enforcement expectation) — moderate.
+4. **Apple token revocation on account deletion** unconfirmed (5.1.1(v)) — verify with Clerk.
+5. **VIP native-subscription path doesn't exist yet** — fine while off sale; must be built (3.1.2)
    before VIP goes live on iOS.
-7. **App Privacy label (App Store Connect) accuracy** — owner must confirm, not visible from repo.
+6. **App Privacy label (App Store Connect) accuracy** — owner must confirm, not visible from repo.
+
+**Fixed (23 Dec 2026):** X·Y·Z real-money game with IAP-bought currency (5.3.3, 5.3.4) — the iOS
+build now stakes free, non-withdrawable game points instead of diamonds (`XYZ_CURRENCY` in
+`src/lib/xyz.ts`); only the web build keeps real-diamond staking, which isn't an App Store
+submission. A **lawyer** should still confirm this is enough and that nothing else in the iOS
+binary implies real-money gaming (store listing copy, screenshots).

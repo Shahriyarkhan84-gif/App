@@ -2127,6 +2127,7 @@ select tests.fails($$select cards from public.xyz_rounds$$, '%permission denied%
 select tests.fails($$update public.xyz_players set points = 1000000$$, '%permission denied%', 'xyz: clients cannot change points');
 select tests.fails($$insert into public.xyz_bets (round_no, user_id, seat, amount) values (1, 'owner', 'X', 100)$$, '%permission denied%', 'xyz: clients cannot write bets');
 select tests.fails($$select public.xyz_bet('X', 1000000)$$, '%invalid_amount%', 'xyz: only fixed chip amounts');
+select tests.fails($$select public.xyz_bet('X', 100, 'cash')$$, '%invalid_action%', 'xyz: currency must be points or diamonds');
 select tests.ok((select (s ->> 'phase') = 'result' or (s -> 'cards') = 'null'::jsonb from (select public.xyz_state() s) x), 'xyz: cards hidden while picking');
 reset role;
 delete from public.xyz_bets; delete from public.xyz_players; delete from public.xyz_rounds;

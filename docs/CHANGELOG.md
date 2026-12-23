@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.54.68 — X · Y · Z: free points on the native app, real diamonds stay on web (23 Dec)
+
+- Owner asked to fix the X · Y · Z real-money game before the next store submission, after
+  `docs/APPLE_POLICY.md`/`docs/GOOGLE_POLICY.md` flagged it as breaking App Store 5.3.3/5.3.4 and
+  Google Play's real-money gaming policy (no licence, no geo-block, documented cash-out route).
+  Chosen fix: gate real diamonds out of store builds only — web keeps real-diamond staking, since
+  store policies don't apply there.
+- `src/lib/xyz.ts`'s new `XYZ_CURRENCY` (`Platform.OS === 'web' ? 'diamonds' : 'points'`) decides
+  per build. `xyz_bet()` takes a `p_currency` and plays the free, non-withdrawable
+  `xyz_players.points` balance (the original 5 Nov 2026 mechanic) on native, the real wallet on web;
+  `xyz_settle()`/`xyz_state()` handle both currencies in the same round
+  (`20261223010000_xyz_points_on_native.sql`, applied to the live database).
+- `XyzGame.tsx`/`GameCenterSheet.tsx` show "Points"/a sparkle icon (not "Diamonds"/the diamond icon)
+  and drop the tap-to-recharge wallet link on native, so the native UI doesn't look like it's using
+  real money. `docs/ECONOMY.md` updated to describe the split.
+- Verified: typecheck, lint, `CI=true npx jest` (155/155, one test's expectation updated for the new
+  native/points default) all pass.
+
 ## 0.54.67 — Zynalive ID sign-in wired into the agency/reseller portals (23 Dec)
 
 - Owner asked to wire "Zynalive ID" sign-in into the admin, owner, agency and reseller portals'

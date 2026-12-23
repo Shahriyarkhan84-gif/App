@@ -8,14 +8,16 @@ import { rpc } from '@/lib/api';
 import { useAsync } from '@/lib/hooks';
 import { useSupabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
-import { PAYOUT, XYZ_RULES, type XyzState } from '@/lib/xyz';
+import { PAYOUT, XYZ_CURRENCY, XYZ_LABEL, XYZ_RULES, type XyzState } from '@/lib/xyz';
 
 const XYZ_GRADIENT = ['#0EA5E9', '#2563EB', '#0EA5E9'] as const;
 const LETTER_COLORS = ['#0EA5E9', '#2563EB', '#0EA5E9'];
+const CURRENCY_ICON = XYZ_CURRENCY === 'diamonds' ? 'diamond' : 'sparkles';
 
 /**
  * Live room → Games (Figma "Live room · Game Center", 5 Nov 2026): the list of games a viewer can open
- * over the live. X · Y · Z is the first; the "Soon" tiles keep a place for more. Played with real diamonds (owner, 19 Nov 2026).
+ * over the live. X · Y · Z is the first; the "Soon" tiles keep a place for more. Real diamonds on web,
+ * free game points on the native app (owner, 23 Dec 2026 — see lib/xyz.ts).
  */
 export function GameCenterSheet({ visible, onClose, onPlayXyz }: { visible: boolean; onClose: () => void; onPlayXyz: () => void }) {
   const supabase = useSupabase();
@@ -34,10 +36,10 @@ export function GameCenterSheet({ visible, onClose, onPlayXyz }: { visible: bool
         </Row>
         {s ? (
           <View style={{ paddingHorizontal: 12, paddingVertical: 5, borderRadius: 15, backgroundColor: 'rgba(251,191,36,0.15)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.5)' }}
-            accessibilityLabel={`${(s.diamonds ?? s.points).toLocaleString()} diamonds`}>
+            accessibilityLabel={`${(XYZ_CURRENCY === 'diamonds' ? s.diamonds ?? s.points : s.points).toLocaleString()} ${XYZ_LABEL.toLowerCase()}`}>
             <Row gap={4}>
-              <Ionicons name="diamond" size={12} color="#7DD3FC" />
-              <Text variant="caption" color="#FCD34D" style={{ fontWeight: '700' }}>{(s.diamonds ?? s.points).toLocaleString()} diamonds</Text>
+              <Ionicons name={CURRENCY_ICON} size={12} color="#7DD3FC" />
+              <Text variant="caption" color="#FCD34D" style={{ fontWeight: '700' }}>{(XYZ_CURRENCY === 'diamonds' ? s.diamonds ?? s.points : s.points).toLocaleString()} {XYZ_LABEL.toLowerCase()}</Text>
             </Row>
           </View>
         ) : state.loading ? <ActivityIndicator color={c.primary} /> : null}
@@ -83,7 +85,9 @@ export function GameCenterSheet({ visible, onClose, onPlayXyz }: { visible: bool
       </Row>
 
       <Text variant="caption" muted style={{ textAlign: 'center' }}>
-        Played with your real diamonds: bets leave your wallet and wins come back to it. 18+ only.
+        {XYZ_CURRENCY === 'diamonds'
+          ? 'Played with your real diamonds: bets leave your wallet and wins come back to it. 18+ only.'
+          : "Played with free game points — they can't be bought, gifted, withdrawn or swapped for anything. 18+ only."}
       </Text>
       <Pressable onPress={() => Alert.alert('How to play', XYZ_RULES)} accessibilityRole="button" style={{ alignSelf: 'center', padding: 6 }}>
         <Text color={c.primary} style={{ fontWeight: '700' }}>How to play</Text>

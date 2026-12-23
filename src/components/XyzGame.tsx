@@ -11,7 +11,7 @@ import { friendlyError } from '@/lib/errors';
 import { useOffline } from '@/lib/hooks';
 import { useSupabase } from '@/lib/supabase';
 import {
-  cardFace, CHIPS, revealedCount, SEATS, secondsUntil, shortPoints, XYZ_RULES, type Seat, type XyzState,
+  cardFace, CHIPS, revealedCount, SEATS, secondsUntil, shortPoints, XYZ_CURRENCY, XYZ_LABEL, XYZ_RULES, type Seat, type XyzState,
 } from '@/lib/xyz';
 
 /** Figma "X / Y / Z game · redesign", R3 Floating glass (with chips, ring timer, history button). */
@@ -22,13 +22,15 @@ const CHIP_COLOR = ['#38BDF8', '#5AA2F0', '#2DD4BF', '#FBBF24'] as const;
 const HIST_COLOR: Record<Seat, string> = { X: '#38BDF8', Y: '#22D3EE', Z: '#FBBF24' };
 const CARD_BACK = ['rgba(255,255,255,0.28)', 'rgba(255,255,255,0.1)'] as const;
 const POLL_MS = 2000;
+const CURRENCY_ICON = XYZ_CURRENCY === 'diamonds' ? 'diamond' : 'sparkles';
 /** Height the live room keeps free above the game (the chat sits on top of it). */
 export const XYZ_PANEL_HEIGHT = 300;
 
 /**
- * X · Y · Z mini game for the live room, played with real Zynalive diamonds (owner, 19 Nov 2026): the
- * server deals, hides the cards until the 30 s are up, takes the stake from the wallet and pays 2.9x
- * back to it. Record: X · Y · Z columns, Win / Fail per round, newest on top.
+ * X · Y · Z mini game for the live room: the server deals, hides the cards until the 30 s are up,
+ * takes the stake and pays 2.9x back. Real Zynalive diamonds on web; free game points on the native
+ * app (owner, 23 Dec 2026 — see XYZ_CURRENCY in lib/xyz.ts). Record: X · Y · Z columns, Win / Fail
+ * per round, newest on top.
  */
 export function XyzGame({ onClose, bottomInset }: { onClose: () => void; bottomInset: number }) {
   const supabase = useSupabase();
@@ -85,9 +87,9 @@ export function XyzGame({ onClose, bottomInset }: { onClose: () => void; bottomI
     const amount = CHIPS[chip];
     setBetting(true);
     try {
-      const balance = await rpc<number>(supabase, 'xyz_bet', { p_seat: seat, p_amount: amount });
+      const balance = await rpc<number>(supabase, 'xyz_bet', { p_seat: seat, p_amount: amount, p_currency: XYZ_CURRENCY });
       setState((s) => (s ? {
-        ...s, points: balance, diamonds: balance,
+        ...s, [XYZ_CURRENCY]: balance,
         my_bet: { seat, amount: (s.my_bet?.amount ?? 0) + amount },
         totals: { ...s.totals, [seat]: s.totals[seat] + amount },
       } : s));
@@ -105,8 +107,9 @@ export function XyzGame({ onClose, bottomInset }: { onClose: () => void; bottomI
       ? { value: secondsUntil(state.ends_at, serverNow), of: 10, label: 'next', color: WIN }
       : { value: 0, of: 30, label: 'cards', color: '#5AA2F0' };
 
-  // Diamonds shown: the wallet balance from the server; after a win this round it already includes the payout.
-  const balance = state ? (state.diamonds ?? state.points) : null;
+  // Balance shown: the wallet (web) or free points (native) balance from the server; after a win this
+  // round it already includes the payout.
+  const balance = state ? (XYZ_CURRENCY === 'diamonds' ? (state.diamonds ?? state.points) : state.points) : null;
   const lastHere = state?.last && state.last.round_no === state.round_no ? state.last : null;
 
   return (
@@ -145,7 +148,7 @@ export function XyzGame({ onClose, bottomInset }: { onClose: () => void; bottomI
             return (
               <Pressable key={s} onPress={() => void bet(s)} disabled={!picking || betting}
                 accessibilityRole="button" accessibilityState={{ selected: mine, disabled: !picking }}
-                accessibilityLabel={`${s}${mine ? `, your ${state.my_bet!.amount} diamonds` : ''}, ${state.totals[s]} diamonds on it${seatShown === 3 && state.hands ? `, ${state.hands[i]}` : ''}${winner ? ', winner' : ''}`}
+                accessibilityLabel={`${s}${mine ? `, your ${state.my_bet!.amount} ${XYZ_LABEL.toLowerCase()}` : ''}, ${state.totals[s]} ${XYZ_LABEL.toLowerCase()} on it${seatShown === 3 && state.hands ? `, ${state.hands[i]}` : ''}${winner ? ', winner' : ''}`}
                 style={{
                   flex: 1, borderRadius: 20, overflow: 'visible', opacity: loser ? 0.5 : 1,
                   borderWidth: winner ? 2.5 : mine ? 2 : 1, borderColor: winner ? WIN : mine ? '#fff' : 'rgba(255,255,255,0.3)',
@@ -171,14 +174,14 @@ export function XyzGame({ onClose, bottomInset }: { onClose: () => void; bottomI
                     )}
                   </View>
                   <Row gap={3} style={{ justifyContent: 'center' }}>
-                    <Ionicons name="diamond" size={10} color={DIAMOND} />
+                    <Ionicons name={CURRENCY_ICON} size={10} color={DIAMOND} />
                     <Text variant="caption" color="rgba(255,255,255,0.85)" style={{ fontSize: 11, fontWeight: '700' }}>{shortPoints(state.totals[s])}</Text>
                   </Row>
                 </View>
                 {mine && (
                   <View style={{ position: 'absolute', top: -11, alignSelf: 'center', paddingHorizontal: 9, height: 22, borderRadius: 11, justifyContent: 'center', backgroundColor: '#5AA2F0', borderWidth: 1.5, borderColor: '#fff' }}>
                     <Row gap={3}>
-                      <Ionicons name="diamond" size={10} color="#fff" />
+                      <Ionicons name={CURRENCY_ICON} size={10} color="#fff" />
                       <Text variant="caption" color="#fff" style={{ fontSize: 11, fontWeight: '800' }}>{shortPoints(state.my_bet!.amount)}</Text>
                     </Row>
                   </View>
@@ -189,15 +192,17 @@ export function XyzGame({ onClose, bottomInset }: { onClose: () => void; bottomI
         </Row>
       )}
 
-      {/* Diamonds on the left (tap to recharge), chips, history button. */}
+      {/* Balance on the left (diamonds: tap to recharge; points: not purchasable, so no link), chips, history button. */}
       <View style={{ borderRadius: 18, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.45)', padding: 8 }}>
         <GlassBlur intensity={30} tint="dark" />
         <Row gap={6}>
-          <Pressable onPress={() => router.push('/wallet')} accessibilityRole="link" accessibilityLabel={`${balance === null ? 'Diamonds' : `${balance.toLocaleString()} diamonds`}. Recharge`}
+          <Pressable onPress={XYZ_CURRENCY === 'diamonds' ? () => router.push('/wallet') : undefined} disabled={XYZ_CURRENCY !== 'diamonds'}
+            accessibilityRole={XYZ_CURRENCY === 'diamonds' ? 'link' : 'text'}
+            accessibilityLabel={`${balance === null ? XYZ_LABEL : `${balance.toLocaleString()} ${XYZ_LABEL.toLowerCase()}`}${XYZ_CURRENCY === 'diamonds' ? '. Recharge' : ''}`}
             style={{ minWidth: 92, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.1)' }}>
             <Row gap={4}>
-              <Ionicons name="diamond" size={11} color={DIAMOND} />
-              <Text variant="caption" color="rgba(255,255,255,0.65)" style={{ fontSize: 10 }}>Diamonds</Text>
+              <Ionicons name={CURRENCY_ICON} size={11} color={DIAMOND} />
+              <Text variant="caption" color="rgba(255,255,255,0.65)" style={{ fontSize: 10 }}>{XYZ_LABEL}</Text>
             </Row>
             <Text variant="label" color={WIN} style={{ fontSize: 15, fontVariant: ['tabular-nums'] }}>{balance === null ? '—' : balance.toLocaleString()}</Text>
             {lastHere && allShown && (
