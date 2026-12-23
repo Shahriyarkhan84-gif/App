@@ -46,6 +46,9 @@ def db(database_url):
                public.processed_webhook_events, public.audit_logs restart identity cascade
     """)
     database.run("update public.platform_settings set value = '{\"mode\": \"all\"}' where key = 'ai_moderation'")
+    # become_host() gates new hosts on an approved application since 17 Dec 2026 (host_verification_gate
+    # migration); these fixtures make a user a host directly and don't exercise that gate.
+    database.run("update public.platform_settings set value = value || '{\"required_to_become_host\": false}' where key = 'host_verification'")
     yield database
     database.close()
 
