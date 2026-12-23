@@ -1,6 +1,6 @@
 import { useClerk, useSignIn } from '@clerk/clerk-expo';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 
@@ -125,6 +125,14 @@ export function StaffSignIn({ portal }: { portal: PortalHost }) {
         onSubmitEditing={() => void submitPassword()} />
       {error && <Text color={c.danger} accessibilityRole="alert">{error}</Text>}
       <Button title="Continue" loading={loading} disabled={!identifier.trim() || !password} onPress={() => void submitPassword()} />
+      {/* ID sign-in skips the second factor, so it's only offered where the server still allows it:
+          agency/reseller staff, until they confirm two-step verification (see id-login.tsx). admin./
+          h1. are always refused there — OWNER_ADMIN/SUPER_ADMIN get a staff password directly. */}
+      {(portal === 'agency' || portal === 'reseller') && (
+        <Link href="/id-login" style={{ alignSelf: 'center', padding: 6, color: c.primary, fontFamily: fonts.bold }}>
+          Sign in with Zynalive ID instead
+        </Link>
+      )}
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: `${c.accent}59`, backgroundColor: `${c.accent}14` }}>
         <Ionicons name="shield-checkmark" size={22} color={c.accent} />
         <View style={{ flex: 1 }}>

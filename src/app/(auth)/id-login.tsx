@@ -15,14 +15,20 @@ import { usePortalHost } from '@/lib/usePortalHost';
  * (id-sign-in Edge Function) looks the ID up and checks the password. For a Supabase-Auth staff
  * account (owner, 17 Dec 2026) it returns a Supabase session instead; everyone else gets a one-minute
  * Clerk sign-in ticket, redeemed here as before.
+ *
+ * Staff portals (owner, 23 Dec 2026): agency./reseller.zynalive.com staff can use this too, same as
+ * any account, until they confirm two-step verification (internal_id_sign_in_lookup then refuses ID
+ * sign-in with "use_staff_sign_in" — see 20261218040000_id_sign_in_before_totp.sql). admin./h1. are
+ * always refused there (OWNER_ADMIN/SUPER_ADMIN are set up with a staff password directly), so this
+ * screen stays pointless for them and redirects straight to the email + two-step sign-in instead.
  */
 export default function IdLoginGate() {
   const portal = usePortalHost();
-  if (portal) return <Redirect href="/sign-in" />;
-  return <IdLoginScreen />;
+  if (portal === 'admin' || portal === 'owner') return <Redirect href="/sign-in" />;
+  return <IdLoginScreen portal={portal} />;
 }
 
-function IdLoginScreen() {
+function IdLoginScreen({ portal }: { portal: 'agency' | 'reseller' | null }) {
   const supabase = useSupabase();
   const { signIn, setActive, isLoaded } = useSignIn();
   const clerk = useClerk();
@@ -68,6 +74,7 @@ function IdLoginScreen() {
       <Field label="ID password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" placeholder="••••••••" />
       <FormError message={error} />
       <Button title="Sign in" loading={loading} disabled={digits.length < 4 || !password} onPress={onSubmit} />
+      {portal && <Button title="Sign in with email instead" variant="ghost" onPress={() => router.replace('/sign-in')} />}
     </AuthShell>
   );
 }

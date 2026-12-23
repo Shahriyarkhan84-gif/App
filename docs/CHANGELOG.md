@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.54.67 — Zynalive ID sign-in wired into the agency/reseller portals (23 Dec)
+
+- Owner asked to wire "Zynalive ID" sign-in into the admin, owner, agency and reseller portals'
+  dashboards. The server (`id-sign-in` Edge Function, `internal_id_sign_in_lookup`) already allows
+  ID + password sign-in for agency/reseller staff until they confirm two-step verification, and
+  always refuses it for admin/owner (OWNER_ADMIN/SUPER_ADMIN get a staff password directly, so ID
+  sign-in there would only ever skip the mandatory second factor) — only the client was missing the
+  option.
+- `src/app/(auth)/id-login.tsx`: the portal gate now only redirects admin./h1. straight to the email
+  sign-in (where ID sign-in is always a dead end); agency./reseller. render the ID-login form, with
+  a "Sign in with email instead" link back.
+- `src/components/StaffSignIn.tsx`: added a "Sign in with Zynalive ID instead" link, shown only on
+  the agency and reseller portals.
+- Landing on `/` after either sign-in path already resolves to the right console via
+  `subdomainHome()` (`src/app/_layout.tsx`) — no routing changes needed there.
+- Verified: typecheck/lint/tests clean, and checked the actual rendered web build on spoofed
+  agency/reseller/admin/owner hostnames (the link shows only where the server allows it, and
+  admin's `/id-login` redirects straight back to `/sign-in` as intended).
+
 ## 0.54.66 — Admin/owner console: Golden Hour, replacing Neon command (23 Dec)
 
 - Owner asked to extend Golden Hour (0.54.65, below) to the admin console (admin.zynalive.com) and
