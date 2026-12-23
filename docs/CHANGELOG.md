@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.54.66 — Admin/owner console: Golden Hour, replacing Neon command (23 Dec)
+
+- Owner asked to extend Golden Hour (0.54.65, below) to the admin console (admin.zynalive.com) and
+  owner console (h1.zynalive.com), confirmed to mean *replacing* their existing "Neon command" look
+  (the owner's own pick from a dedicated 17 Dec round for the owner console), not adding to it.
+- The `ForceAuthTheme` context (login flow only) is renamed `ForceGoldenHour` and now also wraps the
+  admin and owner console routes (`src/app/admin/`, `src/app/owner/`, including their 4 user-detail
+  pages each) — same mechanism as the login flow, one palette switch, no component code touched:
+  `AdminConsole.tsx` and `UserDetailPages.tsx` already read every colour from theme tokens.
+- Retired `ForceOwnerTheme`/`ownerPalette` (the old "always Neon" pin) since nothing sets it anymore.
+- Verified: typecheck/lint/tests clean, and checked the actual rendered web build.
+
 ## 0.54.65 — Login flow and loading state: Golden Hour (23 Dec)
 
 - Owner asked to redesign "the whole login pages" (and, in a follow-up, the loading pages too).
