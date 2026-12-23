@@ -44,3 +44,41 @@ export function phoneUsername(rand: () => number = Math.random): string {
   for (let i = 0; i < 9; i++) s += Math.floor(rand() * 10);
   return s;
 }
+
+// Unlike Didit's check response, Vonage's POST /verify/check/json never echoes back which phone
+// number a request_id belongs to — it only confirms the code was right for that request_id. Without
+// binding the two ourselves, verify with a correct code for request A plus someone else's `phone`
+// would hand out a sign-in ticket for that other number. So `send` wraps Vonage's request_id in a
+// token signed over (request_id, phone, expiry); `verify` only accepts a token whose signature
+// recomputes for the phone actually submitted.
+async function hmac(secret: string, data: string): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data));
+  let bin = '';
+  for (const b of new Uint8Array(sig)) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+const VONAGE_REQUEST_ID = /^[0-9a-f]{32}$/i;
+
+export async function signRequestToken(requestId: string, phone: string, secret: string, ttlSeconds = 600): Promise<string> {
+  const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
+  const sig = await hmac(secret, `${requestId}.${phone}.${exp}`);
+  return `${requestId}.${exp}.${sig}`;
+}
+
+/** Returns the inner Vonage request_id only if the token is well-formed, unexpired, and was signed
+ * for this exact phone number; otherwise null (treated the same as an expired/unknown code). */
+export async function verifyRequestToken(token: string, phone: string, secret: string): Promise<string | null> {
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  const [requestId, expStr, sig] = parts;
+  if (!VONAGE_REQUEST_ID.test(requestId)) return null;
+  const exp = Number(expStr);
+  if (!Number.isInteger(exp) || exp < Math.floor(Date.now() / 1000)) return null;
+  const expected = await hmac(secret, `${requestId}.${phone}.${exp}`);
+  if (expected.length !== sig.length) return null;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ sig.charCodeAt(i);
+  return diff === 0 ? requestId : null;
+}

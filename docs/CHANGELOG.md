@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.54.62 — Security fix: phone-otp didn't bind request_id to phone (22 Dec)
+
+- Found a few hours after shipping 0.54.61 (Vonage phone sign-in): Vonage's `verify/check` response,
+  unlike Didit's, doesn't echo back which phone number a `request_id` was for. `verify` trusted the
+  client-supplied `phone` on its own, so a caller could get a sign-in ticket for any phone number by
+  requesting a code for their own number and resubmitting that code's `request_id` with the victim's
+  `phone`. `send` now returns an HMAC-signed token (`request_id` + `phone` + expiry, keyed on the
+  service-role key) instead of the raw `request_id`; `verify` only accepts a token that was signed for
+  the exact phone it's checking. Deployed as `phone-otp` v17. See `docs/SECURITY.md`.
+
 ## 0.54.61 — Phone sign-in: Vonage Verify replaces Clerk SMS (22 Dec)
 
 - Owner ("use Vonage for phone OTP", full replacement everywhere): phone sign-in/sign-up no longer

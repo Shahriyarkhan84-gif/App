@@ -11,12 +11,15 @@
 // Rate-limited per caller and per number; Vonage also caps tries per code and concurrent requests
 // per number.
 import { handler, HttpError, json, readJson, requireEnv } from '../_shared/cors.ts';
-import { checkOutcome, isE164, phoneUsername, sendOutcome, vonageNumber } from '../_shared/phone_otp.ts';
+import { checkOutcome, isE164, phoneUsername, sendOutcome, signRequestToken, verifyRequestToken, vonageNumber } from '../_shared/phone_otp.ts';
 import { rateLimit } from '../_shared/redis.ts';
 import { adminClient } from '../_shared/supabase.ts';
 
 const UNAVAILABLE = new HttpError(502, 'phone_unavailable', 'Phone codes are not available right now.');
-const REQUEST_ID = /^[0-9a-f]{32}$/i;
+// Signs the request_id → phone binding (see phone_otp.ts). Reusing the service-role key as HMAC key
+// material needs no new secret and is never exposed to the client; it's long, random, and already
+// server-only.
+const tokenSecret = () => requireEnv('SUPABASE_SERVICE_ROLE_KEY');
 
 async function vonage(path: string, params: Record<string, string>) {
   const body = new URLSearchParams({
@@ -55,14 +58,19 @@ Deno.serve(
         if (status === '29') throw new HttpError(429, 'rate_limited', 'Too many codes. Please wait a few minutes.');
         throw UNAVAILABLE;
       }
-      return json({ ok: true, request_id: typeof sent.request_id === 'string' ? sent.request_id : null });
+      if (typeof sent.request_id !== 'string') throw UNAVAILABLE;
+      // Bind this request_id to this phone now, since Vonage's check call won't echo it back later.
+      const token = await signRequestToken(sent.request_id, phone, tokenSecret());
+      return json({ ok: true, request_id: token });
     }
 
     if (action !== 'verify') throw new HttpError(400, 'invalid_action', 'Unknown action');
     await rateLimit('phone-otp-verify', `phone:${phone}`, 10, '15 m', { failClosed: true });
     if (typeof code !== 'string' || !/^\d{4,10}$/.test(code)) throw new HttpError(400, 'wrong_code', 'That code is not right.');
-    if (typeof request_id !== 'string' || !REQUEST_ID.test(request_id)) throw new HttpError(400, 'code_expired', 'Please request a new code.');
-    const checked = await vonage('/verify/check/json', { request_id, code });
+    if (typeof request_id !== 'string') throw new HttpError(400, 'code_expired', 'Please request a new code.');
+    const vonageRequestId = await verifyRequestToken(request_id, phone, tokenSecret());
+    if (!vonageRequestId) throw new HttpError(400, 'code_expired', 'Please request a new code.');
+    const checked = await vonage('/verify/check/json', { request_id: vonageRequestId, code });
     const outcome = checkOutcome(checked);
     if (outcome !== 'approved') throw new HttpError(400, outcome, outcome);
 

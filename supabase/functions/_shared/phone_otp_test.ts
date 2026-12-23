@@ -1,6 +1,6 @@
 import { assert, assertEquals } from 'jsr:@std/assert@1';
 
-import { checkOutcome, isE164, phoneUsername, sendOutcome, vonageNumber } from './phone_otp.ts';
+import { checkOutcome, isE164, phoneUsername, sendOutcome, signRequestToken, verifyRequestToken, vonageNumber } from './phone_otp.ts';
 
 Deno.test('accepts E.164 numbers only', () => {
   assert(isE164('+923001234567'));
@@ -30,4 +30,21 @@ Deno.test('a send is sent, already in flight, or failed', () => {
 Deno.test('new-account usernames are zl + 9 digits', () => {
   assertEquals(phoneUsername(() => 0.5), 'zl555555555');
   assert(/^zl\d{9}$/.test(phoneUsername()));
+});
+
+Deno.test('a request token only verifies for the phone it was signed for', async () => {
+  const requestId = 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4';
+  const token = await signRequestToken(requestId, '+923001234567', 'test-secret');
+  assertEquals(await verifyRequestToken(token, '+923001234567', 'test-secret'), requestId);
+  assertEquals(await verifyRequestToken(token, '+14155552671', 'test-secret'), null, 'must not verify for a different phone');
+  assertEquals(await verifyRequestToken(token, '+923001234567', 'wrong-secret'), null, 'must not verify with a different secret');
+});
+
+Deno.test('a request token rejects tampering and expiry', async () => {
+  const requestId = 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4';
+  const token = await signRequestToken(requestId, '+923001234567', 'test-secret');
+  assertEquals(await verifyRequestToken(token + 'x', '+923001234567', 'test-secret'), null);
+  assertEquals(await verifyRequestToken('not-a-token', '+923001234567', 'test-secret'), null);
+  const expired = await signRequestToken(requestId, '+923001234567', 'test-secret', -1);
+  assertEquals(await verifyRequestToken(expired, '+923001234567', 'test-secret'), null);
 });
