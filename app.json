@@ -15,7 +15,8 @@
         "NSMicrophoneUsageDescription": "Zynalive uses your microphone when you go live.",
         "UIBackgroundModes": [
           "audio"
-        ]
+        ],
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
