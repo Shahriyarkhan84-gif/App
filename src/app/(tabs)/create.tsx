@@ -5,7 +5,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useIsFocused, useNavigation } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -203,6 +203,20 @@ export default function CreateScreen() {
   const voiceOnly = room.data?.mode === 'voice';
   const needsPermission = (!voiceOnly && !camera?.granted) || !mic?.granted;
   const canAsk = (voiceOnly || camera?.canAskAgain !== false) && mic?.canAskAgain !== false;
+  const requestPerms = useCallback(async () => {
+    if (!voiceOnly) await requestCamera();
+    await requestMic();
+  }, [voiceOnly, requestCamera, requestMic]);
+
+  // Ask for camera/mic as soon as this tab needs them, instead of waiting for a tap on our own
+  // "Allow" card: the host sees the OS/browser prompt the moment they land here.
+  const autoRequested = useRef(false);
+  useEffect(() => {
+    if (!focused || autoRequested.current || needsVerification || !room.data || room.data.status === 'live') return;
+    if (!needsPermission || !canAsk) return;
+    autoRequested.current = true;
+    void requestPerms();
+  }, [focused, needsVerification, room.data, needsPermission, canAsk, requestPerms]);
 
   let state: ViewState = { kind: 'success' };
   if (!profile) {
@@ -218,10 +232,7 @@ export default function CreateScreen() {
       kind: 'permission',
       title: voiceOnly ? 'Microphone' : 'Camera & microphone',
       body: voiceOnly ? `${brand.name} needs your microphone for a voice party.` : `${brand.name} needs your camera and microphone to broadcast.`,
-      onGrant: async () => {
-        if (!voiceOnly) await requestCamera();
-        await requestMic();
-      },
+      onGrant: requestPerms,
     };
   } else if (!needsVerification && room.data && room.data.status !== 'live' && needsPermission) {
     state = Platform.OS === 'web'
