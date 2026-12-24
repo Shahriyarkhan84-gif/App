@@ -1,5 +1,10 @@
 # Changelog
 
+## 24 Dec 2026: owner and admin console redesign ("C · Big tiles")
+
+- Owner and admin consoles: top tabs (Home, People, Money, Live, Gifts, Safety, Team for the owner, Settings) replace the sidebar; new Home tiles; app purple/blue colours replace Golden Hour.
+- New read-only RPC `admin_dashboard()` (migration `20261224010000_admin_dashboard.sql`; platform admins only). Apply it before deploying the website, or the tiles show an error.
+
 ## Unreleased — iOS App Store release setup (23 Dec)
 
 - `expo-build-properties` `ios.enableSceneSupport` on: the `latest` EAS image uses Xcode 27, and an SDK 57 app
