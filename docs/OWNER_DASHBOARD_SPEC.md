@@ -329,7 +329,7 @@ page for new staff): https://canva.link/w34b390n50zdysf
   side by side (page "Owner: Reports & Analytics — 3 options", same file as above); the owner picked
   **Option B** (tabbed Revenue/Users/Content/Hosts). Shipped as `AnalyticsSection` in `AdminConsole.tsx`,
   owner-only (`Analytics` section, nav item "Reports & Analytics"). Revenue/Content/Hosts tabs read a new
-  read-only RPC, `public.admin_revenue_report(p_days)` (`…20261224010000_admin_revenue_report.sql`,
+  read-only RPC, `public.admin_revenue_report(p_days)` (`…20261224020000_admin_revenue_report.sql`,
   `security definer`, gated by `is_platform_admin()`, no new tables): revenue KPIs and a 30-day chart
   scoped to PKR (the dominant market — see the migration's own note on why other currencies aren't
   summed into one total), revenue by source/provider, top gifts by coins. The Users tab reuses the
