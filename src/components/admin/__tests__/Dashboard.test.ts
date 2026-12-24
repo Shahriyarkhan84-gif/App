@@ -4,7 +4,7 @@ import { navGroups, queueSeverity, rankedQueue } from '../Dashboard';
  * type. If this list and `AdminConsole.tsx`'s `ADMIN_SECTIONS`/`OWNER_SECTIONS` ever drift, the
  * "every section reachable" test below is the one that catches it. */
 const ADMIN_SECTIONS = ['Briefing', 'Users', 'Hosts', 'Live rooms', 'Payments', 'Packages', 'Gifts', 'Frames', 'Word filters', 'Audit log', 'Refunds', 'Withdrawals', 'Reports', 'Support', 'Host applications', 'Agencies', 'Resellers', 'Events', 'AI proposals', 'Settings'];
-const OWNER_SECTIONS = ['Admins & staff', 'Security & 2FA'];
+const OWNER_SECTIONS = ['Admins & staff', 'Security & 2FA', 'Analytics'];
 
 describe('owner console dashboard', () => {
   it('admin tabs: every admin section exactly once, no owner-only ones', () => {
