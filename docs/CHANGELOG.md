@@ -1,5 +1,10 @@
 # Changelog
 
+## 24 Dec 2026: automated checks repaired
+
+- `package-lock.json` rebuilt so `npm ci` works; `overrides` hold `react-native-reanimated` 4.5.1 and `react-native-worklets` 0.10.1 (the Expo SDK 57 versions). Takes effect in the next app build.
+- CI: Jest exits when tests finish (`--forceExit`, Clerk leaves ports open), Deno tests get `--allow-env`, the app job stops after 20 minutes.
+
 ## 24 Dec 2026: owner and admin console redesign ("C · Big tiles")
 
 - Owner and admin consoles: top tabs (Home, People, Money, Live, Gifts, Safety, Team for the owner, Settings) replace the sidebar; new Home tiles; app purple/blue colours replace Golden Hour.

@@ -83,7 +83,7 @@
     "build:web": "expo export -p web --clear && node scripts/web-landing.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "test": "jest",
+    "test": "jest --forceExit",
     "check:duplicates": "node scripts/check-duplicates.mjs",
     "store:screenshots": "node scripts/store-screenshots.mjs",
     "licences": "node scripts/licences.mjs"
@@ -105,6 +105,8 @@
     "react-native-url-polyfill": "$react-native-url-polyfill",
     "@react-native-async-storage/async-storage": "$@react-native-async-storage/async-storage",
     "@expo/json-file": "11.2.1",
-    "@expo/env": "2.6.0"
+    "@expo/env": "2.6.0",
+    "react-native-reanimated": "4.5.1",
+    "react-native-worklets": "0.10.1"
   }
 }
