@@ -1,5 +1,14 @@
 # Changelog
 
+## 24 Dec 2026: orange download-only website
+
+- New home page (Figma "B · Orange") with Download APK and iOS "coming soon"; orange theme and Poppins on every website page.
+- "Open Zynalive" buttons and the signed-in redirect removed; the recharge page now ends with "Get the app".
+
+## 24 Dec 2026: new orange Z logo
+
+- App icon, Android adaptive icon, splash, loading screen, in-app logo, favicon, website logo and share image use the owner's new logo. `scripts/logo-from-canva.py` remakes them from `assets/logo-source.png`. The website updates on deploy; phone icons and splash need a new app build.
+
 ## 24 Dec 2026: automated checks repaired
 
 - `package-lock.json` rebuilt so `npm ci` works; `overrides` hold `react-native-reanimated` 4.5.1 and `react-native-worklets` 0.10.1 (the Expo SDK 57 versions). Takes effect in the next app build.

@@ -14,7 +14,7 @@ function restartApp() {
 }
 
 // Owner's coral/sunset logo & loading screen pick (18 Dec 2026, Figma "Zynalive — Logo & Loading
-// Screen (3 options)", Option A): the Z mark on cream, "ZYNALIVE" and the owner's tagline
+// Screen (3 options)", Option A), with the owner's orange Z logo (24 Dec 2026) as a round badge on cream, "ZYNALIVE" and the owner's tagline
 // "It's Time To enjoy". The phone splash (assets/splash-icon.png) is the same mark at the same size,
 // so the hand-over is seamless. The website shows the same screen in plain HTML at once
 // (scripts/web-landing.mjs).
