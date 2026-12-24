@@ -115,6 +115,21 @@ Architecture table names map 1:1 except: `users` → Clerk + `profiles`;
   maps codes to copy in `src/lib/errors.ts`.
 - Every privileged action writes `audit_logs` (`actor_kind` user/ai/system).
 
+## Database concepts, in this schema
+
+Ten standard database concepts, each with where Zynalive actually does it (or doesn't yet).
+
+- **Indexing** — `…20261010020000_indexes.sql` (21 indexes on foreign keys the app looks up by: seats, bans, viewers, blocks, agency membership used in RLS, host applications per agency, streams per room); trigram indexes on `profiles.username`/`display_name` for people search (`…20261019020000_analysis_fixes.sql`). Deliberately *not* indexed: tiny catalogs, admin-only reviewer columns, `gifts.room_id` (never read, the busiest write table).
+- **Normalization** — a host's name lives once, in `profiles.display_name`; `gifts` and `coin_transactions` reference `sender_id`/`host_id` (foreign keys), never a copy of the name.
+- **Denormalization** — `creator_earnings`/`private.gift_tallies` keep a running total instead of summing every row in `gifts` on each read (`…20261010010000_gift_hot_rows.sql`); `private.rankings_cache` serves a shared, periodically recomputed copy of `get_rankings()` instead of computing it per request (`…20261010030000_rankings_cache.sql`).
+- **Transaction** — `send_gift()` and the other money RPCs debit the sender's wallet and credit the host's earnings inside one `plpgsql` function; Postgres commits or rolls back the whole thing, so a gift is never half-applied.
+- **ACID** — the whole coin/gift ledger: `coin_transactions`, `gift_catalog`, `creator_earnings`, idempotency keys on purchases and gifts, `processed_webhook_events` so a replayed Stripe/webhook event is never applied twice.
+- **Deadlock (avoidance)** — per-buyer advisory locks in `internal_create_payment` (checkout reuse) and a global advisory lock when issuing a new unique ID (`…170000_unique_ids.sql`) serialize the risky paths before they can contend; `private.fold_tally` uses `SKIP LOCKED` so gifts to one busy host never queue behind each other.
+- **Read replica** — not used. Zynalive runs a single Supabase Postgres instance; `rankings_cache` and `gift_tallies` cut read load by precomputing instead of fanning reads out to a replica.
+- **Connection pooling** — handled by Supabase's pooler (Supavisor/PgBouncer): every Edge Function's `adminClient()` and the app's PostgREST calls share a small pool of real Postgres connections rather than opening one per request.
+- **Sharding** — not used. `regions` (`…25030000_regions_events.sql`) splits data by *business logic* (PK/IN/BD/GLOBAL coin packages and payment rules), not by database shard — everything still lives in one project.
+- **Query optimization** — Home's Featured row fetches only the top `FEATURED_SLOTS` (27) live rooms, ordered by viewer count, not every live room (`src/components/PinnedProfiles.tsx`); `admin_live_rooms` and similar admin RPCs page and filter server-side rather than shipping the whole table to the client.
+
 ## Reseller stock (`20261031030000_reseller_stock.sql`)
 
 - `resellers.stock` (bigint, ≥ 0): diamonds a reseller holds to sell on.
