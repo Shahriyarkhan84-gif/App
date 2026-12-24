@@ -193,3 +193,7 @@ Ten standard database concepts, each with where Zynalive actually does it (or do
 - `internal_health_key_ok(key)`: compares the caller's key with the Vault secret `health_check_key` (service role only).
 - `internal_health_snapshot()`: stuck payments, live rooms, messages in the last hour, new users and paid recharges this week, database size (service role only).
 - pg_cron jobs `health-check-5min` (every 5 min) and `health-check-weekly` (Mondays 04:07 UTC) call the function through pg_net, reading `project_url` and `health_check_key` from Vault at run time.
+
+## Console Home numbers (`20261224010000_admin_dashboard.sql`)
+
+`admin_dashboard()` (platform admins, read-only): today's paid revenue per currency, gifts and new users today, 13 weeks of gift coins, pending payouts per currency, top 4 hosts of 7 days, 4 latest open reports. Days and weeks are UTC. Tests: `10_must_pass.sql`.

@@ -2500,4 +2500,16 @@ select tests.ok(public.internal_security_audit()->'tables_without_rls' = '[]'::j
 select tests.ok(public.internal_security_audit()->'anon_definer_functions' = '[]'::jsonb, 'audit: no unexpected security definer function is open to signed-out users');
 
 
+-- Console Home tiles (admin_dashboard)
+select set_config('request.jwt.claims', '{"sub":"alice"}', false);
+set role authenticated;
+select tests.fails($$select public.admin_dashboard()$$, '%forbidden%', 'dashboard: a normal user cannot read the numbers');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"owner"}', false);
+set role authenticated;
+select tests.ok(jsonb_array_length(public.admin_dashboard()->'gift_weeks') = 13, 'dashboard: the owner gets 13 weeks of gifts');
+reset role;
+select set_config('request.jwt.claims', '', false);
+
+
 drop schema tests cascade;

@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { AuditLogSection, FramesSection, GiftsSection, PackagesSection, WordFiltersSection } from '@/components/admin/CatalogSections';
 import { HostsSection, LiveRoomsSection, PaymentsSection, UsersSection } from '@/components/admin/ConsoleSections';
-import { AdminBackdrop, AdminSidebar, BriefingHero, DecisionList, HealthCard, KpiStrip, MobileBriefing, navGroups, rankedQueue, SectionSubTabs, useLatestHealth, useQueueCounts, waitingTotal, type ConsoleRole, type QueueKey } from '@/components/admin/Dashboard';
+import { ConsoleTabs, DecisionList, HealthCard, navGroups, SectionSubTabs, useLatestHealth, useQueueCounts, type QueueKey } from '@/components/admin/Dashboard';
 import { ConsoleTopNav } from '@/components/admin/ConsoleTopNav';
+import { HomeTiles } from '@/components/admin/HomeTiles';
 import { AdminCard, listStyle, useAct } from '@/components/admin/shared';
 import { PortalNoAccess } from '@/components/PortalNoAccess';
 import { resolveState, StateView } from '@/components/StateView';
@@ -50,10 +51,8 @@ const DOMAIN_TITLES: Record<string, string> = { finance_ai: 'Finance AI', econom
  */
 export function AdminConsole({ variant = 'admin' }: { variant?: 'admin' | 'owner' }) {
   const owner = variant === 'owner';
-  const consoleRole: ConsoleRole = owner ? 'owner' : 'admin';
   const { isPlatformAdmin, isOwner, profile } = useProfile();
   const allowed = owner ? isOwner : isPlatformAdmin;
-  const wide = useWindowDimensions().width >= 900;
   const [section, setSection] = useState<Section>('Briefing');
   const queue = useQueueCounts();
   // On admin.zynalive.com / h1.zynalive.com "/" leads back here, so someone without access gets a
@@ -66,7 +65,7 @@ export function AdminConsole({ variant = 'admin' }: { variant?: 'admin' | 'owner
   const sections: readonly Section[] = owner ? [...ADMIN_SECTIONS, ...OWNER_SECTIONS] : ADMIN_SECTIONS;
   const body = (
     <View style={{ flex: 1 }}>
-      {section === 'Briefing' && <BriefingSection counts={queue.data} onOpen={(s) => setSection(s)} role={consoleRole} />}
+      {section === 'Briefing' && <BriefingSection counts={queue.data} onOpen={(s) => setSection(s)} owner={owner} />}
       {section === 'Admins & staff' && <AdminsStaffSection />}
       {section === 'Security & 2FA' && <SecurityTwoStepSection />}
       {section === 'Analytics' && <AnalyticsSection />}
@@ -93,29 +92,13 @@ export function AdminConsole({ variant = 'admin' }: { variant?: 'admin' | 'owner
   );
   const navTitle = owner ? 'Owner console · h1.zynalive.com' : 'Admin console · admin.zynalive.com';
   const allItems = navGroups(owner).flatMap((g) => g.items);
-  if (!wide) {
-    return (
-      <Screen edges={[]}>
-        <AdminBackdrop role={consoleRole} />
-        <ConsoleTopNav title={navTitle} />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 8 }} style={{ flexGrow: 0 }}>
-          {sections.map((s) => <Chip key={s} label={s} selected={section === s} onPress={() => setSection(s)} />)}
-        </ScrollView>
-        {body}
-      </Screen>
-    );
-  }
+  const select = (s: string) => { if ((sections as readonly string[]).includes(s)) setSection(s as Section); };
   return (
     <Screen edges={[]}>
-      <AdminBackdrop role={consoleRole} />
       <ConsoleTopNav title={navTitle} />
-      <View style={{ flex: 1, flexDirection: 'row' }}>
-        <AdminSidebar section={section} owner={owner} counts={queue.data} onSelect={(s) => { if ((sections as readonly string[]).includes(s)) setSection(s as Section); }} />
-        <View style={{ flex: 1 }}>
-          <SectionSubTabs items={allItems} section={section} onSelect={(s) => { if ((sections as readonly string[]).includes(s)) setSection(s as Section); }} />
-          <View style={{ flex: 1, paddingTop: 16 }}>{body}</View>
-        </View>
-      </View>
+      <ConsoleTabs owner={owner} section={section} counts={queue.data} onSelect={select} />
+      <SectionSubTabs items={allItems} section={section} onSelect={select} />
+      <View style={{ flex: 1, paddingTop: 12 }}>{body}</View>
     </Screen>
   );
 }
@@ -262,7 +245,7 @@ function SecurityTwoStepSection() {
   );
 }
 
-function BriefingSection({ counts, onOpen, role }: { counts: Record<QueueKey, number> | null | undefined; onOpen: (s: QueueKey) => void; role: ConsoleRole }) {
+function BriefingSection({ counts, onOpen, owner }: { counts: Record<QueueKey, number> | null | undefined; onOpen: (s: QueueKey | 'Live rooms' | 'Admins & staff') => void; owner: boolean }) {
   const supabase = useSupabase();
   const { c } = useTheme();
   const offline = useOffline();
@@ -274,17 +257,6 @@ function BriefingSection({ counts, onOpen, role }: { counts: Record<QueueKey, nu
   }, []);
   const statusColor = { green: c.success, amber: c.warning, red: c.danger };
   const health = useLatestHealth();
-  const waiting = waitingTotal(counts);
-  const kpis = data?.data.kpis;
-  const wide = useWindowDimensions().width >= 900;
-
-  const kpiItems = [
-    { label: 'Live now', value: kpis?.streaming ? `${kpis.streaming.live_now} rooms` : '–', note: kpis?.streaming ? `${kpis.streaming.viewers_now} watching` : undefined, tone: 'info' as const },
-    { label: 'New users (24 h)', value: kpis?.users ? String(kpis.users.new_24h) : '–', note: kpis?.users ? `DAU ${kpis.users.dau}` : undefined, tone: 'good' as const },
-    { label: 'Day-7 retention', value: kpis?.users?.d7_retention_pct != null ? `${kpis.users.d7_retention_pct}%` : '–', note: kpis?.users ? `MAU ${kpis.users.mau}` : undefined, tone: 'good' as const },
-    { label: 'Waiting for you', value: String(waiting), note: waiting ? 'see the list below' : 'all clear', tone: waiting ? 'warn' as const : 'good' as const },
-  ];
-
   const briefingBody = !data ? (
     <Text muted>No briefing yet — the AI CEO publishes one every hour once the agents worker is running.</Text>
   ) : (
@@ -324,37 +296,17 @@ function BriefingSection({ counts, onOpen, role }: { counts: Record<QueueKey, nu
   );
 
   return (
-    <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
-      <ScrollView contentContainerStyle={listStyle}>
-        <BriefingHero waiting={waiting} healthy={health.data ? health.data.ok : null} hasBriefing={!!data} role={role} />
-        {/* Option B mobile pattern (owner picked 18 Dec 2026, "B" for all four consoles): segmented
-            Overview/Queue/Health tabs + a horizontal KPI chip row, instead of the wide layout's
-            always-stacked KPI strip + queue + health + briefing cards (owner, admin, 18 Dec 2026). */}
-        {wide ? (
-          <>
-            <KpiStrip items={kpiItems} role={role} />
-            <DecisionList counts={counts} onOpen={onOpen} />
-            <HealthCard run={health.data} />
-            <Button title="Run AI CEO briefing now" variant="secondary" onPress={() => act('request_ceo_briefing', {}, () => Alert.alert('Queued', 'The AI CEO will publish a new briefing shortly.'))} />
-            {briefingBody}
-          </>
-        ) : (
-          <MobileBriefing
-            kpis={kpiItems}
-            role={role}
-            queueTitle="Needs your decision"
-            queueRows={rankedQueue(counts).map((r) => ({ ...r, onPress: r.count > 0 ? () => onOpen(r.key) : undefined }))}
-            health={<HealthCard run={health.data} />}
-            overview={
-              <>
-                <Button title="Run AI CEO briefing now" variant="secondary" onPress={() => act('request_ceo_briefing', {}, () => Alert.alert('Queued', 'The AI CEO will publish a new briefing shortly.'))} />
-                {briefingBody}
-              </>
-            }
-          />
-        )}
-      </ScrollView>
-    </StateView>
+    <ScrollView contentContainerStyle={listStyle}>
+      <HomeTiles owner={owner} counts={counts} onOpen={onOpen} />
+      <DecisionList counts={counts} onOpen={onOpen} />
+      <HealthCard run={health.data} />
+      <Button title="Run AI CEO briefing now" variant="secondary" disabled={offline} onPress={() => act('request_ceo_briefing', {}, () => Alert.alert('Queued', 'The AI CEO will publish a new briefing shortly.'))} />
+      <View style={{ minHeight: data ? undefined : 200 }}>
+        <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
+          <View style={{ gap: 12 }}>{briefingBody}</View>
+        </StateView>
+      </View>
+    </ScrollView>
   );
 }
 
