@@ -87,8 +87,8 @@ Use one of Vercel or Cloudflare for the live domain, not both.
 - The agency portal, reseller center and admin console are **web only**: in the phone app, Me → Agency portal /
   Reseller center open those addresses in the browser, and `/agency` or `/reseller-center` show an
   "Open on the web" page (`src/lib/portals.ts`, `PortalOnWeb`).
-- People already signed in on that browser skip the home page and go straight to the app
-  (`zl-signed-in` flag set by the app). `zynalive.com/?site` always shows it.
+- The website is download only (24 Dec 2026): it has no buttons into the web app and no longer sends
+  signed-in people there. The app still answers at its own addresses (`/welcome`, `/app`, consoles).
 - `npm run build:web` = `expo export -p web` + `scripts/web-landing.mjs`, which wraps each
   `site/pages/<name>.html` in `site/layout.html` (header, menu, footer) and writes it to
   `dist/index.html` or `dist/<name>/index.html` with `site/site.css`, and moves the app to

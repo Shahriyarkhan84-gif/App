@@ -95,13 +95,13 @@ const pages = readdirSync(new URL('pages/', site))
   });
 
 // Header order: Home is the wordmark, the rest are links.
-const ORDER = ['Download', 'Creators', 'Agencies', 'Safety', 'About'];
+const ORDER = ['Creators', 'Agencies', 'Safety', 'About'];
 const linked = ORDER.map((n) => pages.find((p) => p.nav === n)).filter(Boolean);
 
 for (const page of pages) {
   const current = (p) => (p.path === page.path ? ' aria-current="page"' : '');
   const nav = linked.map((p) => `<a class="link" href="${p.path}"${current(p)}>${p.nav}</a>`).join('\n      ');
-  const menu = [{ path: '/', nav: 'Home' }, ...linked].map((p) => `<li><a href="${p.path}"${current(p)}>${p.nav}</a></li>`).join('');
+  const menu = linked.map((p) => `<li><a href="${p.path}"${current(p)}>${p.nav}</a></li>`).join('');
   const values = { title: escape(page.title), description: escape(page.description), path: page.path, head: page.head, scripts: page.scripts, nav, menu, main: page.main };
   const html = layout.replace(/\{\{(\w+)\}\}/g, (_, k) => {
     if (!(k in values)) throw new Error(`site/layout.html: unknown {{${k}}}`);
