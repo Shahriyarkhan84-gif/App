@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — iOS App Store release setup (23 Dec)
+
+- `expo-build-properties` `ios.enableSceneSupport` on: the `latest` EAS image uses Xcode 27, and an SDK 57 app
+  built with it without this setting crashes at launch on iOS 27.
+- Wallet on iPhone sells only through the App Store. Packs with no App Store product are hidden instead of
+  opening Stripe checkout (Apple 3.1.1).
+- New `.eas/workflows/release-ios.yml` (build and TestFlight) and `docs/APP_STORE.md` (setup, listing draft).
+
 ## 0.54.68 — X · Y · Z: free points on the native app, real diamonds stay on web (23 Dec)
 
 - Owner asked to fix the X · Y · Z real-money game before the next store submission, after
