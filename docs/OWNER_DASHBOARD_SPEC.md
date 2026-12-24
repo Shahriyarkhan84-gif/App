@@ -253,7 +253,7 @@ to the owner as a question, not decided unilaterally — see the "Still open" no
 | KYC Verification | `HostApplicationsSection` (Didit review queue) | ✅ done |
 | Diamond & Coin Economy | `PackagesSection`, coin/diamond pricing RPCs | 🟡 partial |
 | Withdraw Approval | `WithdrawalsSection` | ✅ done |
-| Reports & Analytics | `ReportsSection` (moderation reports); no BI/analytics screen | 🟡 partial |
+| Reports & Analytics | `AnalyticsSection` (owner-only `Analytics` tab, Figma Option B: Revenue/Users/Content/Hosts tabs, reads `admin_revenue_report()`) | ✅ done |
 | Security & Audit Logs | `SecurityTwoStepSection` + `AuditLogSection` | ✅ done |
 | *(Operations group, from admin console)* Moderation | `ReportsSection`, word filters | ✅ done |
 | *(Operations)* Gifts | `GiftsSection` | ✅ done |
@@ -324,8 +324,16 @@ page for new staff): https://canva.link/w34b390n50zdysf
   has been made**. Any change to how money or roles actually flow needs the owner's explicit go-ahead
   first, per `AGENTS.md`'s "never trust the client" / "AI proposes, owners approve" rules.
 - ~~**Reseller Management (admin-side)**~~ — correction (18 Dec 2026): `ResellersSection` already
-  exists and is wired up; this was never actually a gap. **Reports & Analytics (BI/analytics)** is the
-  one real gap — flagged 🟡 in the table above, not yet scoped as a build item.
+  exists and is wired up; this was never actually a gap.
+- ~~**Reports & Analytics (BI/analytics)**~~ — built (owner, 24 Dec 2026): three Figma options shown
+  side by side (page "Owner: Reports & Analytics — 3 options", same file as above); the owner picked
+  **Option B** (tabbed Revenue/Users/Content/Hosts). Shipped as `AnalyticsSection` in `AdminConsole.tsx`,
+  owner-only (`Analytics` section, nav item "Reports & Analytics"). Revenue/Content/Hosts tabs read a new
+  read-only RPC, `public.admin_revenue_report(p_days)` (`…20261224010000_admin_revenue_report.sql`,
+  `security definer`, gated by `is_platform_admin()`, no new tables): revenue KPIs and a 30-day chart
+  scoped to PKR (the dominant market — see the migration's own note on why other currencies aren't
+  summed into one total), revenue by source/provider, top gifts by coins. The Users tab reuses the
+  Briefing's own `ai_reports`/`ceo_briefing` KPIs rather than a second copy of the same numbers.
 
 ## Dashboard home page — 3 design options (18 Dec 2026, not yet built)
 

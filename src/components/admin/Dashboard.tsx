@@ -100,11 +100,11 @@ const OWNER_ARCHITECTURE_GROUPS: NavGroup[] = [
     // No dedicated wallet-balance screen exists yet — Agencies/Resellers are already reachable above,
     // and giving this the same sections would make them light up under two nav items at once, with the
     // Resellers sub-tab unreachable (whichever item's lookup runs first wins). Left as a real gap
-    // instead, same as Reports & Analytics below.
+    // instead (Reports & Analytics below now has its own section — owner, 24 Dec 2026).
     { name: 'Wallet Management', icon: 'wallet-outline', sections: [] },
     { name: 'Payment Gateways', icon: 'card-outline', sections: ['Payments'] },
     { name: 'Withdraw Approval', icon: 'trending-up-outline', sections: ['Withdrawals', 'Refunds'] },
-    { name: 'Reports & Analytics', icon: 'bar-chart-outline', sections: [] },
+    { name: 'Reports & Analytics', icon: 'bar-chart-outline', sections: ['Analytics'] },
     { name: 'Security & Audit Logs', icon: 'shield-checkmark-outline', sections: ['Security & 2FA', 'Audit log'] },
     { name: 'System Settings', icon: 'settings-outline', sections: ['Settings'] },
   ] },

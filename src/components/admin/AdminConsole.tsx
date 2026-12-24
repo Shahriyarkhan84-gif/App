@@ -7,7 +7,7 @@ import { AuditLogSection, FramesSection, GiftsSection, PackagesSection, WordFilt
 import { HostsSection, LiveRoomsSection, PaymentsSection, UsersSection } from '@/components/admin/ConsoleSections';
 import { AdminBackdrop, AdminSidebar, BriefingHero, DecisionList, HealthCard, KpiStrip, MobileBriefing, navGroups, rankedQueue, SectionSubTabs, useLatestHealth, useQueueCounts, waitingTotal, type ConsoleRole, type QueueKey } from '@/components/admin/Dashboard';
 import { ConsoleTopNav } from '@/components/admin/ConsoleTopNav';
-import { listStyle, useAct } from '@/components/admin/shared';
+import { AdminCard, listStyle, useAct } from '@/components/admin/shared';
 import { PortalNoAccess } from '@/components/PortalNoAccess';
 import { resolveState, StateView } from '@/components/StateView';
 import { Button, Card, Chip, Input, Row, Screen, Sheet, Text } from '@/components/ui';
@@ -38,7 +38,7 @@ type Briefing = {
 
 const ADMIN_SECTIONS = ['Briefing', 'Users', 'Hosts', 'Live rooms', 'Payments', 'Packages', 'Gifts', 'Frames', 'Word filters', 'Audit log', 'Refunds', 'Withdrawals', 'Reports', 'Support', 'Host applications', 'Agencies', 'Resellers', 'Events', 'AI proposals', 'Settings'] as const;
 /** Owner-only, on top of every admin section (owner console · h1.zynalive.com, 17 Dec 2026). */
-const OWNER_SECTIONS = ['Admins & staff', 'Security & 2FA'] as const;
+const OWNER_SECTIONS = ['Admins & staff', 'Security & 2FA', 'Analytics'] as const;
 type Section = (typeof ADMIN_SECTIONS)[number] | (typeof OWNER_SECTIONS)[number];
 const DOMAIN_TITLES: Record<string, string> = { finance_ai: 'Finance AI', economy_ai: 'Economy AI', streaming_ai: 'Streaming AI' };
 
@@ -69,6 +69,7 @@ export function AdminConsole({ variant = 'admin' }: { variant?: 'admin' | 'owner
       {section === 'Briefing' && <BriefingSection counts={queue.data} onOpen={(s) => setSection(s)} role={consoleRole} />}
       {section === 'Admins & staff' && <AdminsStaffSection />}
       {section === 'Security & 2FA' && <SecurityTwoStepSection />}
+      {section === 'Analytics' && <AnalyticsSection />}
       {section === 'Users' && <UsersSection variant={variant} />}
       {section === 'Hosts' && <HostsSection />}
       {section === 'Live rooms' && <LiveRoomsSection />}
@@ -395,6 +396,146 @@ function ProposalsSection() {
             </Row>
           </Card>
         ))}
+      </ScrollView>
+    </StateView>
+  );
+}
+
+type RevenueReport = {
+  days: number;
+  kpis: {
+    revenue_24h_pkr_minor: number; revenue_prior_24h_pkr_minor: number;
+    coins_purchased_24h: number; gift_owner_share_coins_24h: number; new_hosts_7d: number;
+  };
+  revenue_by_day_pkr_minor: { day: string; amount_minor: number }[];
+  revenue_by_source: { provider: string; via_reseller: boolean; currency: string; count: number; amount_minor: number }[];
+  top_gifts: { name: string; icon: string; sent: number; coins_total: number }[];
+};
+
+const PROVIDER_LABEL: Record<string, string> = { stripe: 'Stripe (web)', google_play: 'Google Play', app_store: 'App Store' };
+
+function MiniBarChart({ bars, color }: { bars: { label: string; value: number }[]; color: string }) {
+  const max = Math.max(1, ...bars.map((b) => b.value));
+  return (
+    <Row style={{ alignItems: 'flex-end', gap: 4, height: 120 }}>
+      {bars.map((b, i) => (
+        <View key={i} style={{ flex: 1, alignItems: 'center', gap: 4, height: '100%', justifyContent: 'flex-end' }}>
+          <View style={{ width: '100%', borderRadius: 4, minHeight: 2, height: Math.max(2, (b.value / max) * 92), backgroundColor: color }} />
+          <Text variant="caption" muted style={{ fontSize: 9 }}>{b.label}</Text>
+        </View>
+      ))}
+    </Row>
+  );
+}
+
+/** Owner Reports & Analytics (owner, 24 Dec 2026 — "Build option B": tabbed Revenue/Users/Content/Hosts,
+ * the chosen Figma option). Revenue tab reads admin_revenue_report(); Users reuses the Briefing's own
+ * ai_reports KPIs rather than duplicating them; Content and Hosts read directly, same as other sections. */
+function AnalyticsSection() {
+  const supabase = useSupabase();
+  const { c } = useTheme();
+  const offline = useOffline();
+  const [tab, setTab] = useState<'Revenue' | 'Users' | 'Content' | 'Hosts'>('Revenue');
+  const { data, error, loading, reload } = useFocusedAsync(async () => {
+    const [rev, briefing, hostCounts] = await Promise.all([
+      rpc<RevenueReport>(supabase, 'admin_revenue_report', { p_days: 30 }),
+      supabase.from('ai_reports').select('data').eq('kind', 'ceo_briefing').order('created_at', { ascending: false }).limit(1).maybeSingle(),
+      Promise.all([
+        supabase.from('hosts').select('*', { count: 'exact', head: true }).eq('status', 'active'),
+        supabase.from('hosts').select('*', { count: 'exact', head: true }).eq('status', 'suspended'),
+      ]),
+    ]);
+    if (briefing.error) throw briefing.error;
+    return {
+      rev,
+      users: (briefing.data?.data as Briefing['data'] | undefined)?.kpis?.users ?? null,
+      hostsActive: hostCounts[0].count ?? 0,
+      hostsSuspended: hostCounts[1].count ?? 0,
+    };
+  }, []);
+
+  return (
+    <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: () => false })}>
+      <ScrollView contentContainerStyle={listStyle}>
+        <Row style={{ flexWrap: 'wrap', gap: 8 }}>
+          {(['Revenue', 'Users', 'Content', 'Hosts'] as const).map((t) => (
+            <Chip key={t} label={t} selected={tab === t} onPress={() => setTab(t)} />
+          ))}
+        </Row>
+
+        {tab === 'Revenue' && data && (
+          <>
+            <Row style={{ flexWrap: 'wrap', gap: 10 }}>
+              <AdminCard style={{ flexGrow: 1, flexBasis: 160 }}>
+                <Text variant="caption" muted>Revenue (24h, PKR)</Text>
+                <Text variant="h2">{formatMoney(data.rev.kpis.revenue_24h_pkr_minor, 'pkr')}</Text>
+                <Text variant="caption" muted>
+                  {data.rev.kpis.revenue_prior_24h_pkr_minor > 0
+                    ? `${(((data.rev.kpis.revenue_24h_pkr_minor - data.rev.kpis.revenue_prior_24h_pkr_minor) / data.rev.kpis.revenue_prior_24h_pkr_minor) * 100).toFixed(0)}% vs prior 24h`
+                    : 'vs prior 24h: n/a'}
+                </Text>
+              </AdminCard>
+              <AdminCard style={{ flexGrow: 1, flexBasis: 160 }}>
+                <Text variant="caption" muted>Coins purchased (24h)</Text>
+                <Text variant="h2">{data.rev.kpis.coins_purchased_24h.toLocaleString()}</Text>
+              </AdminCard>
+              <AdminCard style={{ flexGrow: 1, flexBasis: 160 }}>
+                <Text variant="caption" muted>Gift revenue, owner share (24h)</Text>
+                <Text variant="h2">{data.rev.kpis.gift_owner_share_coins_24h.toLocaleString()} coins</Text>
+              </AdminCard>
+            </Row>
+            <AdminCard>
+              <Text variant="label">Revenue, last {data.rev.days} days (PKR)</Text>
+              <MiniBarChart color={c.violet} bars={data.rev.revenue_by_day_pkr_minor.map((d) => ({ label: new Date(d.day).getDate().toString(), value: d.amount_minor }))} />
+            </AdminCard>
+            <AdminCard style={{ gap: 0, padding: 0, overflow: 'hidden' }}>
+              <Text variant="label" style={{ padding: 16, paddingBottom: 8 }}>Revenue by source</Text>
+              {data.rev.revenue_by_source.length === 0 ? (
+                <Text muted style={{ padding: 16, paddingTop: 0 }}>No paid payments in this window.</Text>
+              ) : data.rev.revenue_by_source.map((s, i) => (
+                <Row key={i} style={{ justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: c.border }}>
+                  <Text>{PROVIDER_LABEL[s.provider] ?? s.provider}{s.via_reseller ? ' · reseller' : ''}</Text>
+                  <Text muted>{s.count} · {formatMoney(s.amount_minor, s.currency)}</Text>
+                </Row>
+              ))}
+            </AdminCard>
+          </>
+        )}
+
+        {tab === 'Users' && data && (
+          data.users ? (
+            <Row style={{ flexWrap: 'wrap', gap: 10 }}>
+              <AdminCard style={{ flexGrow: 1, flexBasis: 150 }}><Text variant="caption" muted>DAU</Text><Text variant="h2">{data.users.dau.toLocaleString()}</Text></AdminCard>
+              <AdminCard style={{ flexGrow: 1, flexBasis: 150 }}><Text variant="caption" muted>MAU</Text><Text variant="h2">{data.users.mau.toLocaleString()}</Text></AdminCard>
+              <AdminCard style={{ flexGrow: 1, flexBasis: 150 }}><Text variant="caption" muted>New (24h)</Text><Text variant="h2">{data.users.new_24h.toLocaleString()}</Text></AdminCard>
+              <AdminCard style={{ flexGrow: 1, flexBasis: 150 }}><Text variant="caption" muted>D7 retention</Text><Text variant="h2">{data.users.d7_retention_pct != null ? `${data.users.d7_retention_pct}%` : '—'}</Text></AdminCard>
+            </Row>
+          ) : (
+            <AdminCard><Text muted>No briefing yet — the AI CEO hasn&apos;t produced one. User KPIs show up here once it has.</Text></AdminCard>
+          )
+        )}
+
+        {tab === 'Content' && data && (
+          <AdminCard style={{ gap: 0, padding: 0, overflow: 'hidden' }}>
+            <Text variant="label" style={{ padding: 16, paddingBottom: 8 }}>Top gifts, last {data.rev.days} days</Text>
+            {data.rev.top_gifts.length === 0 ? (
+              <Text muted style={{ padding: 16, paddingTop: 0 }}>No gifts sent in this window.</Text>
+            ) : data.rev.top_gifts.map((g, i) => (
+              <Row key={i} style={{ justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: c.border }}>
+                <Text>{g.icon} {g.name}</Text>
+                <Text muted>{g.sent} sent · {g.coins_total.toLocaleString()} coins</Text>
+              </Row>
+            ))}
+          </AdminCard>
+        )}
+
+        {tab === 'Hosts' && data && (
+          <Row style={{ flexWrap: 'wrap', gap: 10 }}>
+            <AdminCard style={{ flexGrow: 1, flexBasis: 150 }}><Text variant="caption" muted>New hosts (7d)</Text><Text variant="h2">{data.rev.kpis.new_hosts_7d}</Text></AdminCard>
+            <AdminCard style={{ flexGrow: 1, flexBasis: 150 }}><Text variant="caption" muted>Active hosts</Text><Text variant="h2">{data.hostsActive}</Text></AdminCard>
+            <AdminCard style={{ flexGrow: 1, flexBasis: 150 }}><Text variant="caption" muted>Suspended hosts</Text><Text variant="h2">{data.hostsSuspended}</Text></AdminCard>
+          </Row>
+        )}
       </ScrollView>
     </StateView>
   );
