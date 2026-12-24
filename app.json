@@ -94,6 +94,9 @@
       [
         "expo-build-properties",
         {
+          "ios": {
+            "enableSceneSupport": true
+          },
           "android": {
             "buildArchs": [
               "armeabi-v7a",

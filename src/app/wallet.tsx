@@ -128,8 +128,12 @@ export default function WalletScreen() {
   const storePkg = (p: CoinPackage) => (store.available && p.store_product_id && store.prices[p.store_product_id] ? p.store_product_id : null);
   const priceLabel = (p: CoinPackage) => { const id = storePkg(p); return id ? store.prices[id] : formatMoney(p.price_minor, p.currency); };
 
+  // Apple 3.1.1: the iPhone app sells through the App Store only, never through Stripe.
+  const appStoreOnly = Platform.OS === 'ios';
+
   const buy = async (pkg: CoinPackage) => {
     const productId = storePkg(pkg);
+    if (appStoreOnly && !productId) return;
     if (productId) {
       track('coin_store_purchase_started', { package_id: pkg.id });
       setAwaiting(data?.wallet.coin_balance ?? 0);
@@ -208,12 +212,13 @@ export default function WalletScreen() {
       ) : (
       <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
         {data && (() => {
+          const packs = appStoreOnly ? data.packages.filter((p) => storePkg(p)) : data.packages;
           // The middle pack is selected first.
-          const popularId = data.packages.length >= 3 ? data.packages[2].id : null;
-          const pick = data.packages.find((p) => p.id === selected) ?? data.packages.find((p) => p.id === popularId) ?? data.packages[1] ?? data.packages[0];
+          const popularId = packs.length >= 3 ? packs[2].id : null;
+          const pick = packs.find((p) => p.id === selected) ?? packs.find((p) => p.id === popularId) ?? packs[1] ?? packs[0];
           const added = awaiting !== null && data.wallet.coin_balance > awaiting;
           // "Best value": the pack with the lowest price per diamond (only when it isn't already "Popular").
-          const bestId = data.packages.length >= 3 ? [...data.packages].sort((x, y) => x.price_minor / x.coins - y.price_minor / y.coins)[0].id : null;
+          const bestId = packs.length >= 3 ? [...packs].sort((x, y) => x.price_minor / x.coins - y.price_minor / y.coins)[0].id : null;
           return (
             <>
             {dStep === 3 ? (
@@ -274,11 +279,13 @@ export default function WalletScreen() {
                     <Text variant="bodySmall" muted style={{ flex: 1 }}>Couldn&apos;t load prices for your country.</Text>
                     <Button title="Try again" variant="secondary" onPress={reload} style={{ minHeight: 40, paddingHorizontal: 16 }} />
                   </Row>
-                ) : data.packages.length === 0 ? (
-                  <Text variant="bodySmall" muted>{U.Spend} aren&apos;t on sale in your country yet. We&apos;ll add your country soon.</Text>
+                ) : packs.length === 0 ? (
+                  <Text variant="bodySmall" muted>
+                    {appStoreOnly && data.packages.length > 0 ? `${U.Spend} can't be bought in the app right now.` : `${U.Spend} aren't on sale in your country yet. We'll add your country soon.`}
+                  </Text>
                 ) : (
                   <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                    {data.packages.map((p, i) => {
+                    {packs.map((p, i) => {
                       const on = pick?.id === p.id;
                       const tag = p.id === popularId ? 'Popular' : p.id === bestId ? 'Best value' : null;
                       return (
@@ -300,7 +307,7 @@ export default function WalletScreen() {
                   </View>
                 )}
                 <Text variant="caption" faint>
-                  {store.available ? 'Charged to your store account' : 'Visa or Mastercard · secure checkout by Stripe'}. {U.Spend} are added only after the payment is confirmed.
+                  {store.available || appStoreOnly ? 'Charged to your store account' : 'Visa or Mastercard · secure checkout by Stripe'}. {U.Spend} are added only after the payment is confirmed.
                 </Text>
               </View>
             </ScrollView>
