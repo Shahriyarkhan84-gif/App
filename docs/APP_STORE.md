@@ -14,7 +14,7 @@ Guideline review and open risks: `docs/APPLE_POLICY.md`.
 5. Store secrets, `iap-verify`, `store-notifications`: see `docs/REMAINING_WORK.md` "Store review".
 6. expo.dev → project zynalive → Credentials → iOS: add the distribution certificate, provisioning profile,
    push key and an App Store Connect API key.
-7. Add the app's Apple ID number to `eas.json`: `submit.production.ios.ascAppId`.
+7. Done: the app's Apple ID is set in `eas.json` (`submit.production.ios.ascAppId`).
 8. expo.dev → Environment variables (production): the `EXPO_PUBLIC_*` values, with a Clerk **production** key
    (`pk_live`), not `pk_test`.
 
