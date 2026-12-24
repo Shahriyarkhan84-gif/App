@@ -343,4 +343,4 @@ Rs 2.5 per diamond, with a bulk bonus added as extra diamonds above Rs 10,000 (`
 | 300,000 | 123,600 | 3% |
 | 400,000 | 164,800 | 3% |
 
-Every tier also gets a `coin_packages.store_product_id` (`zynalive_diamonds_<coins>`, same naming as before) for Google Play / App Store billing. Until the owner creates matching products for the new tiers in Play Console and App Store Connect, those tiers simply have no store price (`store.prices[id]` empty) and fall back to the website/in-app Stripe checkout — the existing behavior for any package without a registered store product, not a new failure mode.
+Every tier also gets a `coin_packages.store_product_id` (`zynalive_diamonds_<coins>`, same naming as before) for Google Play / App Store billing. Until the owner creates matching products for the new tiers in Play Console and App Store Connect, those tiers simply have no store price (`store.prices[id]` empty) and fall back to Stripe checkout on the website and Android. The iPhone app hides them (App Store 3.1.1).

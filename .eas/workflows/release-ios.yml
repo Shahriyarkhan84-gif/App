@@ -1,0 +1,23 @@
+# Builds the iPhone app from the production profile and uploads it to TestFlight.
+# Run it by hand from the EAS dashboard or `npx eas-cli@latest workflow:run release-ios.yml`.
+# One-time setup first: docs/APP_STORE.md.
+name: Release iOS to TestFlight
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    name: Build for the App Store
+    type: build
+    environment: production
+    params:
+      platform: ios
+      profile: production
+  submit:
+    name: Upload to TestFlight
+    needs: [build]
+    type: submit
+    params:
+      build_id: ${{ needs.build.outputs.build_id }}
+      profile: production

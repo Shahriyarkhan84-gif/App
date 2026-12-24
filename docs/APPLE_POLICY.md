@@ -19,7 +19,7 @@ calls `mod.requestPurchase({ type: 'in-app', ... })`, Apple's StoreKit sheet ope
 (`internal_credit_store_purchase()`, `docs/ECONOMY.md` "In-app purchases"). `coin_packages.store_product_id`
 maps each package to an App Store product id.
 
-**Gap — real risk:** `src/app/wallet.tsx` (`storePkg()`, ~line 128) only offers the native IAP
+**Fixed 23 Dec 2026** (iPhone hides packs with no App Store product). Earlier finding: `src/app/wallet.tsx` (`storePkg()`, ~line 128) only offers the native IAP
 price when the package's `store_product_id` has a price Apple actually returned
 (`store.prices[id]`); otherwise it falls back to opening Stripe Checkout in-app (`Linking`/in-app
 browser, same code path used on web). `docs/ECONOMY.md` confirms the current Pakistan packs
@@ -126,8 +126,8 @@ matches what's actually collected — that's a Console entry, not code; not revi
 
 ## Open items, ranked by rejection/removal risk
 
-1. **In-app Stripe fallback for coin packages with no registered App Store product** (3.1.1) —
-   fix: register matching products or hide ungated packages on iOS before each new tier ships.
+1. **Coin packages with no registered App Store product** (3.1.1) — the iPhone app now hides them
+   instead of falling back to Stripe (`src/app/wallet.tsx`). Register the products so they can be sold.
 2. **Per-message/per-viewer report granularity in live chat** unconfirmed (1.2) — verify or add.
 3. **No login-time ban/appeal gate** (1.2 enforcement expectation) — moderate.
 4. **Apple token revocation on account deletion** unconfirmed (5.1.1(v)) — verify with Clerk.
