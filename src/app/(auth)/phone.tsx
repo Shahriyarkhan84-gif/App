@@ -6,10 +6,10 @@ import { View } from 'react-native';
 import { AuthShell, clerkErrorMessage, Field, FormError, pendingTaskMessage, rememberAuthMethod, useRedirectWhenSignedIn } from '@/components/AuthForm';
 import { OtpInput } from '@/components/OtpInput';
 import { Button, Text } from '@/components/ui';
-import { invokeFn } from '@/lib/api';
+import { callWorker } from '@/lib/api';
+import { env } from '@/lib/env';
 import { errorCode, friendlyError } from '@/lib/errors';
 import { toE164 } from '@/lib/phone';
-import { useSupabase } from '@/lib/supabase';
 import { usePortalHost } from '@/lib/usePortalHost';
 
 // Most Zynalive users are in Pakistan; the code can be changed for any country.
@@ -18,9 +18,11 @@ const DEFAULT_COUNTRY = '+92';
 /**
  * Sign in or sign up with a phone number and an SMS code (owner, 20 Nov 2026: "user can sign up
  * with number but not required"). Phone is one more way in, never a required field. A known number
- * signs in; a new one creates the account. The code is sent and checked by Vonage Verify (owner,
- * 22 Dec 2026: full replacement of Clerk's own SMS), through the phone-otp Edge Function, which
- * then hands back a one-minute Clerk sign-in ticket.
+ * signs in; a new one creates the account. The code is sent and checked by Twilio Verify (owner,
+ * 24 Dec 2026: switched from Vonage to Twilio for this flow, and from the phone-otp Edge Function
+ * to the Cloudflare Worker's /v1/auth/phone/* — docs/CLOUDFLARE_MIGRATION.md), which then hands
+ * back a one-minute Clerk sign-in ticket, same as before. Unlike Vonage, Twilio's check is keyed by
+ * the phone number itself, so there's no per-request id to carry between send and verify.
  */
 export default function PhoneScreenGate() {
   const portal = usePortalHost();
@@ -32,13 +34,12 @@ export default function PhoneScreenGate() {
 function PhoneScreen() {
   const { signIn, setActive, isLoaded } = useSignIn();
   const clerk = useClerk();
-  const supabase = useSupabase();
   useRedirectWhenSignedIn();
   const [country, setCountry] = useState(DEFAULT_COUNTRY);
   const [number, setNumber] = useState('');
   const [code, setCode] = useState('');
-  // Set once Vonage has sent a code; ties the check to that exact request.
-  const [sent, setSent] = useState<{ requestId: string | null } | null>(null);
+  // Set once Twilio has sent a code.
+  const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [resent, setResent] = useState(false);
@@ -60,10 +61,10 @@ function PhoneScreen() {
     }
   };
 
-  // Vonage texts the code (owner, 22 Dec 2026: "use Vonage for phone OTP").
+  // Twilio Verify texts the code.
   const sendCode = async () => {
-    const res = await invokeFn<{ request_id: string | null }>(supabase, 'phone-otp', { action: 'send', phone });
-    setSent({ requestId: res.request_id ?? null });
+    await callWorker(env.cfApiUrl, '/v1/auth/phone/send', { phone });
+    setSent(true);
   };
 
   const onSend = () => run(sendCode);
@@ -72,9 +73,9 @@ function PhoneScreen() {
   const onVerify = (entered?: string) =>
     run(async () => {
       const value = (entered ?? code).trim();
-      // The server checks the code with Vonage, then finds (or creates) the account for this number
+      // The Worker checks the code with Twilio, then finds (or creates) the account for this number
       // and returns a one-minute sign-in ticket, as ID login does.
-      const { ticket } = await invokeFn<{ ticket: string }>(supabase, 'phone-otp', { action: 'verify', phone, code: value, request_id: sent?.requestId ?? undefined });
+      const { ticket } = await callWorker<{ ticket: string }>(env.cfApiUrl, '/v1/auth/phone/verify', { phone, code: value });
       const attempt = await signIn!.create({ strategy: 'ticket', ticket });
       if (attempt.status !== 'complete') return setError('Sign-in didn’t finish. Please try again.');
       await setActive!({ session: attempt.createdSessionId });
@@ -99,7 +100,7 @@ function PhoneScreen() {
         <FormError message={error} />
         <Button title="Verify & continue" loading={loading} disabled={code.length < 6} onPress={() => void onVerify()} />
         <Button title={resent ? 'Code sent again' : 'Resend code'} variant="ghost" disabled={loading || resent} onPress={onResend} />
-        <Button title="Change number" variant="ghost" disabled={loading} onPress={() => { setSent(null); setCode(''); setError(null); setResent(false); clearTimeout(resendTimer.current); }} />
+        <Button title="Change number" variant="ghost" disabled={loading} onPress={() => { setSent(false); setCode(''); setError(null); setResent(false); clearTimeout(resendTimer.current); }} />
       </AuthShell>
     );
   }

@@ -30,6 +30,24 @@ export async function rpc<T = unknown>(supabase: SupabaseClient, fn: string, arg
 }
 
 /**
+ * Calls an endpoint on the Cloudflare Worker (`workers/api`, `env.cfApiUrl` —
+ * docs/CLOUDFLARE_MIGRATION.md), surfacing its `{ error: { code } }` shape as `Error(code)`, same as
+ * `invokeFn` for Edge Functions, so `errorCode`/`friendlyError` work unchanged on either. Throws
+ * Error('not_configured') when `cfApiUrl` is blank.
+ */
+export async function callWorker<T>(cfApiUrl: string, path: string, body: Record<string, unknown>): Promise<T> {
+  if (!cfApiUrl) throw new Error('not_configured');
+  const res = await fetch(`${cfApiUrl.replace(/\/$/, '')}${path}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  }).catch(() => { throw Object.assign(new Error('unknown'), { status: undefined }); });
+  if (!res.ok) {
+    const payload = (await res.json().catch(() => ({}))) as ErrorBody;
+    throw Object.assign(new Error(payload.error?.code ?? 'unknown'), { status: res.status });
+  }
+  return (await res.json()) as T;
+}
+
+/**
  * Smart search (Pinecone, by meaning, any of en/ur/hi): ranked ids of live rooms. `similarTo` finds
  * lives like a live room. Throws Error('not_configured') until the Pinecone key is set.
  */
