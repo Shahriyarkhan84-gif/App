@@ -57,7 +57,34 @@ pass the same must-pass tests before any real money runs through it.
 | GET | `/media/*` | Anyone, until `media.zynalive.com` serves the bucket |
 | GET | `/v1/public/animations/:category` | Anyone (cached 30s) — lists clip ids + R2 etags for a category |
 | GET | `/media/animations/:category/:id` | Anyone (cached, immutable — the app's URL carries the etag as `?v=`) |
+| POST | `/v1/auth/phone/send`, `/v1/auth/phone/verify` | Anyone (phone sign-in; see below) |
 | POST | `/webhooks/clerk` | Clerk (Svix signature) |
+
+## Phone sign-in (Twilio Verify, 24 Dec 2026)
+
+`POST /v1/auth/phone/send { phone }` then `POST /v1/auth/phone/verify { phone, code }` → `{ ticket }`,
+redeemed in the app with `signIn.create({ strategy: 'ticket' })` — same contract as the existing
+Vonage-backed `supabase/functions/phone-otp`. Once the code is approved, the matching Clerk account
+is found by phone number (or created for a new number) and a one-minute Clerk sign-in ticket is
+returned; the profile lands in D1 (`createProfile`, same as every other Phase 1 account) and its
+`phone_number` column is set.
+
+**This switches the SMS vendor from Vonage to Twilio Verify** (owner, 24 Dec 2026 — reverses the 22
+Dec Vonage decision for this flow specifically; everything else that decision covered is unchanged).
+Unlike Vonage, Twilio Verify's check is keyed by the phone number itself, so there's no request-id
+token to sign and verify between the send and verify calls (`workers/api/src/phoneAuth.ts`).
+Rate-limited via a small D1 table (`phone_otp_attempts`: 5 sends/hour, 10 checks/15 min per number) —
+Twilio also caps sends per number on its own side.
+
+**Secrets needed** (`wrangler secret put <NAME>`, from `workers/api`): `CLERK_SECRET_KEY` (Clerk
+Backend API secret key, same one `supabase/functions/id-sign-in` already uses), `TWILIO_ACCOUNT_SID`,
+`TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` (from a Twilio Verify Service created for Zynalive).
+
+**Not yet wired up**: the app's phone sign-in screen still calls the live `phone-otp` Supabase
+function (Vonage) — switching it to call this Worker endpoint instead is a separate, deliberate cutover
+(same phased/additive approach as the rest of this migration: prove it, then switch), not done as part
+of building this endpoint. Until that switch happens, both exist side by side and only `phone-otp` is
+live in the app.
 
 ## Gift animation clips (20 Dec 2026)
 
@@ -91,7 +118,7 @@ animator (no in-house pipeline yet — `docs/CHANGELOG.md` 0.54.53/0.54.54 have 
 
 ## Checks
 
-`cd workers/api && npm install && npm run typecheck && npm test` (7 tests: profile rules, upload rules, token header, webhook signature). `npx wrangler deploy --dry-run` bundles to about 26 KB.
+`cd workers/api && npm install && npm run typecheck && npm test` (12 tests: profile rules, upload rules, token header, webhook signature, phone validation). `npx wrangler deploy --dry-run` bundles to about 116 KB.
 
 ## Data while both backends run
 
@@ -106,3 +133,4 @@ webhook, once it is set up).
 1. Done 11 Dec: Cloudflare API token (Workers Scripts, D1, R2 edit) saved as the environment's network secret for `api.cloudflare.com`. DNS edit for zynalive.com comes later.
 2. Optional: Clerk → Webhooks → add endpoint `https://zynalive-api.<your-subdomain>.workers.dev/webhooks/clerk` with events user.created, user.updated, user.deleted. The signing secret goes into the Worker with `wrangler secret put CLERK_WEBHOOK_SECRET`.
 3. Then: deploy the Worker, run `scripts/copy-from-supabase.mjs`, and point the app's phase-1 screens at the Worker one by one.
+4. New, 24 Dec 2026, for phone sign-in: run the `0002_phone_auth.sql` migration (`npm run db:migrate` from `workers/api`), create a Twilio Verify Service for Zynalive, and set its four secrets (`CLERK_SECRET_KEY`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID`) with `wrangler secret put <NAME>` — each one prompts for the value, never typed into chat. Then `npx wrangler deploy`.

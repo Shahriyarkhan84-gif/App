@@ -1,0 +1,101 @@
+// Phone sign-in on Cloudflare (owner, 24 Dec 2026): Twilio Verify sends and checks the code; once
+// it's approved, the matching Clerk account is found or created and a one-minute sign-in ticket is
+// returned, same contract as the existing Vonage-backed supabase/functions/phone-otp (the app
+// redeems it with signIn.create({ strategy: 'ticket' })). D1 holds the profile, R2 holds photos —
+// both already wired up for every other Phase 1 endpoint in this Worker.
+//
+// Unlike Vonage, Twilio Verify needs no request-id round trip: VerificationCheck is keyed by the
+// phone number itself, so there's nothing to sign and verify between the two calls.
+import { createProfile } from './index';
+import type { Env } from './env';
+import { ApiError } from './errors';
+import { isE164, phoneUsername } from './phone';
+
+const UNAVAILABLE = new ApiError(502, 'phone_unavailable', 'Phone codes are not available right now.');
+
+/** Throws rate_limited once `limit` rows of this kind exist for this phone within `windowMinutes`.
+ * Also prunes rows older than the window so the table doesn't grow without bound. */
+async function rateLimit(env: Env, phone: string, kind: 'send' | 'verify', limit: number, windowMinutes: number) {
+  const since = new Date(Date.now() - windowMinutes * 60_000).toISOString();
+  await env.DB.prepare('DELETE FROM phone_otp_attempts WHERE phone = ? AND kind = ? AND created_at < ?').bind(phone, kind, since).run();
+  const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM phone_otp_attempts WHERE phone = ? AND kind = ? AND created_at >= ?').bind(phone, kind, since).first<{ n: number }>();
+  if ((row?.n ?? 0) >= limit) throw new ApiError(429, 'rate_limited', 'Too many codes. Please wait a few minutes.');
+  await env.DB.prepare('INSERT INTO phone_otp_attempts (phone, kind) VALUES (?, ?)').bind(phone, kind).run();
+}
+
+function twilioAuth(env: Env): string {
+  return 'Basic ' + btoa(`${env.TWILIO_ACCOUNT_SID}:${env.TWILIO_AUTH_TOKEN}`);
+}
+
+export async function sendPhoneCode(env: Env, phoneInput: unknown): Promise<{ ok: true }> {
+  const phone = isE164(phoneInput);
+  await rateLimit(env, phone, 'send', 5, 60);
+  const res = await fetch(`https://verify.twilio.com/v2/Services/${env.TWILIO_VERIFY_SERVICE_SID}/Verifications`, {
+    method: 'POST',
+    headers: { Authorization: twilioAuth(env), 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ To: phone, Channel: 'sms' }),
+  }).catch((e) => { console.error('twilio start threw', e instanceof Error ? e.message : String(e)); throw UNAVAILABLE; });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null) as { code?: number } | null;
+    if (body?.code === 60203) throw new ApiError(429, 'rate_limited', 'Too many codes. Please wait a few minutes.');
+    if (body?.code === 60200 || body?.code === 60205) throw new ApiError(400, 'invalid_phone', 'Phone codes are not available for this number.');
+    console.error('twilio start failed', res.status, body);
+    throw UNAVAILABLE;
+  }
+  return { ok: true };
+}
+
+export async function verifyPhoneCode(env: Env, phoneInput: unknown, codeInput: unknown): Promise<{ ticket: string }> {
+  const phone = isE164(phoneInput);
+  if (typeof codeInput !== 'string' || !/^\d{4,10}$/.test(codeInput)) throw new ApiError(400, 'wrong_code', 'That code is not right.');
+  await rateLimit(env, phone, 'verify', 10, 15);
+
+  const checkRes = await fetch(`https://verify.twilio.com/v2/Services/${env.TWILIO_VERIFY_SERVICE_SID}/VerificationCheck`, {
+    method: 'POST',
+    headers: { Authorization: twilioAuth(env), 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ To: phone, Code: codeInput }),
+  }).catch((e) => { console.error('twilio check threw', e instanceof Error ? e.message : String(e)); throw UNAVAILABLE; });
+  const checked = await checkRes.json().catch(() => null) as { status?: string; code?: number } | null;
+  if (!checkRes.ok) {
+    if (checked?.code === 20404) throw new ApiError(400, 'code_expired', 'Please request a new code.');
+    console.error('twilio check failed', checkRes.status, checked);
+    throw UNAVAILABLE;
+  }
+  if (checked?.status !== 'approved') throw new ApiError(400, 'wrong_code', 'That code is not right.');
+
+  // The number is proven. Find its Clerk account, or create one for a new number.
+  const clerk = (path: string, init?: RequestInit) =>
+    fetch(`https://api.clerk.com/v1${path}`, { ...init, headers: { Authorization: `Bearer ${env.CLERK_SECRET_KEY}`, 'Content-Type': 'application/json' } });
+  const found = await clerk(`/users?phone_number=${encodeURIComponent(phone)}&limit=2`);
+  if (!found.ok) { console.error('clerk lookup failed', found.status); throw new ApiError(502, 'auth_provider_error', 'Sign-in is not available right now. Please try again.'); }
+  const users = await found.json() as { id: string; two_factor_enabled?: boolean }[];
+  let userId = users[0]?.id ?? null;
+
+  if (userId) {
+    if (users[0].two_factor_enabled) throw new ApiError(403, 'use_email_sign_in', 'This account uses two-step verification. Please sign in with email and password.');
+    const p = await env.DB.prepare('SELECT status, deleted_at FROM profiles WHERE id = ?').bind(userId).first<{ status: string; deleted_at: string | null }>();
+    if (p?.deleted_at || p?.status === 'banned') throw new ApiError(403, 'account_restricted', 'This account is restricted. Please contact support.');
+  } else {
+    // Phone numbers added through Clerk's backend count as verified; the code above proved it.
+    const create = (extra: Record<string, unknown>) =>
+      clerk('/users', { method: 'POST', body: JSON.stringify({ phone_number: [phone], skip_password_requirement: true, ...extra }) });
+    let made = await create({});
+    if (made.status === 422) {
+      const detail = await made.text();
+      if (/username/i.test(detail)) made = await create({ username: phoneUsername() });
+      else console.error('clerk create user refused', detail.slice(0, 300));
+    }
+    if (!made.ok) {
+      console.error('clerk create user failed', made.status, (await made.text().catch(() => '')).slice(0, 300));
+      throw new ApiError(502, 'auth_provider_error', 'Sign-in is not available right now. Please try again.');
+    }
+    userId = (await made.json() as { id: string }).id;
+    await createProfile(env, userId, {});
+    await env.DB.prepare('UPDATE profiles SET phone_number = ? WHERE id = ?').bind(phone, userId).run();
+  }
+
+  const tokenRes = await clerk('/sign_in_tokens', { method: 'POST', body: JSON.stringify({ user_id: userId, expires_in_seconds: 60 }) });
+  if (!tokenRes.ok) { console.error('clerk sign-in token failed', tokenRes.status, await tokenRes.text()); throw new ApiError(502, 'auth_provider_error', 'Sign-in is not available right now. Please try again.'); }
+  const { token } = await tokenRes.json() as { token: string };
+  return { ticket: token };
+}

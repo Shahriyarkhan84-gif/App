@@ -9,6 +9,7 @@ import { cors } from 'hono/cors';
 import { bearer, verifyClerk } from './auth';
 import type { Env, Vars } from './env';
 import { ApiError } from './errors';
+import { sendPhoneCode, verifyPhoneCode } from './phoneAuth';
 import { verifySvix } from './svix';
 import { animationSlug, MAX_IMAGE_BYTES, profilePatch, uploadKey } from './validate';
 
@@ -23,7 +24,7 @@ app.onError((err, c) => {
 });
 
 /** Creates a profile with a fresh random 8-digit Zynalive ID; does nothing if it already exists. */
-async function createProfile(env: Env, id: string, d: { username?: string | null; name?: string | null; avatar?: string | null; email?: string | null }) {
+export async function createProfile(env: Env, id: string, d: { username?: string | null; name?: string | null; avatar?: string | null; email?: string | null }) {
   for (let attempt = 0; attempt < 6; attempt++) {
     const number = 10000000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 90000000);
     const r = await env.DB.prepare("INSERT OR IGNORE INTO profiles (id, user_number, username, display_name, avatar_url, email, role, status) VALUES (?, ?, ?, ?, ?, ?, 'USER', 'active')")
@@ -193,6 +194,16 @@ app.get('/media/*', async (c) => {
   const obj = await c.env.MEDIA.get(key);
   if (!obj) throw new ApiError(404, 'not_found');
   return new Response(obj.body, { headers: { 'Content-Type': obj.httpMetadata?.contentType ?? 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000, immutable' } });
+});
+
+// ---------- phone sign-in (Twilio Verify + Clerk sign-in ticket) ----------
+app.post('/v1/auth/phone/send', async (c) => {
+  const { phone } = await c.req.json().catch(() => ({})) as { phone?: unknown };
+  return c.json(await sendPhoneCode(c.env, phone));
+});
+app.post('/v1/auth/phone/verify', async (c) => {
+  const { phone, code } = await c.req.json().catch(() => ({})) as { phone?: unknown; code?: unknown };
+  return c.json(await verifyPhoneCode(c.env, phone, code));
 });
 
 // ---------- Clerk webhook: creates and updates profiles ----------

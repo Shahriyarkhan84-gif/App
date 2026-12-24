@@ -9,5 +9,13 @@ export type Env = {
   CLERK_WEBHOOK_SECRET?: string;
   /** Public address of the R2 media bucket (custom domain). */
   MEDIA_PUBLIC_BASE: string;
+  /** Clerk Backend API secret key (sk_…), for phone sign-in's find/create-user and sign-in-ticket
+   * calls. Secret: wrangler secret put CLERK_SECRET_KEY. */
+  CLERK_SECRET_KEY: string;
+  /** Twilio Verify: Account SID, Auth Token, and the Verify Service SID (VAxxxxxxxx…) created for
+   * Zynalive in the Twilio console. All secrets: wrangler secret put. */
+  TWILIO_ACCOUNT_SID: string;
+  TWILIO_AUTH_TOKEN: string;
+  TWILIO_VERIFY_SERVICE_SID: string;
 };
 export type Vars = { userId: string };
