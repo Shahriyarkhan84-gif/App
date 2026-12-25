@@ -77,14 +77,14 @@ Rate-limited via a small D1 table (`phone_otp_attempts`: 5 sends/hour, 10 checks
 Twilio also caps sends per number on its own side.
 
 **Secrets needed** (`wrangler secret put <NAME>`, from `workers/api`): `CLERK_SECRET_KEY` (Clerk
-Backend API secret key, same one `supabase/functions/id-sign-in` already uses), `TWILIO_ACCOUNT_SID`,
-`TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` (from a Twilio Verify Service created for Zynalive).
+Backend API secret key, same one `supabase/functions/id-sign-in` already uses), `TWILIO_VERIFY_SERVICE_SID`
+(from a Twilio Verify Service created for Zynalive), plus one Twilio auth pair — either
+`TWILIO_API_KEY_SID` + `TWILIO_API_KEY_SECRET` (recommended; Console → Account → API keys & tokens)
+or `TWILIO_ACCOUNT_SID` + `TWILIO_AUTH_TOKEN` (Console's main dashboard). Set only one pair.
 
-**Not yet wired up**: the app's phone sign-in screen still calls the live `phone-otp` Supabase
-function (Vonage) — switching it to call this Worker endpoint instead is a separate, deliberate cutover
-(same phased/additive approach as the rest of this migration: prove it, then switch), not done as part
-of building this endpoint. Until that switch happens, both exist side by side and only `phone-otp` is
-live in the app.
+**Wired up**: `src/app/(auth)/phone.tsx` calls this Worker's `/v1/auth/phone/send` and
+`/v1/auth/phone/verify` directly — the Vonage-backed `supabase/functions/phone-otp` is no longer
+called from the app (kept in the repo, not deleted, in case of rollback).
 
 ## Gift animation clips (20 Dec 2026)
 

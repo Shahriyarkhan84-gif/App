@@ -24,7 +24,16 @@ async function rateLimit(env: Env, phone: string, kind: 'send' | 'verify', limit
 }
 
 function twilioAuth(env: Env): string {
-  return 'Basic ' + btoa(`${env.TWILIO_ACCOUNT_SID}:${env.TWILIO_AUTH_TOKEN}`);
+  // Either credential pair authenticates the same Twilio account; an API Key doesn't need the
+  // Account SID alongside it (Twilio docs: API Key SID + Secret is a full replacement for
+  // Account SID + Auth Token in Basic auth).
+  const user = env.TWILIO_API_KEY_SID ?? env.TWILIO_ACCOUNT_SID;
+  const pass = env.TWILIO_API_KEY_SECRET ?? env.TWILIO_AUTH_TOKEN;
+  if (!user || !pass) {
+    console.error('twilio auth not configured: set TWILIO_API_KEY_SID/SECRET or TWILIO_ACCOUNT_SID/AUTH_TOKEN');
+    throw UNAVAILABLE;
+  }
+  return 'Basic ' + btoa(`${user}:${pass}`);
 }
 
 export async function sendPhoneCode(env: Env, phoneInput: unknown): Promise<{ ok: true }> {
