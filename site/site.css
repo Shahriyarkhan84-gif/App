@@ -166,12 +166,15 @@ footer .wrap { flex-direction: column; text-align: center; }
 footer nav { justify-content: center; }
 @media (max-width: 760px) {
   .wide-only { display: none; }
-  .hosts { overflow: hidden; padding: 26px 0 18px; }
-  .strip { justify-content: flex-start; width: max-content; gap: 12px; padding-left: 20px; animation: slide 8s linear infinite; }
-  .hc, .hc.big { display: block; flex: 0 0 169px; height: 220px; border: 0; border-radius: 16px; }
+  .hosts { padding: 26px 0 18px; }
+  /* Swipeable horizontal carousel (owner, 25 Dec 2026: "set in horizontal sliding" — the auto-scrolling
+     strip below this width used to overflow into a vertical stack instead). Real scroll, not a CSS
+     animation: works everywhere, needs no JS, and naturally respects prefers-reduced-motion since
+     nothing moves on its own. */
+  .strip { justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; padding: 4px 20px; scrollbar-width: none; }
+  .strip::-webkit-scrollbar { display: none; }
+  .hc, .hc.big { display: block; flex: 0 0 72%; max-width: 260px; height: 220px; border: 0; border-radius: 16px; scroll-snap-align: center; }
   .hc.wide-only { display: none; }
   .stores { gap: 8px; }
   .store { flex: 1 1 0; width: auto; min-width: 0; }
 }
-@keyframes slide { to { transform: translateX(-724px); } }
-@media (prefers-reduced-motion: reduce) { .strip { animation: none; } }
