@@ -10,12 +10,13 @@ import { Button, Text } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
 import { toE164 } from '@/lib/phone';
 
-type Step = 'details' | 'phone_code' | 'email_code';
+type Step = 'details' | 'phone' | 'phone_code' | 'email_code';
 
 /**
  * Finishes a sign-up Clerk left at `missing_requirements`: Google/Apple (and the
  * email form) only supply some of the fields the Clerk instance requires, e.g.
- * username, phone number or password. Asks for exactly what's missing, verifies
+ * username, phone number or password. Asks for exactly what's missing — name/username/
+ * password on one screen, then phone number (skippable) on its own screen — verifies
  * the phone or email by code if needed, then activates the session.
  */
 export default function CompleteSignUpScreen() {
@@ -38,6 +39,7 @@ export default function CompleteSignUpScreen() {
     phoneNumber: missing.includes('phone_number') || (signUp?.unverifiedFields ?? []).includes('phone_number'),
     password: missing.includes('password'),
   };
+  const hasDetailNeeds = needs.username || needs.firstName || needs.lastName || needs.password;
 
   // Nothing to finish (opened directly, or the sign-up expired): back to the start.
   // 'complete' is left alone: advance() is already taking the user home.
@@ -45,6 +47,11 @@ export default function CompleteSignUpScreen() {
     const status = signUp?.status;
     if (isLoaded && status !== 'missing_requirements' && status !== 'complete') router.replace('/welcome');
   }, [isLoaded, signUp?.status]);
+
+  // Google/Apple sign-up can leave only the phone number missing — start there instead
+  // of showing an empty "details" screen first. Derived at render time (not an effect):
+  // once `step` is explicitly set elsewhere (onSaveDetails, onSkipPhone, …) it takes over.
+  const effectiveStep: Step = step === 'details' && !hasDetailNeeds && needs.phoneNumber ? 'phone' : step;
 
   /** Moves to whatever Clerk still needs after an update/verification. */
   const advance = async () => {
@@ -61,6 +68,11 @@ export default function CompleteSignUpScreen() {
       await s.prepareEmailAddressVerification({ strategy: 'email_code' });
       setCode('');
       setStep('email_code');
+    } else if (s.missingFields.includes('phone_number')) {
+      // Skipped, but this Clerk instance still requires a phone number — send them back
+      // to that screen with a clear reason rather than a generic "still needed" message.
+      setStep('phone');
+      setError('A phone number is still required to finish creating your account.');
     } else {
       setStep('details');
       setError(`Still needed: ${s.missingFields.join(', ').replace(/_/g, ' ')}.`);
@@ -79,14 +91,23 @@ export default function CompleteSignUpScreen() {
     }
   };
 
-  const onSave = () =>
+  const onSaveDetails = () =>
     run(async () => {
-      const params = Object.fromEntries(
-        (Object.keys(needs) as (keyof typeof needs)[]).filter((k) => needs[k]).map((k) => [k, k === 'phoneNumber' ? normalizePhone(values[k]) : values[k].trim()]),
-      );
-      await signUp!.update(params);
+      const keys = (Object.keys(needs) as (keyof typeof needs)[]).filter((k) => needs[k] && k !== 'phoneNumber');
+      if (keys.length > 0) await signUp!.update(Object.fromEntries(keys.map((k) => [k, values[k].trim()])));
+      const s = clerk.client?.signUp ?? signUp!;
+      if (s.missingFields.includes('phone_number') || s.unverifiedFields.includes('phone_number')) setStep('phone');
+      else await advance();
+    });
+
+  const onSavePhone = () =>
+    run(async () => {
+      await signUp!.update({ phoneNumber: normalizePhone(values.phoneNumber) });
       await advance();
     });
+
+  // Phone is asked for again later (e.g. before a withdrawal) — it doesn't have to be set now.
+  const onSkipPhone = () => run(async () => { await advance(); });
 
   const [resent, setResent] = useState(false);
   const onResend = () =>
@@ -110,8 +131,8 @@ export default function CompleteSignUpScreen() {
     return error ? <AuthShell title="Almost there" subtitle={error}><Button title="Back to start" variant="ghost" onPress={() => router.replace('/welcome')} /></AuthShell> : <StateView state={{ kind: 'loading' }} />;
   }
 
-  if (step !== 'details') {
-    const target = step === 'phone_code' ? (values.phoneNumber && normalizePhone(values.phoneNumber)) || 'your phone' : signUp.emailAddress ?? 'your email';
+  if (effectiveStep === 'phone_code' || effectiveStep === 'email_code') {
+    const target = effectiveStep === 'phone_code' ? (values.phoneNumber && normalizePhone(values.phoneNumber)) || 'your phone' : signUp.emailAddress ?? 'your email';
     return (
       <AuthShell title={step === 'phone_code' ? 'Check your messages' : 'Check your email'} subtitle={`We sent a 6-digit code to ${target}.`}>
         <OtpInput value={code} onChange={(v) => { setCode(v); setError(null); }} onComplete={(v) => void onVerify(v)} error={!!error} disabled={loading} />
@@ -124,9 +145,22 @@ export default function CompleteSignUpScreen() {
   }
 
   const set = (k: keyof typeof values) => (v: string) => setValues((prev) => ({ ...prev, [k]: v }));
+
+  if (effectiveStep === 'phone') {
+    return (
+      <AuthShell title="Add your phone number" subtitle="You can skip this for now and add it later from your account.">
+        <Field label="Phone number" value={values.phoneNumber} onChangeText={set('phoneNumber')} keyboardType="phone-pad" autoComplete="tel" placeholder="+92 300 1234567" autoFocus />
+        <FormError message={error} />
+        <Button title="Continue" loading={loading} disabled={!values.phoneNumber.trim()} onPress={onSavePhone} />
+        <Button title="Skip for now" variant="ghost" loading={loading} onPress={onSkipPhone} />
+      </AuthShell>
+    );
+  }
+
   // Usernames follow the Clerk rule (8–20 characters), checked here so the user isn't surprised later.
   const usernameOk = !needs.username || (values.username.trim().length >= 8 && values.username.trim().length <= 20);
-  const ready = usernameOk && (Object.keys(needs) as (keyof typeof needs)[]).every((k) => !needs[k] || values[k].trim().length > 0);
+  const detailKeys: (keyof typeof needs)[] = ['firstName', 'lastName', 'username', 'password'];
+  const ready = usernameOk && detailKeys.every((k) => !needs[k] || values[k].trim().length > 0);
 
   return (
     <AuthShell title="Finish your profile" subtitle={`Just a few more details to create your ${brand.name} account.`}>
@@ -136,12 +170,9 @@ export default function CompleteSignUpScreen() {
       {needs.username && values.username.trim().length > 0 && !usernameOk && (
         <Text variant="caption" color={c.danger}>Usernames are 8–20 characters ({values.username.trim().length} now).</Text>
       )}
-      {needs.phoneNumber && (
-        <Field label="Phone number" value={values.phoneNumber} onChangeText={set('phoneNumber')} keyboardType="phone-pad" autoComplete="tel" placeholder="+92 300 1234567" />
-      )}
       {needs.password && <Field label="Password" value={values.password} onChangeText={set('password')} secureTextEntry autoComplete="new-password" />}
       <FormError message={error} />
-      <Button title="Continue" loading={loading} disabled={!ready} onPress={onSave} />
+      <Button title="Continue" loading={loading} disabled={!ready} onPress={onSaveDetails} />
     </AuthShell>
   );
 }
