@@ -1,0 +1,31 @@
+# Zynalive read-only MCP server on Cloudflare Workers. Protected by Clerk OAuth: an MCP client must
+# present a Clerk OAuth access token whose audience is exactly the resource URL below (never a Clerk
+# session token). Deploy: npm run deploy (needs a Cloudflare API token with Workers Scripts Edit and
+# D1 Edit, plus permission to manage the custom domain below). Secret (never in this file):
+#   wrangler secret put CLERK_SECRET_KEY
+#
+# One-time manual steps this file can't do:
+#   1. In the Clerk Dashboard for the zynalive production instance, turn on "Include Audience" for
+#      OAuth access tokens (Configure → OAuth Applications, or wherever Clerk's MCP setup guide points
+#      for this Clerk version) — without it, tokens carry no `aud` claim for this Worker to check.
+#   2. Confirm the zynalive.com zone is on this Cloudflare account (it is, per the ongoing Cloudflare
+#      migration) — `wrangler deploy` then provisions the mcp.zynalive.com custom domain itself.
+name = "zynalive-mcp"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+# @clerk/mcp-tools imports node:async_hooks — without this flag the Worker can throw at runtime.
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Clerk publishable keys are public by design (same value as EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY in the
+# app) — safe to commit. Only CLERK_SECRET_KEY is a secret.
+CLERK_PUBLISHABLE_KEY = "pk_live_Y2xlcmsuenluYWxpdmUuY29tJA"
+
+[[routes]]
+pattern = "mcp.zynalive.com"
+custom_domain = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "zynalive-db"
+database_id = "172774f3-99f3-42b6-b05a-16a79bf12120"
