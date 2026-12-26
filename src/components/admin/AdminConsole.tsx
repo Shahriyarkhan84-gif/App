@@ -170,6 +170,11 @@ function CreateStaffIdSheet({ visible, onClose, onCreated }: { visible: boolean;
   );
 }
 
+/** Keys match supabase/migrations/20261226230000_admin_permissions.sql's check constraint. */
+const ADMIN_PERMISSIONS = ['users', 'hosts', 'agencies', 'moderation', 'support'] as const;
+type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
+const PERMISSION_LABELS: Record<AdminPermission, string> = { users: 'Users', hosts: 'Hosts', agencies: 'Agencies', moderation: 'Moderation', support: 'Support' };
+
 function AdminsStaffSection() {
   const supabase = useSupabase();
   const { c } = useTheme();
@@ -178,6 +183,16 @@ function AdminsStaffSection() {
   const { profile } = useProfile();
   const [createOpen, setCreateOpen] = useState(false);
   const { data, error, loading, reload } = useFocusedAsync(() => rpc<StaffRow[]>(supabase, 'list_staff_accounts', {}), []);
+  const superAdminIds = (data ?? []).filter((s) => s.role === 'SUPER_ADMIN').map((s) => s.id);
+  const { data: permsByUser, reload: reloadPerms } = useFocusedAsync(async () => {
+    const entries = await Promise.all(superAdminIds.map(async (id) =>
+      [id, await rpc<AdminPermission[]>(supabase, 'admin_permissions_for', { p_user: id })] as const));
+    return Object.fromEntries(entries) as Record<string, AdminPermission[]>;
+  }, [superAdminIds.join(',')]);
+  const togglePermission = (userId: string, current: AdminPermission[], perm: AdminPermission) => {
+    const next = current.includes(perm) ? current.filter((p) => p !== perm) : [...current, perm];
+    void act('set_admin_permissions', { p_user: userId, p_permissions: next }, reloadPerms);
+  };
   return (
     <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: (d) => d.length === 0, empty: { title: 'No staff accounts yet' } })}>
       <ScrollView contentContainerStyle={listStyle}>
@@ -201,6 +216,17 @@ function AdminsStaffSection() {
                       [{ text: 'Cancel', style: 'cancel' }, { text: 'Change role', onPress: () => void act('set_user_role', { p_user: s.id, p_role: r }, reload) }])} />
                 ))}
               </Row>
+            )}
+            {s.role === 'SUPER_ADMIN' && (
+              <View style={{ gap: 4 }}>
+                <Text variant="caption" muted>Admin areas (unchecked areas are hidden from them)</Text>
+                <Row gap={8} style={{ flexWrap: 'wrap' }}>
+                  {ADMIN_PERMISSIONS.map((perm) => (
+                    <Chip key={perm} label={PERMISSION_LABELS[perm]} selected={(permsByUser?.[s.id] ?? []).includes(perm)}
+                      onPress={offline ? undefined : () => togglePermission(s.id, permsByUser?.[s.id] ?? [], perm)} />
+                  ))}
+                </Row>
+              </View>
             )}
           </Card>
         ))}
