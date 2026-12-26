@@ -139,10 +139,10 @@ async function pickPhoto(aspect: [number, number]) {
 /** Resizes to `width`, uploads to avatars/<user>/ and returns the storage path. */
 async function uploadPhoto(supabase: Supabase, userId: string, asset: ImagePicker.ImagePickerAsset, width: number, prefix: string) {
   const ref = await ImageManipulator.manipulate(asset.uri).resize({ width }).renderAsync();
-  const out = await ref.saveAsync({ compress: 0.8, format: SaveFormat.JPEG });
+  const out = await ref.saveAsync({ compress: 0.8, format: SaveFormat.WEBP });
   const body = await (await fetch(out.uri)).arrayBuffer();
-  const path = `${userId}/${prefix}-${Date.now()}.jpg`;
-  const { error } = await supabase.storage.from('avatars').upload(path, body, { contentType: 'image/jpeg' });
+  const path = `${userId}/${prefix}-${Date.now()}.webp`;
+  const { error } = await supabase.storage.from('avatars').upload(path, body, { contentType: 'image/webp' });
   if (error) throw error;
   return path;
 }

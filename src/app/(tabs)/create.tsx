@@ -183,10 +183,10 @@ export default function CreateScreen() {
     try {
       await ensureHost();
       const ref = await ImageManipulator.manipulate(picked.assets[0].uri).resize({ width: 900 }).renderAsync();
-      const out = await ref.saveAsync({ compress: 0.8, format: SaveFormat.JPEG });
+      const out = await ref.saveAsync({ compress: 0.8, format: SaveFormat.WEBP });
       const body = await (await fetch(out.uri)).arrayBuffer();
-      const path = `${profile.id}/cover-${Date.now()}.jpg`;
-      const { error } = await supabase.storage.from('covers').upload(path, body, { contentType: 'image/jpeg' });
+      const path = `${profile.id}/cover-${Date.now()}.webp`;
+      const { error } = await supabase.storage.from('covers').upload(path, body, { contentType: 'image/webp' });
       if (error) throw error;
       await rpc(supabase, 'set_room_cover', { p_path: path });
       track('cover_set', {});
