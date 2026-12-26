@@ -35,6 +35,36 @@ There are two backends in this repo. The live one is Supabase; the NestJS one is
 | 05 | Authentication | Clerk sign-in, its token signs database access | JWT + refresh tokens + OTP + 2FA in `apps/api` | ✅ | Push notifications (`expo-notifications`) and SMS |
 | 06 | Deployment | Supabase migrations, EAS builds, CI in `.github/workflows/ci.yml` | Docker + Kubernetes plan | 🟡 | `expo-updates` is installed; make one build, then ship changes over the air; set up Play Billing for Android coin purchases |
 
+### Gradual releases (OTA updates)
+
+`eas update` publishes a JS/asset change over the air to everyone on a channel at once unless told
+otherwise. For anything riskier than a copy fix, roll it out in stages instead:
+
+1. **Publish at a small percentage** (catches a broken update before it reaches everyone):
+   ```bash
+   npx eas-cli@latest update --branch production --rollout-percentage 10 --message "short description"
+   ```
+   Users not in the rollout keep getting the previous update on that branch.
+2. **Watch for problems** before widening: Sentry (`mcp__Expo__sentry_issue` / the Expo dashboard) for
+   new crashes or errors, and the `health-check` Edge Function's own alerts, for at least a few hours
+   of real traffic.
+3. **Widen the same rollout** (does not publish a new update, just changes who gets the existing one):
+   ```bash
+   npx eas-cli@latest update:edit --branch production --rollout-percentage 50
+   # ...then, once that looks fine too:
+   npx eas-cli@latest update:edit --branch production --rollout-percentage 100
+   ```
+4. **Roll back** if something's wrong at any stage — republishes the last known-good update to
+   everyone on the branch:
+   ```bash
+   npx eas-cli@latest update:republish --branch production --group <previous-good-update-group-id>
+   ```
+   (`npx eas-cli@latest update:list --branch production` finds that group id.)
+
+Use the `preview` branch/channel for internal testing before any of this — only roll out gradually on
+`production`. A native-code change (new permission, new native module) needs a full EAS build and
+store submission instead; this only covers JS/asset-only changes `expo-updates` can deliver.
+
 Rules that stay in force at every backend step (from `AGENTS.md`): never trust the client for roles, balances, prices or payment success; coins are credited only from the verified Stripe webhook; every schema change gets row-level security and a test in `supabase/tests/10_must_pass.sql`.
 
 ## Full Stack roadmap (Frontend → Backend → Database → APIs → Deployment)
