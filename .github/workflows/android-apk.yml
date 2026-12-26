@@ -68,12 +68,15 @@ jobs:
           echo "APK_NAME=zynalive-${VERSION}-build${GITHUB_RUN_NUMBER}.apk" >> "$GITHUB_ENV"
           echo "APP_VERSION=${VERSION}" >> "$GITHUB_ENV"
           cp android/app/build/outputs/apk/release/app-release.apk "zynalive-${VERSION}-build${GITHUB_RUN_NUMBER}.apk"
+      # Run 38 (26 Dec 2026) failed here: the account's artifact storage was full. This copy is only a
+      # spare, so it must not stop the release and public download below.
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: ${{ env.APK_NAME }}
           path: ${{ env.APK_NAME }}
           retention-days: 30
-      # The APK is already saved as a run artifact above; if GitHub refuses the release (run 5 got a
+      # The APK is normally also saved as a run artifact above; if GitHub refuses the release (run 5 got a
       # 403 "Resource not accessible by integration"), keep the run green so that download still counts.
       - uses: softprops/action-gh-release@v2
         continue-on-error: true

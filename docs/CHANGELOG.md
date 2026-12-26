@@ -1,5 +1,9 @@
 # Changelog
 
+## 26 Dec 2026: full file storage no longer blocks the APK download
+
+- APK build 38 failed at the spare artifact upload ("Artifact storage quota has been hit"), which skipped the release and the public download. That step may now fail without stopping the build.
+
 ## 24 Dec 2026: orange download-only website
 
 - New home page (Figma "B · Orange") with Download APK and iOS "coming soon"; orange theme and Poppins on every website page.
