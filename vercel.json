@@ -6,7 +6,7 @@
   "redirects": [
     {
       "source": "/downloadapk",
-      "destination": "https://github.com/Shahriyarkhan84-gif/zynalive-download/releases/latest/download/zynalive.apk",
+      "destination": "https://dl.zynalive.com/zynalive.apk",
       "permanent": false
     },
     {
