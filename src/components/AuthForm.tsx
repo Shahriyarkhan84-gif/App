@@ -60,6 +60,29 @@ export function pendingTaskMessage(task?: { key?: string } | null) {
   return task?.key ? `${PENDING_TASK_MESSAGE} (step: ${task.key})` : PENDING_TASK_MESSAGE;
 }
 
+/**
+ * True for Clerk's "no account with that identifier" error. Callers that let someone probe whether
+ * an email/phone has an account (password reset, sign-up's "email in use" check) should treat this
+ * the same as success instead of surfacing it — same enumeration-safe rule id-sign-in and phone-otp
+ * already apply server-side (supabase/functions/id-sign-in, phone-otp): "never says whether an
+ * account exists."
+ */
+export function isUnknownIdentifierError(err: unknown) {
+  return isClerkAPIResponseError(err) && err.errors.some((e) => e.code === 'form_identifier_not_found');
+}
+
+/**
+ * Error message for an email/password sign-in attempt (sign-in.tsx, StaffSignIn.tsx): an unknown
+ * email and a wrong password get the identical message, same wording id-sign-in uses server-side
+ * ("That ID or password is not right.") — so failed sign-ins never reveal whether an account exists.
+ */
+export function signInErrorMessage(err: unknown) {
+  if (isClerkAPIResponseError(err) && err.errors.some((e) => e.code === 'form_identifier_not_found' || e.code === 'form_password_incorrect')) {
+    return 'That email or password is not right.';
+  }
+  return clerkErrorMessage(err);
+}
+
 export function clerkErrorMessage(err: unknown) {
   if (isClerkAPIResponseError(err)) return err.errors[0]?.longMessage ?? err.errors[0]?.message ?? 'Request failed';
   // Lost connections get friendly copy; app error codes get theirs; anything else keeps its own message.

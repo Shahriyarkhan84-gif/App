@@ -2,7 +2,7 @@ import { useClerk, useSignIn } from '@clerk/clerk-expo';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { AuthShell, clerkErrorMessage, Field, FormError, pendingTaskMessage, useRedirectWhenSignedIn } from '@/components/AuthForm';
+import { AuthShell, clerkErrorMessage, Field, FormError, isUnknownIdentifierError, pendingTaskMessage, useRedirectWhenSignedIn } from '@/components/AuthForm';
 import { OtpInput } from '@/components/OtpInput';
 import { SecondFactorStep } from '@/components/SecondFactorStep';
 import { Button } from '@/components/ui';
@@ -43,7 +43,13 @@ function ForgotPasswordScreen() {
 
   const onSendCode = () =>
     run(async () => {
-      await signIn!.create({ strategy: 'reset_password_email_code', identifier: email.trim() });
+      try {
+        await signIn!.create({ strategy: 'reset_password_email_code', identifier: email.trim() });
+      } catch (err) {
+        // Never reveal whether an email has an account (same rule id-sign-in/phone-otp apply
+        // server-side): act exactly as if a code was sent.
+        if (!isUnknownIdentifierError(err)) throw err;
+      }
       setCodeSent(true);
     });
 

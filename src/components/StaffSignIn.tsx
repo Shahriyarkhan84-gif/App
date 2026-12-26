@@ -4,7 +4,7 @@ import { Link, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 
-import { clerkErrorMessage, pendingTaskMessage, rememberAuthMethod } from './AuthForm';
+import { clerkErrorMessage, pendingTaskMessage, rememberAuthMethod, signInErrorMessage } from './AuthForm';
 import { OtpInput } from './OtpInput';
 import { Button, GlassPanel, GlowBackdrop, Text } from './ui';
 import { brand } from '@/lib/brand';
@@ -92,7 +92,7 @@ export function StaffSignIn({ portal }: { portal: PortalHost }) {
       }
       setError('This account can\'t sign in here yet. Ask your Zynalive admin for help.');
     } catch (e) {
-      setError(clerkErrorMessage(e));
+      setError(signInErrorMessage(e));
     } finally {
       setLoading(false);
     }
