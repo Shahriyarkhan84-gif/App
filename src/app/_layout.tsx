@@ -165,6 +165,18 @@ function AgeGate() {
   return null;
 }
 
+/** A banned account is sent to /restricted instead of browsing the app read-only. */
+function BannedGate() {
+  const { isSignedIn } = useAuth();
+  const { profile } = useProfile();
+  const pathname = usePathname();
+  const banned = profile?.status === 'banned';
+  useEffect(() => {
+    if (isSignedIn && banned && pathname !== '/restricted') router.replace('/restricted' as never);
+  }, [isSignedIn, banned, pathname]);
+  return null;
+}
+
 function RootNavigator() {
   const { isSignedIn } = useAuth();
   const { c } = useTheme();
@@ -184,6 +196,7 @@ function RootNavigator() {
       <Stack.Protected guard={!!isSignedIn}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'fade' }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
+        <Stack.Screen name="restricted" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="live/[roomId]" options={{ headerShown: false, animation: 'fade' }} />
         <Stack.Protected guard={hasFeature('partyRooms')}>
           <Stack.Screen name="party/[roomId]" options={{ headerShown: false, animation: 'fade' }} />
@@ -324,6 +337,7 @@ function RootLayout() {
                 <IdentityAndScreens />
                 <SubdomainHome />
                 <AgeGate />
+                <BannedGate />
                 <ReferralClaim />
                 <PushNotifications />
                 <StatusBar style={isDark ? 'light' : 'dark'} />
