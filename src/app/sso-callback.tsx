@@ -1,8 +1,9 @@
 import { useAuth, useClerk, useSignUp } from '@clerk/clerk-expo';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 
-import { StateView } from '@/components/StateView';
+import { useTheme } from '@/lib/theme';
 
 // Google/Apple sign-in (SocialButtons in AuthForm.tsx) opens the OAuth sheet with
 // redirectUrl: zynalive://sso-callback. Expo Router needs a real route at that path
@@ -14,6 +15,7 @@ export default function SSOCallback() {
   const { isLoaded, isSignedIn } = useAuth();
   const { signUp } = useSignUp();
   const clerk = useClerk();
+  const { c } = useTheme();
   const needsMoreInfo = signUp?.status === 'missing_requirements';
 
   useEffect(() => {
@@ -40,5 +42,10 @@ export default function SSOCallback() {
     return () => clearTimeout(t);
   }, [isLoaded, isSignedIn, needsMoreInfo, clerk]);
 
-  return <StateView state={{ kind: 'loading' }} />;
+  // A spinner, not StateView's skeleton card (that's for content lists, not a sign-in hand-off).
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+      <ActivityIndicator size="large" color={c.primary} />
+    </View>
+  );
 }
