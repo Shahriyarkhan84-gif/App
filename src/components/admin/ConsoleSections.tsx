@@ -3,13 +3,13 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 
-import { AdminCard, listStyle, useAct } from '@/components/admin/shared';
+import { AdminCard, listStyle, useAct, usePaginatedRpc } from '@/components/admin/shared';
 import { resolveState, StateView } from '@/components/StateView';
 import { Avatar, Button, Chip, Input, Row, Sheet, Text } from '@/components/ui';
 import { U } from '@/lib/brand';
 import { Alert } from '@/lib/alert';
 import { rpc } from '@/lib/api';
-import { useFocusedAsync, useOffline } from '@/lib/hooks';
+import { useDebouncedValue, useFocusedAsync, useOffline } from '@/lib/hooks';
 import { useSupabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
 import { formatMoney } from '@/lib/types';
@@ -147,8 +147,10 @@ export function UsersSection({ variant }: { variant: 'admin' | 'owner' }) {
   const supabase = useSupabase();
   const offline = useOffline();
   const [q, setQ] = useState('');
+  const debouncedQ = useDebouncedValue(q);
   const [filter, setFilter] = useState<(typeof USER_FILTERS)[number]>('All');
-  const { data, error, loading, reload } = useFocusedAsync(() => rpc<UserRow[]>(supabase, 'admin_users', { p_q: q.trim() || null, p_limit: 100 }), [q]);
+  const { rows: data, error, loading, reload, hasMore, loadingMore, loadMore } =
+    usePaginatedRpc<UserRow>(supabase, 'admin_users', { p_q: debouncedQ.trim() || null });
   const shown = (data ?? []).filter((u) =>
     filter === 'All' ? true : filter === 'Hosts' ? u.is_host : filter === 'Restricted' ? u.status === 'restricted'
       : filter === 'Banned' ? u.status === 'banned' : ['OWNER_ADMIN', 'SUPER_ADMIN', 'AGENCY_ADMIN', 'AGENCY_MEMBER'].includes(u.role));
@@ -175,6 +177,7 @@ export function UsersSection({ variant }: { variant: 'admin' | 'owner' }) {
             };
           })}
         />
+        {hasMore && <Button title="Load more" variant="secondary" loading={loadingMore} onPress={loadMore} />}
       </StateView>
     </ScrollView>
   );
@@ -194,10 +197,12 @@ export function HostsSection() {
   const offline = useOffline();
   const act = useAct();
   const [q, setQ] = useState('');
+  const debouncedQ = useDebouncedValue(q);
   const [filter, setFilter] = useState<(typeof HOST_FILTERS)[number]>('All');
   const [sheet, setSheet] = useState<null | { host: HostRow; to: 'active' | 'suspended' }>(null);
   const status = filter === 'Not verified' ? 'unverified' : filter === 'Suspended' ? 'suspended' : null;
-  const { data, error, loading, reload } = useFocusedAsync(() => rpc<HostRow[]>(supabase, 'admin_hosts', { p_q: q.trim() || null, p_status: status, p_limit: 100 }), [q, status]);
+  const { rows: data, error, loading, reload, hasMore, loadingMore, loadMore } =
+    usePaginatedRpc<HostRow>(supabase, 'admin_hosts', { p_q: debouncedQ.trim() || null, p_status: status });
   const shown = (data ?? []).filter((h) => (filter === 'Live now' ? h.live : true));
   const verified = (v: string): [string, Tone] => (v === 'approved' ? ['Verified', 'good'] : v === 'declined' ? ['Declined', 'bad'] : v === 'unverified' ? ['Not started', 'muted'] : ['In review', 'warn']);
   return (
@@ -229,6 +234,7 @@ export function HostsSection() {
             ],
           }))}
         />
+        {hasMore && <Button title="Load more" variant="secondary" loading={loadingMore} onPress={loadMore} />}
       </StateView>
       {sheet && (
         <ReasonSheet visible danger={sheet.to === 'suspended'}
@@ -308,9 +314,11 @@ export function PaymentsSection() {
   const supabase = useSupabase();
   const offline = useOffline();
   const [q, setQ] = useState('');
+  const debouncedQ = useDebouncedValue(q);
   const [filter, setFilter] = useState<(typeof PAY_FILTERS)[number]>('All');
   const status = filter === 'All' ? null : filter === 'Disputed' ? 'disputed' : filter.toLowerCase();
-  const { data, error, loading, reload } = useFocusedAsync(() => rpc<PaymentRow[]>(supabase, 'admin_payments', { p_q: q.trim() || null, p_status: status, p_limit: 100 }), [q, status]);
+  const { rows: data, error, loading, reload, hasMore, loadingMore, loadMore } =
+    usePaginatedRpc<PaymentRow>(supabase, 'admin_payments', { p_q: debouncedQ.trim() || null, p_status: status });
   const tone = (s: string): Tone => (s === 'paid' ? 'good' : s === 'refunded' ? 'warn' : s.startsWith('dispute') || s === 'failed' ? 'bad' : 'muted');
   return (
     <ScrollView contentContainerStyle={listStyle} keyboardShouldPersistTaps="handled">
@@ -331,6 +339,7 @@ export function PaymentsSection() {
             ],
           }))}
         />
+        {hasMore && <Button title="Load more" variant="secondary" loading={loadingMore} onPress={loadMore} />}
       </StateView>
     </ScrollView>
   );

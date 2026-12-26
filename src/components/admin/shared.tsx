@@ -1,8 +1,10 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { Alert } from '@/lib/alert';
 import { rpc } from '@/lib/api';
 import { friendlyError } from '@/lib/errors';
+import { useFocusedAsync } from '@/lib/hooks';
 import { useSupabase } from '@/lib/supabase';
 import { GlassPanel } from '@/components/ui';
 
@@ -16,6 +18,41 @@ export function useAct() {
     } catch (e) {
       Alert.alert('Action failed', friendlyError(e));
     }
+  };
+}
+
+/**
+ * A "Load more"-paginated admin list RPC (admin_users, admin_hosts, admin_payments — each takes
+ * p_q/p_status-style filter args plus p_limit/p_offset). Resets to page 0 whenever the filter args
+ * change; each `loadMore()` appends the next page onto what's already loaded.
+ */
+export function usePaginatedRpc<Row>(supabase: SupabaseClient, fn: string, filterArgs: Record<string, unknown>, pageSize = 100) {
+  const filterKey = JSON.stringify(filterArgs);
+  const [page, setPage] = useState(0);
+  const [rows, setRows] = useState<Row[]>([]);
+  // Reset to page 0 the moment the filters change, during render rather than a post-render effect
+  // (https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes).
+  const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
+  if (filterKey !== prevFilterKey) {
+    setPrevFilterKey(filterKey);
+    setPage(0);
+    setRows([]);
+  }
+  const { data, error, loading, reload } = useFocusedAsync(
+    () => rpc<Row[]>(supabase, fn, { ...filterArgs, p_limit: pageSize, p_offset: page * pageSize }),
+    [filterKey, page],
+  );
+  const [prevData, setPrevData] = useState<Row[] | undefined>(undefined);
+  if (data && data !== prevData) {
+    setPrevData(data);
+    setRows((prev) => (page === 0 ? data : [...prev, ...data]));
+  }
+  return {
+    rows, error, reload,
+    loading: loading && page === 0,
+    loadingMore: loading && page > 0,
+    hasMore: (data?.length ?? 0) === pageSize,
+    loadMore: () => setPage((p) => p + 1),
   };
 }
 
