@@ -48,6 +48,7 @@ const MESSAGES: Record<string, string> = {
   not_a_reseller: 'Only active official resellers can do this.',
   invalid_amount: 'Enter a valid amount.',
   insufficient_stock: `Not enough ${U.spend} in stock.`,
+  below_minimum_startup_stock: `A new reseller's first top-up must be at least 10,000 ${U.spend}.`,
   insufficient_balance: `Not enough ${U.spend} in the agency balance.`,
   invalid_ref: 'Enter the payout reference.',
   agency_inactive: 'This agency is suspended.',
