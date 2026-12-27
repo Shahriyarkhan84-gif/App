@@ -196,7 +196,7 @@ app.get('/media/*', async (c) => {
   return new Response(obj.body, { headers: { 'Content-Type': obj.httpMetadata?.contentType ?? 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000, immutable' } });
 });
 
-// ---------- phone sign-in (Twilio Verify + Clerk sign-in ticket) ----------
+// ---------- phone sign-in (Didit phone verification + Clerk sign-in ticket) ----------
 app.post('/v1/auth/phone/send', async (c) => {
   const { phone, channel } = await c.req.json().catch(() => ({})) as { phone?: unknown; channel?: unknown };
   return c.json(await sendPhoneCode(c.env, phone, channel));
