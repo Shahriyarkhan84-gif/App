@@ -18,6 +18,13 @@ create or replace function auth.uid() returns uuid language sql stable
 as $$ select nullif(auth.jwt() ->> 'sub', '')::uuid $$;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 
+create schema if not exists realtime;
+grant usage on schema realtime to anon, authenticated, service_role;
+-- No local Realtime server to actually deliver to; triggers just need the call to succeed.
+create or replace function realtime.send(payload jsonb, event text, topic text, private boolean default true)
+returns void language sql as $$ select 1 $$;
+grant execute on function realtime.send(jsonb, text, text, boolean) to anon, authenticated, service_role;
+
 grant usage on schema public to anon, authenticated, service_role;
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
