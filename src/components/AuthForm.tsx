@@ -240,6 +240,12 @@ export function useSSOSignIn(onError: (message: string) => void) {
         );
       }
     } catch (err) {
+      // This device is already signed in (e.g. a stale sign-in screen left open) -- not a failure.
+      if (isAlreadySignedInError(err)) {
+        void rememberAuthMethod(strategy);
+        router.replace('/');
+        return;
+      }
       onError(clerkErrorMessage(err));
     } finally {
       setPending(null);

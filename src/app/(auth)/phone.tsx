@@ -3,7 +3,7 @@ import { Redirect, router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { AuthShell, clerkErrorMessage, Field, FormError, pendingTaskMessage, rememberAuthMethod, useRedirectWhenSignedIn } from '@/components/AuthForm';
+import { AuthShell, clerkErrorMessage, Field, FormError, isAlreadySignedInError, pendingTaskMessage, rememberAuthMethod, useRedirectWhenSignedIn } from '@/components/AuthForm';
 import { OtpInput } from '@/components/OtpInput';
 import { Button, Text } from '@/components/ui';
 import { callWorker } from '@/lib/api';
@@ -54,6 +54,11 @@ function PhoneScreen() {
     try {
       await fn();
     } catch (err) {
+      // This device is already signed in (e.g. a stale sign-in screen left open) -- not a failure.
+      if (isAlreadySignedInError(err)) {
+        void rememberAuthMethod('phone');
+        return router.replace('/');
+      }
       // Codes from the server (wrong_code, rate_limited, …) get friendly text; Clerk errors keep theirs.
       setError(errorCode(err) !== 'unknown' ? friendlyError(err) : clerkErrorMessage(err));
     } finally {

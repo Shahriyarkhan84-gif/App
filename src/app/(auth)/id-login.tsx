@@ -2,7 +2,7 @@ import { useClerk, useSignIn } from '@clerk/clerk-expo';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 
-import { AuthShell, clerkErrorMessage, Field, FormError, pendingTaskMessage, rememberAuthMethod, useRedirectWhenSignedIn } from '@/components/AuthForm';
+import { AuthShell, clerkErrorMessage, Field, FormError, isAlreadySignedInError, pendingTaskMessage, rememberAuthMethod, useRedirectWhenSignedIn } from '@/components/AuthForm';
 import { Button } from '@/components/ui';
 import { invokeFn } from '@/lib/api';
 import { errorCode, friendlyError } from '@/lib/errors';
@@ -61,6 +61,11 @@ function IdLoginScreen({ portal }: { portal: 'agency' | 'reseller' | null }) {
       if (clerk.session?.currentTask) return setError(pendingTaskMessage(clerk.session.currentTask));
       router.replace('/');
     } catch (err) {
+      // This device is already signed in (e.g. a stale sign-in screen left open) -- not a failure.
+      if (isAlreadySignedInError(err)) {
+        void rememberAuthMethod('id');
+        return router.replace('/');
+      }
       // Codes from the server (wrong_id_or_password, rate_limited, …) get friendly text; Clerk errors keep theirs.
       setError(errorCode(err) !== 'unknown' ? friendlyError(err) : clerkErrorMessage(err));
     } finally {
