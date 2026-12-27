@@ -64,7 +64,15 @@ app.get('/health', async (c) => {
       didit = r.status === 401 || r.status === 403 ? 'unauthorized' : r.ok ? 'ok' : 'error';
     } catch { didit = 'error'; }
   }
-  return c.json({ ok: true, schema: row?.version ?? null, clerk_keys: clerkKeys, didit });
+  // Is CLERK_SECRET_KEY set to a real key? GET /v1/users?limit=1 is read-only, no side effects.
+  let clerkSecret: 'ok' | 'not_configured' | 'unauthorized' | 'error' = 'not_configured';
+  if (c.env.CLERK_SECRET_KEY) {
+    try {
+      const r = await fetch('https://api.clerk.com/v1/users?limit=1', { headers: { Authorization: `Bearer ${c.env.CLERK_SECRET_KEY}` } });
+      clerkSecret = r.status === 401 || r.status === 403 ? 'unauthorized' : r.ok ? 'ok' : 'error';
+    } catch { clerkSecret = 'error'; }
+  }
+  return c.json({ ok: true, schema: row?.version ?? null, clerk_keys: clerkKeys, didit, clerk_secret: clerkSecret });
 });
 
 // ---------- public catalog ----------
