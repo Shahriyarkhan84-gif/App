@@ -198,8 +198,8 @@ app.get('/media/*', async (c) => {
 
 // ---------- phone sign-in (Twilio Verify + Clerk sign-in ticket) ----------
 app.post('/v1/auth/phone/send', async (c) => {
-  const { phone } = await c.req.json().catch(() => ({})) as { phone?: unknown };
-  return c.json(await sendPhoneCode(c.env, phone));
+  const { phone, channel } = await c.req.json().catch(() => ({})) as { phone?: unknown; channel?: unknown };
+  return c.json(await sendPhoneCode(c.env, phone, channel));
 });
 app.post('/v1/auth/phone/verify', async (c) => {
   const { phone, code } = await c.req.json().catch(() => ({})) as { phone?: unknown; code?: unknown };
