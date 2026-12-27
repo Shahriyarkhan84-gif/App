@@ -11,6 +11,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import { handler, HttpError, json, readJson, requireEnv } from '../_shared/cors.ts';
+import { trackAuthEvent } from '../_shared/didit.ts';
 import { rateLimit } from '../_shared/redis.ts';
 import { adminClient } from '../_shared/supabase.ts';
 
@@ -57,7 +58,10 @@ Deno.serve(
     const check = await clerk(`/users/${encodeURIComponent(userId)}/verify_password`, { method: 'POST', body: JSON.stringify({ password }) });
     if (check.status >= 500) throw new HttpError(502, 'auth_provider_error', 'Sign-in is not available right now. Please try again.');
     const verified = check.ok && ((await check.json().catch(() => ({}))) as { verified?: boolean }).verified === true;
-    if (!verified) throw WRONG;
+    if (!verified) {
+      await trackAuthEvent({ eventId: crypto.randomUUID(), action: 'login_failed', vendorData: userId, ip });
+      throw WRONG;
+    }
     // Only someone with the right password learns why else they can't use ID sign-in.
     if (found.reason === 'staff') throw new HttpError(403, 'use_staff_sign_in', 'Staff accounts sign in with email, password and their two-step code.');
     if (found.reason === 'restricted') throw new HttpError(403, 'account_restricted', 'This account is restricted. Please contact support.');
@@ -73,6 +77,7 @@ Deno.serve(
       throw new HttpError(502, 'auth_provider_error', 'Sign-in is not available right now. Please try again.');
     }
     const { token } = (await tokenRes.json()) as { token: string };
+    await trackAuthEvent({ eventId: crypto.randomUUID(), action: 'login', vendorData: userId, ip });
     return json({ ticket: token });
   }),
 );

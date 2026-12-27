@@ -4,6 +4,7 @@
 import { Webhook } from 'npm:svix@1';
 
 import { json, requireEnv } from '../_shared/cors.ts';
+import { trackAuthEvent } from '../_shared/didit.ts';
 import { resendFromClerkEmail, sendEmailOrFail, type ClerkEmail } from '../_shared/email.ts';
 import { adminClient } from '../_shared/supabase.ts';
 
@@ -71,6 +72,9 @@ Deno.serve(async (req) => {
     }
     await db.from('wallets').upsert({ user_id: user.id }, { onConflict: 'user_id', ignoreDuplicates: true });
     // No welcome email: Resend sends one-time codes only (owner, 9 Dec 2026).
+    if (event.type === 'user.created') {
+      await trackAuthEvent({ eventId: `signup:${user.id}`, action: 'signup', vendorData: user.id });
+    }
   }
 
   return json({ ok: true });

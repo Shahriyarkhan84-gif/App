@@ -26,12 +26,98 @@ export async function createSession(opts: { vendorData: string; callback?: strin
   })) as { session_id: string; url: string; status: string };
 }
 
+/** Same as createSession but for a business (KYB) -- a separate workflow and vendor_data namespace
+ * (`biz:<agency id>`) so an agency's business verification never collides with its owner's KYC. */
+export async function createBusinessSession(opts: { vendorData: string; callback?: string; language?: string }) {
+  return (await didit('/session/', {
+    method: 'POST',
+    body: JSON.stringify({
+      workflow_id: requireEnv('DIDIT_KYB_WORKFLOW_ID'),
+      vendor_data: opts.vendorData,
+      ...(opts.callback ? { callback: opts.callback } : {}),
+      ...(opts.language ? { language: opts.language } : {}),
+    }),
+  })) as { session_id: string; url: string; status: string };
+}
+
 type Decision = {
   status: string;
   id_verifications?: { status?: string; document_type?: string; issuing_country?: string }[];
   liveness_checks?: { status?: string }[];
   face_matches?: { status?: string }[];
 };
+
+export type TransactionResult = {
+  uuid: string;
+  txn_id: string;
+  status: 'APPROVED' | 'IN_REVIEW' | 'DECLINED' | 'AWAITING_USER';
+  score: number;
+};
+
+/**
+ * Screens one money movement (Zynalive owner, 27 Dec 2026: coin purchases, host payouts, gift
+ * sends). `transactionId` must be unique per call -- a retried id is treated as already recorded,
+ * never re-screened. On provider failure this returns null (monitor, don't block the user's
+ * money on Didit's uptime) rather than throwing; callers decide whether that's acceptable for the
+ * flow they're screening (a payout should probably hold, a gift send can just log and move on).
+ */
+export async function screenTransaction(opts: {
+  transactionId: string;
+  category: 'finance' | 'user_event';
+  direction: 'inbound' | 'outbound';
+  amount: number;
+  currency: string;
+  vendorData: string;
+  fullName: string;
+  counterpartyName?: string;
+}): Promise<TransactionResult | null> {
+  try {
+    const res = await didit('/transactions/', {
+      method: 'POST',
+      body: JSON.stringify({
+        transaction_id: opts.transactionId,
+        transaction_category: opts.category,
+        transaction_details: { direction: opts.direction, amount: opts.amount, currency: opts.currency, currency_kind: 'fiat' },
+        subject: { entity_type: 'individual', vendor_data: opts.vendorData, full_name: opts.fullName },
+        ...(opts.counterpartyName ? { counterparty: { full_name: opts.counterpartyName } } : {}),
+      }),
+    });
+    return res as TransactionResult;
+  } catch (err) {
+    console.error('didit transaction screen failed', opts.transactionId, err);
+    return null;
+  }
+}
+
+/**
+ * Logs an auth/security event for Didit's event monitoring (Zynalive owner, 27 Dec 2026). Fire
+ * and forget from the caller's point of view: event monitoring must be explicitly enabled for
+ * this application, and until it is every call 403s with event_monitoring_disabled -- swallow
+ * that quietly rather than failing the auth flow it's attached to. `eventId` is the idempotency
+ * key: reuse never double-counts.
+ */
+export async function trackAuthEvent(opts: {
+  eventId: string;
+  action: 'signup' | 'login' | 'login_failed' | 'logout' | 'password_reset' | 'mfa_challenge' | 'mfa_reset';
+  vendorData: string;
+  ip?: string;
+}): Promise<void> {
+  try {
+    await didit('/events/', {
+      method: 'POST',
+      body: JSON.stringify({
+        event_id: opts.eventId,
+        event_category: 'auth',
+        action_type: opts.action,
+        occurred_at: new Date().toISOString(),
+        subject: { vendor_data: opts.vendorData, entity_type: 'individual' },
+        ...(opts.ip ? { device_context: { network_context: { ip_address: opts.ip } } } : {}),
+      }),
+    });
+  } catch (err) {
+    console.error('didit auth event failed', opts.action, err);
+  }
+}
 
 /** Reads the authoritative decision from Didit and keeps only non-PII fields. */
 export async function getDecisionSummary(sessionId: string) {

@@ -8,6 +8,7 @@
 import type Stripe from 'npm:stripe@18';
 
 import { json, requireEnv } from '../_shared/cors.ts';
+import { screenTransaction } from '../_shared/didit.ts';
 import { sessionOutcome } from '../_shared/payments.ts';
 import { cryptoProvider, getStripe } from '../_shared/stripe.ts';
 import { adminClient, alreadyProcessed, markEventProcessed } from '../_shared/supabase.ts';
@@ -60,6 +61,28 @@ async function attachRef(session: Stripe.Checkout.Session) {
   if (paymentId) await rpc('internal_attach_payment_ref', { p_payment_id: paymentId, p_provider_ref: session.id });
 }
 
+/**
+ * Transaction monitoring, after the fact (owner, 27 Dec 2026): the coins are already credited by
+ * the time Stripe's webhook fires, so this never blocks a purchase -- it only feeds the
+ * didit-webhook's flag-for-review path if Didit's async decision comes back DECLINED/IN_REVIEW.
+ */
+async function screenCoinPurchase(providerRef: string) {
+  const db = adminClient();
+  const { data: payment } = await db.from('payments').select('id, user_id, amount_minor, currency').eq('provider_ref', providerRef).maybeSingle();
+  if (!payment) return;
+  const { data: profile } = await db.from('profiles').select('display_name, username').eq('id', payment.user_id).maybeSingle();
+  await screenTransaction({
+    transactionId: payment.id,
+    category: 'finance',
+    direction: 'inbound',
+    amount: payment.amount_minor / 100,
+    currency: payment.currency,
+    vendorData: payment.user_id,
+    fullName: profile?.display_name || profile?.username || payment.user_id,
+  });
+  await db.from('didit_transactions').upsert({ txn_id: payment.id, kind: 'coin_purchase', user_id: payment.user_id }, { onConflict: 'txn_id', ignoreDuplicates: true });
+}
+
 /** Refunds and disputes touch coins only for coin payments (a VIP invoice has no payments row). */
 async function isCoinPayment(intent: string | null) {
   if (!intent) return false;
@@ -104,6 +127,7 @@ async function handle(event: Stripe.Event) {
         p_amount_minor: session.amount_total,
         p_currency: session.currency,
       });
+      await screenCoinPurchase(session.id);
       break;
     }
     case 'checkout.session.expired':
