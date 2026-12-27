@@ -65,7 +65,8 @@ create trigger home_feed_gift after insert on public.gifts
 -- this one topic -- matching the already-public 'rooms'/'streams'/'gifts' tables above. No INSERT
 -- policy is granted, so a client's own channel.send() on 'home-feed' is refused; only the trigger
 -- functions above (running as this migration's owner, not as the calling client) can publish here.
-alter table realtime.messages enable row level security;
+-- (realtime.messages already has RLS enabled by the Supabase platform itself -- this migration's
+-- role doesn't own that table and "alter table ... enable row level security" is refused.)
 
 drop policy if exists "home-feed receive" on realtime.messages;
 create policy "home-feed receive" on realtime.messages
