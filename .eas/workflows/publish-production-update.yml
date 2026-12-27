@@ -1,8 +1,13 @@
 # Sends the current JavaScript to everyone's installed production app over the air (no rebuild,
-# no store review). Only for JS/asset changes: a new native library or app.json native change
-# needs a new build. Run from the EAS dashboard or
-# `npx eas-cli@latest workflow:run publish-production-update.yml`.
+# no store review), on every push to this branch (owner, 27 Dec 2026). Only for JS/asset changes:
+# a new native library or app.json native change still needs a new build via release-ios.yml/the
+# Android release workflow, and won't reach users until one ships. Can also be run by hand from the
+# EAS dashboard or `npx eas-cli@latest workflow:run publish-production-update.yml`.
 name: Publish production update
+
+on:
+  push:
+    branches: ['claude/streaming-app-expo-06r0tb']
 
 jobs:
   update:
