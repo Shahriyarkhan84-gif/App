@@ -130,8 +130,20 @@ export async function verifyPhoneCode(env: Env, phoneInput: unknown, codeInput: 
     if (p?.deleted_at || p?.status === 'banned') throw new ApiError(403, 'account_restricted', 'This account is restricted. Please contact support.');
   } else {
     // Phone numbers added through Clerk's backend count as verified; the code above proved it.
+    // This Clerk instance requires email_address, username, first_name and last_name on every
+    // user, so a phone-only sign-up must synthesize all four up front -- a one-field 422 retry
+    // isn't enough once more than one required field is missing at the same time.
+    const name = phoneUsername();
     const create = (extra: Record<string, unknown>) =>
-      clerk('/users', { method: 'POST', body: JSON.stringify({ phone_number: [phone], skip_password_requirement: true, ...extra }) });
+      clerk('/users', { method: 'POST', body: JSON.stringify({
+        phone_number: [phone],
+        skip_password_requirement: true,
+        username: name,
+        email_address: [`${name}@phone.zynalive.com`],
+        first_name: 'Zynalive',
+        last_name: 'User',
+        ...extra,
+      }) });
     let made = await create({});
     if (made.status === 422) {
       const detail = await made.text();
