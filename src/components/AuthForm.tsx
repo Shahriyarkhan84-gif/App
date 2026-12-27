@@ -71,6 +71,14 @@ export function isUnknownIdentifierError(err: unknown) {
   return isClerkAPIResponseError(err) && err.errors.some((e) => e.code === 'form_identifier_not_found');
 }
 
+/** True for Clerk's "session_exists" error: this device's client already has an active session, so
+ * `signIn.create()`/`signUp.create()` refuses to start another one. Not a failure — the signed-in
+ * user just tried to sign in again (e.g. reopening a stale sign-in screen); callers should treat this
+ * the same as a successful sign-in and send them home instead of showing it as an error. */
+export function isAlreadySignedInError(err: unknown) {
+  return isClerkAPIResponseError(err) && err.errors.some((e) => e.code === 'session_exists');
+}
+
 /**
  * Error message for an email/password sign-in attempt (sign-in.tsx, StaffSignIn.tsx): an unknown
  * email and a wrong password get the identical message, same wording id-sign-in uses server-side

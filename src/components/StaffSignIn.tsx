@@ -4,7 +4,7 @@ import { Link, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 
-import { clerkErrorMessage, pendingTaskMessage, rememberAuthMethod, signInErrorMessage } from './AuthForm';
+import { clerkErrorMessage, isAlreadySignedInError, pendingTaskMessage, rememberAuthMethod, signInErrorMessage } from './AuthForm';
 import { OtpInput } from './OtpInput';
 import { Button, GlassPanel, GlowBackdrop, Text } from './ui';
 import { brand } from '@/lib/brand';
@@ -92,6 +92,11 @@ export function StaffSignIn({ portal }: { portal: PortalHost }) {
       }
       setError('This account can\'t sign in here yet. Ask your Zynalive admin for help.');
     } catch (e) {
+      // This device is already signed in (e.g. a stale sign-in screen left open) -- not a failure.
+      if (isAlreadySignedInError(e)) {
+        void rememberAuthMethod('email');
+        return router.replace('/');
+      }
       setError(signInErrorMessage(e));
     } finally {
       setLoading(false);

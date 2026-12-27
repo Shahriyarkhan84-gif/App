@@ -2,7 +2,7 @@ import { useClerk, useSignIn } from '@clerk/clerk-expo';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { AuthShell, Field, FormError, PENDING_TASK_MESSAGE, pendingTaskMessage, rememberAuthMethod, signInErrorMessage, useRedirectWhenSignedIn } from '@/components/AuthForm';
+import { AuthShell, Field, FormError, isAlreadySignedInError, PENDING_TASK_MESSAGE, pendingTaskMessage, rememberAuthMethod, signInErrorMessage, useRedirectWhenSignedIn } from '@/components/AuthForm';
 import { SecondFactorStep } from '@/components/SecondFactorStep';
 import { StaffSignIn } from '@/components/StaffSignIn';
 import { Button } from '@/components/ui';
@@ -58,6 +58,11 @@ export default function SignInScreen() {
         setError('This account needs a sign-in step we can\'t show here. Please reset your password or contact support.');
       }
     } catch (err) {
+      // This device is already signed in (e.g. a stale sign-in screen left open) -- not a failure.
+      if (isAlreadySignedInError(err)) {
+        void rememberAuthMethod('email');
+        return router.replace('/');
+      }
       setError(signInErrorMessage(err));
     } finally {
       setLoading(false);
