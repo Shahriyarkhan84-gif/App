@@ -41,8 +41,7 @@ Deno.serve(
     if (!isE164(phone)) throw new HttpError(400, 'invalid_phone', 'Please enter a valid phone number.');
 
     if (action === 'send') {
-      // TEMPORARY (owner, 23 Dec 2026): raised from 5 to 20 for live testing. Revert to 5 once testing is done.
-      await rateLimit('phone-otp-send', `phone:${phone}`, 20, '1 h', { failClosed: true });
+      await rateLimit('phone-otp-send', `phone:${phone}`, 5, '1 h', { failClosed: true });
       const sent = await vonage().verify
         .start({ number: vonageNumber(phone), brand: 'Zynalive', codeLength: 6 })
         .catch((e) => {
