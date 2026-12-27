@@ -26,7 +26,15 @@ Deno.serve(
     let sent = 0, failed = 0;
     for (const w of data ?? []) {
       // Turned on without a connected provider: nothing is sent; each payout goes to the owner.
-      const outcome = provider ? await sendPayout(provider, w) : { ok: false as const, retry: false, error: 'payout_provider_not_connected' };
+      let outcome;
+      if (!provider) {
+        outcome = { ok: false as const, retry: false, error: 'payout_provider_not_connected' };
+      } else {
+        const { data: account, error: revealError } = await db.rpc('internal_reveal_payout_account', { p_withdrawal_id: w.id });
+        outcome = revealError || !account
+          ? { ok: false as const, retry: true, error: revealError?.message ?? 'payout_account_unavailable' }
+          : await sendPayout(provider, w, account);
+      }
       const { error: saveError } = await db.rpc('internal_payout_result', {
         p_id: w.id,
         p_ok: outcome.ok,

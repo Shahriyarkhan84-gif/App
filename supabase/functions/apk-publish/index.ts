@@ -7,12 +7,18 @@
 // background (it can take a minute or two), so a call that starts it answers 202.
 import { isExpoApkUrl } from '../_shared/apk.ts';
 import { corsHeaders, json, requireEnv } from '../_shared/cors.ts';
+import { fetchWithTimeout } from '../_shared/http.ts';
 import { adminClient } from '../_shared/supabase.ts';
 
 const BUCKET = 'downloads';
 const APK_PATH = 'android/zynalive.apk';
 const META_PATH = 'android/latest.json';
 const MAX_BYTES = 300 * 1024 * 1024;
+// Streaming a build this size can run well past the usual request budget -- this function's own
+// comment above says the whole copy "can take a minute or two" -- so both legs of the copy (the
+// download from Expo and the upload to Storage) get a timeout long enough to cover that, instead
+// of fetchWithTimeout's 10s default which would abort mid-stream on a large or slow APK.
+const COPY_TIMEOUT_MS = 5 * 60_000;
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
 
@@ -21,7 +27,7 @@ let publishing: string | null = null;
 
 async function upload(path: string, body: BodyInit, contentType: string, length?: number) {
   const key = requireEnv('SUPABASE_SERVICE_ROLE_KEY');
-  const res = await fetch(`${requireEnv('SUPABASE_URL')}/storage/v1/object/${BUCKET}/${path}`, {
+  const res = await fetchWithTimeout(`${requireEnv('SUPABASE_URL')}/storage/v1/object/${BUCKET}/${path}`, {
     method: 'POST',
     headers: {
       // A new-style secret key (sb_secret_…) is not a JWT: send it as `apikey` only, as supabase-js does.
@@ -35,12 +41,12 @@ async function upload(path: string, body: BodyInit, contentType: string, length?
     body,
     // Streamed request bodies need half-duplex.
     ...(body instanceof ReadableStream ? { duplex: 'half' } : {}),
-  } as RequestInit);
+  } as RequestInit, COPY_TIMEOUT_MS);
   if (!res.ok) throw new Error(`upload ${path} failed: ${res.status} ${await res.text()}`);
 }
 
 async function publish(source: string) {
-  const res = await fetch(source, { redirect: 'follow' });
+  const res = await fetchWithTimeout(source, { redirect: 'follow' }, COPY_TIMEOUT_MS);
   if (!res.ok || !res.body) throw new Error(`download failed: ${res.status}`);
   const length = Number(res.headers.get('content-length') ?? 0);
   console.log(`apk-publish: copying ${length} bytes from ${source}`);

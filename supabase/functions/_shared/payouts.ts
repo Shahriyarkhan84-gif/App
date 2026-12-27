@@ -46,10 +46,15 @@ type WithdrawalRow = {
 
 const METHODS: PayoutMethod[] = ['jazzcash', 'easypaisa', 'bank'];
 
-/** The provider request for a withdrawal row, or null if the row can't be paid as it is. */
-export function toPayoutRequest(w: WithdrawalRow): PayoutRequest | null {
+/**
+ * The provider request for a withdrawal row, or null if the row can't be paid as it is.
+ * `payout_method.account` is masked ("••••1234") since 20261227020000_encrypt_payout_accounts.sql
+ * -- `account` must be the real number from internal_reveal_payout_account(w.id), not the row's
+ * own field.
+ */
+export function toPayoutRequest(w: WithdrawalRow, account: string): PayoutRequest | null {
   const type = w.payout_method?.type as PayoutMethod | undefined;
-  const account = (w.payout_method?.account ?? '').replace(/[\s-]/g, '');
+  account = account.replace(/[\s-]/g, '');
   if (!type || !METHODS.includes(type)) return null;
   if (!Number.isSafeInteger(w.amount_minor) || w.amount_minor <= 0) return null;
   if (type === 'bank' ? !/^PK\d{2}[A-Z]{4}[A-Z0-9]{16}$/i.test(account) : !/^(\+?92|0)3\d{9}$/.test(account)) return null;
@@ -61,8 +66,8 @@ export function toPayoutRequest(w: WithdrawalRow): PayoutRequest | null {
  * provider paid, so it's a retry (same id, so the provider won't pay twice); only a clear refusal
  * from the provider is final.
  */
-export async function sendPayout(provider: PayoutProvider, w: WithdrawalRow): Promise<PayoutOutcome> {
-  const request = toPayoutRequest(w);
+export async function sendPayout(provider: PayoutProvider, w: WithdrawalRow, account: string): Promise<PayoutOutcome> {
+  const request = toPayoutRequest(w, account);
   if (!request) return { ok: false, retry: false, error: 'invalid_payout_details' };
   try {
     const outcome = await provider.send(request);

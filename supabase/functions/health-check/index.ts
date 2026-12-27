@@ -16,6 +16,7 @@
 import { requireEnv, json } from '../_shared/cors.ts';
 import { sendEmail } from '../_shared/email.ts';
 import { alertHtml, type Check, type Fixes, shouldAlert, staleRooms, summarize, weeklyStats } from '../_shared/health.ts';
+import { fetchWithTimeout } from '../_shared/http.ts';
 import { roomService } from '../_shared/livekit_enforce.ts';
 import { sessionOutcome } from '../_shared/payments.ts';
 import { getStripe } from '../_shared/stripe.ts';
@@ -37,7 +38,7 @@ async function notify(subject: string, html: string, payload: unknown) {
   const owner = Deno.env.get('OWNER_EMAIL');
   if (owner) await sendEmail({ to: owner, subject, html });
   const hook = Deno.env.get('ALERT_WEBHOOK_URL');
-  if (hook) await fetch(hook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).catch((e) => console.error('alert webhook failed', e));
+  if (hook) await fetchWithTimeout(hook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).catch((e) => console.error('alert webhook failed', e));
 }
 
 async function propose(db: Db, kind: string, rationale: string, params: Record<string, unknown>) {
@@ -55,7 +56,7 @@ async function runChecks(db: Db) {
   const checks = await Promise.all([
     timed('api', async () => { const { error } = await db.from('platform_settings').select('key').limit(1); if (error) throw error; }),
     timed('login', async () => {
-      const r = await fetch(`${requireEnv('CLERK_ISSUER').replace(/\/$/, '')}/.well-known/jwks.json`);
+      const r = await fetchWithTimeout(`${requireEnv('CLERK_ISSUER').replace(/\/$/, '')}/.well-known/jwks.json`);
       if (!r.ok) throw new Error(`Clerk keys answered ${r.status}`);
     }),
     timed('live', async () => { const rooms = await roomService().listRooms(); livekitRooms = rooms.map((r) => r.name); return `${rooms.length} LiveKit rooms`; }),

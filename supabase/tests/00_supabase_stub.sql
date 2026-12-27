@@ -18,6 +18,17 @@ create or replace function auth.uid() returns uuid language sql stable
 as $$ select nullif(auth.jwt() ->> 'sub', '')::uuid $$;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 
+-- Supabase Vault stand-in: a fixed test secret, so migrations that read a key at call time
+-- (health_check_key, payout_encryption_key, ...) exercise their real success path in tests too,
+-- not only the "secret missing" branch a live project would hit before the owner sets it.
+create schema if not exists vault;
+create table if not exists vault.decrypted_secrets (name text primary key, decrypted_secret text);
+insert into vault.decrypted_secrets (name, decrypted_secret) values
+  ('payout_encryption_key', 'test-only-payout-key-not-for-production-0000')
+on conflict (name) do nothing;
+grant usage on schema vault to service_role;
+grant select on vault.decrypted_secrets to service_role;
+
 grant usage on schema public to anon, authenticated, service_role;
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;

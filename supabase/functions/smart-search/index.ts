@@ -3,6 +3,7 @@
 // the app loads the rooms itself through RLS. The Pinecone key never leaves the backend.
 import { requireUser } from '../_shared/auth.ts';
 import { handler, HttpError, json, readJson } from '../_shared/cors.ts';
+import { fetchWithTimeout } from '../_shared/http.ts';
 import { rateLimit } from '../_shared/redis.ts';
 import { NAMESPACE, parseHits, PINECONE_API_VERSION, searchBody, type SearchRequest } from '../_shared/search.ts';
 
@@ -11,7 +12,7 @@ let indexHost: string | null = Deno.env.get('PINECONE_INDEX_HOST') ?? null;
 async function host(apiKey: string): Promise<string> {
   if (indexHost) return indexHost.startsWith('https://') ? indexHost : `https://${indexHost}`;
   const name = Deno.env.get('PINECONE_INDEX') ?? 'zynalive-live';
-  const res = await fetch(`https://api.pinecone.io/indexes/${encodeURIComponent(name)}`, {
+  const res = await fetchWithTimeout(`https://api.pinecone.io/indexes/${encodeURIComponent(name)}`, {
     headers: { 'Api-Key': apiKey, 'X-Pinecone-Api-Version': PINECONE_API_VERSION },
   });
   // The worker creates the index on its first sync; until then search is simply "not ready".
@@ -32,7 +33,7 @@ Deno.serve(
     const input = await readJson<SearchRequest>(req);
     const body = searchBody(input);
     if (!body) throw new HttpError(400, 'invalid_request');
-    const res = await fetch(`${await host(apiKey)}/records/namespaces/${NAMESPACE}/search`, {
+    const res = await fetchWithTimeout(`${await host(apiKey)}/records/namespaces/${NAMESPACE}/search`, {
       method: 'POST',
       headers: { 'Api-Key': apiKey, 'X-Pinecone-Api-Version': PINECONE_API_VERSION, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),

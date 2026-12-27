@@ -11,6 +11,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import { handler, HttpError, json, readJson, requireEnv } from '../_shared/cors.ts';
+import { fetchWithTimeout } from '../_shared/http.ts';
 import { rateLimit } from '../_shared/redis.ts';
 import { adminClient } from '../_shared/supabase.ts';
 
@@ -41,13 +42,17 @@ Deno.serve(
       // Only someone with the right password learns why else they can't use ID sign-in.
       if (found.reason === 'staff') throw new HttpError(403, 'use_staff_sign_in', 'Staff accounts sign in with email, password and their two-step code.');
       if (found.reason === 'restricted') throw new HttpError(403, 'account_restricted', 'This account is restricted. Please contact support.');
-      await adminClient().rpc('internal_record_staff_login', { p_user: userId, p_ip: ip, p_user_agent: req.headers.get('user-agent') }).catch((e) => console.error('internal_record_staff_login failed', e));
+      try {
+        await adminClient().rpc('internal_record_staff_login', { p_user: userId, p_ip: ip, p_user_agent: req.headers.get('user-agent') });
+      } catch (e) {
+        console.error('internal_record_staff_login failed', e);
+      }
       return json({ supabaseSession: { access_token: session.session.access_token, refresh_token: session.session.refresh_token } });
     }
 
     const clerkSecret = requireEnv('CLERK_SECRET_KEY');
     const clerk = (path: string, init?: RequestInit) =>
-      fetch(`https://api.clerk.com/v1${path}`, { ...init, headers: { Authorization: `Bearer ${clerkSecret}`, 'Content-Type': 'application/json' } });
+      fetchWithTimeout(`https://api.clerk.com/v1${path}`, { ...init, headers: { Authorization: `Bearer ${clerkSecret}`, 'Content-Type': 'application/json' } });
 
     // Clerk checks the password (a user without one, e.g. Google-only, simply fails here).
     const check = await clerk(`/users/${encodeURIComponent(userId)}/verify_password`, { method: 'POST', body: JSON.stringify({ password }) });

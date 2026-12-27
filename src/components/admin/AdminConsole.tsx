@@ -901,8 +901,24 @@ function WithdrawalsSection() {
   const offline = useOffline();
   const act = useAct();
   const [refs, setRefs] = useState<Record<string, string>>({});
+  // The real account is never fetched with the list -- only on demand, per row, so a plain list
+  // load never pulls more than the masked "••••1234" the table itself stores.
+  const [revealed, setRevealed] = useState<Record<string, string>>({});
+  const reveal = async (id: string) => {
+    try {
+      const account = await rpc<string | null>(supabase, 'admin_reveal_payout_account', { p_withdrawal_id: id });
+      setRevealed((r) => ({ ...r, [id]: account ?? '(none on file)' }));
+    } catch (e) {
+      Alert.alert('Could not reveal account', friendlyError(e));
+    }
+  };
   const { data, error, loading, reload } = useFocusedAsync(async () => {
-    const { data, error } = await supabase.from('withdrawals').select('*').in('status', ['requested', 'approved', 'sending']).order('created_at').limit(100);
+    const { data, error } = await supabase
+      .from('withdrawals')
+      .select('id,host_id,coins,amount_minor,currency,payout_method,status,auto,payout_attempts,payout_error,created_at')
+      .in('status', ['requested', 'approved', 'sending'])
+      .order('created_at')
+      .limit(100);
     if (error) throw error;
     return data as Withdrawal[];
   }, []);
@@ -912,7 +928,10 @@ function WithdrawalsSection() {
         {(data ?? []).map((w) => (
           <Card key={w.id}>
             <Text variant="h3">{formatMoney(w.amount_minor, w.currency)} · {w.coins.toLocaleString()} coins</Text>
-            <Text muted>Host {w.host_id} · {w.payout_method.type} {w.payout_method.account ?? ''} · {w.auto ? 'automatic · ' : ''}{w.status}</Text>
+            <Row>
+              <Text muted>Host {w.host_id} · {w.payout_method.type} {revealed[w.id] ?? w.payout_method.account ?? ''} · {w.auto ? 'automatic · ' : ''}{w.status}</Text>
+              {!revealed[w.id] && <Button title="Reveal account" size="sm" variant="secondary" onPress={() => reveal(w.id)} />}
+            </Row>
             {w.payout_error && <Text variant="caption" muted>Payout failed: {w.payout_error}</Text>}
             {w.status === 'sending' || w.auto ? (
               <Text variant="caption" muted>Being sent automatically.</Text>
@@ -929,7 +948,7 @@ function WithdrawalsSection() {
               </>
             ) : w.status === 'requested' ? (
               <Row>
-                <Button title="Approve" size="sm" onPress={() => confirmThen('Approve withdrawal?', `${formatMoney(w.amount_minor, w.currency)} to ${w.payout_method.type} ${w.payout_method.account ?? ''}. Send the payout, then mark it paid.`, 'Approve', () => act('review_withdrawal', { p_withdrawal_id: w.id, p_approve: true }, reload))} />
+                <Button title="Approve" size="sm" onPress={() => confirmThen('Approve withdrawal?', `${formatMoney(w.amount_minor, w.currency)} to ${w.payout_method.type} ${revealed[w.id] ?? w.payout_method.account ?? ''}${revealed[w.id] ? '' : ' (tap Reveal account first to see the full number)'}. Send the payout, then mark it paid.`, 'Approve', () => act('review_withdrawal', { p_withdrawal_id: w.id, p_approve: true }, reload))} />
                 <Button title="Reject" size="sm" variant="secondary" onPress={() => confirmThen('Reject withdrawal?', `The ${U.earn} go back to the host's balance.`, 'Reject', () => act('review_withdrawal', { p_withdrawal_id: w.id, p_approve: false, p_note: 'Rejected by owner' }, reload))} />
               </Row>
             ) : (

@@ -5,6 +5,7 @@
 // other sessions are signed out, and the password is returned once to the admin and stored nowhere.
 import { requireUser } from '../_shared/auth.ts';
 import { handler, HttpError, json, readJson, requireEnv, rpcError } from '../_shared/cors.ts';
+import { fetchWithTimeout } from '../_shared/http.ts';
 import { temporaryPassword } from '../_shared/password.ts';
 import { rateLimit } from '../_shared/redis.ts';
 import { adminClient } from '../_shared/supabase.ts';
@@ -21,7 +22,7 @@ Deno.serve(
     if (error) rpcError(error);
 
     const password = temporaryPassword();
-    const res = await fetch(`https://api.clerk.com/v1/users/${encodeURIComponent(target)}`, {
+    const res = await fetchWithTimeout(`https://api.clerk.com/v1/users/${encodeURIComponent(target)}`, {
       method: 'PATCH',
       headers: { Authorization: `Bearer ${clerkSecret}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ password, sign_out_of_other_sessions: true }),

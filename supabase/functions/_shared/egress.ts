@@ -9,7 +9,7 @@ import { requireEnv } from './cors.ts';
 import { livekitApiHost, RECORDINGS_BUCKET, recordingPath } from './recording.ts';
 
 function egressClient() {
-  return new EgressClient(livekitApiHost(requireEnv('LIVEKIT_URL')), requireEnv('LIVEKIT_API_KEY'), requireEnv('LIVEKIT_API_SECRET'));
+  return new EgressClient(livekitApiHost(requireEnv('LIVEKIT_URL')), requireEnv('LIVEKIT_API_KEY'), requireEnv('LIVEKIT_API_SECRET'), { requestTimeout: 10 });
 }
 
 /** True when a recording of this participant in this room is already running. */

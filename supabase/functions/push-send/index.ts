@@ -2,6 +2,7 @@
 // { kind, id } and its shared secret; what to send and to which phones comes back from
 // internal_push_messages(), which checks that secret, so this function decides nothing itself.
 import { handler, HttpError, json, readJson } from '../_shared/cors.ts';
+import { fetchWithTimeout } from '../_shared/http.ts';
 import { chunk, type PushMessage, unregisteredTokens } from '../_shared/push.ts';
 import { adminClient } from '../_shared/supabase.ts';
 
@@ -20,7 +21,7 @@ Deno.serve(
     let sent = 0;
     const dead: string[] = [];
     for (const batch of chunk(messages, 100)) {
-      const res = await fetch('https://exp.host/--/api/v2/push/send', {
+      const res = await fetchWithTimeout('https://exp.host/--/api/v2/push/send', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

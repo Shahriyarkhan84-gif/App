@@ -7,6 +7,7 @@ import { requireEnv } from './cors.ts';
 export function getStripe() {
   return new Stripe(requireEnv('STRIPE_SECRET_KEY'), {
     httpClient: Stripe.createFetchHttpClient(),
+    timeout: 10_000, // a hung Stripe call must not tie up a payment-critical function indefinitely
   });
 }
 

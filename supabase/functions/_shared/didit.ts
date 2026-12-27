@@ -1,12 +1,19 @@
 import { HttpError, requireEnv } from './cors.ts';
+import { fetchWithTimeout } from './http.ts';
 
 const BASE = 'https://verification.didit.me/v3';
 
 async function didit(path: string, init: RequestInit = {}) {
-  const res = await fetch(`${BASE}${path}`, {
-    ...init,
-    headers: { 'x-api-key': requireEnv('DIDIT_API_KEY'), 'Content-Type': 'application/json', ...init.headers },
-  });
+  let res: Response;
+  try {
+    res = await fetchWithTimeout(`${BASE}${path}`, {
+      ...init,
+      headers: { 'x-api-key': requireEnv('DIDIT_API_KEY'), 'Content-Type': 'application/json', ...init.headers },
+    });
+  } catch (e) {
+    console.error('Didit API unreachable', path, e);
+    throw new HttpError(502, 'verification_unavailable', 'Verification service unavailable');
+  }
   if (!res.ok) {
     console.error('Didit API error', path, res.status, await res.text().catch(() => ''));
     throw new HttpError(502, 'verification_unavailable', 'Verification service unavailable');

@@ -13,7 +13,7 @@ type Db = ReturnType<typeof adminClient>;
 export type EnforceRoom = { id: string; host_id: string; status: string; livekit_room: string };
 
 export function roomService() {
-  return new RoomServiceClient(livekitApiHost(requireEnv('LIVEKIT_URL')), requireEnv('LIVEKIT_API_KEY'), requireEnv('LIVEKIT_API_SECRET'));
+  return new RoomServiceClient(livekitApiHost(requireEnv('LIVEKIT_URL')), requireEnv('LIVEKIT_API_KEY'), requireEnv('LIVEKIT_API_SECRET'), { requestTimeout: 10 });
 }
 
 const notFound = (err: unknown) => /not found|not_found|404/i.test(String((err as Error)?.message ?? err));

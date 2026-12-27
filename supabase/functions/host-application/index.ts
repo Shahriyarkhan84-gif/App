@@ -6,6 +6,7 @@
 import { requireUser } from '../_shared/auth.ts';
 import { handler, HttpError, json, requireEnv, rpcError } from '../_shared/cors.ts';
 import { cnicMatches, IMAGE_TYPES, MAX_IMAGE_BYTES, nameMatches, normalizeCnic, normalizePkMobile } from '../_shared/host_application.ts';
+import { fetchWithTimeout } from '../_shared/http.ts';
 import { rateLimit } from '../_shared/redis.ts';
 import { adminClient } from '../_shared/supabase.ts';
 
@@ -20,8 +21,18 @@ type IdResult = {
 type FaceResult = { request_id?: string; face_match?: { status?: string; score?: number } };
 type LivenessResult = { request_id?: string; liveness?: { status?: string; score?: number } };
 
+// Uploading three photos plus Didit's own ID/face-match processing can run well past a plain
+// API call's few seconds, so this gets a longer timeout than fetchWithTimeout's 10s default.
+const DIDIT_FORM_TIMEOUT_MS = 60_000;
+
 async function diditForm<T>(path: string, form: FormData): Promise<T> {
-  const res = await fetch(`${DIDIT}${path}`, { method: 'POST', headers: { 'x-api-key': requireEnv('DIDIT_API_KEY') }, body: form });
+  let res: Response;
+  try {
+    res = await fetchWithTimeout(`${DIDIT}${path}`, { method: 'POST', headers: { 'x-api-key': requireEnv('DIDIT_API_KEY') }, body: form }, DIDIT_FORM_TIMEOUT_MS);
+  } catch (e) {
+    console.error('Didit unreachable', path, e);
+    throw new HttpError(502, 'verification_unavailable', 'Verification service unavailable. Please try again.');
+  }
   if (!res.ok) {
     console.error('Didit error', path, res.status, await res.text().catch(() => ''));
     throw new HttpError(502, 'verification_unavailable', 'Verification service unavailable. Please try again.');

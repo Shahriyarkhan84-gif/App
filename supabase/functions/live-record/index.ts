@@ -26,7 +26,7 @@ Deno.serve(
       if (!(await isRecording(room.livekit_room, userId))) await startHostRecording(room.livekit_room, userId);
       return json({ recording: true });
     }
-    const client = new EgressClient(livekitApiHost(requireEnv('LIVEKIT_URL')), requireEnv('LIVEKIT_API_KEY'), requireEnv('LIVEKIT_API_SECRET'));
+    const client = new EgressClient(livekitApiHost(requireEnv('LIVEKIT_URL')), requireEnv('LIVEKIT_API_KEY'), requireEnv('LIVEKIT_API_SECRET'), { requestTimeout: 10 });
     const active = await client.listEgress({ roomName: room.livekit_room, active: true });
     for (const e of active) if (e.request.case === 'participant' && e.request.value.identity === userId) await client.stopEgress(e.egressId);
     return json({ recording: false });
