@@ -200,7 +200,8 @@ then "Paid".
 **Live rates (set 2026-12-16 by the owner, replacing the 2026-10-31 rates):** `gift_split` is
 100 / 0 / 0, so every gifted diamond becomes one bean for the host, and the stream pool and owner
 share get nothing at gift time. `withdrawal.value_pkr_per_coin` = 2.5 (1,000 beans are worth Rs
-2,500 — the same Rs 2.5/diamond as the recharge rate below) and `withdrawal.pkr_per_coin` = 1.6
+2,500 — unchanged by the 27 Dec 2026 recharge-rate update below, which only changed what users pay
+to buy diamonds, not what hosts see as their withdrawal value) and `withdrawal.pkr_per_coin` = 1.6
 (the host is paid Rs 1,600 for them, 64%), so the platform's cut is 16% before the agency's share.
 `pkr_per_coin` is always the rate actually paid: `request_withdrawal` and automatic payouts use it.
 `value_pkr_per_coin` is optional and only for display: Earnings shows value, fee and "you get";
@@ -228,10 +229,10 @@ host row, so an agency owner who doesn't host still has Earnings.
  └─ Owner     Rs   400   → 250 beans in the owner's Earnings (Rs 900 with no agency, 16%/36%)
 ```
 
-**Open question (from the architecture):** the coin → PKR rate that bridges
-the gift tree and the PKR revenue tree is not defined. It is a setting
-(`platform_settings.withdrawal.pkr_per_coin`, editable in the command center)
-and **withdrawals are disabled until an owner sets it**. Sanity check when
+**Resolved (from the architecture's open question):** the coin → PKR rate that bridges
+the gift tree and the PKR revenue tree is a setting
+(`platform_settings.withdrawal.pkr_per_coin`, editable in the command center), set by the owner
+on 16 Dec 2026 (see "Live rates" above) — withdrawals are enabled. Sanity check used when
 choosing it: 3,000 PKR funds a 2,000 PKR coin reserve; a host receives 90% of
 gifted coins, so the rate must keep `payouts ≤ coin reserve` for the package
 pricing in `coin_packages`.
@@ -321,26 +322,26 @@ through the normal admin path, not by the event system.
 
 Resellers (the owner included) may send diamonds from their reseller stock to their own wallet, and an agency's owner (admin) from the agency balance to their own wallet; agency managers may not. Each is recorded like any send (`reseller_stock_entries` / `agency_balance_entries` with recipient = sender, plus a `coin_transactions` credit). Stock or balance the owner adds for free therefore becomes spendable diamonds.
 
-## Pakistan diamond packs (updated 16 Dec 2026)
+## Pakistan diamond packs (updated 27 Dec 2026)
 
-Rs 2.5 per diamond, with a bulk bonus added as extra diamonds above Rs 10,000 (`20261216010000_pk_rates_update.sql`). The flat-rate packs from 14 Nov 2026 are inactive and marked "(retired)".
+Rs 2.6 per diamond, with a bulk bonus added as extra diamonds above Rs 10,000 (`20261227220000_pk_recharge_rate_26.sql`, replacing the Rs 2.5 rate from `20261216010000_pk_rates_update.sql`). Same price points and the same 2%/3% bulk-bonus structure; diamond counts recomputed at the new rate. The withdrawal rates below (`pkr_per_coin`, `value_pkr_per_coin`, `agency_pkr_per_coin`) were not changed by this update. Packs from earlier rates are inactive and marked "(retired)".
 
 | Pay (PKR) | Diamonds | Bonus |
 |---|---|---|
-| 250 | 100 | — |
-| 500 | 200 | — |
-| 1,000 | 400 | — |
-| 2,500 | 1,000 | — |
-| 5,000 | 2,000 | — |
-| 10,000 | 4,080 | 2% |
-| 20,000 | 8,160 | 2% |
-| 30,000 | 12,360 | 3% |
-| 40,000 | 16,480 | 3% |
-| 50,000 | 20,600 | 3% |
-| 75,000 | 30,900 | 3% |
-| 100,000 | 41,200 | 3% |
-| 200,000 | 82,400 | 3% |
-| 300,000 | 123,600 | 3% |
-| 400,000 | 164,800 | 3% |
+| 250 | 96 | — |
+| 500 | 192 | — |
+| 1,000 | 385 | — |
+| 2,500 | 962 | — |
+| 5,000 | 1,923 | — |
+| 10,000 | 3,923 | 2% |
+| 20,000 | 7,846 | 2% |
+| 30,000 | 11,885 | 3% |
+| 40,000 | 15,847 | 3% |
+| 50,000 | 19,808 | 3% |
+| 75,000 | 29,711 | 3% |
+| 100,000 | 39,616 | 3% |
+| 200,000 | 79,231 | 3% |
+| 300,000 | 118,847 | 3% |
+| 400,000 | 158,461 | 3% |
 
 Every tier also gets a `coin_packages.store_product_id` (`zynalive_diamonds_<coins>`, same naming as before) for Google Play / App Store billing. Until the owner creates matching products for the new tiers in Play Console and App Store Connect, those tiers simply have no store price (`store.prices[id]` empty) and fall back to Stripe checkout on the website and Android. The iPhone app hides them (App Store 3.1.1).
