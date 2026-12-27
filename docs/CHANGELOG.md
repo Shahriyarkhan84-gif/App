@@ -1,5 +1,25 @@
 # Changelog
 
+## 27 Dec 2026: agencies could poach another agency's host/staff (IDOR audit fix)
+
+- `add_agency_member` let any agency's own admin/manager recruit *any* existing user into
+  their agency's staff — including a user who was already a host or staff member of a
+  *different* agency — just by knowing their id, with no consent check. It also silently
+  changed the victim's `profiles.role` to `AGENCY_MEMBER`. Fixed in
+  `20261227050000_agency_member_poaching_fix.sql`: unless the caller is a platform admin,
+  the target must have no other agency tie (not already another agency's host, staff
+  member, or owner). Test: `supabase/tests/13_idor_audit.sql`.
+- Broader IDOR/broken-access-control audit (profiles, chats, wallets, diamonds,
+  transactions, payouts, live rooms, hosts, agencies, resellers, admin actions): everything
+  else sampled — money RPCs (`internal_credit_payment`, `review_withdrawal`,
+  `mark_withdrawal_paid`, `retry_payout`, `refund-send`), agency/reseller scoping
+  (`agency_send_diamonds`, `agency_balance`, `reseller_send_diamonds`, `my_reseller_stock`),
+  admin RPCs, RLS on `wallets`/`coin_transactions`/`withdrawals`/`direct_messages`/
+  `host_applications`, and the LiveKit/Stripe/Didit/Clerk-signed Edge Functions — checked
+  identity from the server-verified source correctly. Full table of what was tested vs. only
+  read is in the security engineer's audit report (ask the owner for it, not duplicated
+  here to avoid drift).
+
 ## 26 Dec 2026: full file storage no longer blocks the APK download
 
 - APK build 38 failed at the spare artifact upload ("Artifact storage quota has been hit"), which skipped the release and the public download. That step may now fail without stopping the build.

@@ -41,6 +41,13 @@
   their agency but **no financials**. They don't see who reported their hosts or their hosts'
   payout account numbers (reports and withdrawals are own-or-owner only).
 - Agency staff can recruit only **unassigned** hosts, only into their agency.
+- **`add_agency_member` can't poach staff either (27 Dec 2026 IDOR fix):** unless the caller
+  is a platform admin, the target of `add_agency_member` must have no other agency tie —
+  not already another agency's host, staff member (`agency_members`), or owner
+  (`agencies.manager_id`). Before this, any agency's own admin/manager could call it on a
+  user with no relationship to their agency at all (including another agency's existing
+  host), silently flipping that user's `profiles.role` to `AGENCY_MEMBER` with no consent
+  check. Test: `supabase/tests/13_idor_audit.sql`.
 - The Agency portal reads everything through `agency_portal()` (security definer): only the caller's own agency;
   earnings totals and applicant phone numbers only for admins/managers; never CNIC digits, photos or Didit data.
 - Agency codes are 4 random digits, issued once per agency and **permanent** (a trigger blocks any change,
