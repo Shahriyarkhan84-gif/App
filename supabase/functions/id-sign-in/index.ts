@@ -41,7 +41,11 @@ Deno.serve(
       // Only someone with the right password learns why else they can't use ID sign-in.
       if (found.reason === 'staff') throw new HttpError(403, 'use_staff_sign_in', 'Staff accounts sign in with email, password and their two-step code.');
       if (found.reason === 'restricted') throw new HttpError(403, 'account_restricted', 'This account is restricted. Please contact support.');
-      await adminClient().rpc('internal_record_staff_login', { p_user: userId, p_ip: ip, p_user_agent: req.headers.get('user-agent') }).catch((e) => console.error('internal_record_staff_login failed', e));
+      try {
+        await adminClient().rpc('internal_record_staff_login', { p_user: userId, p_ip: ip, p_user_agent: req.headers.get('user-agent') });
+      } catch (e) {
+        console.error('internal_record_staff_login failed', e);
+      }
       return json({ supabaseSession: { access_token: session.session.access_token, refresh_token: session.session.refresh_token } });
     }
 
