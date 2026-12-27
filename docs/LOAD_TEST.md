@@ -161,9 +161,24 @@ stream totals = coins gifted, PK score matches gifts per side, no negative walle
 few dozen rows in the live tables -- a per-connected-client cost from Home's old unfiltered
 `gifts`/`streams`/`rooms` subscriptions, not from query volume this harness can reproduce locally
 (it talks to Postgres directly, skipping Realtime entirely). Confirming the fix's real effect needs
-a staging Supabase project with Realtime in front of it, not this harness.
+a staging Supabase project with Realtime in front of it, not this harness. The local
+`realtime.send()` stub this harness runs against is a no-op (`select 1`) standing in for the real
+Realtime server, so these numbers also don't include whatever that call actually costs in
+production, and a stub that silently succeeds would hide a permissions error inside the same
+transaction as `send_gift` -- worth re-running once there's a staging project to point at instead.
 
-**Also found while running "everything" tonight:** `apps/api` (the planned NestJS migration
-target, not yet live) failed to build with 48 TypeScript errors, all tracing back to a Prisma
-client that had never been generated for a fresh `npm install` -- `packages/database` had no
-`postinstall` script. Added one; confirmed a clean install now builds `apps/api` with no errors.
+**Also found while running "everything" tonight:**
+- `apps/api` (the planned NestJS migration target, not yet live) failed to build with 48
+  TypeScript errors, all tracing back to a Prisma client that had never been generated for a
+  fresh `npm install`. Fixed by generating it in `apps/api`'s own `prebuild` script, which always
+  runs after `packages/database`'s schema is in place (a `packages/database` `postinstall` was
+  tried first and reverted -- it broke `apps/api/Dockerfile`, where `npm ci` runs before that
+  package's files, schema included, are copied in).
+- The Home-feed broadcast topic (`20261227030000_home_feed_broadcast.sql`) was public
+  (`realtime.send(..., false)`), which only controls who may *subscribe* -- it does nothing to
+  stop a client calling `channel.send()` directly on that same topic from the client SDK, and
+  Supabase's own docs are explicit that `private` "doesn't control who can read messages from the
+  database" either way. A forged `stream_started` broadcast would have made every open Home
+  screen refetch roughly every 1.5 seconds -- reopening the exact database load this migration
+  exists to close. Fixed: the channel is now private, with a receive-only RLS policy on
+  `realtime.messages` (no insert policy, so only the trigger functions can publish).

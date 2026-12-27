@@ -24,6 +24,15 @@ grant usage on schema realtime to anon, authenticated, service_role;
 create or replace function realtime.send(payload jsonb, event text, topic text, private boolean default true)
 returns void language sql as $$ select 1 $$;
 grant execute on function realtime.send(jsonb, text, text, boolean) to anon, authenticated, service_role;
+-- Stand-in for the real realtime.messages table, so migrations that add RLS policies to it (for
+-- Realtime Authorization on broadcast topics) run the same locally as on the live project.
+create table if not exists realtime.messages (
+  id bigint generated always as identity primary key,
+  topic text not null, extension text not null, payload jsonb, event text,
+  private boolean not null default true, inserted_at timestamptz not null default now()
+);
+alter table realtime.messages enable row level security;
+grant select, insert on realtime.messages to anon, authenticated, service_role;
 
 grant usage on schema public to anon, authenticated, service_role;
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;

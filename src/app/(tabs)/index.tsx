@@ -147,7 +147,7 @@ export default function HomeScreen() {
 
   useEffect(() => {
     const ch = supabase
-      .channel('home-feed')
+      .channel('home-feed', { config: { private: true } })
       .on('broadcast', { event: 'room_offline' }, ({ payload }) => {
         const id = (payload as { id?: string }).id;
         if (id && liveIds.current.has(id)) refetchSoonRef.current();
