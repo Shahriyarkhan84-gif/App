@@ -122,3 +122,48 @@ Step-up (realistic mix):
   `20261010010000_gift_hot_rows.sql` (tallies folded with `SKIP LOCKED`; see `docs/ECONOMY.md`).
 - Feed, random gifts and chat are comfortably fast at this size on 4 cores; the hosted project's
   compute size decides the real ceiling. Run against a staging project before launch events.
+
+## Re-run after the Home-feed fix — 2026-12-27
+
+Same harness, default settings (5,000 viewers, 300 hosts, 50 concurrent users, 30 s each), after
+replacing Home's three unfiltered realtime subscriptions with one broadcast topic
+(`20261227030000_home_feed_broadcast.sql`), adding the 13 missing FK indexes
+(`20261227040000_missing_fk_indexes.sql`), and caching the gift catalog. Also fixed `gift.sql`
+itself: it picked a hardcoded gift id in 1–5, but ids 2 and 4 were deactivated 19 Nov, so ~40% of
+simulated sends failed with `invalid_gift` on the first re-run -- a stale test assumption, not a
+database problem; fixed to pick a random *active* gift.
+
+| Scenario | Requests/s | p50 | p95 | p99 | Errors |
+|---|---:|---:|---:|---:|---:|
+| Home feed (200 live rooms) | 2,805 | 16 ms | 34 ms | 44 ms | 0 |
+| Send gift (random host) | 1,603 | 28 ms | 58 ms | 78 ms | 0 |
+| Send gift (all to one host) | 2,450 | 18 ms | 39 ms | 53 ms | 0 |
+| Live chat | 5,505 | 8 ms | 19 ms | 26 ms | spam limit only* |
+| Mixed 70/20/10 | 2,670 | 17 ms | 35 ms | 46 ms | spam limit only* |
+| Rankings (cached) | 16,586 | 2 ms | 6 ms | 10 ms | 0 |
+| Join/leave, random rooms | 3,421 | 12 ms | 39 ms | 60 ms | 0 |
+| Join/leave, one viral live | 2,622 | 18 ms | 35 ms | 49 ms | 0 |
+| Gifts during a live PK battle | 2,296 | 20 ms | 42 ms | 57 ms | 0 |
+| Direct messages | 3,881 | 10 ms | 25 ms | 48 ms | spam limit only* |
+| Follow / unfollow | 10,464 | 4 ms | 12 ms | 17 ms | 0 |
+| Realistic mix | 2,330 | 20 ms | 41 ms | 54 ms | spam limit only* |
+
+\* Same anti-spam rule as every earlier run — expected, not a bug.
+
+In line with every earlier run on this machine (no regression, no improvement either, since this
+harness measures the database only and the Home-feed fix's actual saving is in Realtime's WAL
+fan-out, which this harness doesn't exercise -- see "What this doesn't measure" below). Money
+checks passed: 275,462,589 coins spent by viewers = coins in gifts, host earnings = host shares,
+stream totals = coins gifted, PK score matches gifts per side, no negative wallets.
+
+**What this doesn't measure:** the actual motivation for the Home-feed fix. Supabase's production
+`pg_stat_statements` showed Realtime's WAL-decode query at 55% of all database time with only a
+few dozen rows in the live tables -- a per-connected-client cost from Home's old unfiltered
+`gifts`/`streams`/`rooms` subscriptions, not from query volume this harness can reproduce locally
+(it talks to Postgres directly, skipping Realtime entirely). Confirming the fix's real effect needs
+a staging Supabase project with Realtime in front of it, not this harness.
+
+**Also found while running "everything" tonight:** `apps/api` (the planned NestJS migration
+target, not yet live) failed to build with 48 TypeScript errors, all tracing back to a Prisma
+client that had never been generated for a fresh `npm install` -- `packages/database` had no
+`postinstall` script. Added one; confirmed a clean install now builds `apps/api` with no errors.
