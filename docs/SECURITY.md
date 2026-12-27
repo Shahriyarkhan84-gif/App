@@ -47,7 +47,9 @@
   (`agencies.manager_id`). Before this, any agency's own admin/manager could call it on a
   user with no relationship to their agency at all (including another agency's existing
   host), silently flipping that user's `profiles.role` to `AGENCY_MEMBER` with no consent
-  check. Test: `supabase/tests/13_idor_audit.sql`.
+  check. It also let a non-owner `manager` demote an existing `admin`-level member of their
+  own agency (only the agency's real owner, `agencies.manager_id`, or a platform admin, may
+  now touch an `admin`-level member). Test: `supabase/tests/13_idor_audit.sql`.
 - The Agency portal reads everything through `agency_portal()` (security definer): only the caller's own agency;
   earnings totals and applicant phone numbers only for admins/managers; never CNIC digits, photos or Didit data.
 - Agency codes are 4 random digits, issued once per agency and **permanent** (a trigger blocks any change,

@@ -62,6 +62,41 @@ select public.add_agency_member(tests.agency('IDOR Agency A'), 'idor_a_recruit',
 reset role;
 select tests.ok((select role from public.profiles where id = 'idor_a_recruit') = 'AGENCY_MEMBER', 'legitimate recruit still works');
 
+---------------------------------------------------------------------------------------
+-- A non-owner 'manager' cannot demote an 'admin'-level member of their own agency
+-- (confirmed exploitable before the fix: add_agency_member only checked the *new* role,
+-- never the target's current one, so any manager could demote an admin-level peer).
+---------------------------------------------------------------------------------------
+insert into public.profiles (id, username, display_name, country, role) values
+  ('idor_a_mgr', 'idor_a_mgr', 'A Manager', 'PK', 'USER'),
+  ('idor_a_admin2', 'idor_a_admin2', 'A Admin 2', 'PK', 'USER');
+select set_config('request.jwt.claims', '{"sub":"owner"}', false);
+set role authenticated;
+select public.add_agency_member(tests.agency('IDOR Agency A'), 'idor_a_mgr', 'manager');
+select public.add_agency_member(tests.agency('IDOR Agency A'), 'idor_a_admin2', 'admin');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"idor_a_mgr"}', false);
+set role authenticated;
+select tests.fails(
+  $$select public.add_agency_member(tests.agency('IDOR Agency A'), 'idor_a_admin2', 'agent')$$,
+  '%forbidden%',
+  'a manager cannot demote an admin-level peer in their own agency'
+);
+reset role;
+select tests.ok(
+  (select member_role from public.agency_members where agency_id = tests.agency('IDOR Agency A') and user_id = 'idor_a_admin2') = 'admin',
+  'admin-level member was not demoted'
+);
+-- The agency's true owner can still manage its own admin-level members.
+select set_config('request.jwt.claims', '{"sub":"idor_a_admin"}', false);
+set role authenticated;
+select public.add_agency_member(tests.agency('IDOR Agency A'), 'idor_a_admin2', 'agent');
+reset role;
+select tests.ok(
+  (select member_role from public.agency_members where agency_id = tests.agency('IDOR Agency A') and user_id = 'idor_a_admin2') = 'agent',
+  'the real owner can still demote their own admin-level member'
+);
+
 -- A platform admin is unaffected by the new check (same as before).
 insert into public.profiles (id, username, display_name, country, role) values
   ('idor_c_recruit', 'idor_c_recruit', 'C Recruit', 'PK', 'HOST');

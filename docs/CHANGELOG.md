@@ -5,20 +5,19 @@
 - `add_agency_member` let any agency's own admin/manager recruit *any* existing user into
   their agency's staff — including a user who was already a host or staff member of a
   *different* agency — just by knowing their id, with no consent check. It also silently
-  changed the victim's `profiles.role` to `AGENCY_MEMBER`. Fixed in
+  changed the victim's `profiles.role` to `AGENCY_MEMBER`, and separately let a non-owner
+  `manager` demote an existing `admin`-level member of their own agency (it only checked
+  the *new* role, never the target's current one). Fixed in
   `20261227050000_agency_member_poaching_fix.sql`: unless the caller is a platform admin,
   the target must have no other agency tie (not already another agency's host, staff
-  member, or owner). Test: `supabase/tests/13_idor_audit.sql`.
-- Broader IDOR/broken-access-control audit (profiles, chats, wallets, diamonds,
-  transactions, payouts, live rooms, hosts, agencies, resellers, admin actions): everything
-  else sampled — money RPCs (`internal_credit_payment`, `review_withdrawal`,
-  `mark_withdrawal_paid`, `retry_payout`, `refund-send`), agency/reseller scoping
-  (`agency_send_diamonds`, `agency_balance`, `reseller_send_diamonds`, `my_reseller_stock`),
-  admin RPCs, RLS on `wallets`/`coin_transactions`/`withdrawals`/`direct_messages`/
-  `host_applications`, and the LiveKit/Stripe/Didit/Clerk-signed Edge Functions — checked
-  identity from the server-verified source correctly. Full table of what was tested vs. only
-  read is in the security engineer's audit report (ask the owner for it, not duplicated
-  here to avoid drift).
+  member, or owner), and only the agency's real owner (`agencies.manager_id`) may touch an
+  existing `admin`-level member. Test: `supabase/tests/13_idor_audit.sql`.
+- Full IDOR/broken-access-control audit report (what was tested and fixed, what was
+  checked and is fine, what was only read, and what wasn't reached) is with the owner —
+  not duplicated here to avoid drift. It also lists open questions for the owner
+  (money/reseller admin-permission categories, `user_status` exposing restricted/minor
+  status to any signed-in user, and whether agencies may add unaffiliated staff without
+  consent at all).
 
 ## 26 Dec 2026: full file storage no longer blocks the APK download
 
