@@ -62,3 +62,29 @@ export async function rateLimit(action: string, userId: string, limit: number, w
   }
   if (!success) throw new HttpError(429, 'rate_limited', 'Too many requests, slow down');
 }
+
+/**
+ * Read-through cache for data that's asked for again and again and changes rarely (gift list,
+ * host profiles, the live room list, leaderboards): try Redis first, run `load()` on a miss or
+ * when Upstash is down/unset, and cache the result for `ttlSeconds` (a short, "sensible" expiry --
+ * a stale read for up to that long is fine for display data). Never use this for money: balances,
+ * prices actually charged, and purchase/payout results always come straight from Postgres through
+ * their own `security definer` RPCs, never through here.
+ */
+export async function cachedRead<T>(key: string, ttlSeconds: number, load: () => Promise<T>): Promise<T> {
+  const r = getRedis();
+  if (!r) return load();
+  try {
+    const cached = await r.get<T>(key);
+    if (cached !== null && cached !== undefined) return cached;
+  } catch (e) {
+    console.error('cache read failed, loading from the database', key, e instanceof Error ? e.message : String(e));
+  }
+  const fresh = await load();
+  try {
+    await r.set(key, fresh, { ex: ttlSeconds });
+  } catch (e) {
+    console.error('cache write failed (serving the fresh read anyway)', key, e instanceof Error ? e.message : String(e));
+  }
+  return fresh;
+}

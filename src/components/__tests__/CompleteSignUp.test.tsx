@@ -34,29 +34,32 @@ beforeEach(() => {
   mockSignUp.status = 'missing_requirements';
 });
 
-it('asks only for the fields Clerk is missing', async () => {
+it('asks only for the fields Clerk is missing, phone on its own screen', async () => {
   await render(<CompleteSignUpScreen />);
   expect(screen.getByText('Finish your profile')).toBeTruthy();
   expect(screen.getByPlaceholderText('8–20 characters')).toBeTruthy();
-  expect(screen.getByPlaceholderText('+92 300 1234567')).toBeTruthy();
+  expect(screen.queryByPlaceholderText('+92 300 1234567')).toBeNull();
   expect(screen.queryByText('Password')).toBeNull();
   expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
   // Usernames shorter than Clerk's 8-character minimum keep Continue disabled.
   await fireEvent.changeText(screen.getByPlaceholderText('8–20 characters'), 'short');
-  await fireEvent.changeText(screen.getByPlaceholderText('+92 300 1234567'), '+923001234567');
   expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
 });
 
-it('saves the details, then asks for the SMS code', async () => {
+it('saves the details, then the phone, then asks for the SMS code', async () => {
   mockSignUp.update.mockImplementation(async () => {
     mockSignUp.unverifiedFields = ['phone_number'];
   });
   await render(<CompleteSignUpScreen />);
   await fireEvent.changeText(screen.getByPlaceholderText('8–20 characters'), ' zyna_fan ');
-  await fireEvent.changeText(screen.getByPlaceholderText('+92 300 1234567'), '+923001234567');
+  await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+  expect(mockSignUp.update).toHaveBeenCalledWith({ username: 'zyna_fan' });
+
+  // Still missing phone_number: moves to its own screen instead of advancing.
+  await fireEvent.changeText(await screen.findByPlaceholderText('+92 300 1234567'), '+923001234567');
   await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
 
-  expect(mockSignUp.update).toHaveBeenCalledWith({ username: 'zyna_fan', phoneNumber: '+923001234567' });
+  expect(mockSignUp.update).toHaveBeenCalledWith({ phoneNumber: '+923001234567' });
   expect(mockSignUp.preparePhoneNumberVerification).toHaveBeenCalledWith({ strategy: 'phone_code' });
   expect(await screen.findByText('Check your messages')).toBeTruthy();
 });
@@ -71,7 +74,8 @@ it('signs in once the code completes the sign-up', async () => {
   });
   await render(<CompleteSignUpScreen />);
   await fireEvent.changeText(screen.getByPlaceholderText('8–20 characters'), 'zyna_fan');
-  await fireEvent.changeText(screen.getByPlaceholderText('+92 300 1234567'), '+923001234567');
+  await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+  await fireEvent.changeText(await screen.findByPlaceholderText('+92 300 1234567'), '+923001234567');
   await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
   // The six code boxes submit by themselves once the last digit is entered.
   await fireEvent.changeText(await screen.findByLabelText('Verification code, 6 digits'), '424242');

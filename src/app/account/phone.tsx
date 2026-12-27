@@ -8,6 +8,7 @@ import { useReverifySheet } from '@/components/ReverifySheet';
 import { Button, Card, Input, Screen, Text } from '@/components/ui';
 import { Alert } from '@/lib/alert';
 import { maskPhone } from '@/lib/mask';
+import { toE164 } from '@/lib/phone';
 import { useTheme } from '@/lib/theme';
 
 /** Account management → Phone number: see it, or add one with an SMS code. */
@@ -29,7 +30,10 @@ export default function PhoneScreen() {
     setError(null);
     setBusy(true);
     try {
-      const res = await createPhoneNumber(phone.trim());
+      // Pakistani numbers are typed many ways ("0300…", "300…", "+92 0300…"): normalize to the
+      // E.164 Clerk needs, the same as sign-up (src/lib/phone.ts) -- this screen used to send
+      // whatever was typed as-is, so most of those forms failed here even though sign-up accepts them.
+      const res = await createPhoneNumber(toE164('+92', phone));
       await res.prepareVerification();
       setPendingId(res.id);
       setStep('code');
@@ -75,7 +79,7 @@ export default function PhoneScreen() {
               </>
             ) : (
               <>
-                <Input label={`Code sent to ${phone}`} keyboardType="number-pad" autoComplete="sms-otp" value={code} onChangeText={setCode} />
+                <Input label={`Code sent to ${toE164('+92', phone)}`} keyboardType="number-pad" autoComplete="sms-otp" value={code} onChangeText={setCode} />
                 <Button title="Confirm" onPress={() => void confirm()} loading={busy} disabled={code.trim().length < 4} />
                 <Button title="Use a different number" variant="ghost" onPress={() => { setStep('number'); setCode(''); setError(null); }} />
               </>

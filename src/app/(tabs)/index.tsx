@@ -16,7 +16,7 @@ import { FadeIn, PressScale, stagger } from '@/components/Motion';
 import { resolveState, StateView } from '@/components/StateView';
 import { glassShadow, LargeTitleHeader, PersonRow, Row, Screen, Text } from '@/components/ui';
 import { hasFeature } from '@/lib/brand';
-import { useFocusedAsync, useOffline, useRealtime } from '@/lib/hooks';
+import { useFocusedAsync, useOffline } from '@/lib/hooks';
 import { useContentWidth } from '@/lib/layout';
 import { usePeopleSearch } from '@/lib/peopleSearch';
 import { useProfile } from '@/lib/profile';
@@ -96,9 +96,12 @@ export default function HomeScreen() {
     };
   }, [userId, profile?.country], `home:${userId}`);
 
-  // Rooms going live/offline update the feed in real time, without hearing every viewer-count change
-  // (those update `rooms` many times a second while it stays 'live'): a new live inserts a `streams`
-  // row, and a room leaving 'live' is the only update that matches status=neq.live.
+  // Rooms going live/offline, new streams and gifts used to each be their own unfiltered
+  // postgres_changes subscription here -- every phone with Home open, WAL-subscribed to the whole
+  // rooms/streams/gifts tables. That dominated database load (confirmed: 55% of all query time in
+  // production) and gets worse as concurrent users grow, not as the app gets busier in any one
+  // room. A trigger-based broadcast (20261227030000_home_feed_broadcast.sql) now does the
+  // filtering once in the database and fans a small message out on one shared topic instead.
   const liveIds = useRef<Set<string>>(new Set());
   useEffect(() => {
     liveIds.current = new Set((data?.all ?? []).map((r) => r.id));
@@ -110,14 +113,8 @@ export default function HomeScreen() {
     if (!data || pending.current) return;
     pending.current = setTimeout(() => { pending.current = null; reload(); }, 1500);
   };
-  useRealtime('rooms', 'status=neq.live', (p) => {
-    const id = (p.new as { id?: string }).id;
-    if (id && liveIds.current.has(id)) refetchSoon();
-  }, true, 'UPDATE');
-  useRealtime('streams', undefined, (p) => {
-    const roomId = (p.new as { room_id?: string }).room_id;
-    if (roomId && !liveIds.current.has(roomId) && liveIds.current.size < LIVE_LIMIT) refetchSoon();
-  }, true, 'INSERT');
+  const refetchSoonRef = useRef(refetchSoon);
+  useEffect(() => { refetchSoonRef.current = refetchSoon; });
 
   // A host who just got a gift moves to first place on Popular with an animation (owner, 9 Dec 2026).
   // Every gift arrives by realtime; changes are gathered and applied at most every 2 s so a busy room
@@ -126,9 +123,10 @@ export default function HomeScreen() {
   const pendingBoosts = useRef<Map<string, number>>(new Map());
   const boostTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (boostTimer.current) clearTimeout(boostTimer.current); }, []);
-  useRealtime('gifts', undefined, (p) => {
-    const roomId = (p.new as { room_id?: string }).room_id;
-    if (!roomId || !liveIds.current.has(roomId)) return;
+  const feedRef = useRef(feed);
+  useEffect(() => { feedRef.current = feed; }, [feed]);
+  const onGift = (roomId: string | undefined) => {
+    if (feedRef.current !== 'popular' || !roomId || !liveIds.current.has(roomId)) return;
     pendingBoosts.current.set(roomId, Date.now());
     if (boostTimer.current) return;
     boostTimer.current = setTimeout(() => {
@@ -143,7 +141,25 @@ export default function HomeScreen() {
         return next;
       });
     }, 2000);
-  }, feed === 'popular', 'INSERT');
+  };
+  const onGiftRef = useRef(onGift);
+  useEffect(() => { onGiftRef.current = onGift; });
+
+  useEffect(() => {
+    const ch = supabase
+      .channel('home-feed', { config: { private: true } })
+      .on('broadcast', { event: 'room_offline' }, ({ payload }) => {
+        const id = (payload as { id?: string }).id;
+        if (id && liveIds.current.has(id)) refetchSoonRef.current();
+      })
+      .on('broadcast', { event: 'stream_started' }, ({ payload }) => {
+        const roomId = (payload as { room_id?: string }).room_id;
+        if (roomId && !liveIds.current.has(roomId) && liveIds.current.size < LIVE_LIMIT) refetchSoonRef.current();
+      })
+      .on('broadcast', { event: 'gift' }, ({ payload }) => onGiftRef.current((payload as { room_id?: string }).room_id))
+      .subscribe();
+    return () => { void supabase.removeChannel(ch); };
+  }, [supabase]);
 
   const picked = data ? pickFeed(data, feed, profile?.country ?? null) : [];
   const boosted = feed === 'popular' && boosts.size > 0

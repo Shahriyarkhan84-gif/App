@@ -9,7 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { U, units } from '@/lib/brand';
 import { useAnalytics } from '@/lib/analytics';
-import { idempotencyKey, rpc } from '@/lib/api';
+import { idempotencyKey, invokeFn, rpc } from '@/lib/api';
 import { errorCode, friendlyError } from '@/lib/errors';
 import { useGiftAnimations } from '@/lib/giftAnimations';
 import { useAsync, useRealtime } from '@/lib/hooks';
@@ -81,9 +81,10 @@ export function GiftSheet({ roomId, visible, onClose, host, hostTag = 'Host', pk
   const [key, setKey] = useState(idempotencyKey);
 
   const catalog = useAsync(async () => {
-    const { data, error } = await supabase.from('gift_catalog').select('id,name,icon,image,coin_price,category,section').eq('active', true).order('sort');
-    if (error) throw error;
-    return data as GiftItem[];
+    // Server-side cached (60s, Redis) -- every open of this sheet used to hit gift_catalog
+    // directly, one of the most frequent reads in the app while a stream is live.
+    const { gifts } = await invokeFn<{ gifts: GiftItem[] }>(supabase, 'gift-catalog', {});
+    return gifts;
   }, [], 'gift-catalog');
   // Gifts this viewer sent lately, newest first (Recent tab). Loaded only when that tab opens.
   const recent = useAsync(async () => {
