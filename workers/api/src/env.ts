@@ -12,15 +12,8 @@ export type Env = {
   /** Clerk Backend API secret key (sk_…), for phone sign-in's find/create-user and sign-in-ticket
    * calls. Secret: wrangler secret put CLERK_SECRET_KEY. */
   CLERK_SECRET_KEY: string;
-  /** Twilio Verify auth — either an API Key (recommended) or the Account SID + Auth Token; set
-   * whichever pair you have, never both. All secrets: wrangler secret put.
-   * API Key: Console → Account → API keys & tokens. SID starts with SK…, paired with its Secret. */
-  TWILIO_API_KEY_SID?: string;
-  TWILIO_API_KEY_SECRET?: string;
-  /** Account SID (AC…) + Auth Token, from the Console's main dashboard. */
-  TWILIO_ACCOUNT_SID?: string;
-  TWILIO_AUTH_TOKEN?: string;
-  /** Verify Service SID (VA…) created for Zynalive in the Twilio console. */
-  TWILIO_VERIFY_SERVICE_SID: string;
+  /** Didit API key (Business Console → API Keys), for phone OTP send/check. Secret: wrangler
+   * secret put DIDIT_API_KEY. */
+  DIDIT_API_KEY: string;
 };
 export type Vars = { userId: string };

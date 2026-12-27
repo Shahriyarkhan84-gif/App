@@ -1,11 +1,13 @@
-// Phone sign-in on Cloudflare (owner, 24 Dec 2026): Twilio Verify sends and checks the code; once
-// it's approved, the matching Clerk account is found or created and a one-minute sign-in ticket is
-// returned, same contract as the existing Vonage-backed supabase/functions/phone-otp (the app
-// redeems it with signIn.create({ strategy: 'ticket' })). D1 holds the profile, R2 holds photos —
-// both already wired up for every other Phase 1 endpoint in this Worker.
+// Phone sign-in on Cloudflare (owner, 27 Dec 2026): Didit's Phone Verification API sends and
+// checks the code; once it's approved, the matching Clerk account is found or created and a
+// one-minute sign-in ticket is returned, same contract as the existing Vonage-backed
+// supabase/functions/phone-otp (the app redeems it with signIn.create({ strategy: 'ticket' })).
+// D1 holds the profile, R2 holds photos -- both already wired up for every other Phase 1 endpoint
+// in this Worker.
 //
-// Unlike Vonage, Twilio Verify needs no request-id round trip: VerificationCheck is keyed by the
-// phone number itself, so there's nothing to sign and verify between the two calls.
+// Didit's check is keyed by the phone number itself (like Twilio Verify before it), so there's
+// nothing to sign and verify between the two calls -- verification_id is optional and only
+// disambiguates concurrent pending verifications for the same number.
 import { createProfile } from './index';
 import type { Env } from './env';
 import { ApiError } from './errors';
@@ -62,17 +64,14 @@ async function resetLoginAttempts(env: Env, phone: string): Promise<void> {
   await env.DB.prepare('DELETE FROM phone_login_block WHERE phone = ?').bind(phone).run();
 }
 
-function twilioAuth(env: Env): string {
-  // Either credential pair authenticates the same Twilio account; an API Key doesn't need the
-  // Account SID alongside it (Twilio docs: API Key SID + Secret is a full replacement for
-  // Account SID + Auth Token in Basic auth).
-  const user = env.TWILIO_API_KEY_SID ?? env.TWILIO_ACCOUNT_SID;
-  const pass = env.TWILIO_API_KEY_SECRET ?? env.TWILIO_AUTH_TOKEN;
-  if (!user || !pass) {
-    console.error('twilio auth not configured: set TWILIO_API_KEY_SID/SECRET or TWILIO_ACCOUNT_SID/AUTH_TOKEN');
+const DIDIT_BASE = 'https://verification.didit.me/v3/phone';
+
+function diditHeaders(env: Env): HeadersInit {
+  if (!env.DIDIT_API_KEY) {
+    console.error('didit auth not configured: set DIDIT_API_KEY');
     throw UNAVAILABLE;
   }
-  return 'Basic ' + btoa(`${user}:${pass}`);
+  return { 'x-api-key': env.DIDIT_API_KEY, 'Content-Type': 'application/json' };
 }
 
 export async function sendPhoneCode(env: Env, phoneInput: unknown, channelInput?: unknown): Promise<{ ok: true }> {
@@ -80,16 +79,17 @@ export async function sendPhoneCode(env: Env, phoneInput: unknown, channelInput?
   const channel = channelInput === 'whatsapp' ? 'whatsapp' : 'sms';
   await checkAndCountLoginAttempt(env, phone);
   await rateLimit(env, phone, 'send', 5, 60);
-  const res = await fetch(`https://verify.twilio.com/v2/Services/${env.TWILIO_VERIFY_SERVICE_SID}/Verifications`, {
+  const res = await fetch(`${DIDIT_BASE}/send/`, {
     method: 'POST',
-    headers: { Authorization: twilioAuth(env), 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ To: phone, Channel: channel }),
-  }).catch((e) => { console.error('twilio start threw', e instanceof Error ? e.message : String(e)); throw UNAVAILABLE; });
+    headers: diditHeaders(env),
+    body: JSON.stringify({ phone_number: phone, options: { preferred_channel: channel } }),
+  }).catch((e) => { console.error('didit send threw', e instanceof Error ? e.message : String(e)); throw UNAVAILABLE; });
   if (!res.ok) {
-    const body = await res.json().catch(() => null) as { code?: number } | null;
-    if (body?.code === 60203) throw new ApiError(429, 'rate_limited', 'Too many codes. Please wait a few minutes.');
-    if (body?.code === 60200 || body?.code === 60205) throw new ApiError(400, 'invalid_phone', 'Phone codes are not available for this number.');
-    console.error('twilio start failed', res.status, body);
+    const body = await res.json().catch(() => null) as { code?: string } | null;
+    if (res.status === 429) throw new ApiError(429, 'rate_limited', 'Too many codes. Please wait a few minutes.');
+    if (body?.code === 'phone_destination_unsupported') throw new ApiError(400, 'invalid_phone', 'Phone codes are not available for this number.');
+    if (res.status === 502) throw UNAVAILABLE;
+    console.error('didit send failed', res.status, body);
     throw UNAVAILABLE;
   }
   return { ok: true };
@@ -101,18 +101,19 @@ export async function verifyPhoneCode(env: Env, phoneInput: unknown, codeInput: 
   await checkLoginBlock(env, phone);
   await rateLimit(env, phone, 'verify', 10, 15);
 
-  const checkRes = await fetch(`https://verify.twilio.com/v2/Services/${env.TWILIO_VERIFY_SERVICE_SID}/VerificationCheck`, {
+  const checkRes = await fetch(`${DIDIT_BASE}/check/`, {
     method: 'POST',
-    headers: { Authorization: twilioAuth(env), 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ To: phone, Code: codeInput }),
-  }).catch((e) => { console.error('twilio check threw', e instanceof Error ? e.message : String(e)); throw UNAVAILABLE; });
-  const checked = await checkRes.json().catch(() => null) as { status?: string; code?: number } | null;
+    headers: diditHeaders(env),
+    body: JSON.stringify({ phone_number: phone, code: codeInput }),
+  }).catch((e) => { console.error('didit check threw', e instanceof Error ? e.message : String(e)); throw UNAVAILABLE; });
+  const checked = await checkRes.json().catch(() => null) as { status?: string; code?: string } | null;
   if (!checkRes.ok) {
-    if (checked?.code === 20404) throw new ApiError(400, 'code_expired', 'Please request a new code.');
-    console.error('twilio check failed', checkRes.status, checked);
+    if (checkRes.status === 410 || checked?.code === 'expired') throw new ApiError(400, 'code_expired', 'Please request a new code.');
+    if (checkRes.status === 502) throw UNAVAILABLE;
+    console.error('didit check failed', checkRes.status, checked);
     throw UNAVAILABLE;
   }
-  if (checked?.status !== 'approved') { await recordLoginTry(env, phone); throw new ApiError(400, 'wrong_code', 'That code is not right.'); }
+  if (checked?.status !== 'Approved') { await recordLoginTry(env, phone); throw new ApiError(400, 'wrong_code', 'That code is not right.'); }
   await resetLoginAttempts(env, phone);
 
   // The number is proven. Find its Clerk account, or create one for a new number.
