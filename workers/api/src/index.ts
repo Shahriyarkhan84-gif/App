@@ -53,7 +53,18 @@ app.get('/health', async (c) => {
   // Can sign-ins be checked? Clerk's public signing keys must load from the issuer (public data).
   let clerkKeys: number | null = null;
   try { const r = await fetch(`${c.env.CLERK_ISSUER.replace(/\/$/, '')}/.well-known/jwks.json`); if (r.ok) clerkKeys = ((await r.json()) as { keys?: unknown[] }).keys?.length ?? 0; } catch { /* reported as null */ }
-  return c.json({ ok: true, schema: row?.version ?? null, clerk_keys: clerkKeys });
+  // Is DIDIT_API_KEY set to a real key? Uses the free /phone/validate/ endpoint (no SMS sent, no charge).
+  let didit: 'ok' | 'not_configured' | 'unauthorized' | 'error' = 'not_configured';
+  if (c.env.DIDIT_API_KEY) {
+    try {
+      const r = await fetch('https://verification.didit.me/v3/phone/validate/', {
+        method: 'POST', headers: { 'x-api-key': c.env.DIDIT_API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone_number: '+10000000000' }),
+      });
+      didit = r.status === 401 || r.status === 403 ? 'unauthorized' : r.ok ? 'ok' : 'error';
+    } catch { didit = 'error'; }
+  }
+  return c.json({ ok: true, schema: row?.version ?? null, clerk_keys: clerkKeys, didit });
 });
 
 // ---------- public catalog ----------
