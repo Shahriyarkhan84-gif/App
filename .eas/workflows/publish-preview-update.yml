@@ -1,9 +1,15 @@
-# Sends the current JavaScript to installed preview APKs over the air (no rebuild).
-# Run from the EAS dashboard or `npx eas-cli@latest workflow:run publish-preview-update.yml`.
+# Sends the current JavaScript to installed preview APKs over the air (no rebuild), on every push
+# to this branch (owner, 27 Dec 2026: this is the channel the real test device actually runs).
+# Can also be run by hand from the EAS dashboard or
+# `npx eas-cli@latest workflow:run publish-preview-update.yml`.
 # Only for JS/asset changes: a new native library or app.json native change needs a new build.
 # The EXPO_PUBLIC_* values come from the EAS "preview" environment (expo.dev → Environment
 # variables), the same ones the preview APK is built with.
 name: Publish preview update
+
+on:
+  push:
+    branches: ['claude/streaming-app-expo-06r0tb']
 
 jobs:
   update:
