@@ -108,7 +108,7 @@ function ResellerCenterScreenInner() {
             ]; return wide ? <KpiStrip items={items} role="reseller" /> : <KpiChipRow items={items} role="reseller" />; })()}
             <DiamondBalanceCard label="Your stock" amount={data.stock} warning={data.active ? null : `Your reseller listing is paused. Contact support to send ${U.spend}.`} />
             <SendDiamondsCard
-              available={data.stock}
+              available={Math.max(0, data.stock - 5000)}
               disabled={!data.active}
               send={async (userNumber, diamonds, key) => {
                 const r = await rpc<{ diamonds: number; stock: number; recipient: string }>(supabase, 'reseller_send_diamonds', {
