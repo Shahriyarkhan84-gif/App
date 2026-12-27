@@ -23,6 +23,45 @@ async function rateLimit(env: Env, phone: string, kind: 'send' | 'verify', limit
   await env.DB.prepare('INSERT INTO phone_otp_attempts (phone, kind) VALUES (?, ?)').bind(phone, kind).run();
 }
 
+const PKT_OFFSET_MS = 5 * 60 * 60_000; // Pakistan Standard Time, UTC+5, no DST
+
+/** The next 12:00 Pakistan time strictly after `now`, as a UTC Date. */
+export function nextNoonPKT(now: Date): Date {
+  const pkt = new Date(now.getTime() + PKT_OFFSET_MS);
+  const noonPktToday = Date.UTC(pkt.getUTCFullYear(), pkt.getUTCMonth(), pkt.getUTCDate(), 12, 0, 0);
+  const noonUtc = noonPktToday - PKT_OFFSET_MS;
+  return new Date(noonUtc > now.getTime() ? noonUtc : noonUtc + 24 * 60 * 60_000);
+}
+
+/** 5 requests-or-wrong-codes then blocked until the next 12:00 PKT (owner diagram, 27 Dec 2026) —
+ * a fixed daily reset, not a rolling window. Call on every OTP request and every wrong code;
+ * call resetLoginAttempts on a successful sign-in. */
+const BLOCKED = new ApiError(429, 'blocked_until_noon_pkt', 'Too many tries. Please try again after 12:00 PM Pakistan time.');
+
+async function checkLoginBlock(env: Env, phone: string): Promise<void> {
+  const row = await env.DB.prepare('SELECT blocked_until FROM phone_login_block WHERE phone = ?').bind(phone).first<{ blocked_until: string | null }>();
+  if (row?.blocked_until && new Date(row.blocked_until) > new Date()) throw BLOCKED;
+}
+
+/** Counts one request-or-wrong-code try; blocks until the next 12:00 PKT once it reaches 5. */
+async function recordLoginTry(env: Env, phone: string): Promise<void> {
+  const row = await env.DB.prepare('SELECT tries FROM phone_login_block WHERE phone = ?').bind(phone).first<{ tries: number }>();
+  const tries = (row?.tries ?? 0) + 1;
+  const blockedUntil = tries >= 5 ? nextNoonPKT(new Date()).toISOString() : null;
+  await env.DB.prepare('INSERT INTO phone_login_block (phone, tries, blocked_until) VALUES (?, ?, ?) ON CONFLICT (phone) DO UPDATE SET tries = excluded.tries, blocked_until = excluded.blocked_until')
+    .bind(phone, tries, blockedUntil).run();
+  if (blockedUntil) throw BLOCKED;
+}
+
+async function checkAndCountLoginAttempt(env: Env, phone: string): Promise<void> {
+  await checkLoginBlock(env, phone);
+  await recordLoginTry(env, phone);
+}
+
+async function resetLoginAttempts(env: Env, phone: string): Promise<void> {
+  await env.DB.prepare('DELETE FROM phone_login_block WHERE phone = ?').bind(phone).run();
+}
+
 function twilioAuth(env: Env): string {
   // Either credential pair authenticates the same Twilio account; an API Key doesn't need the
   // Account SID alongside it (Twilio docs: API Key SID + Secret is a full replacement for
@@ -36,13 +75,15 @@ function twilioAuth(env: Env): string {
   return 'Basic ' + btoa(`${user}:${pass}`);
 }
 
-export async function sendPhoneCode(env: Env, phoneInput: unknown): Promise<{ ok: true }> {
+export async function sendPhoneCode(env: Env, phoneInput: unknown, channelInput?: unknown): Promise<{ ok: true }> {
   const phone = isE164(phoneInput);
+  const channel = channelInput === 'whatsapp' ? 'whatsapp' : 'sms';
+  await checkAndCountLoginAttempt(env, phone);
   await rateLimit(env, phone, 'send', 5, 60);
   const res = await fetch(`https://verify.twilio.com/v2/Services/${env.TWILIO_VERIFY_SERVICE_SID}/Verifications`, {
     method: 'POST',
     headers: { Authorization: twilioAuth(env), 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ To: phone, Channel: 'sms' }),
+    body: new URLSearchParams({ To: phone, Channel: channel }),
   }).catch((e) => { console.error('twilio start threw', e instanceof Error ? e.message : String(e)); throw UNAVAILABLE; });
   if (!res.ok) {
     const body = await res.json().catch(() => null) as { code?: number } | null;
@@ -57,6 +98,7 @@ export async function sendPhoneCode(env: Env, phoneInput: unknown): Promise<{ ok
 export async function verifyPhoneCode(env: Env, phoneInput: unknown, codeInput: unknown): Promise<{ ticket: string }> {
   const phone = isE164(phoneInput);
   if (typeof codeInput !== 'string' || !/^\d{4,10}$/.test(codeInput)) throw new ApiError(400, 'wrong_code', 'That code is not right.');
+  await checkLoginBlock(env, phone);
   await rateLimit(env, phone, 'verify', 10, 15);
 
   const checkRes = await fetch(`https://verify.twilio.com/v2/Services/${env.TWILIO_VERIFY_SERVICE_SID}/VerificationCheck`, {
@@ -70,7 +112,8 @@ export async function verifyPhoneCode(env: Env, phoneInput: unknown, codeInput: 
     console.error('twilio check failed', checkRes.status, checked);
     throw UNAVAILABLE;
   }
-  if (checked?.status !== 'approved') throw new ApiError(400, 'wrong_code', 'That code is not right.');
+  if (checked?.status !== 'approved') { await recordLoginTry(env, phone); throw new ApiError(400, 'wrong_code', 'That code is not right.'); }
+  await resetLoginAttempts(env, phone);
 
   // The number is proven. Find its Clerk account, or create one for a new number.
   const clerk = (path: string, init?: RequestInit) =>
