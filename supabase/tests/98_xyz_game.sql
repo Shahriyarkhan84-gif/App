@@ -65,6 +65,9 @@ reset role;
 ---------------------------------------------------------------------------------------
 -- Cards hidden while betting; bets, limits; shown once bets close
 ---------------------------------------------------------------------------------------
+-- This file's diamond bets simulate the website (the only place diamonds may be staked, below);
+-- set it once here so every pre-existing diamonds assertion below keeps the origin it needs.
+select set_config('request.headers', '{"origin":"https://zynalive.com"}', false);
 select private.xyz_ensure_round(tests.cur());
 update public.xyz_rounds set picks_close_at = now() + interval '1 hour' where round_no = tests.cur();
 select set_config('request.jwt.claims', '{"sub":"xyz_a"}', false);
@@ -134,6 +137,31 @@ update public.xyz_players set topped_up_on = current_date - 2, points = 70000 wh
 select tests.ok((private.xyz_player('xyz_b')).points = 50000, 'daily top-up back to 50,000');
 select tests.ok((private.xyz_player('xyz_a')).points = 70000, 'no top-up above 50,000');
 select tests.ok((private.xyz_player('xyz_b')).points = 50000, 'top-up once a day');
+
+---------------------------------------------------------------------------------------
+-- Diamond stakes (real, purchasable money) are a web-only feature (App Store 5.3.3) -- the server
+-- enforces that itself via the request's Origin/Referer, not just by trusting the app's own UI to
+-- never ask for it. Free points are unaffected by origin.
+---------------------------------------------------------------------------------------
+select private.xyz_ensure_round(tests.cur());
+update public.xyz_rounds set picks_close_at = now() + interval '1 hour' where round_no = tests.cur();
+select set_config('request.jwt.claims', '{"sub":"xyz_a"}', false);
+set role authenticated;
+select set_config('request.headers', '', false);
+select tests.fails($$select public.xyz_bet('X', 100, 'diamonds')$$, '%web_only%', 'xyz: no origin header means no diamond bets');
+select set_config('request.headers', '{"origin":"https://evil.example.com"}', false);
+select tests.fails($$select public.xyz_bet('X', 100, 'diamonds')$$, '%web_only%', 'xyz: a non-zynalive origin cannot stake diamonds');
+select set_config('request.headers', '{"origin":"https://zynalive.com"}', false);
+select tests.ok(public.xyz_bet('X', 100, 'diamonds') is not null, 'xyz: the website origin can stake diamonds');
+reset role;
+-- A different user/seat: one bet per user per round, so this needs its own user to avoid colliding
+-- with xyz_a's diamond bet above.
+select set_config('request.jwt.claims', '{"sub":"xyz_c"}', false);
+set role authenticated;
+select set_config('request.headers', '', false);
+select tests.ok(public.xyz_bet('Y', 100, 'points') is not null, 'xyz: points still work with no origin at all');
+reset role;
+delete from public.xyz_players; delete from public.xyz_bets; delete from public.xyz_rounds;
 
 ---------------------------------------------------------------------------------------
 -- Deleting an account removes its game points and bets
