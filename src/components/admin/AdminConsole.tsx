@@ -523,7 +523,11 @@ function AnalyticsSection() {
   );
 }
 
-type Report = { id: string; target_type: string; target_user_id: string | null; reason: string; status: string; created_at: string; ai_assessment: { summary: string; recommended_action: string; severity: number; confidence: number } | null };
+type Report = {
+  id: string; target_type: string; target_user_id: string | null; reason: string; status: string; created_at: string;
+  ai_assessment: { summary: string; recommended_action: string; severity: number; confidence: number } | null;
+  target: { display_name: string | null; username: string | null; user_number: number } | null;
+};
 
 function ReportsSection() {
   const supabase = useSupabase();
@@ -536,16 +540,18 @@ function ReportsSection() {
     if (room) void enforceInRoom(supabase, room.id, userId);
   };
   const { data, error, loading, reload } = useFocusedAsync(async () => {
-    const { data, error } = await supabase.from('reports').select('*').in('status', ['open', 'reviewing']).order('created_at', { ascending: false }).limit(100);
+    const { data, error } = await supabase.from('reports').select('*, target:profiles(display_name,username,user_number)').in('status', ['open', 'reviewing']).order('created_at', { ascending: false }).limit(100);
     if (error) throw error;
-    return data as Report[];
+    return data as unknown as Report[];
   }, []);
   return (
     <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: (d) => d.length === 0, empty: { title: 'No open reports' } })}>
       <ScrollView contentContainerStyle={listStyle}>
         {(data ?? []).map((r) => (
           <Card key={r.id}>
-            <Text variant="caption" muted>{r.target_type} · user {r.target_user_id} · {new Date(r.created_at).toLocaleString()}</Text>
+            <Text variant="caption" muted>
+              {r.target_type} · {r.target ? `${r.target.display_name ?? r.target.username} · ID ${r.target.user_number}` : `user ${r.target_user_id}`} · {new Date(r.created_at).toLocaleString()}
+            </Text>
             <Text>{r.reason}</Text>
             {r.ai_assessment ? (
               <Text muted>AI: {r.ai_assessment.summary} (suggests {r.ai_assessment.recommended_action.replace(/_/g, ' ')}, severity {r.ai_assessment.severity})</Text>
@@ -751,6 +757,7 @@ function AgenciesSection() {
 type Withdrawal = {
   id: string; host_id: string; coins: number; amount_minor: number; currency: string; payout_method: { type: string; account?: string };
   status: string; auto: boolean; payout_attempts: number; payout_error: string | null; created_at: string;
+  host: { profile: { display_name: string | null; username: string | null; user_number: number } | null } | null;
 };
 
 /** Records a payout the owner sent by hand (the reference is required). */
@@ -913,9 +920,9 @@ function WithdrawalsSection() {
   const { data: perms, loading: permsLoading } = useFocusedAsync(() => rpc<string[]>(supabase, 'my_admin_permissions', {}), []);
   const hasAccess = permsLoading || (perms ?? []).includes('withdrawals');
   const { data, error, loading, reload } = useFocusedAsync(async () => {
-    const { data, error } = await supabase.from('withdrawals').select('*').in('status', ['requested', 'approved', 'sending']).order('created_at').limit(100);
+    const { data, error } = await supabase.from('withdrawals').select('*, host:hosts(profile:profiles(display_name,username,user_number))').in('status', ['requested', 'approved', 'sending']).order('created_at').limit(100);
     if (error) throw error;
-    return data as Withdrawal[];
+    return data as unknown as Withdrawal[];
   }, []);
   if (!permsLoading && !hasAccess) {
     return <StateView state={{ kind: 'disabled', title: 'No access', body: "You don't have the Withdrawals permission. Ask the owner to grant it in Admins & staff." }} />;
@@ -926,7 +933,9 @@ function WithdrawalsSection() {
         {(data ?? []).map((w) => (
           <Card key={w.id}>
             <Text variant="h3">{formatMoney(w.amount_minor, w.currency)} · {w.coins.toLocaleString()} coins</Text>
-            <Text muted>Host {w.host_id} · {w.payout_method.type} {w.payout_method.account ?? ''} · {w.auto ? 'automatic · ' : ''}{w.status}</Text>
+            <Text muted>
+              Host {w.host?.profile ? `${w.host.profile.display_name ?? w.host.profile.username} · ID ${w.host.profile.user_number}` : w.host_id} · {w.payout_method.type} {w.payout_method.account ?? ''} · {w.auto ? 'automatic · ' : ''}{w.status}
+            </Text>
             {w.payout_error && <Text variant="caption" muted>Payout failed: {w.payout_error}</Text>}
             {w.status === 'sending' || w.auto ? (
               <Text variant="caption" muted>Being sent automatically.</Text>
