@@ -1667,7 +1667,7 @@ select tests.ok((select count(*) from public.list_resellers() where user_number 
 -- Reseller stock: only the owner creates it; a reseller moves only what they hold, once per key.
 select tests.fails($$select public.add_reseller_stock((select user_number from public.profiles where id = 'alice'), 1000)$$, '%not_a_reseller%', 'stock goes only to resellers');
 select tests.ok(public.add_reseller_stock((select a from rs), 100000, 3000, 'first stock') = 100000, 'the owner adds stock and the rupees received');
-select public.add_reseller_stock((select b from rs), 5000);
+select public.add_reseller_stock((select b from rs), 10000);
 reset role;
 select set_config('request.jwt.claims', '{"sub":"alice"}', false);
 set role authenticated;
@@ -2129,6 +2129,15 @@ select tests.fails($$insert into public.xyz_bets (round_no, user_id, seat, amoun
 select tests.fails($$select public.xyz_bet('X', 1000000)$$, '%invalid_amount%', 'xyz: only fixed chip amounts');
 select tests.fails($$select public.xyz_bet('X', 100, 'cash')$$, '%invalid_action%', 'xyz: currency must be points or diamonds');
 select tests.ok((select (s ->> 'phase') = 'result' or (s -> 'cards') = 'null'::jsonb from (select public.xyz_state() s) x), 'xyz: cards hidden while picking');
+-- Diamond stakes (real, purchasable money) are a web-only feature (App Store 5.3.3) -- the server
+-- must enforce that itself, not just trust the app's own UI to never ask for it.
+select set_config('request.headers', '', false);
+select tests.fails($$select public.xyz_bet('X', 100, 'diamonds')$$, '%web_only%', 'xyz: no origin header means no diamond bets');
+select set_config('request.headers', '{"origin":"https://evil.example.com"}', false);
+select tests.fails($$select public.xyz_bet('X', 100, 'diamonds')$$, '%web_only%', 'xyz: a non-zynalive origin cannot stake diamonds');
+select set_config('request.headers', '{"origin":"https://zynalive.com"}', false);
+select tests.ok(public.xyz_bet('X', 100, 'points') is not null, 'xyz: points still work regardless of origin');
+select set_config('request.headers', '', false);
 reset role;
 delete from public.xyz_bets; delete from public.xyz_players; delete from public.xyz_rounds;
 
