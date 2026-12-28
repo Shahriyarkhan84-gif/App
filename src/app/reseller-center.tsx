@@ -25,15 +25,14 @@ type Stock = { stock: number; active: boolean; entries: StockEntry[] } | null;
 
 /** Wide (web) sidebar for the reseller console, matching the architecture-doc's "Diamond distribution"
  * list (owner, 18 Dec 2026). The screen below is one page (stock, send form, history) — "Dashboard" is
- * the only item with a real section behind it; the rest of the doc's items have no screen here yet, so
- * they're left empty/disabled rather than invented. */
+ * the only item with a real section behind it.
+ *
+ * Fixed (owner's bug list, 28 Dec 2026, item 9): the doc's other five items used to be listed here
+ * too, disabled with an empty `sections` (showing a "Not built yet" alert on tap) — on the wide
+ * screen that read as 5 of 6 menu items being broken rather than simply not built yet. Hidden here
+ * until each has a real screen; add it back with its sections once it does. */
 const RESELLER_NAV: NavGroup[] = [{ title: 'Diamond distribution', items: [
   { name: 'Dashboard', icon: 'home-outline', sections: ['main'] },
-  { name: 'Buy Diamonds from Owner', icon: 'arrow-down-circle-outline', sections: [] },
-  { name: 'Deposit Funds', icon: 'card-outline', sections: [] },
-  { name: 'Sell to Agencies', icon: 'people-outline', sections: [] },
-  { name: 'Customer Orders', icon: 'receipt-outline', sections: [] },
-  { name: 'Profit Reports', icon: 'bar-chart-outline', sections: [] },
 ] }];
 
 /**
