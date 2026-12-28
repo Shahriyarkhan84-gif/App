@@ -1,5 +1,16 @@
 # Changelog
 
+## 28 Dec 2026: recharge and withdrawal rates updated by the owner
+
+- Recharge: Rs 2.6/diamond (was 2.5), 27 Dec 2026 — repriced all 15 PK `coin_packages` tiers,
+  same price points and bulk-bonus structure, via `20261227220000_pk_recharge_rate_26.sql`.
+- Withdrawal payout: `platform_settings.withdrawal.pkr_per_coin` = 1.5 (was 1.6), 28 Dec 2026,
+  applied directly via `set_platform_setting` (a live setting, not a migration, per the existing
+  convention). Host share of withdrawal value drops from 64% to 60%; the owner's share rises from
+  16% to 20% (agency's 20% share is unaffected — `agency_pkr_per_coin` unchanged at 0.5).
+  `value_pkr_per_coin` (2.5, the display value hosts see) was not changed by either update.
+  See `docs/ECONOMY.md` "Live rates" and "Pakistan diamond packs" for the full numbers.
+
 ## 27 Dec 2026: agencies could poach another agency's host/staff (IDOR audit fix)
 
 - `add_agency_member` let any agency's own admin/manager recruit *any* existing user into
