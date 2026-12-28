@@ -30,22 +30,20 @@ type Tab = (typeof TABS)[number];
 
 /** Wide (web) sidebar for the agency console, matching the architecture-doc's "Agency dashboard" list
  * (owner, 18 Dec 2026). Each item points at the existing tab that already covers it — this round gives
- * the agency portal the same shell as owner/admin, not new screens. Money-only rows (agent role can't
- * see balances or earnings data) are left empty/disabled rather than hidden, so the item is still visible
- * but explains itself via the "not built yet" style alert `AdminSidebar` already shows for empty items. */
+ * the agency portal the same shell as owner/admin, not new screens.
+ *
+ * Fixed (owner's bug list, 28 Dec 2026, item 8): the original list had several names per tab (e.g.
+ * "Recruit Hosts" / "Invite New Hosts" / "Withdrawal Requests" all opening the same Make Money
+ * screen), which looked like broken navigation rather than one page with several tools on it — so
+ * each tab now has exactly one nav item. "Training" is removed outright: nothing is built behind
+ * it and there's no near-term plan for it, so unlike the money-gated rows below (still genuinely
+ * reachable once the agency has the role for it) it was a dead end for everyone. */
 function agencyNavGroups(money: boolean): NavGroup[] {
   return [{ title: 'Agency dashboard', items: [
     { name: 'Dashboard', icon: 'home-outline', sections: ['Dashboard'] },
-    { name: 'Recruit Hosts', icon: 'person-add-outline', sections: ['Make Money'] },
-    { name: 'Invite New Hosts', icon: 'share-social-outline', sections: ['Make Money'] },
+    { name: 'Make Money', icon: 'cash-outline', sections: ['Make Money'] },
     { name: 'Manage Hosts', icon: 'people-outline', sections: ['Manage'] },
-    { name: 'Agency Wallet', icon: 'wallet-outline', sections: money ? ['Manage'] : [] },
-    { name: 'Withdrawal Requests', icon: 'trending-up-outline', sections: ['Make Money'] },
-    { name: 'Host Earnings', icon: 'cash-outline', sections: money ? ['Data'] : [] },
     { name: 'Agency Statistics', icon: 'bar-chart-outline', sections: money ? ['Data'] : [] },
-    { name: 'Host Performance', icon: 'trophy-outline', sections: ['Manage'] },
-    { name: 'Agency Reports', icon: 'document-text-outline', sections: money ? ['Data'] : [] },
-    { name: 'Training', icon: 'school-outline', sections: [] },
   ] }];
 }
 
