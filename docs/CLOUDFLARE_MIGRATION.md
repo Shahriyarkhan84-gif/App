@@ -116,6 +116,22 @@ animator (no in-house pipeline yet — `docs/CHANGELOG.md` 0.54.53/0.54.54 have 
   `GET /v1/public/animations/gift` returns `[]` right now because no clips are in R2 yet — that's
   expected until the commissioned animator's `.json` files are uploaded (see **Storage** above).
 
+## Phone sign-in is currently a no-op in every deployed build (28 Dec 2026)
+
+`EXPO_PUBLIC_CF_API_URL` is not set anywhere in the `zynalive` Vercel project's environment
+variables (checked all targets, 28 Dec 2026) — so `src/app/(auth)/phone.tsx` always shows "This
+feature is not configured yet." on the website. It degrades gracefully (no crash — `callWorker`
+throws `Error('not_configured')`, which `errors.ts` maps to that message), but phone sign-in has
+never actually been reachable on the deployed website. Whether it reaches EAS-built native apps
+depends on their separate build-time env config, not checked here.
+
+**Before setting this in production:** confirm the Worker actually has its Twilio secrets
+(`TWILIO_VERIFY_SERVICE_SID` and one of the two auth pairs — see "Secrets needed" above) set with
+`wrangler secret put`, from a machine with `wrangler` access; this session's Cloudflare tools don't
+expose secret names or values. Turning the URL on without them just changes the error message from
+"not configured" to a 500 from the Worker. More importantly, once it's live, phone sign-in sends a
+real Twilio-billed SMS per attempt — turning it on is a cost decision, not just a config fix.
+
 ## Checks
 
 `cd workers/api && npm install && npm run typecheck && npm test` (12 tests: profile rules, upload rules, token header, webhook signature, phone validation). `npx wrangler deploy --dry-run` bundles to about 116 KB.
