@@ -120,4 +120,36 @@ select tests.ok((select status from public.mark_withdrawal_paid('11111111-1111-1
   'the owner can always mark a withdrawal paid, permission rows or not');
 reset role;
 
+-- Owner's bug list, 28 Dec 2026, item 6: review_host_application (and the host_applications RLS
+-- read) only checked is_platform_admin(), never has_admin_permission('hosts') -- unlike
+-- admin_set_host_status, which the original 20261226234500 migration did cover. An admin without
+-- "hosts" could still read every applicant's CNIC/name and approve or decline them.
+insert into public.profiles (id, username, role) values ('pe_applicant', 'pe_applicant', 'USER');
+insert into public.host_applications (user_id, full_name, phone, cnic_last4, agency_code, status)
+  values ('pe_applicant', 'PE Applicant', '+923001112233', '9999', '0000', 'in_review');
+
+select set_config('request.jwt.claims', '{"sub":"pe_owner","fva":[0,0]}', false);
+set role authenticated;
+select public.set_admin_permissions('pe_admin', array['agencies', 'moderation', 'support', 'withdrawals']);
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"pe_admin","fva":[0,0]}', false);
+set role authenticated;
+select tests.ok(not exists (select 1 from public.host_applications where user_id = 'pe_applicant'),
+  'admin without "hosts" permission cannot read a host application via RLS');
+select tests.fails($$select public.review_host_application((select id from public.host_applications where user_id = 'pe_applicant'), true)$$, '%forbidden%',
+  'admin without "hosts" permission cannot approve a host application');
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"pe_owner","fva":[0,0]}', false);
+set role authenticated;
+select public.set_admin_permissions('pe_admin', array['hosts', 'agencies', 'moderation', 'support', 'withdrawals']);
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"pe_admin","fva":[0,0]}', false);
+set role authenticated;
+select tests.ok((select status from public.review_host_application((select id from public.host_applications where user_id = 'pe_applicant'), true)) = 'approved',
+  'admin granted "hosts" can approve a host application');
+reset role;
+
 drop schema tests cascade;
