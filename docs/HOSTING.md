@@ -121,18 +121,15 @@ coach stop (the app still works).
   and network access to `api.expo.dev`, or build minutes on the Expo plan.
 - New native code (e.g. `expo-observe`) needs a new build: `npx eas-cli build --profile preview`.
 - **App size:** Android builds contain only phone processors (`armeabi-v7a`, `arm64-v8a`, set with `expo-build-properties` in `app.json`) with compressed native libraries. To test on an emulator, use an arm64 system image; x86/x86_64 emulators can't run these builds.
-- **APK download on the website (owner's choice, 7 Nov 2026: a public GitHub repo):** this repo is
-  private, so the "Android APK" workflow also publishes `zynalive.apk` as the **latest release** of the
-  public repo `Shahriyarkhan84-gif/zynalive-download` (APK files only, never code). Setup, once:
-  1. On GitHub, create the **public** repo `zynalive-download` (tick "Add a README").
-  2. Create a fine-grained token (Settings → Developer settings → Fine-grained tokens): repository
-     access *only* `zynalive-download`, permission **Contents: Read and write**.
-  3. In this repo: Settings → Secrets and variables → Actions → New secret `DOWNLOAD_REPO_TOKEN`.
-  4. Run "Android APK" once. zynalive.com/download then reads that release (button link, size, date)
-     through the public GitHub API; `/download/android` (`vercel.json`, an old Expo link) is only the
-     fallback until the first release exists. After that, point the redirect at
-     `https://github.com/Shahriyarkhan84-gif/zynalive-download/releases/latest/download/zynalive.apk`.
-  (The older Supabase `downloads` bucket + `apk-publish` route needs Supabase Pro for files over 50 MB.)
+- **APK download on the website — moved from a public GitHub repo to Cloudflare R2 (26 Dec 2026).**
+  The "Android APK" workflow (`.github/workflows/android-apk.yml`) still also publishes a GitHub
+  Release on the (now legacy, `continue-on-error`) public repo `Shahriyarkhan84-gif/zynalive-download`,
+  but the website no longer reads from there. The real path: the workflow's "Public download copy
+  (R2)" step uploads the build as `zynalive.apk` to the R2 bucket `zynalive-downloads` (skipped if
+  `R2_ACCOUNT_ID` isn't set — reuses the same `R2_ACCOUNT_ID`/`R2_ACCESS_KEY_ID`/`R2_SECRET_ACCESS_KEY`
+  secrets as the db-backup workflow), and `vercel.json` redirects `/downloadapk` straight to
+  `https://dl.zynalive.com/zynalive.apk` (a custom domain on that bucket) — no GitHub involved, no
+  login prompt. Confirmed this step ran successfully on run 44 (28 Dec 2026).
   Point the redirect at the Play Store once the app is published there.
 
 ## Accounts checklist (the $20/month stack)
