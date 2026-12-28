@@ -212,6 +212,31 @@ secrets or stack traces to clients; `{ error: { code, message } }` shape).
 Every withdrawal a host asks for needs an SMS code to their verified phone number in the app, and the database trigger `withdrawals_require_recent_code` refuses one unless the Clerk session token's `fva[0]` (minutes since the last first-factor check) is 0–10. Tokens without `fva` are let through (logged nowhere) so an older token format can't block payouts; tighten once `fva` is confirmed on live tokens.
 
 
+## Admin permissions: "same as Owner but no withdrawals" (26–28 Dec 2026)
+
+- `is_platform_admin()` is true for both `OWNER_ADMIN` and `SUPER_ADMIN` — it decides *whether*
+  someone is staff, not *what* they can do. The owner-configurable `admin_permissions` table
+  (`20261226230000`) and `has_admin_permission(category)` decide the latter, per SUPER_ADMIN, via
+  the owner-only `set_admin_permissions(user, permissions[])`. `is_owner()` (OWNER_ADMIN) always
+  passes `has_admin_permission()`, with or without a row.
+- `20261226234500` wires enforcement into five categories (`users`, `hosts`, `agencies`,
+  `moderation`, `support`) — their RPCs and the `reports`/`support_tickets` RLS reads now check
+  `is_platform_admin() AND has_admin_permission(category)`. A trigger grants all five to any row
+  that becomes SUPER_ADMIN (promotion, or a direct role write), so toggling the feature on never
+  silently locks out power `is_platform_admin()` already granted; demotion away from SUPER_ADMIN
+  clears the rows. Applied live 28 Dec 2026 (written 26 Dec, missed in that day's deploy).
+- **`withdrawals` is a sixth category, added 28 Dec 2026, that behaves the opposite way on
+  purpose.** The owner's original requirement is "ADMIN: same as Owner but NO withdrawals" — so
+  unlike the other five, `withdrawals` is **never** backfilled onto existing SUPER_ADMINs and
+  **never** auto-granted by the promotion trigger. Every admin starts, and stays, without
+  withdrawals access until the owner explicitly grants it. Gates: the `withdrawals` SELECT RLS
+  policy, `mark_withdrawal_paid`, `review_withdrawal`, `retry_payout`, and `admin_dashboard()`'s
+  `payouts_due` figure (hidden, not just an empty array, when the permission is missing).
+  Migration `20261228000000_withdrawals_admin_permission.sql`.
+- **Tests:** `supabase/tests/11_admin_permission_enforcement.sql` — covers all six categories,
+  the asymmetric default on `withdrawals`, demotion/re-promotion, and that the owner is never
+  blocked by permission rows, with or without them.
+
 ## Staff two-step verification (20 Nov 2026)
 
 - **What staff need:** the admin console, owner console, agency portal and reseller center open only for accounts with a password **and** an authenticator app (Account management → Two-step verification, `src/app/account/two-step.tsx`). `StaffTwoStepGate` checks this in the app. Backup codes are shown once. The owner console (`src/app/owner/index.tsx`) adds a "Security & 2FA" section that turns the switch below on/off from the console itself, instead of only `set_staff_two_step` by RPC.

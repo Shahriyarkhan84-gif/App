@@ -30,12 +30,12 @@ select tests.ok(
   'a new SUPER_ADMIN gets all five admin permissions by default');
 
 -- The owner revokes just "users" from this admin.
-select set_config('request.jwt.claims', '{"sub":"pe_owner"}', false);
+select set_config('request.jwt.claims', '{"sub":"pe_owner","fva":[0,0]}', false);
 set role authenticated;
 select public.set_admin_permissions('pe_admin', array['hosts', 'agencies', 'moderation', 'support']);
 reset role;
 
-select set_config('request.jwt.claims', '{"sub":"pe_admin"}', false);
+select set_config('request.jwt.claims', '{"sub":"pe_admin","fva":[0,0]}', false);
 set role authenticated;
 select tests.fails($$select public.admin_users()$$, '%forbidden%', 'admin without "users" permission cannot list users');
 select tests.fails($$select public.admin_user_detail('pe_user')$$, '%forbidden%', 'admin without "users" permission cannot read a user');
@@ -45,12 +45,12 @@ select tests.ok(not exists (select 1 from public.reports where id in (select id 
 reset role;
 
 -- Revoke "moderation" too, and check the reports RLS read, not just the RPC.
-select set_config('request.jwt.claims', '{"sub":"pe_owner"}', false);
+select set_config('request.jwt.claims', '{"sub":"pe_owner","fva":[0,0]}', false);
 set role authenticated;
 select public.set_admin_permissions('pe_admin', array['hosts', 'agencies', 'support']);
 reset role;
 
-select set_config('request.jwt.claims', '{"sub":"pe_admin"}', false);
+select set_config('request.jwt.claims', '{"sub":"pe_admin","fva":[0,0]}', false);
 set role authenticated;
 select tests.ok(not exists (select 1 from public.reports where target_user_id = 'pe_user'),
   'admin without "moderation" permission cannot read reports via RLS');
@@ -59,14 +59,14 @@ reset role;
 
 -- The owner is never blocked by any permission, with or without a row.
 delete from public.admin_permissions where user_id = 'pe_owner';
-select set_config('request.jwt.claims', '{"sub":"pe_owner"}', false);
+select set_config('request.jwt.claims', '{"sub":"pe_owner","fva":[0,0]}', false);
 set role authenticated;
 select tests.ok((select public.admin_users()) is not null, 'the owner can always list users, permission rows or not');
 select tests.ok(exists (select 1 from public.reports where target_user_id = 'pe_user'), 'the owner can always read reports via RLS');
 reset role;
 
 -- Demotion clears permission rows; re-promotion starts fresh with the defaults, not stale grants.
-select set_config('request.jwt.claims', '{"sub":"pe_owner"}', false);
+select set_config('request.jwt.claims', '{"sub":"pe_owner","fva":[0,0]}', false);
 set role authenticated;
 select public.set_user_role('pe_admin', 'USER');
 reset role;
@@ -74,5 +74,50 @@ select tests.ok((select count(*) from public.admin_permissions where user_id = '
 
 update public.profiles set role = 'SUPER_ADMIN' where id = 'pe_admin'; -- direct write, like a re-promotion
 select tests.ok((select count(*) from public.admin_permissions where user_id = 'pe_admin') = 5, 're-promotion grants the defaults again, not the revoked set');
+
+-- Regression test for the 28 Dec 2026 fix: withdrawals got its own permission category, but unlike
+-- the original five it is never auto-granted -- "Admin can't touch withdrawals" by default, until
+-- the owner explicitly grants it. Covers: a fresh/re-promoted SUPER_ADMIN has no withdrawals access;
+-- mark_withdrawal_paid/review_withdrawal/retry_payout and the withdrawals RLS read are all blocked
+-- without the permission; granting it unblocks all four; the owner is never affected.
+select tests.ok(not ('withdrawals' = any(select permission from public.admin_permissions where user_id = 'pe_admin')),
+  'a (re-)promoted SUPER_ADMIN does not get withdrawals by default, unlike the other five');
+
+insert into public.profiles (id, username, role) values ('pe_host', 'pe_host', 'USER');
+insert into public.hosts (user_id, status, verification_status) values ('pe_host', 'active', 'approved');
+insert into public.creator_earnings (host_id, balance, held) values ('pe_host', 1000, 500);
+insert into public.withdrawals (id, host_id, coins, amount_minor, currency, status, payout_method)
+  values ('11111111-1111-1111-1111-111111111111', 'pe_host', 500, 75000, 'pkr', 'requested', '{"type":"bank","account":"1234567890"}');
+
+select set_config('request.jwt.claims', '{"sub":"pe_admin","fva":[0,0]}', false);
+set role authenticated;
+select tests.ok(not exists (select 1 from public.withdrawals where host_id = 'pe_host'),
+  'admin without "withdrawals" permission cannot read another host''s withdrawal via RLS');
+select tests.fails($$select public.review_withdrawal('11111111-1111-1111-1111-111111111111', true, 'ok')$$, '%forbidden%',
+  'admin without "withdrawals" permission cannot review a withdrawal');
+select tests.fails($$select public.mark_withdrawal_paid('11111111-1111-1111-1111-111111111111', 'ref1')$$, '%forbidden%',
+  'admin without "withdrawals" permission cannot mark a withdrawal paid');
+select tests.fails($$select public.retry_payout('11111111-1111-1111-1111-111111111111')$$, '%forbidden%',
+  'admin without "withdrawals" permission cannot retry a payout');
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"pe_owner","fva":[0,0]}', false);
+set role authenticated;
+select public.set_admin_permissions('pe_admin', array['hosts', 'agencies', 'moderation', 'support', 'withdrawals']);
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"pe_admin","fva":[0,0]}', false);
+set role authenticated;
+select tests.ok(exists (select 1 from public.withdrawals where host_id = 'pe_host'),
+  'admin granted "withdrawals" can read the withdrawal via RLS');
+select tests.ok((select status from public.review_withdrawal('11111111-1111-1111-1111-111111111111', true, 'ok')) = 'approved',
+  'admin granted "withdrawals" can review a withdrawal');
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"pe_owner","fva":[0,0]}', false);
+set role authenticated;
+select tests.ok((select status from public.mark_withdrawal_paid('11111111-1111-1111-1111-111111111111', 'owner-ref')) = 'paid',
+  'the owner can always mark a withdrawal paid, permission rows or not');
+reset role;
 
 drop schema tests cascade;

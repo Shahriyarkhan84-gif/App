@@ -1,5 +1,27 @@
 # Changelog
 
+## 28 Dec 2026: admin-permission fixes, including the withdrawals gap
+
+- `20261226234500_enforce_admin_permissions.sql` — written 26 Dec but never applied — is now live.
+  It wires the owner-configurable `admin_permissions` system into the five categories it already
+  covered (users, hosts, agencies, moderation, support): those RPCs and the `reports`/
+  `support_tickets` RLS reads now check `has_admin_permission(category)`, not just
+  `is_platform_admin()`. Existing SUPER_ADMINs were backfilled with all five, so nothing changed
+  for them until the owner revokes one.
+- `20261226235500_staff_login_alerts.sql` — also written 26 Dec, also never applied — is now live.
+  `internal_record_staff_login()` (called from `id-sign-in` on every staff sign-in, previously
+  failing silently) now records the login and alerts the owner of a sign-in from a new IP.
+- **Withdrawals admin-permission gap (the owner's "same as Owner but NO withdrawals" requirement)**:
+  `withdrawals`' SELECT RLS policy and the `mark_withdrawal_paid`/`review_withdrawal`/
+  `retry_payout` RPCs gated only on `is_platform_admin()` — true for both OWNER_ADMIN and
+  SUPER_ADMIN — so any platform admin, not just the owner, could read and act on withdrawals.
+  Fixed via `20261228000000_withdrawals_admin_permission.sql`: added a sixth `withdrawals`
+  permission category. Unlike the other five, it is **not** backfilled onto existing SUPER_ADMINs
+  and **not** auto-granted on promotion — every admin starts, and stays, without withdrawals
+  access until the owner explicitly grants it with `set_admin_permissions`. `admin_dashboard()`'s
+  `payouts_due` figure is gated the same way. Covered by a new case in
+  `supabase/tests/11_admin_permission_enforcement.sql`.
+
 ## 28 Dec 2026: recharge and withdrawal rates updated by the owner
 
 - Recharge: Rs 2.6/diamond (was 2.5), 27 Dec 2026 — repriced all 15 PK `coin_packages` tiers,
