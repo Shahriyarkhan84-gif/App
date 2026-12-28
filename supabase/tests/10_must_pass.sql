@@ -2557,38 +2557,48 @@ select tests.ok(private.next_midnight_pkt('2026-12-27 19:00:00+00') = '2026-12-2
 select tests.ok(private.next_midnight_pkt('2026-12-31 20:00:00+00') = '2027-01-01 19:00:00+00', 'lockout: midnight PKT crosses a year boundary');
 
 delete from public.login_attempt_block where key = 'test:lockout';
-select private.login_attempt_reserve('test:lockout');
-select private.login_attempt_reserve('test:lockout');
-select private.login_attempt_reserve('test:lockout');
-select tests.ok((select row(tries, blocked) from private.login_attempt_reserve('test:lockout')) = row(4, false), 'lockout: the 4th failed attempt is not yet blocked');
-select tests.ok((select row(tries, blocked) from private.login_attempt_reserve('test:lockout')) = row(5, true), 'lockout: the 5th failed attempt blocks');
+select public.login_attempt_reserve('test:lockout');
+select public.login_attempt_reserve('test:lockout');
+select public.login_attempt_reserve('test:lockout');
+select tests.ok((select row(tries, blocked) from public.login_attempt_reserve('test:lockout')) = row(4, false), 'lockout: the 4th failed attempt is not yet blocked');
+select tests.ok((select row(tries, blocked) from public.login_attempt_reserve('test:lockout')) = row(5, true), 'lockout: the 5th failed attempt blocks');
 select tests.ok((select blocked_until from public.login_attempt_block where key = 'test:lockout') is not null, 'lockout: blocked_until is set once blocked');
-select tests.ok((select blocked from private.login_attempt_reserve('test:lockout')) = true, 'lockout: a 6th attempt stays blocked');
+select tests.ok((select blocked from public.login_attempt_reserve('test:lockout')) = true, 'lockout: a 6th attempt stays blocked');
 select tests.ok((select tries from public.login_attempt_block where key = 'test:lockout') = 5, 'lockout: tries does not keep climbing once blocked');
 
 delete from public.login_attempt_block where key = 'test:lockout-release';
-select private.login_attempt_reserve('test:lockout-release');
-select private.login_attempt_reserve('test:lockout-release');
-select private.login_attempt_release('test:lockout-release');
+select public.login_attempt_reserve('test:lockout-release');
+select public.login_attempt_reserve('test:lockout-release');
+select public.login_attempt_release('test:lockout-release');
 select tests.ok((select tries from public.login_attempt_block where key = 'test:lockout-release') = 1, 'lockout: releasing undoes one reservation (a correct password is not a failure)');
 -- A real sign-in pattern (reserve, release on success) never blocks, however many times it runs.
-select private.login_attempt_reserve('test:lockout-release');
-select private.login_attempt_release('test:lockout-release');
-select private.login_attempt_reserve('test:lockout-release');
-select private.login_attempt_release('test:lockout-release');
-select private.login_attempt_reserve('test:lockout-release');
-select private.login_attempt_release('test:lockout-release');
+select public.login_attempt_reserve('test:lockout-release');
+select public.login_attempt_release('test:lockout-release');
+select public.login_attempt_reserve('test:lockout-release');
+select public.login_attempt_release('test:lockout-release');
+select public.login_attempt_reserve('test:lockout-release');
+select public.login_attempt_release('test:lockout-release');
 select tests.ok((select tries from public.login_attempt_block where key = 'test:lockout-release') = 1, 'lockout: repeated successful logins never accumulate toward the block');
 
 update public.login_attempt_block set blocked_until = now() - interval '1 minute' where key = 'test:lockout';
-select tests.ok((select row(tries, blocked) from private.login_attempt_reserve('test:lockout')) = row(1, false), 'lockout: once blocked_until has passed, the next attempt starts a fresh count');
+select tests.ok((select row(tries, blocked) from public.login_attempt_reserve('test:lockout')) = row(1, false), 'lockout: once blocked_until has passed, the next attempt starts a fresh count');
 delete from public.login_attempt_block where key in ('test:lockout', 'test:lockout-release');
 
 select set_config('request.jwt.claims', '{"sub":"alice"}', false);
 set role authenticated;
-select tests.fails($$select private.login_attempt_reserve('x')$$, '%permission denied%', 'lockout: clients cannot call the reserve function directly');
+select tests.fails($$select public.login_attempt_reserve('x')$$, '%permission denied%', 'lockout: clients cannot call the reserve function directly');
 reset role;
 select set_config('request.jwt.claims', '', false);
+
+-- Owner's report, 28 Dec 2026: loginLockout.ts calls these through adminClient().rpc(...), which
+-- PostgREST only ever resolves in the exposed (public) schema -- so when these lived in `private`
+-- every real call silently failed ("Could not find the function public.login_attempt_reserve...",
+-- caught and logged, never thrown), and the lockout never engaged for anyone. These SQL tests
+-- called `private.login_attempt_reserve` directly and so never caught it. Pin them to `public`.
+select tests.ok((select pronamespace::regnamespace::text from pg_proc where proname = 'login_attempt_reserve') = 'public',
+  'lockout: login_attempt_reserve lives in public (PostgREST''s only exposed schema), not private');
+select tests.ok((select pronamespace::regnamespace::text from pg_proc where proname = 'login_attempt_release') = 'public',
+  'lockout: login_attempt_release lives in public (PostgREST''s only exposed schema), not private');
 
 
 ---------------------------------------------------------------------------------------
