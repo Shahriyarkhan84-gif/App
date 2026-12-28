@@ -76,7 +76,7 @@ function AgencyPortalScreenInner() {
   }
 
   const verify = (userId: string, name: string) => {
-    Alert.alert('Verify Zynalive ID?', `${name} becomes a verified host immediately — badge, go-live and withdrawals unlock, with no ID check required.`, [
+    Alert.alert('Verify Zynalive ID?', `${name} becomes a verified host immediately — badge, go-live and withdrawals unlock. Their ID must already be checked and approved, or this will be refused.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Verify', onPress: () => void (async () => {
         try { await rpc(supabase, 'verify_zynalive_id', { p_user: userId, p_note: null }); reload(); }

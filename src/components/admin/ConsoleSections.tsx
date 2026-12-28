@@ -224,7 +224,7 @@ export function HostsSection() {
               <Row key="x" gap={6}>
                 {h.verification_status !== 'approved' && (
                   <Button title="Verify" size="sm" onPress={() => confirmThen('Verify Zynalive ID?',
-                    `${h.display_name ?? 'This host'} becomes verified immediately, with no ID check required.`,
+                    `${h.display_name ?? 'This host'} becomes verified immediately. Their ID must already be checked and approved, or this will be refused.`,
                     'Verify', () => void act('verify_zynalive_id', { p_user: h.user_id, p_note: null }, reload))} />
                 )}
                 {h.status === 'suspended'

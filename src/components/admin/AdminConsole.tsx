@@ -590,11 +590,22 @@ function HostApplicationsSection() {
   const { c } = useTheme();
   const offline = useOffline();
   const act = useAct();
+  // host_applications RLS also gates reads on the Hosts permission (20261228180000), so an admin
+  // without it sees zero rows here too -- same "No access" fix as item 4 (Withdrawals), different
+  // section the same 28 Dec 2026 permission pass newly affected.
+  const { data: perms, error: permsError, loading: permsLoading, reload: reloadPerms } = useFocusedAsync(() => rpc<string[]>(supabase, 'my_admin_permissions', {}), []);
+  const hasAccess = permsLoading || permsError || (perms ?? []).includes('hosts');
   const { data, error, loading, reload } = useFocusedAsync(async () => {
     const { data, error } = await supabase.from('host_applications').select('*').eq('status', 'in_review').order('created_at').limit(100);
     if (error) throw error;
     return data as HostApplication[];
   }, []);
+  if (!permsLoading && !permsError && !hasAccess) {
+    return <StateView state={{ kind: 'disabled', title: 'No access', body: "You don't have the Hosts permission. Ask the owner to grant it in Admins & staff." }} />;
+  }
+  if (permsError) {
+    return <StateView state={resolveState({ offline, loading: permsLoading, error: permsError, data: undefined, onRetry: reloadPerms })} />;
+  }
   return (
     <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: (d) => d.length === 0, empty: { title: 'No applications to review', body: 'Clear cases are approved or declined automatically.' } })}>
       <ScrollView contentContainerStyle={listStyle}>
@@ -919,8 +930,11 @@ function WithdrawalsSection() {
   // The Withdrawals permission gates the RLS policy this screen reads through, so a staff admin
   // without it just sees zero rows -- indistinguishable from "none to review right now" (owner's
   // bug list, 28 Dec 2026, item 4). Check it separately so the empty state tells the truth.
-  const { data: perms, loading: permsLoading } = useFocusedAsync(() => rpc<string[]>(supabase, 'my_admin_permissions', {}), []);
-  const hasAccess = permsLoading || (perms ?? []).includes('withdrawals');
+  const { data: perms, error: permsError, loading: permsLoading, reload: reloadPerms } = useFocusedAsync(() => rpc<string[]>(supabase, 'my_admin_permissions', {}), []);
+  // Only a successful check that's actually missing the permission counts as "no access" -- a
+  // failed or offline check must fall through to the normal error/offline state below, not claim
+  // the admin (owner included) lacks a permission the server was simply unreachable to confirm.
+  const hasAccess = permsLoading || permsError || (perms ?? []).includes('withdrawals');
   const { data, error, loading, reload } = useFocusedAsync(async () => {
     // The live withdrawals.host_id FK points straight at profiles (not hosts, despite the repo's
     // migration text) and withdrawals also has a second FK to profiles (reviewed_by), so the
@@ -929,8 +943,11 @@ function WithdrawalsSection() {
     if (error) throw error;
     return data as unknown as Withdrawal[];
   }, []);
-  if (!permsLoading && !hasAccess) {
+  if (!permsLoading && !permsError && !hasAccess) {
     return <StateView state={{ kind: 'disabled', title: 'No access', body: "You don't have the Withdrawals permission. Ask the owner to grant it in Admins & staff." }} />;
+  }
+  if (permsError) {
+    return <StateView state={resolveState({ offline, loading: permsLoading, error: permsError, data: undefined, onRetry: reloadPerms })} />;
   }
   return (
     <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: (d) => d.length === 0, empty: { title: 'No withdrawals to review' } })}>

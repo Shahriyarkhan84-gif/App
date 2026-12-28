@@ -154,7 +154,7 @@ export function UserModerationPage({ variant, userId }: { variant: Variant; user
               <Row gap={8} style={{ flexWrap: 'wrap' }}>
                 {data.host?.verification_status !== 'approved' && (
                   <Button title="Verify Zynalive ID" size="sm" onPress={() => confirmThen('Verify Zynalive ID?',
-                    `${p.display_name ?? 'This user'} becomes a verified host immediately — badge, go-live and withdrawals unlock, with no ID check required.`,
+                    `${p.display_name ?? 'This user'} becomes a verified host immediately — badge, go-live and withdrawals unlock. Their ID must already be checked and approved, or this will be refused.`,
                     'Verify', () => void act('verify_zynalive_id', { p_user: userId, p_note: null }, done))} />
                 )}
                 <Button title="Warn" size="sm" variant="secondary" onPress={() => moderate('warning', null, 'Send a warning', false)} />
