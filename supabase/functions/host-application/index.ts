@@ -76,7 +76,9 @@ Deno.serve(
     const db = adminClient();
     // Cheap checks before spending a Didit credit.
     const { data: host } = await db.from('hosts').select('verification_status').eq('user_id', userId).maybeSingle();
-    if (host?.verification_status === 'approved') throw new HttpError(409, 'already_verified');
+    // Owner's ID-verification lock rule (28 Dec 2026): once approved, no further verification
+    // attempts -- 403, not a plain conflict, since this is a permanent rule, not a retry-later state.
+    if (host?.verification_status === 'approved') throw new HttpError(403, 'already_verified');
     const { data: agency } = await db.from('agencies').select('id').eq('code', agencyCode).eq('status', 'active').maybeSingle();
     if (!agency) throw new HttpError(400, 'invalid_agency_code', 'That agency code was not found.');
 

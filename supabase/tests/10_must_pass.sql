@@ -2552,4 +2552,21 @@ reset role;
 select set_config('request.jwt.claims', '', false);
 
 
+---------------------------------------------------------------------------------------
+-- Owner-only money actions (owner's bug list, 28 Dec 2026, item 1): a non-owner admin
+-- (SUPER_ADMIN) may not change the withdrawal rate, toggle automatic payouts, add diamonds, or
+-- approve a refund -- only deny one, which isn't a money action.
+---------------------------------------------------------------------------------------
+select set_config('request.jwt.claims', '{"sub":"root"}', false);
+set role authenticated;
+select tests.fails($$select public.set_platform_setting('withdrawal', '{"pkr_per_coin": 1}')$$, '%forbidden%', 'owner-only: a plain admin cannot set the withdrawal rate');
+select tests.fails($$select public.set_platform_setting('payouts', '{"auto": true}')$$, '%forbidden%', 'owner-only: a plain admin cannot turn on automatic payouts');
+select tests.fails($$select public.add_reseller_stock(99999999, 10000)$$, '%forbidden%', 'owner-only: a plain admin cannot add reseller stock');
+select tests.fails($$select public.add_agency_balance(gen_random_uuid(), 10000)$$, '%forbidden%', 'owner-only: a plain admin cannot top up an agency balance');
+select tests.fails($$select public.review_refund(gen_random_uuid(), true)$$, '%forbidden%', 'owner-only: a plain admin cannot approve a refund');
+select tests.fails($$select public.review_refund(gen_random_uuid(), false)$$, '%not_found%', 'a plain admin can still deny (it is not a money action) -- fails on the made-up id, not forbidden');
+reset role;
+select set_config('request.jwt.claims', '', false);
+
+
 drop schema tests cascade;

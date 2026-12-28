@@ -134,7 +134,12 @@ const MESSAGES: Record<string, string> = {
   invalid_photo: 'Use a JPEG, PNG or WebP photo.',
   withdrawal_pending: 'You have a withdrawal in progress. Wait for it to be paid or rejected, then try again.',
   auth_provider_error: 'Couldn’t reach the sign-in service. Please try again.',
-  already_verified: "You're already verified.",
+  // Owner's ID-verification lock rule (28 Dec 2026): once approved, no further submissions.
+  already_verified: 'Your identity has already been verified. You cannot submit another ID verification.',
+  under_age: 'This account is flagged under 18 and cannot be verified as a host.',
+  // Manual verify (agency/admin "Verify" button): the host's own age or ID check isn't done yet.
+  host_age_not_confirmed: 'This person\u2019s age hasn\u2019t been confirmed yet (it shows as unknown). Have them complete age verification before manually verifying them.',
+  host_id_not_checked: 'This person hasn\u2019t passed an ID check yet. Have them submit a host application (with their CNIC and a photo) before manually verifying them.',
   verification_in_review: 'Your verification is being reviewed.',
   verification_unavailable: 'Verification is temporarily unavailable. Please try again.',
   not_live: 'Go live first to start a battle.',

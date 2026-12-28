@@ -121,15 +121,18 @@ reset role;
 update public.platform_settings set value = '{"required_to_go_live": true, "required_to_withdraw": true}' where key = 'host_verification';
 
 -- verify_zynalive_id() (18 Dec 2026): staff one-click manual verification, bypassing Didit entirely.
-insert into public.profiles (id, username) values ('agency_boss', 'agency_boss'), ('other_boss', 'other_boss'),
-  ('maria', 'maria'), ('omar', 'omar'), ('nadia', 'nadia'), ('verifier_owner', 'verifier_owner');
+insert into public.profiles (id, username, age_check) values ('agency_boss', 'agency_boss', 'adult'), ('other_boss', 'other_boss', 'adult'),
+  ('maria', 'maria', 'adult'), ('omar', 'omar', 'adult'), ('nadia', 'nadia', 'adult'), ('verifier_owner', 'verifier_owner', 'adult');
 update public.profiles set role = 'OWNER_ADMIN' where id = 'verifier_owner';
 insert into public.agencies (id, name, manager_id, code) values
   ('00000000-0000-0000-0000-0000000000a2', 'Boss Agency', 'agency_boss', '9191'),
   ('00000000-0000-0000-0000-0000000000a3', 'Other Agency', 'other_boss', '9292');
-insert into public.host_applications (user_id, full_name, phone, cnic_last4, agency_code, agency_id, status) values
-  ('maria', 'Maria Test', '+923009998888', '4321', '9191', '00000000-0000-0000-0000-0000000000a2', 'in_review'),
-  ('omar', 'Omar Test', '+923001112222', '5566', '9191', '00000000-0000-0000-0000-0000000000a2', 'in_review');
+-- id_status 'Approved': the owner's bug list (28 Dec 2026, item 2) now requires a real ID check
+-- before this manual-verify path accepts anyone, closing the gap where an agency could "verify"
+-- someone with no ID check at all.
+insert into public.host_applications (user_id, full_name, phone, cnic_last4, agency_code, agency_id, status, id_status) values
+  ('maria', 'Maria Test', '+923009998888', '4321', '9191', '00000000-0000-0000-0000-0000000000a2', 'in_review', 'Approved'),
+  ('omar', 'Omar Test', '+923001112222', '5566', '9191', '00000000-0000-0000-0000-0000000000a2', 'in_review', 'Approved');
 
 -- A plain user (no admin, no agency) can't manually verify anyone.
 select set_config('request.jwt.claims', '{"sub":"ivan"}', false);
@@ -162,25 +165,47 @@ set role authenticated;
 select tests.fails($$select public.verify_zynalive_id('omar', null)$$, '%forbidden%', 'an agency cannot verify another agency''s applicant');
 reset role;
 
--- A platform admin (Owner) can verify anyone, including a brand-new user who never applied at all
--- — this is the "select user -> click Verify Zynalive ID" flow from the owner's architecture spec,
--- independent of any Didit application.
+-- Fixed 28 Dec 2026 (owner's bug list, item 2): a brand-new user who never applied at all -- no ID
+-- check on file -- can no longer be manually verified by anyone, owner included.
+select set_config('request.jwt.claims', '{"sub":"verifier_owner"}', false);
+set role authenticated;
+select tests.fails($$select public.verify_zynalive_id('nadia', null)$$, '%host_id_not_checked%', 'no application on file at all: no ID check to verify against, even for the owner');
+reset role;
+
+-- Once nadia's ID has actually been checked (an Approved Didit application on file), the owner's
+-- "select user -> click Verify Zynalive ID" flow works as before.
+set role service_role;
+insert into public.host_applications (user_id, full_name, phone, cnic_last4, agency_code, status, id_status) values
+  ('nadia', 'Nadia Test', '+923004445555', '1122', '0000', 'declined', 'Approved');
+reset role;
 select set_config('request.jwt.claims', '{"sub":"verifier_owner"}', false);
 set role authenticated;
 select public.verify_zynalive_id('nadia', null);
 reset role;
 select tests.ok((select verification_status = 'approved' and verification_method = 'manual' from public.hosts where user_id = 'nadia'),
-  'owner manually verified a brand-new user with no application');
-select tests.ok((select role from public.profiles where id = 'nadia') = 'HOST', 'that brand-new user is now a host');
-select tests.ok((select verified_at is not null from public.profiles where id = 'nadia'), 'brand-new manual verify also unlocks the Host badge');
+  'owner manually verified a user whose ID was actually checked');
+select tests.ok((select role from public.profiles where id = 'nadia') = 'HOST', 'that user is now a host');
+select tests.ok((select verified_at is not null from public.profiles where id = 'nadia'), 'manual verify also unlocks the Host badge');
+
+-- An unconfirmed age ('unknown', the default -- nobody ran an age check) is refused too, even with
+-- a passed ID check on file.
+set role service_role;
+insert into public.profiles (id, username) values ('age_unknown_test', 'age_unknown_test');
+insert into public.host_applications (user_id, full_name, phone, cnic_last4, agency_code, status, id_status) values
+  ('age_unknown_test', 'Age Unknown Test', '+923007778888', '3344', '0000', 'in_review', 'Approved');
+reset role;
+select set_config('request.jwt.claims', '{"sub":"verifier_owner"}', false);
+set role authenticated;
+select tests.fails($$select public.verify_zynalive_id('age_unknown_test', null)$$, '%host_age_not_confirmed%', 'age unknown is refused even with a passed ID check, even for the owner');
+reset role;
 
 -- A host's *own* agency (hosts.agency_id) decides who may verify them, not a stale/declined
 -- application that happens to name another agency's code — fixed 18 Dec 2026, right after shipping.
 set role service_role;
-insert into public.profiles (id, username) values ('priya', 'priya');
+insert into public.profiles (id, username, age_check) values ('priya', 'priya', 'adult');
 insert into public.hosts (user_id, agency_id, verification_status) values ('priya', '00000000-0000-0000-0000-0000000000a2', 'declined');
-insert into public.host_applications (user_id, full_name, phone, cnic_last4, agency_code, agency_id, status) values
-  ('priya', 'Priya Test', '+923005554444', '7788', '9292', '00000000-0000-0000-0000-0000000000a3', 'declined');
+insert into public.host_applications (user_id, full_name, phone, cnic_last4, agency_code, agency_id, status, id_status) values
+  ('priya', 'Priya Test', '+923005554444', '7788', '9292', '00000000-0000-0000-0000-0000000000a3', 'declined', 'Approved');
 reset role;
 select set_config('request.jwt.claims', '{"sub":"other_boss"}', false);
 set role authenticated;
@@ -196,9 +221,9 @@ select tests.ok((select verification_status = 'approved' and agency_id = '000000
 -- A suspended agency can't manually verify anyone, even its own applicants (same as every other
 -- agency-scoped action) — a platform admin is unaffected.
 set role service_role;
-insert into public.profiles (id, username) values ('suspended_applicant', 'suspended_applicant');
-insert into public.host_applications (user_id, full_name, phone, cnic_last4, agency_code, agency_id, status) values
-  ('suspended_applicant', 'Suspended Test', '+923006667777', '9900', '9191', '00000000-0000-0000-0000-0000000000a2', 'in_review');
+insert into public.profiles (id, username, age_check) values ('suspended_applicant', 'suspended_applicant', 'adult');
+insert into public.host_applications (user_id, full_name, phone, cnic_last4, agency_code, agency_id, status, id_status) values
+  ('suspended_applicant', 'Suspended Test', '+923006667777', '9900', '9191', '00000000-0000-0000-0000-0000000000a2', 'in_review', 'Approved');
 update public.agencies set status = 'suspended' where id = '00000000-0000-0000-0000-0000000000a2';
 reset role;
 select set_config('request.jwt.claims', '{"sub":"agency_boss"}', false);
@@ -228,7 +253,7 @@ reset role;
 -- omar's application is still in_review (nobody verified it) — clean it up so it doesn't leak
 -- into later test files' own counts of the global review queue.
 set role service_role;
-delete from public.host_applications where user_id in ('omar', 'suspended_applicant');
+delete from public.host_applications where user_id in ('omar', 'suspended_applicant', 'nadia', 'age_unknown_test');
 reset role;
 
 drop schema tests cascade;

@@ -31,7 +31,9 @@ const RPC_ERRORS: Record<string, number> = {
   not_a_host: 403,
   invalid_package: 400,
   room_not_live: 409,
-  already_verified: 409,
+  // Owner's ID-verification lock rule (28 Dec 2026): once approved, no further verification
+  // attempts -- 403 (a permanent rule), not 409 (a state that might change if you retry later).
+  already_verified: 403,
   verification_required: 403,
   withdrawal_pending: 409,
   invalid_agency_code: 400,

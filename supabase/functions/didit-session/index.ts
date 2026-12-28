@@ -17,7 +17,9 @@ Deno.serve(
 
     const { data: host } = await db.from('hosts').select('verification_status').eq('user_id', userId).maybeSingle();
     if (!host) throw new HttpError(403, 'not_a_host');
-    if (host.verification_status === 'approved') throw new HttpError(409, 'already_verified');
+    // Owner's ID-verification lock rule (28 Dec 2026): once approved, no further verification
+    // attempts -- 403, not a plain conflict, since this is a permanent rule, not a retry-later state.
+    if (host.verification_status === 'approved') throw new HttpError(403, 'already_verified');
     if (host.verification_status === 'in_review') throw new HttpError(409, 'verification_in_review');
 
     const session = await createSession({

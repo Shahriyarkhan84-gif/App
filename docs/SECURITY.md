@@ -143,6 +143,16 @@ is set, so it also (correctly) marks a staff `review_host_application()` approva
 Review found the agency-precedence, suspension and minor gaps before this shipped; fixed in
 `20261218020000_verify_zynalive_id_fixes.sql`. Test: `supabase/tests/20_host_verification.sql`.
 
+**Fixed (owner's bug list, 28 Dec 2026, item 2):** this RPC bypassed Didit entirely, with nothing
+in its place — an agency owner/manager (or the owner) could manually verify someone with no ID
+document ever checked, and the under-18 refusal only caught a profile explicitly flagged `minor`,
+letting the far more common `age_check = 'unknown'` (nobody had run an age check at all) straight
+through. `verify_zynalive_id` now also requires `profiles.age_check = 'adult'` (not merely
+"not minor") and a `host_applications` row on file (any path: self-serve Didit, or one an
+agency/admin ran for the person) whose `id_status = 'Approved'` — an actual ID document was looked
+at and matched. "Manual" now means a human finishes an identity check that already happened, not
+that the check is skipped. Migration: `20261228160000_verify_zynalive_id_requires_id_check.sql`.
+
 ## Age check (18+)
 
 - Birth dates live in `private.birthdates` (no client access) and are set once through `set_birth_date()`; the client never decides adult or minor.

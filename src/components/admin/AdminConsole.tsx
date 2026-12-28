@@ -780,6 +780,7 @@ type RefundRow = {
 function RefundsSection() {
   const supabase = useSupabase();
   const { c } = useTheme();
+  const { isOwner } = useProfile();
   const offline = useOffline();
   const act = useAct();
   const { data, error, loading, reload } = useFocusedAsync(() => rpc<RefundRow[]>(supabase, 'refund_requests_admin', { p_status: 'requested' }), []);
@@ -820,9 +821,10 @@ function RefundsSection() {
             <Row gap={10}>
               <Button title="Deny" variant="softDanger" style={{ flex: 1 }} disabled={offline} onPress={() => decide(r, false)}
                 icon={<Ionicons name="close" size={18} color={c.danger} />} />
-              <Button title="Approve" style={{ flex: 1 }} disabled={offline} onPress={() => decide(r, true)}
+              <Button title="Approve" style={{ flex: 1 }} disabled={offline || !isOwner} onPress={() => decide(r, true)}
                 icon={<Ionicons name="checkmark-circle-outline" size={18} color={c.primaryText} />} />
             </Row>
+            {!isOwner && <Text variant="caption" muted>Only the owner can approve a refund (it sends money back).</Text>}
           </Card>
         ))}
       </ScrollView>
@@ -944,6 +946,7 @@ function WithdrawalsSection() {
 
 function SettingsSection() {
   const { c } = useTheme();
+  const { isOwner } = useProfile();
   const supabase = useSupabase();
   const offline = useOffline();
   const act = useAct();
@@ -977,17 +980,18 @@ function SettingsSection() {
             What a {U.earnOne} is worth and what the host is paid for it; the difference is the withdrawal fee. Withdrawals stay disabled until the host rate is set.
             Current: worth Rs {w?.value_pkr_per_coin ?? w?.pkr_per_coin ?? 'not set'} · host gets Rs {w?.pkr_per_coin ?? 'not set'} · host&apos;s agency gets Rs {w?.agency_pkr_per_coin ?? 0} · min {w?.min_coins ?? '–'} {U.earn}
           </Text>
-          <Input label={`${U.EarnOne} value before fee (PKR)`} value={beanValue} onChangeText={setBeanValue} keyboardType="decimal-pad" placeholder={String(w?.value_pkr_per_coin ?? w?.pkr_per_coin ?? '0.03')} />
-          <Input label={`Host gets PKR per ${U.earnOne} (after fee)`} value={rate} onChangeText={setRate} keyboardType="decimal-pad" placeholder={String(w?.pkr_per_coin ?? '0.025')} />
-          <Input label={`Host's agency gets PKR per ${U.earnOne}`} value={agencyRate} onChangeText={setAgencyRate} keyboardType="decimal-pad" placeholder={String(w?.agency_pkr_per_coin ?? '0.001')} />
+          {!isOwner && <Text variant="caption" color={c.warning}>Only the owner can change the withdrawal rate.</Text>}
+          <Input editable={isOwner} label={`${U.EarnOne} value before fee (PKR)`} value={beanValue} onChangeText={setBeanValue} keyboardType="decimal-pad" placeholder={String(w?.value_pkr_per_coin ?? w?.pkr_per_coin ?? '0.03')} />
+          <Input editable={isOwner} label={`Host gets PKR per ${U.earnOne} (after fee)`} value={rate} onChangeText={setRate} keyboardType="decimal-pad" placeholder={String(w?.pkr_per_coin ?? '0.025')} />
+          <Input editable={isOwner} label={`Host's agency gets PKR per ${U.earnOne}`} value={agencyRate} onChangeText={setAgencyRate} keyboardType="decimal-pad" placeholder={String(w?.agency_pkr_per_coin ?? '0.001')} />
           <Text variant="caption" muted>
             Per 100,000 {U.earn}: host Rs {pkr0(paidRate * 100000)} · agency Rs {pkr0(agencyNum * 100000)} · you keep Rs {pkr0((valueNow - paidRate - agencyNum) * 100000)} (Rs {pkr0((valueNow - paidRate) * 100000)} when the host has no agency). The agency and your shares reach Earnings as {U.earn} when the host is paid.
           </Text>
-          <Input label={`Minimum ${U.earn}`} value={minCoins} onChangeText={(t) => setMinCoins(t.replace(/\D/g, ''))} keyboardType="number-pad" placeholder={String(w?.min_coins ?? 1000)} />
+          <Input editable={isOwner} label={`Minimum ${U.earn}`} value={minCoins} onChangeText={(t) => setMinCoins(t.replace(/\D/g, ''))} keyboardType="number-pad" placeholder={String(w?.min_coins ?? 1000)} />
           {settingError && <Text variant="caption" color={c.danger}>{settingError}</Text>}
           <Button
             title="Save"
-            disabled={(!rate && !minCoins && !beanValue && !agencyRate) || !!settingError}
+            disabled={!isOwner || (!rate && !minCoins && !beanValue && !agencyRate) || !!settingError}
             onPress={() =>
               act('set_platform_setting', {
                 p_key: 'withdrawal',
@@ -1069,12 +1073,14 @@ function ResellersSection() {
 function TopUpForm({ name, current, rpcName, args, onDone }: {
   name: string; current: number; rpcName: 'add_reseller_stock' | 'add_agency_balance'; args: Record<string, unknown>; onDone: () => void;
 }) {
+  const { isOwner } = useProfile();
   const act = useAct();
   const offline = useOffline();
   const [amount, setAmount] = useState('');
   const [pkr, setPkr] = useState('');
   const n = Number(amount);
   const ok = /^-?\d{1,10}$/.test(amount) && n !== 0 && (n > 0 || -n <= current) && (!pkr || Number(pkr) >= 0);
+  if (!isOwner) return <Text variant="caption" muted>Only the owner can add or take back {U.spend} here.</Text>;
   return (
     <View style={{ gap: 8 }}>
       <Row gap={8}>
@@ -1126,6 +1132,7 @@ type AutoPayouts = { auto: boolean; provider: string | null; max_auto_pkr: numbe
 /** Hosts cash out with no review when the payout is small and goes to an account paid once before. */
 function AutoPayoutsCard({ value, onSaved }: { value: AutoPayouts | undefined; onSaved: () => void }) {
   const { c } = useTheme();
+  const { isOwner } = useProfile();
   const act = useAct();
   const [provider, setProvider] = useState('');
   const [max, setMax] = useState('');
@@ -1148,15 +1155,16 @@ function AutoPayoutsCard({ value, onSaved }: { value: AutoPayouts | undefined; o
         {' '}(Rs {value.daily_auto_pkr.toLocaleString()} a day per host) to an account that was paid before are sent with no review.
         New accounts, hosts under review and frozen wallets always wait for you.
       </Text>
-      <Input label="Payout provider" value={provider} onChangeText={setProvider} autoCapitalize="none" placeholder={value.provider ?? 'name set as PAYOUT_PROVIDER'} />
-      <Input label="Up to (Rs per payout)" value={max} onChangeText={(t) => setMax(t.replace(/\D/g, ''))} keyboardType="number-pad" placeholder={String(value.max_auto_pkr)} />
-      <Input label="Daily limit per host (Rs)" value={daily} onChangeText={(t) => setDaily(t.replace(/\D/g, ''))} keyboardType="number-pad" placeholder={String(value.daily_auto_pkr)} />
+      {!isOwner && <Text variant="caption" color={c.warning}>Only the owner can change automatic payouts.</Text>}
+      <Input editable={isOwner} label="Payout provider" value={provider} onChangeText={setProvider} autoCapitalize="none" placeholder={value.provider ?? 'name set as PAYOUT_PROVIDER'} />
+      <Input editable={isOwner} label="Up to (Rs per payout)" value={max} onChangeText={(t) => setMax(t.replace(/\D/g, ''))} keyboardType="number-pad" placeholder={String(value.max_auto_pkr)} />
+      <Input editable={isOwner} label="Daily limit per host (Rs)" value={daily} onChangeText={(t) => setDaily(t.replace(/\D/g, ''))} keyboardType="number-pad" placeholder={String(value.daily_auto_pkr)} />
       {err && <Text variant="caption" color={c.danger}>{err}</Text>}
       <Row>
         {value.auto
-          ? <Button title="Turn off" variant="secondary" onPress={() => save(false)} />
-          : <Button title="Turn on" disabled={!providerName || !!err} onPress={() => confirmThen('Turn on automatic payouts?', `Hosts will be paid up to Rs ${maxNum.toLocaleString()} without your review.`, 'Turn on', () => save(true))} />}
-        <Button title="Save limits" variant="secondary" disabled={(!max && !daily && !provider) || !!err} onPress={() => save(value.auto)} />
+          ? <Button title="Turn off" variant="secondary" disabled={!isOwner} onPress={() => save(false)} />
+          : <Button title="Turn on" disabled={!isOwner || !providerName || !!err} onPress={() => confirmThen('Turn on automatic payouts?', `Hosts will be paid up to Rs ${maxNum.toLocaleString()} without your review.`, 'Turn on', () => save(true))} />}
+        <Button title="Save limits" variant="secondary" disabled={!isOwner || (!max && !daily && !provider) || !!err} onPress={() => save(value.auto)} />
       </Row>
     </Card>
   );

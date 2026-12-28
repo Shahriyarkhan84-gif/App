@@ -1,8 +1,9 @@
 // Admin console → Refunds → Approve (card payments). Sends the money back through Stripe FIRST, then
 // takes the coins back and closes the request (owner, 12 Dec 2026: an approved refund must really
-// return the money). Who may approve is checked with the caller's own sign-in (is_platform_admin,
-// which includes staff two-step); Stripe's refund uses the key refund:<payment id>, so a retry never
-// refunds twice. Store purchases are refunded in the store instead (refund_in_store).
+// return the money). Who may approve is checked with the caller's own sign-in (is_owner, not just
+// any admin -- owner's bug list, 28 Dec 2026, item 1); Stripe's refund uses the key
+// refund:<payment id>, so a retry never refunds twice. Store purchases are refunded in the store
+// instead (refund_in_store).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import { requireUser } from '../_shared/auth.ts';
@@ -26,9 +27,9 @@ Deno.serve(
       auth: { persistSession: false },
       global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
     });
-    const { data: isAdmin, error: adminError } = await asCaller.rpc('is_platform_admin');
-    if (adminError) rpcError(adminError);
-    if (isAdmin !== true) throw new HttpError(403, 'forbidden');
+    const { data: isOwner, error: ownerError } = await asCaller.rpc('is_owner');
+    if (ownerError) rpcError(ownerError);
+    if (isOwner !== true) throw new HttpError(403, 'forbidden');
 
     const db = adminClient();
     const { data: target, error: targetError } = await db.rpc('internal_refund_target', { p_request: requestId });
