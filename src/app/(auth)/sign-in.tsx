@@ -6,12 +6,15 @@ import { AuthShell, Field, FormError, isAlreadySignedInError, PENDING_TASK_MESSA
 import { SecondFactorStep } from '@/components/SecondFactorStep';
 import { StaffSignIn } from '@/components/StaffSignIn';
 import { Button } from '@/components/ui';
+import { invokeFn } from '@/lib/api';
 import { staffAuthClient } from '@/lib/staffAuth';
+import { useSupabase } from '@/lib/supabase';
 import { fonts, useTheme } from '@/lib/theme';
 import { usePortalHost } from '@/lib/usePortalHost';
 
 export default function SignInScreen() {
   const { c } = useTheme();
+  const supabase = useSupabase();
   const { signIn, setActive, isLoaded } = useSignIn();
   const clerk = useClerk();
   // On admin./agency./reseller.zynalive.com: sign in only (no new accounts, no Google/Apple, which can
@@ -43,6 +46,10 @@ export default function SignInScreen() {
         void rememberAuthMethod('email');
         return router.replace('/');
       }
+      // Clerk checks the password entirely on its own servers, so this guard is the only place we
+      // can count a wrong attempt (5 then blocked until midnight PKT, owner diagram 28 Dec 2026).
+      // It doesn't create the session -- signIn.create() below still does that as before.
+      await invokeFn(supabase, 'email-sign-in-guard', { email: email.trim(), password });
       const attempt = await signIn.create({ identifier: email.trim(), password });
       if (attempt.status === 'complete') {
         await setActive({ session: attempt.createdSessionId });

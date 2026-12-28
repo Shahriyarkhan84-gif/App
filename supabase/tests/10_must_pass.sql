@@ -2512,4 +2512,44 @@ reset role;
 select set_config('request.jwt.claims', '', false);
 
 
+-- Login lockout: 5 failed attempts then blocked until the next midnight PKT (28 Dec 2026)
+select tests.ok(private.next_midnight_pkt('2026-12-27 06:59:00+00') = '2026-12-27 19:00:00+00', 'lockout: midnight PKT before it rolls today');
+select tests.ok(private.next_midnight_pkt('2026-12-27 19:00:00+00') = '2026-12-28 19:00:00+00', 'lockout: midnight PKT right at the boundary rolls to tomorrow');
+select tests.ok(private.next_midnight_pkt('2026-12-31 20:00:00+00') = '2027-01-01 19:00:00+00', 'lockout: midnight PKT crosses a year boundary');
+
+delete from public.login_attempt_block where key = 'test:lockout';
+select private.login_attempt_reserve('test:lockout');
+select private.login_attempt_reserve('test:lockout');
+select private.login_attempt_reserve('test:lockout');
+select tests.ok((select row(tries, blocked) from private.login_attempt_reserve('test:lockout')) = row(4, false), 'lockout: the 4th failed attempt is not yet blocked');
+select tests.ok((select row(tries, blocked) from private.login_attempt_reserve('test:lockout')) = row(5, true), 'lockout: the 5th failed attempt blocks');
+select tests.ok((select blocked_until from public.login_attempt_block where key = 'test:lockout') is not null, 'lockout: blocked_until is set once blocked');
+select tests.ok((select blocked from private.login_attempt_reserve('test:lockout')) = true, 'lockout: a 6th attempt stays blocked');
+select tests.ok((select tries from public.login_attempt_block where key = 'test:lockout') = 5, 'lockout: tries does not keep climbing once blocked');
+
+delete from public.login_attempt_block where key = 'test:lockout-release';
+select private.login_attempt_reserve('test:lockout-release');
+select private.login_attempt_reserve('test:lockout-release');
+select private.login_attempt_release('test:lockout-release');
+select tests.ok((select tries from public.login_attempt_block where key = 'test:lockout-release') = 1, 'lockout: releasing undoes one reservation (a correct password is not a failure)');
+-- A real sign-in pattern (reserve, release on success) never blocks, however many times it runs.
+select private.login_attempt_reserve('test:lockout-release');
+select private.login_attempt_release('test:lockout-release');
+select private.login_attempt_reserve('test:lockout-release');
+select private.login_attempt_release('test:lockout-release');
+select private.login_attempt_reserve('test:lockout-release');
+select private.login_attempt_release('test:lockout-release');
+select tests.ok((select tries from public.login_attempt_block where key = 'test:lockout-release') = 1, 'lockout: repeated successful logins never accumulate toward the block');
+
+update public.login_attempt_block set blocked_until = now() - interval '1 minute' where key = 'test:lockout';
+select tests.ok((select row(tries, blocked) from private.login_attempt_reserve('test:lockout')) = row(1, false), 'lockout: once blocked_until has passed, the next attempt starts a fresh count');
+delete from public.login_attempt_block where key in ('test:lockout', 'test:lockout-release');
+
+select set_config('request.jwt.claims', '{"sub":"alice"}', false);
+set role authenticated;
+select tests.fails($$select private.login_attempt_reserve('x')$$, '%permission denied%', 'lockout: clients cannot call the reserve function directly');
+reset role;
+select set_config('request.jwt.claims', '', false);
+
+
 drop schema tests cascade;

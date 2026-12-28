@@ -27,29 +27,33 @@ async function rateLimit(env: Env, phone: string, kind: 'send' | 'verify', limit
 
 const PKT_OFFSET_MS = 5 * 60 * 60_000; // Pakistan Standard Time, UTC+5, no DST
 
-/** The next 12:00 Pakistan time strictly after `now`, as a UTC Date. */
-export function nextNoonPKT(now: Date): Date {
+/** The next 00:00 (midnight) Pakistan time strictly after `now`, as a UTC Date. Owner diagram,
+ * 28 Dec 2026: this was wrongly noon (12:00 PM) PKT until then -- the diagram and message both say
+ * midnight, same reset point id-sign-in and the email-sign-in guard use on Supabase. */
+export function nextMidnightPKT(now: Date): Date {
   const pkt = new Date(now.getTime() + PKT_OFFSET_MS);
-  const noonPktToday = Date.UTC(pkt.getUTCFullYear(), pkt.getUTCMonth(), pkt.getUTCDate(), 12, 0, 0);
-  const noonUtc = noonPktToday - PKT_OFFSET_MS;
-  return new Date(noonUtc > now.getTime() ? noonUtc : noonUtc + 24 * 60 * 60_000);
+  const midnightPktToday = Date.UTC(pkt.getUTCFullYear(), pkt.getUTCMonth(), pkt.getUTCDate(), 0, 0, 0);
+  const midnightUtc = midnightPktToday - PKT_OFFSET_MS;
+  return new Date(midnightUtc > now.getTime() ? midnightUtc : midnightUtc + 24 * 60 * 60_000);
 }
 
-/** 5 requests-or-wrong-codes then blocked until the next 12:00 PKT (owner diagram, 27 Dec 2026) —
- * a fixed daily reset, not a rolling window. Call on every OTP request and every wrong code;
- * call resetLoginAttempts on a successful sign-in. */
-const BLOCKED = new ApiError(429, 'blocked_until_noon_pkt', 'Too many tries. Please try again after 12:00 PM Pakistan time.');
+/** 5 requests-or-wrong-codes then blocked until the next midnight PKT (owner diagram, 27 Dec
+ * 2026; reset time corrected 28 Dec 2026) -- a fixed daily reset, not a rolling window. Call on
+ * every OTP request and every wrong code; call resetLoginAttempts on a successful sign-in. Same
+ * code as the Supabase-side lockout (private.login_attempt_reserve) so the app's error map needs
+ * only one entry. */
+const BLOCKED = new ApiError(429, 'blocked_until_midnight_pkt', 'Too many login attempts. Please try again after 12:00 AM Pakistan time.');
 
 async function checkLoginBlock(env: Env, phone: string): Promise<void> {
   const row = await env.DB.prepare('SELECT blocked_until FROM phone_login_block WHERE phone = ?').bind(phone).first<{ blocked_until: string | null }>();
   if (row?.blocked_until && new Date(row.blocked_until) > new Date()) throw BLOCKED;
 }
 
-/** Counts one request-or-wrong-code try; blocks until the next 12:00 PKT once it reaches 5. */
+/** Counts one request-or-wrong-code try; blocks until the next midnight PKT once it reaches 5. */
 async function recordLoginTry(env: Env, phone: string): Promise<void> {
   const row = await env.DB.prepare('SELECT tries FROM phone_login_block WHERE phone = ?').bind(phone).first<{ tries: number }>();
   const tries = (row?.tries ?? 0) + 1;
-  const blockedUntil = tries >= 5 ? nextNoonPKT(new Date()).toISOString() : null;
+  const blockedUntil = tries >= 5 ? nextMidnightPKT(new Date()).toISOString() : null;
   await env.DB.prepare('INSERT INTO phone_login_block (phone, tries, blocked_until) VALUES (?, ?, ?) ON CONFLICT (phone) DO UPDATE SET tries = excluded.tries, blocked_until = excluded.blocked_until')
     .bind(phone, tries, blockedUntil).run();
   if (blockedUntil) throw BLOCKED;

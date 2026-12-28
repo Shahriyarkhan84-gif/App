@@ -12,6 +12,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import { handler, HttpError, json, readJson, requireEnv } from '../_shared/cors.ts';
 import { trackAuthEvent } from '../_shared/didit.ts';
+import { releaseLoginAttempt, reserveLoginAttempt } from '../_shared/loginLockout.ts';
 import { rateLimit } from '../_shared/redis.ts';
 import { adminClient } from '../_shared/supabase.ts';
 
@@ -25,6 +26,11 @@ Deno.serve(
     const digits = typeof id === 'string' ? id.replace(/\D/g, '') : '';
     if (!/^\d{4,15}$/.test(digits) || typeof password !== 'string' || password.length < 1 || password.length > 200) throw WRONG;
     await rateLimit('id-sign-in-id', `id:${digits}`, 8, '15 m', { failClosed: true });
+    // Reserved before the lookup: an unknown ID must count too, or the 429 would itself reveal
+    // which IDs exist (undoing the account-enumeration fix). Released below once an attempt turns
+    // out not to have been a wrong password after all.
+    const lockoutKey = `id:${digits}`;
+    await reserveLoginAttempt(lockoutKey);
 
     const { data, error } = await adminClient().rpc('internal_id_sign_in_lookup', { p_number: Number(digits) });
     if (error) throw new HttpError(500, 'internal', 'Something went wrong');
@@ -39,6 +45,7 @@ Deno.serve(
       const anon = createClient(requireEnv('SUPABASE_URL'), requireEnv('SUPABASE_ANON_KEY'), { auth: { persistSession: false } });
       const { data: session, error: signInError } = await anon.auth.signInWithPassword({ email: authUser.user.email, password });
       if (signInError || !session.session) throw WRONG;
+      await releaseLoginAttempt(lockoutKey);
       // Only someone with the right password learns why else they can't use ID sign-in.
       if (found.reason === 'staff') throw new HttpError(403, 'use_staff_sign_in', 'Staff accounts sign in with email, password and their two-step code.');
       if (found.reason === 'restricted') throw new HttpError(403, 'account_restricted', 'This account is restricted. Please contact support.');
@@ -56,12 +63,16 @@ Deno.serve(
 
     // Clerk checks the password (a user without one, e.g. Google-only, simply fails here).
     const check = await clerk(`/users/${encodeURIComponent(userId)}/verify_password`, { method: 'POST', body: JSON.stringify({ password }) });
-    if (check.status >= 500) throw new HttpError(502, 'auth_provider_error', 'Sign-in is not available right now. Please try again.');
+    if (check.status >= 500) {
+      await releaseLoginAttempt(lockoutKey);
+      throw new HttpError(502, 'auth_provider_error', 'Sign-in is not available right now. Please try again.');
+    }
     const verified = check.ok && ((await check.json().catch(() => ({}))) as { verified?: boolean }).verified === true;
     if (!verified) {
       await trackAuthEvent({ eventId: crypto.randomUUID(), action: 'login_failed', vendorData: userId, ip });
       throw WRONG;
     }
+    await releaseLoginAttempt(lockoutKey);
     // Only someone with the right password learns why else they can't use ID sign-in.
     if (found.reason === 'staff') throw new HttpError(403, 'use_staff_sign_in', 'Staff accounts sign in with email, password and their two-step code.');
     if (found.reason === 'restricted') throw new HttpError(403, 'account_restricted', 'This account is restricted. Please contact support.');

@@ -39,17 +39,27 @@ subscriptions.
 **Requires (5.3.3):** "Apps may not use in-app purchase to purchase credit or currency for use in
 conjunction with real money gaming of any kind."
 
-**How Zynalive handles it — live violation path:** the X·Y·Z mini-game
-(`src/lib/xyz.ts`, `src/components/XyzGame.tsx`, `src/components/GameCenterSheet.tsx`) stakes real
-`wallets.coin_balance` diamonds — the same diamonds sold through Apple's in-app purchase — for a
-2.9x payout (`docs/ECONOMY.md` "X · Y · Z game"). No `Platform.OS`, distribution or region check
-exists in any of those three files: the game is reachable in the iOS build with IAP-bought
-diamonds. This is squarely what 5.3.3 forbids, independent of whether the game itself is otherwise
-legal.
+**How Zynalive handles it — fixed, client and server (23 + 28 Dec 2026):** the X·Y·Z mini-game
+(`src/lib/xyz.ts`, `src/components/XyzGame.tsx`, `src/components/GameCenterSheet.tsx`, reachable
+only from a live room — `src/app/live/[roomId].tsx`, `src/app/party/[roomId].tsx`,
+`HostToolsSheet.tsx`, no other route) stakes free, non-withdrawable game points on iOS/Android;
+only the web build (not an App Store submission) stakes real `wallets.coin_balance` diamonds, the
+same diamonds sold through Apple's in-app purchase, for a 2.9x payout (`docs/ECONOMY.md` "X · Y ·
+Z game"). `src/lib/xyz.ts`'s `XYZ_CURRENCY` picks by `Platform.OS`, so the shipped iOS/Android
+binary never asks for diamond stakes at all.
 
-**Risk/action:** remove or platform-gate the game out of the iOS (and, per 5.3.4 below, every)
-store build before submission, or stop IAP-bought diamonds from being usable as stakes. **Lawyer**:
-confirm whether this also needs a gambling licence under 5.3.4 before it ships anywhere.
+That split is also enforced server-side, not just trusted from the client: `public.xyz_bet()`
+(`supabase/migrations/20261228120000_xyz_diamonds_web_only.sql`) rejects a `'diamonds'` bet unless
+the request's Origin/Referer header matches `zynalive.com` — a real browser on the website always
+sends one on a cross-origin fetch; a native app build never does — so a direct API call claiming
+to be the iOS app still cannot stake diamonds, closing the gap a client-only restriction would
+otherwise leave open (an attacker calling the RPC directly rather than going through the app's
+UI). Covered by `supabase/tests/98_xyz_game.sql` ("X · Y · Z game" section).
+
+**Residual risk:** this fixes 5.3.3 for the iOS/Android binaries themselves. A **lawyer** should
+still confirm nothing else in the iOS submission implies real-money gaming (store listing copy,
+screenshots), and see 5.3.4 below for the web build, which still stakes real diamonds and isn't
+covered by this fix.
 
 ## 5.3 Gaming, Gambling, and Lotteries
 
@@ -135,8 +145,10 @@ matches what's actually collected — that's a Console entry, not code; not revi
    before VIP goes live on iOS.
 6. **App Privacy label (App Store Connect) accuracy** — owner must confirm, not visible from repo.
 
-**Fixed (23 Dec 2026):** X·Y·Z real-money game with IAP-bought currency (5.3.3, 5.3.4) — the iOS
-build now stakes free, non-withdrawable game points instead of diamonds (`XYZ_CURRENCY` in
-`src/lib/xyz.ts`); only the web build keeps real-diamond staking, which isn't an App Store
-submission. A **lawyer** should still confirm this is enough and that nothing else in the iOS
-binary implies real-money gaming (store listing copy, screenshots).
+**Fixed (23 + 28 Dec 2026):** X·Y·Z real-money game with IAP-bought currency (5.3.3, 5.3.4) — the
+iOS/Android build now stakes free, non-withdrawable game points instead of diamonds (`XYZ_CURRENCY`
+in `src/lib/xyz.ts`), and `public.xyz_bet()` rejects a diamond stake server-side unless the request
+carries a `zynalive.com` Origin/Referer, so the restriction isn't only client-side. Only the web
+build keeps real-diamond staking, which isn't an App Store submission. A **lawyer** should still
+confirm this is enough and that nothing else in the iOS binary implies real-money gaming (store
+listing copy, screenshots).

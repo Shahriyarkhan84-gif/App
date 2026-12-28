@@ -7,8 +7,10 @@ import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'rea
 import { clerkErrorMessage, isAlreadySignedInError, pendingTaskMessage, rememberAuthMethod, signInErrorMessage } from './AuthForm';
 import { OtpInput } from './OtpInput';
 import { Button, GlassPanel, GlowBackdrop, Text } from './ui';
+import { invokeFn } from '@/lib/api';
 import { brand } from '@/lib/brand';
 import { staffAuthClient } from '@/lib/staffAuth';
+import { useSupabase } from '@/lib/supabase';
 import type { PortalHost } from '@/lib/subdomain';
 import { fonts, useTheme } from '@/lib/theme';
 
@@ -28,6 +30,7 @@ type CodeStrategy = 'totp' | 'backup_code' | 'email_code' | 'phone_code';
  * Sunset coral kit, matching the panels behind it (owner, 17 Dec 2026).
  */
 export function StaffSignIn({ portal }: { portal: PortalHost }) {
+  const supabase = useSupabase();
   const { signIn, setActive, isLoaded } = useSignIn();
   const clerk = useClerk();
   const { c } = useTheme();
@@ -79,6 +82,10 @@ export function StaffSignIn({ portal }: { portal: PortalHost }) {
         void rememberAuthMethod('email');
         return router.replace('/');
       }
+      // Same server-side lockout as the consumer sign-in screen (5 then blocked until midnight
+      // PKT). Only email identifiers go through it -- email-sign-in-guard checks a Clerk email
+      // lookup, which a phone identifier would never match.
+      if (identifier.trim().includes('@')) await invokeFn(supabase, 'email-sign-in-guard', { email: identifier.trim(), password });
       const attempt = await signIn.create({ identifier: identifier.trim(), password });
       if (attempt.status === 'complete') return await finish(attempt.createdSessionId);
       if (attempt.status === 'needs_second_factor') {

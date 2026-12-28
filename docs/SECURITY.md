@@ -260,6 +260,41 @@ Unlike the Didit-based version before it, Vonage's `check` call does not echo ba
 
 **23 Dec 2026:** `phone-otp` calls Vonage through the official `@vonage/server-sdk` (`vonage.verify.start`/`.check`, imported as `npm:@vonage/server-sdk@3.32.0` — Deno resolves npm packages directly, no `package.json` needed) instead of hand-rolled `fetch()` calls to `api.nexmo.com`. Same classic Verify v1 API, same status codes, same HMAC request/phone binding above; this only replaces how the HTTP calls are made. `@vonage/messages` (the Messages/WhatsApp API) was not added — nothing in this function uses it.
 
+## Login lockout: 5 failed attempts, reset at midnight PKT (28 Dec 2026)
+
+Separate from the throttles below (which limit *request rate*, not failures), every sign-in surface
+also counts *wrong* passwords/codes per identifier and blocks once 5 are on the books, until the
+next midnight Pakistan time — a fixed daily reset, not a rolling window (owner diagram, 28 Dec 2026).
+Each surface has its own counter (an ID lockout never blocks that account's email sign-in, and vice
+versa):
+
+- **ID and email** (Supabase): `private.login_attempt_reserve`/`login_attempt_release`
+  (`supabase/migrations/20261228140000_login_attempt_lockout.sql`, `public.login_attempt_block`).
+  The reservation happens *before* the password check, not after — the row is locked and the try is
+  counted first, so parallel guesses can't all slip past the limit between a read and a write. A
+  caller that didn't actually get a wrong-password answer (right password but `staff`/`restricted`/
+  2FA, or a provider 5xx) releases its reservation again so it isn't charged as a failure. `id-sign-in`
+  reserves on the typed ID before the lookup even runs, so an unknown ID counts too — otherwise the
+  429 itself would reveal which IDs exist, undoing the account-enumeration fix below. The consumer
+  email screen (`src/app/(auth)/sign-in.tsx`) and the staff portals (`StaffSignIn.tsx`, email
+  identifiers only — a phone identifier there isn't covered) call a new `email-sign-in-guard` Edge
+  Function right before `signIn.create()`: Clerk's own password check happens entirely on Clerk's
+  servers, so this is the only place a wrong attempt can be counted on our side. It checks the
+  password itself (against the same Clerk account(s) `signIn.create()` would resolve to — an email
+  can have more than one stray Clerk account) purely to decide whether to count a failure; the client
+  still calls `signIn.create()` afterwards for the real session, so 2FA and the new-device check are
+  unaffected. The `staffAuthClient` (Supabase-Auth staff) attempt that runs first is never counted —
+  it fails for every normal user by design, so counting it would lock them out after a handful of
+  good logins.
+- **Phone** (Cloudflare): `workers/api/src/phoneAuth.ts`, `phone_login_block` in D1
+  (`workers/api/migrations/0003_phone_block_pkt.sql`). Counts a wrong code or an OTP-send request
+  against the same phone; `nextMidnightPKT()` (named `nextNoonPKT` and wrongly set to noon until
+  28 Dec 2026 — the diagram and the user-facing message both say midnight) computes the reset point.
+
+All three raise/return the same code, `blocked_until_midnight_pkt`, with message "Too many login
+attempts. Please try again after 12:00 AM Pakistan time." — one entry in `src/lib/errors.ts` covers
+every surface.
+
 ## Sign in with ID (Zynalive ID + password)
 
 Since 21 Nov 2026 there is `/id-login` and the `id-sign-in` Edge Function. The function's steps:
