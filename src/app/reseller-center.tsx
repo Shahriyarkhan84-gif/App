@@ -10,7 +10,7 @@ import { PortalOnWeb } from '@/components/PortalOnWeb';
 import { StaffSecurityCard, StaffTwoStepGate } from '@/components/StaffTwoStepGate';
 import { resolveState, StateView } from '@/components/StateView';
 import { TransferSlip } from '@/components/TransferSlip';
-import { Screen } from '@/components/ui';
+import { Screen, Text } from '@/components/ui';
 import { rpc } from '@/lib/api';
 import { U } from '@/lib/brand';
 import { useFocusedAsync, useOffline } from '@/lib/hooks';
@@ -106,6 +106,9 @@ function ResellerCenterScreenInner() {
               { label: 'Sent this week', value: sent.week.toLocaleString() },
             ]; return wide ? <KpiStrip items={items} role="reseller" /> : <KpiChipRow items={items} role="reseller" />; })()}
             <DiamondBalanceCard label="Your stock" amount={data.stock} warning={data.active ? null : `Your reseller listing is paused. Contact support to send ${U.spend}.`} />
+            {/* Owner's bug list, 28 Dec 2026, item 10: the send form always held back 5,000 {U.spend}
+                with no explanation why they weren't sendable. */}
+            <Text variant="caption" muted>5,000 {U.spend} are always kept in reserve and can&rsquo;t be sent out.</Text>
             <SendDiamondsCard
               available={Math.max(0, data.stock - 5000)}
               disabled={!data.active}
