@@ -152,4 +152,34 @@ select tests.ok((select status from public.review_host_application((select id fr
   'admin granted "hosts" can approve a host application');
 reset role;
 
+-- Owner's bug list, 28 Dec 2026, item 6 (second path): verify_zynalive_id -- the admin console's
+-- other way to approve a host, from the user card rather than the applications queue -- only
+-- gated agency staff on agency membership; a platform admin skipped the permission check entirely
+-- (it never called has_admin_permission('hosts') on the admin branch at all).
+insert into public.profiles (id, username, role, age_check) values ('pe_applicant2', 'pe_applicant2', 'USER', 'adult');
+insert into public.host_applications (user_id, full_name, phone, cnic_last4, agency_code, status, id_status)
+  values ('pe_applicant2', 'PE Applicant 2', '+923001112244', '9998', '0000', 'in_review', 'Approved');
+
+select set_config('request.jwt.claims', '{"sub":"pe_owner","fva":[0,0]}', false);
+set role authenticated;
+select public.set_admin_permissions('pe_admin', array['agencies', 'moderation', 'support', 'withdrawals']);
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"pe_admin","fva":[0,0]}', false);
+set role authenticated;
+select tests.fails($$select public.verify_zynalive_id('pe_applicant2')$$, '%forbidden%',
+  'admin without "hosts" permission cannot verify a host via verify_zynalive_id either');
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"pe_owner","fva":[0,0]}', false);
+set role authenticated;
+select public.set_admin_permissions('pe_admin', array['hosts', 'agencies', 'moderation', 'support', 'withdrawals']);
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"pe_admin","fva":[0,0]}', false);
+set role authenticated;
+select tests.ok((select verification_status from public.verify_zynalive_id('pe_applicant2')) = 'approved',
+  'admin granted "hosts" can verify a host via verify_zynalive_id');
+reset role;
+
 drop schema tests cascade;
