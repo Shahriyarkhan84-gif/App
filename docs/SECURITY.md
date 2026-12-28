@@ -273,10 +273,22 @@ Every withdrawal a host asks for needs an SMS code to their verified phone numbe
   - `is_platform_admin()`;
   - `admin_agency_ids()` / `member_agency_ids()`;
   - the `reseller_send_needs_two_step` trigger on reseller sends.
-- **The switch:** `platform_settings.staff_two_step.enforced` turns the server-side check on. It is **off** until the owner turns it on with `set_staff_two_step(true)`. That call is refused unless the caller's own session passed a second factor, so the owner can't lock themselves out, and every change is audited.
+- **The switch:** `platform_settings.staff_two_step.enforced` turns the server-side check on. Off by default; the owner turns it on with `set_staff_two_step(true)` (on live as of 28 Dec 2026). That call is refused unless the caller's own session passed a second factor, so the owner can't lock themselves out, and every change is audited.
 - **Tests:** `10_must_pass.sql` → "Staff two-step verification". Migration `20261120010000_staff_two_step.sql`.
 - **Our own authenticator check (10 Dec 2026):** Clerk's authenticator-app option needs a paid Clerk plan and Didit codes cost money, so the 6-digit codes are now checked by the database (`20261210010000_staff_totp.sql`, RFC 6238 TOTP, ±30 s). Setup (`staff_totp_begin` → `staff_totp_confirm`) gives the authenticator key and 10 one-time backup codes; only their SHA-256 hashes are kept. A correct code (`staff_totp_verify`) marks the session as verified for 12 hours in `staff_step_ups`; `staff_second_factor_ok()` accepts that or Clerk's `fva`. Keys and hashes sit in tables with RLS on and no grants. Codes can't be replayed; 10 wrong codes lock checks for 15 minutes (wrong codes return `{ok:false}` instead of raising, so the count isn't rolled back). Turning it off or getting new backup codes needs a current code. `StaffTwoStepGate` asks for the code once per sign-in. Tests: `10_must_pass.sql` → "Staff two-step on our own server".
 - **Fixed: Supabase-Auth sessions couldn't pass this check at all (28 Dec 2026).** `staff_step_up_record()`/`staff_second_factor_ok()`/`staff_totp_status()`/`staff_totp_verify()`/`set_staff_two_step()` all read the session id off the JWT's `sid` claim — Clerk-only. A Supabase-Auth staff session (e.g. Marvin's "Create staff ID" pilot account) carries its session id under `session_id` instead, so the step-up record silently never matched: the account could sign in but could never clear `staff_two_step.enforced`, locking it out of every console once that switch was on. Added `requesting_session_id()` (same `iss`-based branch as `requesting_user_id()`) and switched all five call sites to it. Migration `20261228200000_staff_two_step_supabase_auth.sql`; proved the new regression test actually fails against the unpatched functions before restoring the fix. Tests: `10_must_pass.sql` → "Staff two-step on our own server" (Supabase Auth block).
+- **Also fixed the same day: the client gate skipped itself for a Supabase-Auth session.**
+  `StaffTwoStepGate` checked only Clerk's `useUser()`; `!user` was true for any Supabase-Auth
+  account, so it never showed the code-entry screen at all, even after the server fix above. Added
+  `useStaffAuthSession()` (`src/lib/staffAuth.ts`, `getSession` + `onAuthStateChange`) and checks it
+  alongside Clerk's user. Confirmed the new test (`StaffTwoStepGate.test.tsx`) fails against the
+  previous gate logic.
+- **Separately found and fixed: the 28 Dec login-attempt lockout never actually engaged.**
+  `login_attempt_reserve`/`login_attempt_release` lived in the `private` schema; `loginLockout.ts`
+  calls them via `adminClient().rpc(...)`, which PostgREST only resolves in the exposed `public`
+  schema, so every real call silently failed (caught, logged, never thrown) and the 5-attempt
+  lockout never engaged on any sign-in surface, for anyone. Fails open, not closed. Moved both
+  functions to `public` (`20261228210000_login_attempt_lockout_schema_fix.sql`).
 - **Sign-in page:** on admin./agency./reseller. addresses, `StaffSignIn` asks for the password, then the second factor. It prefers the authenticator code, then an emailed or SMS code if Clerk asks for one, then a backup code.
 - **Clerk setting:** the Clerk instance must allow authenticator apps (Clerk dashboard → Multi-factor). Without it, staff can't turn the authenticator on, and the gate keeps the staff screens closed.
 

@@ -58,7 +58,16 @@ Also fixed in the same pass, found while verifying: `SecondFactorStep.test.tsx` 
 against an unrelated earlier change (the login-lockout commit added a `useSupabase()`/`invokeFn()`
 call to `sign-in.tsx` the test didn't mock).
 
-11. **Staff: a Supabase-Auth account could sign in but never clear staff two-step.** The stated
+11. **Login lockout (28 Dec 2026, same day it shipped) never actually engaged.**
+    `login_attempt_reserve`/`login_attempt_release` were created in the `private` schema, but
+    `loginLockout.ts` calls them through `adminClient().rpc(...)`, which PostgREST only resolves
+    in the exposed `public` schema. Every real call failed ("Could not find the function
+    public.login_attempt_reserve..."), caught and logged without throwing — so the 5-attempt
+    lockout never engaged on any sign-in surface. Fails open, not closed: found while
+    investigating an owner sign-in report (the real cause there was unrelated — a genuinely wrong
+    password, fixable with the normal app's "Forgot password?", which the staff portals don't
+    offer). Moved both functions to `public` (`20261228210000_login_attempt_lockout_schema_fix.sql`).
+12. **Staff: a Supabase-Auth account could sign in but never clear staff two-step.** The stated
     gap from 17 Dec 2026 (`staff_second_factor_ok()` only reading Clerk's `sid` claim) was still
     live now that `staff_two_step.enforced` is on — a "Create staff ID" account could authenticate
     but then get refused by every console, forever, with no way to pass the second factor. Added
@@ -66,6 +75,12 @@ call to `sign-in.tsx` the test didn't mock).
     `staff_step_up_record`/`staff_second_factor_ok`/`staff_totp_status`/`staff_totp_verify`/
     `set_staff_two_step` to it (`20261228200000_staff_two_step_supabase_auth.sql`). Proved the new
     test fails against the unpatched functions before restoring the fix.
+13. **Even with item 12 fixed, `StaffTwoStepGate` skipped itself entirely for a Supabase-Auth
+    session.** It checked only Clerk's `useUser()`; `!user` was true for any Supabase-Auth account
+    (no Clerk session at all), so the gate rendered the portal straight through — no code-entry
+    screen ever appeared, so `staff_totp_verify()` could never be called and the step-up record
+    could never get created. Added `useStaffAuthSession()` (`src/lib/staffAuth.ts`) and check it
+    alongside Clerk's user. Confirmed the new test fails against the previous gate logic.
 
 ## 28 Dec 2026: admin-permission fixes, including the withdrawals gap
 
