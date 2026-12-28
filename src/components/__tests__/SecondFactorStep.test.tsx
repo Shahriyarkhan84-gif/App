@@ -27,6 +27,10 @@ jest.mock('expo-web-browser', () => ({ maybeCompleteAuthSession: jest.fn(), warm
 // Nobody in this test has a Supabase Auth login, so sign-in.tsx's dual-auth check (17 Dec 2026) must
 // fall through to the Clerk flow below it.
 jest.mock('@/lib/staffAuth', () => ({ staffAuthClient: { auth: { signInWithPassword: jest.fn(async () => ({ data: { session: null }, error: null })) } } }));
+// The login-lockout guard (email-sign-in-guard, 28 Dec 2026) is a separate Edge Function call --
+// let it no-op so it doesn't block the Clerk flow this test is actually exercising.
+jest.mock('@/lib/supabase', () => ({ useSupabase: () => ({}) }));
+jest.mock('@/lib/api', () => ({ invokeFn: jest.fn(async () => undefined) }));
 
 beforeEach(() => jest.clearAllMocks());
 
