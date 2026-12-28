@@ -7,7 +7,11 @@
 // Clerk (owner's bug list, 28 Dec 2026, item 5: the old Clerk-only reset rejected these accounts
 // outright, since their profile id -- 'su_...' -- never matched Clerk's 'user_...' id format).
 // The password is returned once to the admin and stored nowhere.
-import { requireUser } from '../_shared/auth.ts';
+//
+// The caller can be a Supabase-Auth staff account too, same as the target -- requireStaffUser
+// (not requireUser) so a SUPER_ADMIN who signs in the new way can still reset someone else's
+// password instead of getting a 401 as the caller before ever reaching the RPC above.
+import { requireStaffUser } from '../_shared/auth.ts';
 import { handler, HttpError, json, readJson, requireEnv, rpcError } from '../_shared/cors.ts';
 import { temporaryPassword } from '../_shared/password.ts';
 import { rateLimit } from '../_shared/redis.ts';
@@ -15,7 +19,7 @@ import { adminClient } from '../_shared/supabase.ts';
 
 Deno.serve(
   handler(async (req) => {
-    const { userId } = await requireUser(req);
+    const { userId } = await requireStaffUser(req);
     await rateLimit('admin-reset-password', userId, 10, '1 h');
     const { user_id: target } = await readJson<{ user_id: string }>(req);
     if (typeof target !== 'string' || !/^[A-Za-z0-9_]{1,64}$/.test(target)) throw new HttpError(400, 'invalid_user');
