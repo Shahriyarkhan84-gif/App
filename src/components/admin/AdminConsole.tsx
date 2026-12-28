@@ -540,7 +540,9 @@ function ReportsSection() {
     if (room) void enforceInRoom(supabase, room.id, userId);
   };
   const { data, error, loading, reload } = useFocusedAsync(async () => {
-    const { data, error } = await supabase.from('reports').select('*, target:profiles(display_name,username,user_number)').in('status', ['open', 'reviewing']).order('created_at', { ascending: false }).limit(100);
+    // reports has two FKs to profiles (reporter_id, target_user_id) -- an unqualified embed is
+    // ambiguous to PostgREST (PGRST201), so the constraint must be named explicitly.
+    const { data, error } = await supabase.from('reports').select('*, target:profiles!reports_target_user_id_fkey(display_name,username,user_number)').in('status', ['open', 'reviewing']).order('created_at', { ascending: false }).limit(100);
     if (error) throw error;
     return data as unknown as Report[];
   }, []);
@@ -757,7 +759,7 @@ function AgenciesSection() {
 type Withdrawal = {
   id: string; host_id: string; coins: number; amount_minor: number; currency: string; payout_method: { type: string; account?: string };
   status: string; auto: boolean; payout_attempts: number; payout_error: string | null; created_at: string;
-  host: { profile: { display_name: string | null; username: string | null; user_number: number } | null } | null;
+  host: { display_name: string | null; username: string | null; user_number: number } | null;
 };
 
 /** Records a payout the owner sent by hand (the reference is required). */
@@ -920,7 +922,10 @@ function WithdrawalsSection() {
   const { data: perms, loading: permsLoading } = useFocusedAsync(() => rpc<string[]>(supabase, 'my_admin_permissions', {}), []);
   const hasAccess = permsLoading || (perms ?? []).includes('withdrawals');
   const { data, error, loading, reload } = useFocusedAsync(async () => {
-    const { data, error } = await supabase.from('withdrawals').select('*, host:hosts(profile:profiles(display_name,username,user_number))').in('status', ['requested', 'approved', 'sending']).order('created_at').limit(100);
+    // The live withdrawals.host_id FK points straight at profiles (not hosts, despite the repo's
+    // migration text) and withdrawals also has a second FK to profiles (reviewed_by), so the
+    // constraint must be named explicitly or PostgREST rejects the embed as ambiguous.
+    const { data, error } = await supabase.from('withdrawals').select('*, host:profiles!withdrawals_host_id_fkey(display_name,username,user_number)').in('status', ['requested', 'approved', 'sending']).order('created_at').limit(100);
     if (error) throw error;
     return data as unknown as Withdrawal[];
   }, []);
@@ -934,7 +939,7 @@ function WithdrawalsSection() {
           <Card key={w.id}>
             <Text variant="h3">{formatMoney(w.amount_minor, w.currency)} · {w.coins.toLocaleString()} coins</Text>
             <Text muted>
-              Host {w.host?.profile ? `${w.host.profile.display_name ?? w.host.profile.username} · ID ${w.host.profile.user_number}` : w.host_id} · {w.payout_method.type} {w.payout_method.account ?? ''} · {w.auto ? 'automatic · ' : ''}{w.status}
+              Host {w.host ? `${w.host.display_name ?? w.host.username} · ID ${w.host.user_number}` : w.host_id} · {w.payout_method.type} {w.payout_method.account ?? ''} · {w.auto ? 'automatic · ' : ''}{w.status}
             </Text>
             {w.payout_error && <Text variant="caption" muted>Payout failed: {w.payout_error}</Text>}
             {w.status === 'sending' || w.auto ? (
