@@ -2475,6 +2475,36 @@ select set_config('request.jwt.claims', '', false);
 delete from public.staff_totp where user_id = 'owner';
 delete from public.staff_step_ups where user_id = 'owner';
 
+-- Owner's bug list follow-up, 28 Dec 2026: a Supabase-Auth staff session (su_pwtest, from the
+-- password-reset fixture above) must be able to pass two-step the same way a Clerk session does --
+-- the old staff_step_up_record()/staff_second_factor_ok() only ever recognized Clerk's `sid` claim.
+select set_config('tests.su_auth_uid', (select auth_user_id::text from public.profiles where id = 'su_pwtest'), false);
+select set_config('request.jwt.claims',
+  jsonb_build_object('sub', current_setting('tests.su_auth_uid'), 'iss', 'https://ref.supabase.co/auth/v1', 'session_id', 'sb_sess_1')::text, false);
+set role authenticated;
+select tests.ok((public.staff_totp_begin() ->> 'uri') like 'otpauth://totp/Zynalive:%', 'totp (Supabase Auth): setup returns an authenticator link');
+reset role;
+select set_config('tests.cur', floor(extract(epoch from now()) / 30)::bigint::text, false);
+select set_config('tests.code', public.totp_code(secret, current_setting('tests.cur')::bigint), false) from public.staff_totp where user_id = 'su_pwtest';
+set role authenticated;
+select tests.ok((public.staff_totp_confirm(current_setting('tests.code')) ->> 'ok')::boolean, 'totp (Supabase Auth): a correct code confirms setup');
+select tests.ok((public.staff_totp_status() ->> 'verified')::boolean, 'totp (Supabase Auth): this session is verified right after confirming');
+reset role;
+select set_config('request.jwt.claims',
+  jsonb_build_object('sub', current_setting('tests.su_auth_uid'), 'iss', 'https://ref.supabase.co/auth/v1', 'session_id', 'sb_sess_2')::text, false);
+set role authenticated;
+select tests.ok(not (public.staff_totp_status() ->> 'verified')::boolean, 'totp (Supabase Auth): a different session of the same account is not verified');
+reset role;
+select set_config('tests.next', public.totp_code(secret, current_setting('tests.cur')::bigint + 1), false) from public.staff_totp where user_id = 'su_pwtest';
+select set_config('request.jwt.claims',
+  jsonb_build_object('sub', current_setting('tests.su_auth_uid'), 'iss', 'https://ref.supabase.co/auth/v1', 'session_id', 'sb_sess_2')::text, false);
+set role authenticated;
+select tests.ok((public.staff_totp_verify(current_setting('tests.next')) ->> 'ok')::boolean, 'totp (Supabase Auth): the next code verifies that other session too');
+reset role;
+delete from public.staff_totp where user_id = 'su_pwtest';
+delete from public.staff_step_ups where user_id = 'su_pwtest';
+select set_config('request.jwt.claims', '', false);
+
 
 ---------------------------------------------------------------------------------------
 -- Health checks (5-minute monitoring)
