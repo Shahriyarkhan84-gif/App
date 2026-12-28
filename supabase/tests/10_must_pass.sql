@@ -2150,6 +2150,15 @@ select tests.ok((public.internal_staff_password_reset('owner', 'pw_reseller') ->
 select tests.ok((public.internal_staff_password_reset('owner', 'pw_super') ->> 'name') = 'PW Super', 'pw reset: owner resets a super admin');
 select tests.ok((select count(*) from public.audit_logs where action = 'staff_password_reset' and target_id = 'pw_reseller' and actor_id = 'owner') = 1, 'pw reset: audited (without the password)');
 
+-- Owner's bug list (28 Dec 2026, item 5): a staff account created through "Create staff ID" has no
+-- Clerk account, only a Supabase Auth one (auth_user_id) -- the reset Edge Function needs that back
+-- to know which system to reset the password in, instead of always assuming Clerk.
+insert into public.profiles (id, username, display_name, role, auth_user_id)
+  values ('su_pwtest', 'su_pwtest', 'SU PW Test', 'SUPER_ADMIN', gen_random_uuid());
+select tests.ok((public.internal_staff_password_reset('owner', 'su_pwtest') ->> 'auth_user_id')
+  = (select auth_user_id::text from public.profiles where id = 'su_pwtest'), 'pw reset: returns the Supabase Auth id for a staff-ID account');
+select tests.ok((public.internal_staff_password_reset('owner', 'pw_reseller') -> 'auth_user_id') = 'null'::jsonb, 'pw reset: a Clerk-only account has no auth_user_id');
+
 ---------------------------------------------------------------------------------------
 -- Sign in with ID: server only, never staff, never says whether an ID exists to clients
 ---------------------------------------------------------------------------------------

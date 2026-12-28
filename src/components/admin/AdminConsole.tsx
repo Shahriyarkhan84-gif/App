@@ -170,10 +170,14 @@ function CreateStaffIdSheet({ visible, onClose, onCreated }: { visible: boolean;
   );
 }
 
-/** Keys match supabase/migrations/20261226230000_admin_permissions.sql's check constraint. */
-const ADMIN_PERMISSIONS = ['users', 'hosts', 'agencies', 'moderation', 'support'] as const;
+/** Keys match supabase/migrations/20261228000000_withdrawals_admin_permission.sql's check
+ * constraint (which added 'withdrawals' to 20261226230000's original five). Unlike those five,
+ * withdrawals is never auto-granted anywhere -- the owner's bug list (28 Dec 2026, item 3) was
+ * that this screen had no way to grant it at all, even though set_admin_permissions() already
+ * accepted it. */
+const ADMIN_PERMISSIONS = ['users', 'hosts', 'agencies', 'moderation', 'support', 'withdrawals'] as const;
 type AdminPermission = (typeof ADMIN_PERMISSIONS)[number];
-const PERMISSION_LABELS: Record<AdminPermission, string> = { users: 'Users', hosts: 'Hosts', agencies: 'Agencies', moderation: 'Moderation', support: 'Support' };
+const PERMISSION_LABELS: Record<AdminPermission, string> = { users: 'Users', hosts: 'Hosts', agencies: 'Agencies', moderation: 'Moderation', support: 'Support', withdrawals: 'Withdrawals' };
 
 function AdminsStaffSection() {
   const supabase = useSupabase();
@@ -903,11 +907,19 @@ function WithdrawalsSection() {
   const offline = useOffline();
   const act = useAct();
   const [refs, setRefs] = useState<Record<string, string>>({});
+  // The Withdrawals permission gates the RLS policy this screen reads through, so a staff admin
+  // without it just sees zero rows -- indistinguishable from "none to review right now" (owner's
+  // bug list, 28 Dec 2026, item 4). Check it separately so the empty state tells the truth.
+  const { data: perms, loading: permsLoading } = useFocusedAsync(() => rpc<string[]>(supabase, 'my_admin_permissions', {}), []);
+  const hasAccess = permsLoading || (perms ?? []).includes('withdrawals');
   const { data, error, loading, reload } = useFocusedAsync(async () => {
     const { data, error } = await supabase.from('withdrawals').select('*').in('status', ['requested', 'approved', 'sending']).order('created_at').limit(100);
     if (error) throw error;
     return data as Withdrawal[];
   }, []);
+  if (!permsLoading && !hasAccess) {
+    return <StateView state={{ kind: 'disabled', title: 'No access', body: "You don't have the Withdrawals permission. Ask the owner to grant it in Admins & staff." }} />;
+  }
   return (
     <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: (d) => d.length === 0, empty: { title: 'No withdrawals to review' } })}>
       <ScrollView contentContainerStyle={listStyle}>
