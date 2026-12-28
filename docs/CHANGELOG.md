@@ -1,5 +1,63 @@
 # Changelog
 
+## 28 Dec 2026: owner's 10-item dashboard bug list
+
+Ten problems the owner found across Staff, Owner, Agency and Reseller dashboards. All fixed
+client-side or with a new migration, in order:
+
+1. **Staff: owner-only money controls.** Withdrawal rate, automatic payouts, adding diamonds and
+   approving refunds were gated only on `is_platform_admin()`, so any SUPER_ADMIN could touch
+   them. `SettingsSection`, `AutoPayoutsCard`, `TopUpForm` and `RefundsSection` now check
+   `isOwner` and hide/disable those controls for non-owners.
+2. **Agency: host verification had no ID check.** `20261228160000_verify_zynalive_id_requires_id_check.sql`
+   requires the latest `host_applications.id_status = 'Approved'` before `verify_zynalive_id`
+   succeeds, for agency staff and platform admins alike.
+3. **Owner: no button to grant the Withdrawals permission.** `AdminConsole.tsx`'s
+   `ADMIN_PERMISSIONS`/`PERMISSION_LABELS` were missing `'withdrawals'`, even though the server
+   category already existed (28 Dec, earlier the same day). Added both.
+4. **Staff: "No withdrawals to review" instead of "No access."** `WithdrawalsSection` now checks
+   `my_admin_permissions()` and shows a `disabled`/"No access" state when the Withdrawals
+   permission is missing, instead of an empty-looking list indistinguishable from "none right
+   now." `HostApplicationsSection` needed the identical fix for the Hosts permission, once its
+   RLS read picked up that same gate (item 6, below) — same bug, a section this pass didn't
+   originally touch.
+5. **Owner, Staff: password reset rejected staff-ID accounts.** A staff account created through
+   "Create staff ID" (17 Dec 2026) signs in through Supabase Auth, with a profile id like
+   `su_...` that never matches Clerk's `user_...` format. `admin-reset-password` always PATCHed
+   Clerk. Fixed in two parts: `internal_staff_password_reset()` now also returns `auth_user_id`;
+   the function resets the matching system's password. Separately, the function itself could only
+   verify a *caller's* Clerk token, so a Supabase-Auth SUPER_ADMIN got a 401 trying to reset
+   someone else's password — added `requireStaffUser()` (`_shared/auth.ts`), which also accepts a
+   Supabase Auth session and resolves it to `profiles.id` via `auth_user_id`, without touching
+   `requireUser()` itself (shared by money-critical functions this change must not affect).
+6. **Staff: admins without Hosts could still approve hosts.** `review_host_application` and the
+   `host_applications` RLS read only checked `is_platform_admin()` — unlike `admin_set_host_status`,
+   which the 26 Dec enforcement pass did cover. Fixed via `20261228180000_hosts_permission_on_review.sql`.
+   A second path had the same gap: `verify_zynalive_id` (the user-card "Verify Zynalive ID"
+   button, not the applications queue) skipped the permission check for platform admins entirely
+   — fixed via `20261228190000_hosts_permission_on_verify_zynalive_id.sql`. Three confirm dialogs
+   (`agency.tsx`, `ConsoleSections.tsx`, `UserDetailPages.tsx`) still said this is "with no ID
+   check required," stale since item 2 made the ID check mandatory — copy updated.
+7. **Owner, Staff: Reports/Withdrawals showed raw ids.** Both sections now embed
+   `profiles(display_name, username, user_number)` via the existing FK and show a name + ID
+   number. `reports` and `withdrawals` each have two FKs to `profiles`, so the embed must name
+   the constraint explicitly (`!reports_target_user_id_fkey`, `!withdrawals_host_id_fkey`) or
+   PostgREST rejects it as ambiguous (PGRST201) — caught by curling the live REST endpoint before
+   and after, not just by the type check. The live `withdrawals.host_id` FK also turned out to
+   point straight at `profiles`, not at `hosts` as the migration text describes — the schema had
+   drifted from a direct edit at some point.
+8. **Agency: duplicate menu items, empty Training.** `agencyNavGroups()` had 11 items across 4
+   tabs, several pointing at the identical destination, plus a `Training` item that always showed
+   "Not built yet." Collapsed to one item per tab; removed Training.
+9. **Reseller: 5 of 6 menu items unbuilt.** `RESELLER_NAV` reduced to the one working Dashboard
+   item.
+10. **Reseller: unexplained 5,000-diamond hold.** The reserve itself was already enforced server
+    side; added a one-line caption explaining it next to the stock card.
+
+Also fixed in the same pass, found while verifying: `SecondFactorStep.test.tsx` was failing
+against an unrelated earlier change (the login-lockout commit added a `useSupabase()`/`invokeFn()`
+call to `sign-in.tsx` the test didn't mock).
+
 ## 28 Dec 2026: admin-permission fixes, including the withdrawals gap
 
 - `20261226234500_enforce_admin_permissions.sql` — written 26 Dec but never applied — is now live.

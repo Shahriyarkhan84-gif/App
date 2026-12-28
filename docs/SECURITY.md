@@ -246,6 +246,25 @@ Every withdrawal a host asks for needs an SMS code to their verified phone numbe
 - **Tests:** `supabase/tests/11_admin_permission_enforcement.sql` — covers all six categories,
   the asymmetric default on `withdrawals`, demotion/re-promotion, and that the owner is never
   blocked by permission rows, with or without them.
+- **`hosts` had two uncovered paths (owner's bug list, 28 Dec 2026, item 6).** The 26 Dec
+  enforcement pass covered `admin_set_host_status` but missed `review_host_application` (and its
+  `host_applications` RLS read) and `verify_zynalive_id`'s platform-admin branch — both only
+  checked `is_platform_admin()`, so an admin without `hosts` could still read every applicant's
+  CNIC/name and approve or decline hosts through either path. Fixed via
+  `20261228180000_hosts_permission_on_review.sql` and
+  `20261228190000_hosts_permission_on_verify_zynalive_id.sql`; both covered in
+  `11_admin_permission_enforcement.sql` (confirmed to fail against the unpatched function first).
+  A client-side gotcha from the same fix: any screen that reads a permission-gated table directly
+  (not through an RPC) must check `my_admin_permissions()` itself and distinguish "no permission"
+  from "the check failed/offline" — conflating them shows "No access" to everyone, owner included,
+  the moment the network hiccups (`WithdrawalsSection`, `HostApplicationsSection`).
+- **`admin-reset-password`'s own caller auth needed a Supabase Auth path too.** `requireUser()`
+  (`_shared/auth.ts`) only verifies Clerk tokens, so a SUPER_ADMIN signed in through Supabase Auth
+  (the "Create staff ID" path, 17 Dec 2026) got a 401 as the *caller*, not just as the reset
+  *target*. Added `requireStaffUser()` — same issuer check `requesting_user_id()` uses at the SQL
+  level (`iss` ends with `/auth/v1`), resolved back to `profiles.id` via `auth_user_id` — and used
+  it only in `admin-reset-password`, deliberately not folded into `requireUser()` itself, which
+  `coins-checkout`/`payouts-send`/`refund-send`/etc. also depend on unchanged.
 
 ## Staff two-step verification (20 Nov 2026)
 
