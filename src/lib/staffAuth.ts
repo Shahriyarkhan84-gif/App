@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
+import { useEffect, useState } from 'react';
 
 import { env } from './env';
 
@@ -24,3 +25,27 @@ export const staffAuthClient = {
     return client.auth;
   },
 };
+
+/**
+ * This sign-in's Supabase Auth session, if any (28 Dec 2026). `StaffTwoStepGate`/`StaffSecurityCard`
+ * used to check only Clerk's `useUser()` for whether a staff portal account is signed in, so a
+ * Supabase-Auth staff account (e.g. "Create staff ID") never saw the two-step screen at all — the
+ * gate rendered the portal straight through, with no way to ever call `staff_totp_verify()`.
+ */
+export function useStaffAuthSession() {
+  const [state, setState] = useState<{ session: Session | null; isLoaded: boolean }>({ session: null, isLoaded: false });
+  useEffect(() => {
+    let active = true;
+    void staffAuthClient.auth.getSession().then(({ data }) => {
+      if (active) setState({ session: data.session, isLoaded: true });
+    });
+    const { data: sub } = staffAuthClient.auth.onAuthStateChange((_event, session) => {
+      if (active) setState({ session, isLoaded: true });
+    });
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
+  }, []);
+  return state;
+}

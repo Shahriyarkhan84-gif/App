@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { StateView } from '@/components/StateView';
 import { Button, Input, Screen, Text } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
+import { useStaffAuthSession } from '@/lib/staffAuth';
 import { useSupabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
 import { twoStep, useTwoStepStatus } from '@/lib/twoStep';
@@ -16,17 +17,23 @@ import { twoStep, useTwoStepStatus } from '@/lib/twoStep';
  * password AND two-step verification (owner, 20 Nov 2026), and only after this sign-in entered a
  * code from the authenticator app (checked by our server, valid 12 hours; owner, 10 Dec 2026).
  * The database checks the same thing once the owner switches on `staff_two_step`.
+ *
+ * A Supabase-Auth staff account (28 Dec 2026) has no Clerk user, so `useUser()` alone can't tell
+ * whether this sign-in is a staff portal account at all -- also check staffAuthClient's own session.
  */
 export function StaffTwoStepGate({ portal, children }: { portal: string; children: ReactNode }) {
-  const { user, isLoaded } = useUser();
-  const status = useTwoStepStatus(!!user);
+  const { user, isLoaded: clerkLoaded } = useUser();
+  const { session, isLoaded: staffAuthLoaded } = useStaffAuthSession();
+  const signedIn = !!user || !!session;
+  const status = useTwoStepStatus(signedIn);
   const { c } = useTheme();
-  if (!isLoaded) return <Screen edges={['bottom']}><View /></Screen>;
-  if (!user) return <>{children}</>;
+  if (!clerkLoaded || !staffAuthLoaded) return <Screen edges={['bottom']}><View /></Screen>;
+  if (!signedIn) return <>{children}</>;
   if (!status.data) {
     return <Screen edges={['bottom']}><StateView state={status.error ? { kind: 'error', error: status.error, onRetry: status.reload } : { kind: 'loading' }} /></Screen>;
   }
-  const needPassword = !user.passwordEnabled;
+  // A Supabase-Auth account's password is set by whoever created it (admin-reset-password), not here.
+  const needPassword = !!user && !user.passwordEnabled;
   const { enabled, verified } = status.data;
   if (!needPassword && enabled && verified) return <>{children}</>;
   if (!needPassword && enabled) return <EnterCode portal={portal} onDone={status.reload} />;
