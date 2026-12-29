@@ -1,5 +1,40 @@
 # Changelog
 
+## 29 Dec 2026: full outage — Cloudflare proxy challenged 100% of traffic
+
+The Cloudflare-in-front-of-zynalive.com migration (in progress since 10 Dec 2026) went live on
+DNS for `zynalive.com`, `www`, `admin`, and the `*` wildcard (which covers `agency`/`reseller`
+with no records of their own). Every one of those hosts came back with Cloudflare's "Just a
+moment..." managed-challenge page (`cf-mitigated: challenge`) instead of the real site — all
+four dashboards and the main site were down for every visitor, not just bots.
+
+Checked the zone for an obvious single cause before reverting: security level was `medium` (not
+"I'm Under Attack"), no custom WAF/firewall rules, Super Bot Fight Mode was its normal
+`managed_challenge`-on-"definitely automated" default, SSL mode `full` with an active cert. Found
+nothing that explains challenging *everyone*; didn't chase it further under outage pressure.
+
+**Fix:** flipped the 7 DNS records for those hosts (root ×2, `www` ×2, `admin` ×1, wildcard ×2)
+from proxied to DNS-only via the Cloudflare API, which routes them straight to Vercel again, same
+as before the migration started. Confirmed all four dashboards + the main site serving normally
+(`server: Vercel`, no challenge) within a minute of the change.
+
+Also created a second login for the owner's own `OWNER_ADMIN` account (`kshahriyar888@gmail.com`),
+a Supabase-Auth credential alongside the existing Clerk one — written directly into
+`auth.users`/`auth.identities` since no tool/API in this environment can create a Supabase Auth
+user for an account that already exists. Important limits on that login: it signs in and loads
+the console fine (role checks there run through `requesting_user_id()`, which already supports
+both issuers), but `refund-send`, `payouts-send`, `payments-reconcile`, `coins-checkout`,
+`admin-create-staff-id`, `admin-reset-password`, `delete-account`, and the Didit/LiveKit/VIP
+functions all call `requireUser()` (Clerk-only, deliberately not touched since several are
+money-critical) and will reject it — those still need the Clerk login. There's also no
+self-service way to change this password in-app (`internal_staff_password_reset` explicitly
+refuses any `OWNER_ADMIN` target); changing it means writing a new hash directly to the database
+again.
+
+**Task #7 (Cloudflare in front of zynalive.com) is paused** pending a safer retry — behind a
+feature-flag host or in a maintenance window, with Managed Challenge behavior against a real
+browser confirmed first.
+
 ## 28 Dec 2026: owner's 10-item dashboard bug list
 
 Ten problems the owner found across Staff, Owner, Agency and Reseller dashboards. All fixed
