@@ -1,5 +1,38 @@
 # Changelog
 
+## 29 Dec 2026: app-wide theme switched to Sunset; SVIP rebuilt on shared components
+
+Owner picked Option A for both parts of the 10-rule design audit:
+
+- `brands/zynalive/brand.json`'s `theme.preset` changed from `ios-glass` to `sunset` (the
+  "coral and cream" look, previously only forced on for the auth flow and admin/owner console via
+  `ForceGoldenHour`). `ForceGoldenHour` wrappers are now effectively no-ops (they force the palette
+  the app already defaults to) and were left in place — removing them changes nothing observable
+  and wasn't needed for this change. Confirmed no other hardcoded `'ios-glass'` reference exists
+  outside the preset registry/type union/its own test, and that every component that reaches
+  preset-specific tokens (`glassSheen`, `glassEdge`, `aurora`, etc.) does so through the generic
+  `c.*` lookup, which `sunset` already defines for. Updated `src/lib/__tests__/theme.test.tsx`'s
+  assertions, written for the old default, to match Sunset's actual colours.
+- `src/app/svip.tsx` rebuilt on the shared component system (`Screen`/`Card`/`Button`/`Segmented`/
+  spacing scale) instead of the old pixel-positioned overlay on a static poster image
+  (`assets/vip/page_svip.webp`, now unused — kept in `assets/`, not deleted). Replaced the one-off
+  hardcoded purple palette with theme tokens, the literal `✓`/`💎` characters with `Ionicons` and
+  the app's `Coin` component, and added pressed-state feedback to every button. The VIP/SVIP page
+  deliberately stays on its own dark "glam" palette (now the live `sunsetNight`, via `ForceDark`)
+  rather than following the app's light background — a narrower, deliberate choice, not a full
+  retheme to light, since only the SVIP-tab redesign was owner-approved this round. Moved the
+  shared back/VIP·SVIP/help header out of `VipTab.tsx` (which drew its own, duplicating the one
+  this file already drew for the SVIP tab) into `svip.tsx`, used by both tabs; `VipTab.tsx`'s own
+  visual design (T1 benefit preview, T3 level carousel) is untouched — it's a separate, already
+  owner-approved design (22 Nov 2026) outside this round's scope.
+
+Verified: `npm run typecheck`, `npm run lint`, full `npm test` (157 tests) and `npm run build:web`
+all pass. Not verified: a live, signed-in visual check of `/svip` in a browser — this sandbox has
+no authenticated Supabase/Clerk session to render real VIP/SVIP data, so the layout was instead
+checked by transcribing the original poster artwork pixel-by-pixel (including the "VIP/SVIP
+Benefits" grid and "Upgrade to SVIP" CTA, which only existed as baked-in image text) against the
+new JSX. Worth a real device/browser check before this is considered fully verified.
+
 ## 29 Dec 2026: full outage — Cloudflare proxy challenged 100% of traffic
 
 The Cloudflare-in-front-of-zynalive.com migration (in progress since 10 Dec 2026) went live on

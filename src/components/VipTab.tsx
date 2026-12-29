@@ -36,44 +36,18 @@ const BENEFITS: { title: string; icon: number; about?: string }[] = [
   { title: 'Exclusive Privileges', icon: require('../../assets/vip/ic_exclusive_privileges.webp'), about: 'More VIP perks as you level up' },
 ];
 const GOLD = '#FBBF24';
-const PANEL = { backgroundColor: 'rgba(46,16,101,0.6)', borderWidth: 1.5, borderColor: 'rgba(168,85,247,0.6)' } as const;
 
 type Props = {
   width: number; name: string; avatarUrl?: string | null; frameId?: string | null;
   level: number; daysLeft: number; levels: number; sel: number; onSel: (n: number) => void;
-  onUpgrade: () => void; onBack: () => void; onSvip: () => void; onHelp: () => void; disabled?: boolean;
+  onUpgrade: () => void; disabled?: boolean;
 };
 
-export function VipTab({ width, name, avatarUrl, frameId, level, daysLeft, levels, sel, onSel, onUpgrade, onBack, onSvip, onHelp, disabled }: Props) {
+export function VipTab({ width, name, avatarUrl, frameId, level, daysLeft, levels, sel, onSel, onUpgrade, disabled }: Props) {
   const [benIdx, setBenIdx] = useState(0);
   const ben = BENEFITS[benIdx];
   return (
     <View style={{ width, paddingHorizontal: 16, gap: 16 }}>
-      {/* Header */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back" hitSlop={8}
-          style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', ...PANEL }}>
-          <Ionicons name="chevron-back" size={22} color="#fff" />
-        </Pressable>
-        <View accessibilityRole="tablist" style={{ flex: 1, flexDirection: 'row', padding: 4, borderRadius: 26, ...PANEL }}>
-          {(['VIP', 'SVIP'] as const).map((t) => {
-            const on = t === 'VIP';
-            return (
-              <Pressable key={t} onPress={on ? undefined : onSvip} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t}
-                style={{ flex: 1, height: 40, borderRadius: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-                  backgroundColor: on ? 'rgba(245,158,11,0.18)' : 'transparent', borderWidth: on ? 1.5 : 0, borderColor: GOLD }}>
-                <Image source={ART.crown} style={{ width: 20, height: 15 }} accessible={false} />
-                <Text color={on ? GOLD : '#fff'} style={{ fontFamily: fonts.brand, fontSize: 18 }}>{t}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        <Pressable onPress={onHelp} accessibilityRole="button" accessibilityLabel="How VIP and SVIP work" hitSlop={8}
-          style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', ...PANEL }}>
-          <Ionicons name="help" size={22} color="#fff" />
-        </Pressable>
-      </View>
-
       {/* You + the VIP crown */}
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ width: '44%', alignItems: 'center', gap: 6 }}>
