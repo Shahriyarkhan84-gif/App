@@ -1,8 +1,20 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 
 import { env } from './env';
+
+/**
+ * Staff accounts include OWNER_ADMIN/SUPER_ADMIN, so this session must not sit in AsyncStorage
+ * (plaintext, readable by anything with filesystem access to the app's sandbox) the way a regular
+ * user's would be an acceptable risk for -- Keychain/Keystore via SecureStore, like the main app's
+ * Clerk tokens in api-client.ts (29 Dec 2026 weekly security test, WS-082).
+ */
+const secureStoreAdapter = {
+  getItem: (key: string) => SecureStore.getItemAsync(key),
+  setItem: (key: string, value: string) => SecureStore.setItemAsync(key, value),
+  removeItem: (key: string) => SecureStore.deleteItemAsync(key),
+};
 
 /**
  * Supabase Auth client for staff accounts moving off Clerk (owner, 17 Dec 2026;
@@ -19,7 +31,7 @@ export const staffAuthClient = {
   get auth() {
     if (!client) {
       client = createClient(env.supabaseUrl, env.supabaseAnonKey, {
-        auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
+        auth: { storage: secureStoreAdapter, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
       });
     }
     return client.auth;
