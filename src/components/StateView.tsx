@@ -1,9 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps, ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 
 import { errorDetail, friendlyError } from '@/lib/errors';
 import { useI18n } from '@/lib/i18n';
+import { agoParts } from '@/lib/time';
 import { useTheme } from '@/lib/theme';
 
 import { Shimmer } from './Motion';
@@ -40,7 +42,11 @@ function SkeletonCard() {
  */
 export type ViewState =
   | { kind: 'loading' }
-  | { kind: 'success' }
+  // `stale`: this screen's background refresh failed or the device is offline, so it fell back
+  // to showing the last-known-good `data` instead of blanking — `loadedAt` is when that data
+  // last loaded successfully, shown as the "Updated Xm ago" caption (owner's pick, Figma
+  // "Stale data" Option A).
+  | { kind: 'success'; stale?: boolean; loadedAt?: number }
   | { kind: 'error'; error: unknown; onRetry?: () => void }
   | { kind: 'empty'; title: string; body?: string; action?: { title: string; onPress: () => void }; footer?: ReactNode }
   | { kind: 'offline'; onRetry?: () => void }
@@ -70,11 +76,42 @@ function Message({ icon, title, body, children, onRefresh }: { icon: IconName; t
   );
 }
 
+/**
+ * "Updated Xm ago" caption (owner's pick, Figma "Stale data" Option A): muted caption shown only
+ * when a background refresh failed/the device went offline and the screen fell back to the last
+ * successfully loaded data instead of blanking. Ticks roughly once a minute so it doesn't freeze
+ * at "just now" while the screen stays open and offline.
+ */
+export function StaleBadge({ loadedAt }: { loadedAt: number }) {
+  const { t } = useI18n();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+  const parts = agoParts(loadedAt, new Date(now));
+  const text =
+    parts.kind === 'now' ? t('state.stale.now')
+    : parts.kind === 'ago' ? t('state.stale.ago', { time: parts.time })
+    : parts.kind === 'yesterday' ? t('state.stale.yesterday')
+    : t('state.stale.date', { date: parts.date });
+  return (
+    <Text variant="caption" muted style={{ paddingHorizontal: 16, paddingBottom: 4 }} accessibilityLiveRegion="polite">
+      {text}
+    </Text>
+  );
+}
+
 export function StateView({ state, children }: { state: ViewState; children?: ReactNode }) {
   const { t } = useI18n();
   switch (state.kind) {
     case 'success':
-      return <>{children}</>;
+      return (
+        <>
+          {state.stale && state.loadedAt && <StaleBadge loadedAt={state.loadedAt} />}
+          {children}
+        </>
+      );
     case 'loading':
       return (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 }} accessibilityLabel={t('state.loading')}>
@@ -124,6 +161,10 @@ export function resolveState<T>(opts: {
   isEmpty?: (data: T) => boolean;
   empty?: Omit<Extract<ViewState, { kind: 'empty' }>, 'kind'>;
   onRetry: () => void;
+  /** From the data hook (e.g. `useAsync`/`useFocusedAsync`'s `loadedAt`): when `data` last loaded
+   * successfully. Pass it to show "Updated Xm ago" if this render's background refresh failed or
+   * the device is offline while `data` (the last-known-good result) is still shown. */
+  loadedAt?: number;
 }): ViewState {
   if (opts.data === undefined) {
     if (opts.offline) return { kind: 'offline', onRetry: opts.onRetry };
@@ -131,5 +172,6 @@ export function resolveState<T>(opts: {
     return { kind: 'loading' };
   }
   if (opts.isEmpty?.(opts.data) && opts.empty) return { kind: 'empty', ...opts.empty };
+  if (opts.loadedAt && (opts.offline || opts.error)) return { kind: 'success', stale: true, loadedAt: opts.loadedAt };
   return { kind: 'success' };
 }

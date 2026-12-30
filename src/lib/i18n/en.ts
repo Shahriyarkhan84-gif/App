@@ -16,6 +16,10 @@ export const en = {
   'state.offline.retry': 'Retry',
   'state.permission.allow': 'Allow access',
   'state.loading': 'Loading',
+  'state.stale.now': 'Updated just now',
+  'state.stale.ago': 'Updated {time} ago',
+  'state.stale.yesterday': 'Updated yesterday',
+  'state.stale.date': 'Updated on {date}',
 
   // Profile menu
   'menu.videos': 'Videos',

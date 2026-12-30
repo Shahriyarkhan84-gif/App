@@ -3,6 +3,7 @@
 // Financial records are kept (see migration 20260924090000_account_deletion.sql).
 import { requireUser } from '../_shared/auth.ts';
 import { handler, HttpError, json, requireEnv, rpcError } from '../_shared/cors.ts';
+import { fetchTimeout } from '../_shared/http.ts';
 import { rateLimit } from '../_shared/redis.ts';
 import { adminClient } from '../_shared/supabase.ts';
 
@@ -16,10 +17,10 @@ Deno.serve(
     if (error) rpcError(error);
 
     // Retry-safe: the database step is idempotent and Clerk returns 404 once deleted.
-    const res = await fetch(`https://api.clerk.com/v1/users/${encodeURIComponent(userId)}`, {
+    const res = await fetchTimeout(`https://api.clerk.com/v1/users/${encodeURIComponent(userId)}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${clerkSecret}` },
-    });
+    }, 8_000);
     if (!res.ok && res.status !== 404) {
       console.error('clerk delete failed', res.status, await res.text());
       throw new HttpError(502, 'auth_provider_error', 'Could not finish deleting your sign-in. Please try again.');

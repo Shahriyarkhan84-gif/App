@@ -27,7 +27,7 @@ export default function NotificationSettingsScreen() {
   const offline = useOffline();
   const [busy, setBusy] = useState<string | null>(null);
 
-  const { data, error, loading, reload } = useFocusedAsync<string[]>(async () => {
+  const { data, error, loading, reload, loadedAt } = useFocusedAsync<string[]>(async () => {
     const { data, error } = await supabase.from('notification_settings').select('muted').eq('user_id', userId!).maybeSingle();
     if (error) throw error;
     return (data?.muted as string[] | undefined) ?? [];
@@ -47,7 +47,7 @@ export default function NotificationSettingsScreen() {
 
   return (
     <Screen edges={['bottom']}>
-      <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
+      <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, loadedAt })}>
         <ScrollView contentContainerStyle={{ padding: 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
           <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
             {GROUPS.map((g, i) => {

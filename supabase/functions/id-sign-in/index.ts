@@ -12,6 +12,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import { handler, HttpError, json, readJson, requireEnv } from '../_shared/cors.ts';
 import { trackAuthEvent } from '../_shared/didit.ts';
+import { fetchTimeout } from '../_shared/http.ts';
 import { releaseLoginAttempt, reserveLoginAttempt } from '../_shared/loginLockout.ts';
 import { rateLimit } from '../_shared/redis.ts';
 import { adminClient } from '../_shared/supabase.ts';
@@ -59,7 +60,7 @@ Deno.serve(
 
     const clerkSecret = requireEnv('CLERK_SECRET_KEY');
     const clerk = (path: string, init?: RequestInit) =>
-      fetch(`https://api.clerk.com/v1${path}`, { ...init, headers: { Authorization: `Bearer ${clerkSecret}`, 'Content-Type': 'application/json' } });
+      fetchTimeout(`https://api.clerk.com/v1${path}`, { ...init, headers: { Authorization: `Bearer ${clerkSecret}`, 'Content-Type': 'application/json' } }, 8_000);
 
     // Clerk checks the password (a user without one, e.g. Google-only, simply fails here).
     const check = await clerk(`/users/${encodeURIComponent(userId)}/verify_password`, { method: 'POST', body: JSON.stringify({ password }) });

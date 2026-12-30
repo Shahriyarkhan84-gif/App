@@ -23,7 +23,7 @@ export default function TasksScreen() {
   const { userId } = useAuth();
   const { c } = useTheme();
   const offline = useOffline();
-  const { data, error, loading, reload } = useFocusedAsync(async () => {
+  const { data, error, loading, reload, loadedAt } = useFocusedAsync(async () => {
     const since = startOfToday();
     const [follows, chats, gifts, streams] = await Promise.all([
       supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', userId!).gte('created_at', since),
@@ -39,7 +39,7 @@ export default function TasksScreen() {
 
   return (
     <Screen edges={['bottom']}>
-      <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
+      <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, loadedAt })}>
         {data && (
           <ScrollView contentContainerStyle={{ padding: 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
             <Card style={{ padding: 18, gap: 8 }}>

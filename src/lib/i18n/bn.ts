@@ -15,6 +15,10 @@ export const bn: Catalog = {
   'state.offline.retry': 'আবার',
   'state.permission.allow': 'অনুমতি দিন',
   'state.loading': 'লোড হচ্ছে',
+  'state.stale.now': 'এইমাত্র আপডেট হয়েছে',
+  'state.stale.ago': '{time} আগে আপডেট হয়েছে',
+  'state.stale.yesterday': 'গতকাল আপডেট হয়েছে',
+  'state.stale.date': '{date} তারিখে আপডেট হয়েছে',
 
   'menu.videos': 'ভিডিও',
   'menu.rankings': 'র‍্যাংকিং',

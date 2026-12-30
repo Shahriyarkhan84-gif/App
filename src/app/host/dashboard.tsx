@@ -44,7 +44,7 @@ export default function HostDashboardScreen() {
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
 
-  const { data, error, loading, reload } = useFocusedAsync<Dashboard>(async () => {
+  const { data, error, loading, reload, loadedAt } = useFocusedAsync<Dashboard>(async () => {
     const me = profile!.id;
     const now = Date.now();
     const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
@@ -134,7 +134,7 @@ export default function HostDashboardScreen() {
 
   return (
     <Screen edges={[]}>
-      <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
+      <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, loadedAt })}>
         {data && profile && (
           <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
             <Row gap={12}>

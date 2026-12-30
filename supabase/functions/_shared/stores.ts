@@ -4,6 +4,7 @@
 import { importPKCS8, SignJWT } from 'npm:jose@5';
 
 import { HttpError, requireEnv } from './cors.ts';
+import { fetchTimeout } from './http.ts';
 
 // --- account binding -------------------------------------------------------------------------
 // The app tags each purchase with a value derived from the buyer's account, so a purchase token
@@ -103,11 +104,11 @@ async function googleAccessToken(): Promise<string> {
     .setIssuedAt(now)
     .setExpirationTime(now + 3600)
     .sign(await importPKCS8(sa.private_key, 'RS256'));
-  const res = await fetch('https://oauth2.googleapis.com/token', {
+  const res = await fetchTimeout('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }),
-  });
+  }, 8_000);
   if (!res.ok) throw new Error(`Google token failed: ${res.status}`);
   const body = (await res.json()) as { access_token: string; expires_in: number };
   googleToken = { value: body.access_token, expires: Date.now() + body.expires_in * 1000 };
@@ -118,10 +119,10 @@ const playBase = () =>
   `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${encodeURIComponent(requireEnv('GOOGLE_PLAY_PACKAGE_NAME'))}`;
 
 async function play(path: string, init: RequestInit = {}): Promise<Response> {
-  return fetch(`${playBase()}${path}`, {
+  return fetchTimeout(`${playBase()}${path}`, {
     ...init,
     headers: { Authorization: `Bearer ${await googleAccessToken()}`, ...(init.headers ?? {}) },
-  });
+  }, 10_000);
 }
 
 export async function getGooglePurchase(productId: string, token: string): Promise<GooglePurchase> {
@@ -175,7 +176,7 @@ export async function getAppleTransaction(transactionId: string): Promise<AppleT
   const token = await appleToken();
   const hosts = ['https://api.storekit.itunes.apple.com', ...(allowTestPurchases() ? ['https://api.storekit-sandbox.itunes.apple.com'] : [])];
   for (const host of hosts) {
-    const res = await fetch(`${host}/inApps/v1/transactions/${transactionId}`, { headers: { Authorization: `Bearer ${token}` } });
+    const res = await fetchTimeout(`${host}/inApps/v1/transactions/${transactionId}`, { headers: { Authorization: `Bearer ${token}` } }, 10_000);
     if (res.status === 404) continue;
     if (!res.ok) throw new Error(`App Store lookup failed: ${res.status}`);
     const { signedTransactionInfo } = (await res.json()) as { signedTransactionInfo: string };

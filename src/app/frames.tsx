@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { FramedAvatar } from '@/components/FramedAvatar';
@@ -10,7 +10,7 @@ import { U, units } from '@/lib/brand';
 import { Alert, confirmAction } from '@/lib/alert';
 import { useAnalytics } from '@/lib/analytics';
 import { idempotencyKey, rpc } from '@/lib/api';
-import { friendlyError } from '@/lib/errors';
+import { errorCode, friendlyError } from '@/lib/errors';
 import { frameDuration, useFrameCatalog, type Frame } from '@/lib/frames';
 import { useAsync, useOffline } from '@/lib/hooks';
 import { useProfile } from '@/lib/profile';
@@ -47,6 +47,10 @@ export default function FramesScreen() {
   }, [profile?.id]);
   const [picked, setPicked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // One key per frame, held across a tap that fails with an unknown outcome (timeout, dropped
+  // connection) so a retry of the same frame can't charge twice; cleared once it's bought.
+  const buyKeys = useRef<Record<string, string>>({});
+  const keyFor = (frameId: string) => (buyKeys.current[frameId] ??= idempotencyKey());
 
   const frames = catalog.data ?? [];
   const wearing = profile?.active_frame_id ?? null;
@@ -74,13 +78,17 @@ export default function FramesScreen() {
       () => void (async () => {
         setBusy(true);
         try {
-          // One key per tap: a network retry of this same purchase can never charge twice.
-          await rpc(supabase, 'buy_frame', { p_frame_id: f.id, p_idempotency_key: idempotencyKey() });
+          // Held key: a network retry of this same frame can never charge twice.
+          await rpc(supabase, 'buy_frame', { p_frame_id: f.id, p_idempotency_key: keyFor(f.id) });
+          delete buyKeys.current[f.id]; // done: the next tap on this frame is a new purchase
           track('frame_bought', { frame: f.id, coins: f.coin_price });
           await rpc(supabase, 'equip_frame', { p_frame_id: f.id });
           await reloadProfile();
           mine.reload();
         } catch (e) {
+          // A definite rejection is final: the next tap is a new purchase. An unknown outcome
+          // (timeout, dropped connection) keeps this key so a retry can't double-charge.
+          if (errorCode(e) !== 'unknown') delete buyKeys.current[f.id];
           Alert.alert('Could not buy frame', friendlyError(e));
         } finally {
           setBusy(false);

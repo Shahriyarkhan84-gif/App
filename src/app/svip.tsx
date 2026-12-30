@@ -14,7 +14,7 @@ import { Avatar, Button, Card, Coin, IconButton, Row, Screen, Segmented, Sheet, 
 import { Alert } from '@/lib/alert';
 import { idempotencyKey, rpc } from '@/lib/api';
 import { U, units } from '@/lib/brand';
-import { friendlyError } from '@/lib/errors';
+import { errorCode, friendlyError } from '@/lib/errors';
 import { useFocusedAsync, useOffline } from '@/lib/hooks';
 import { useProfile } from '@/lib/profile';
 import { useSupabase } from '@/lib/supabase';
@@ -115,8 +115,12 @@ function VipSvip() {
   const [busy, setBusy] = useState(false);
   const [plansOpen, setPlansOpen] = useState(false);
   const [planM, setPlanM] = useState<number | null>(null);
+  // Held across a tap that fails with an unknown outcome (timeout, dropped connection) so a retry
+  // reuses the same key instead of risking a second charge; a different level or plan is a
+  // different purchase and gets its own key.
+  const [key, setKey] = useState(idempotencyKey());
 
-  const { data, error, loading, reload } = useFocusedAsync(async () => {
+  const { data, error, loading, reload, loadedAt } = useFocusedAsync(async () => {
     const [vip, svip] = await Promise.all([supabase.rpc('my_vip'), supabase.rpc('my_svip')]);
     if (vip.error && svip.error) throw vip.error;
     return { vip: normVip(vip.data), svip: norm(svip.data) };
@@ -139,6 +143,8 @@ function VipSvip() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
 
   const go = (t: 'vip' | 'svip') => { if (t !== tab) { setTab(t); tapHaptic(); } };
+  const pickLevel = (n: number) => { setPick(n); setKey(idempotencyKey()); };
+  const pickPlan = (months: number) => { setPlanM(months); setKey(idempotencyKey()); tapHaptic(); };
   // V1 purchase sheet (owner's pick, 22 Nov): the plan card tapped is the one bought; the Purchase
   // button shows the price, so it is the confirmation.
   const priced = (vip?.plans ?? []).filter((pl) => pl.prices[sel - 1]);
@@ -148,11 +154,15 @@ function VipSvip() {
     if (!plan || !price || busy) return;
     setBusy(true);
     try {
-      // One key per tap: a network retry of this same purchase can never charge twice.
-      await rpc(supabase, 'buy_vip', { p_level: sel, p_months: plan.months, p_idempotency_key: idempotencyKey() });
+      // Held key: a network retry of this same purchase (same level + plan) can never charge twice.
+      await rpc(supabase, 'buy_vip', { p_level: sel, p_months: plan.months, p_idempotency_key: key });
+      setKey(idempotencyKey()); // done: the next tap is a new purchase
       setPlansOpen(false);
       reload();
     } catch (e) {
+      // A definite rejection (e.g. not enough coins) is final: the next tap is a new purchase. An
+      // unknown outcome (timeout, dropped connection) keeps this key so a retry can't double-charge.
+      if (errorCode(e) !== 'unknown') setKey(idempotencyKey());
       const msg = friendlyError(e);
       if (/enough/i.test(msg)) Alert.alert('Not enough ' + U.spend, msg, [{ text: 'Cancel', style: 'cancel' }, { text: 'Recharge', onPress: () => { setPlansOpen(false); router.push('/wallet'); } }]);
       else Alert.alert(`VIP ${sel}`, msg);
@@ -180,11 +190,11 @@ function VipSvip() {
           <IconButton icon="help-circle-outline" label="How VIP and SVIP work" onPress={() => setHelp(true)} />
         </Row>
 
-        <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
+        <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, loadedAt })}>
           <ScrollView contentContainerStyle={{ paddingHorizontal: spacing[16], paddingBottom: insets.bottom + spacing[16], gap: spacing[16] }}>
             {tab === 'vip' ? (
               <VipTab width={360} name={name} avatarUrl={profile?.avatar_url} frameId={profile?.active_frame_id} level={vip?.level ?? 0} daysLeft={vip?.daysLeft ?? 0}
-                levels={7} sel={sel} onSel={setPick} onUpgrade={upgrade} disabled={busy || offline} />
+                levels={7} sel={sel} onSel={pickLevel} onUpgrade={upgrade} disabled={busy || offline} />
             ) : (
               <>
                 {/* You, your SVIP level, member line */}
@@ -309,7 +319,7 @@ function VipSvip() {
                   const on = pl.months === plan?.months;
                   const len = pl.months === 1 ? '1 month' : `${pl.months} months`;
                   return (
-                    <PressScale key={pl.months} onPress={() => { setPlanM(pl.months); tapHaptic(); }} accessibilityRole="radio" accessibilityState={{ selected: on }}
+                    <PressScale key={pl.months} onPress={() => pickPlan(pl.months)} accessibilityRole="radio" accessibilityState={{ selected: on }}
                       accessibilityLabel={`${len}, ${units(price)}${save > 0 ? `, save ${save}%` : ''}`}
                       style={{ flex: 1, borderRadius: radius[16], borderWidth: on ? 2 : 1, borderColor: on ? c.goldBorder : c.glassEdge, backgroundColor: on ? c.goldSurface : c.glassFill, overflow: 'hidden' }}>
                       <View style={{ alignItems: 'center', gap: spacing[8], paddingTop: spacing[16], paddingBottom: spacing[12], paddingHorizontal: spacing[4] }}>

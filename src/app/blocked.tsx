@@ -22,7 +22,7 @@ export default function BlockedScreen() {
   const { c } = useTheme();
   const offline = useOffline();
 
-  const { data, error, loading, reload } = useFocusedAsync<Blocked[]>(async () => {
+  const { data, error, loading, reload, loadedAt } = useFocusedAsync<Blocked[]>(async () => {
     // Your own blocks only (RLS), then their public profiles.
     const { data: rows, error } = await supabase.from('user_blocks').select('blocked_id,created_at').eq('blocker_id', userId!).order('created_at', { ascending: false });
     if (error) throw error;
@@ -45,7 +45,7 @@ export default function BlockedScreen() {
 
   return (
     <Screen edges={['bottom']}>
-      <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: (d) => d.length === 0, empty: { title: "You haven't blocked anyone", body: 'Block someone from their profile (••• → Block).' } })}>
+      <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, loadedAt, isEmpty: (d) => d.length === 0, empty: { title: "You haven't blocked anyone", body: 'Block someone from their profile (••• → Block).' } })}>
         <FlatList
           data={data ?? []}
           keyExtractor={(p) => p.id}

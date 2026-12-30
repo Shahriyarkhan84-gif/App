@@ -24,7 +24,7 @@ export default function LiveHistoryScreen() {
   const { profile, host, isHost } = useProfile();
   const [period, setPeriod] = useState<Period>('week');
 
-  const { data, error, loading, reload } = useFocusedAsync(async () => {
+  const { data, error, loading, reload, loadedAt } = useFocusedAsync(async () => {
     const { from, to } = periodRange(period);
     const r = await supabase.from('streams').select('id,title,started_at,ended_at,paused_seconds,peak_viewers,gift_coins')
       .eq('host_id', profile!.id).gte('started_at', from.toISOString()).lt('started_at', to.toISOString())
@@ -45,7 +45,7 @@ export default function LiveHistoryScreen() {
           {PERIODS.map(([k, l]) => <Chip key={k} label={l} selected={period === k} onPress={() => setPeriod(k)} />)}
         </Row>
       </View>
-      <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
+      <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, loadedAt })}>
         {data && (
           <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 32, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
             <Row gap={8}>

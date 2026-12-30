@@ -15,6 +15,10 @@ export const ur: Catalog = {
   'state.offline.retry': 'دوبارہ',
   'state.permission.allow': 'اجازت دیں',
   'state.loading': 'لوڈ ہو رہا ہے',
+  'state.stale.now': 'ابھی اپ ڈیٹ ہوا',
+  'state.stale.ago': '{time} پہلے اپ ڈیٹ ہوا',
+  'state.stale.yesterday': 'کل اپ ڈیٹ ہوا',
+  'state.stale.date': '{date} کو اپ ڈیٹ ہوا',
 
   'menu.videos': 'ویڈیوز',
   'menu.rankings': 'رینکنگ',

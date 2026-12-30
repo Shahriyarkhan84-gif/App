@@ -14,6 +14,7 @@
 import { Vonage } from 'npm:@vonage/server-sdk@3.32.0';
 
 import { handler, HttpError, json, readJson, requireEnv } from '../_shared/cors.ts';
+import { fetchTimeout } from '../_shared/http.ts';
 import { checkOutcome, isE164, phoneUsername, sendOutcome, signRequestToken, verifyRequestToken, vonageNumber } from '../_shared/phone_otp.ts';
 import { rateLimit } from '../_shared/redis.ts';
 import { adminClient } from '../_shared/supabase.ts';
@@ -78,7 +79,7 @@ Deno.serve(
     // The number is proven. Find its Clerk account, or create one for a new number.
     const clerkSecret = requireEnv('CLERK_SECRET_KEY');
     const clerk = (path: string, init?: RequestInit) =>
-      fetch(`https://api.clerk.com/v1${path}`, { ...init, headers: { Authorization: `Bearer ${clerkSecret}`, 'Content-Type': 'application/json' } });
+      fetchTimeout(`https://api.clerk.com/v1${path}`, { ...init, headers: { Authorization: `Bearer ${clerkSecret}`, 'Content-Type': 'application/json' } }, 8_000);
     const found = await clerk(`/users?phone_number=${encodeURIComponent(phone)}&limit=2`);
     if (!found.ok) throw new HttpError(502, 'auth_provider_error', 'Sign-in is not available right now. Please try again.');
     const users = (await found.json()) as { id: string; two_factor_enabled?: boolean }[];

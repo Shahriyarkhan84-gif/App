@@ -2,6 +2,7 @@
 // { kind, id } and its shared secret; what to send and to which phones comes back from
 // internal_push_messages(), which checks that secret, so this function decides nothing itself.
 import { handler, HttpError, json, readJson } from '../_shared/cors.ts';
+import { fetchTimeout } from '../_shared/http.ts';
 import { chunk, type PushMessage, unregisteredTokens } from '../_shared/push.ts';
 import { adminClient } from '../_shared/supabase.ts';
 
@@ -20,7 +21,7 @@ Deno.serve(
     let sent = 0;
     const dead: string[] = [];
     for (const batch of chunk(messages, 100)) {
-      const res = await fetch('https://exp.host/--/api/v2/push/send', {
+      const res = await fetchTimeout('https://exp.host/--/api/v2/push/send', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -28,9 +29,9 @@ Deno.serve(
           ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         },
         body: JSON.stringify(batch.map((m) => ({ to: m.token, title: m.title, body: m.body, data: m.data, sound: 'default', channelId: 'default' }))),
-      });
-      if (!res.ok) {
-        console.error('expo push failed', res.status, await res.text());
+      }, 8_000).catch((e) => { console.error('expo push request failed', e instanceof Error ? e.message : String(e)); return null; });
+      if (!res || !res.ok) {
+        console.error('expo push failed', res?.status, res ? await res.text() : 'no response');
         continue;
       }
       const tickets = ((await res.json()) as { data?: { status: string; details?: { error?: string } }[] }).data ?? [];

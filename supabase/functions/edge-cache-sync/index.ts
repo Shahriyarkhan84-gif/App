@@ -3,6 +3,7 @@
 // read-only copy the website can read fast from Cloudflare. Without CLOUDFLARE_API_TOKEN it does nothing.
 import { json } from '../_shared/cors.ts';
 import { buildSyncSql, type EventRow, type Gift, type LiveRoom } from '../_shared/edge_cache.ts';
+import { fetchTimeout } from '../_shared/http.ts';
 import { adminClient } from '../_shared/supabase.ts';
 
 const D1_DEFAULT = '479f666f-f596-478c-ada1-9048ba6846a4';
@@ -32,9 +33,9 @@ Deno.serve(async (req) => {
   const live: LiveRoom[] = (rooms.data ?? []).map((r) => ({ ...r, host_name: names.get(r.host_id) ?? null }));
 
   const sql = buildSyncSql(live, (gifts.data ?? []) as Gift[], (events.data ?? []) as EventRow[], new Date().toISOString());
-  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/d1/database/${d1}/query`, {
+  const res = await fetchTimeout(`https://api.cloudflare.com/client/v4/accounts/${account}/d1/database/${d1}/query`, {
     method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ sql }),
-  });
+  }, 15_000);
   if (!res.ok) { console.error('D1 write failed', res.status, (await res.text()).slice(0, 300)); return json({ error: { code: 'd1_failed', message: 'D1 write failed' } }, 502); }
   return json({ ok: true, rooms: live.length, gifts: gifts.data?.length ?? 0, events: events.data?.length ?? 0 });
 });

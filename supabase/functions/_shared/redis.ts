@@ -17,6 +17,28 @@ export function getRedis(): Redis | null {
 
 const limiters = new Map<string, Ratelimit>();
 
+// Circuit breaker for Upstash (resilience audit, 29 Dec 2026): without this, every single call hits
+// Upstash and pays its full timeout before falling back to Postgres, even during a sustained outage.
+// After 5 consecutive failures this isolate stops trying Upstash for a cooldown window and goes
+// straight to the Postgres fallback; one call after the window probes Upstash again and, on
+// success, closes the breaker. Lives in module memory only (no new table, no owner approval
+// needed) -- each fresh isolate starts closed, which is the safe default.
+let upstashFailures = 0;
+let upstashOpenUntil = 0;
+const BREAKER_THRESHOLD = 5;
+const BREAKER_COOLDOWN_MS = 30_000;
+
+function upstashBreakerOpen(): boolean {
+  if (upstashFailures < BREAKER_THRESHOLD) return false;
+  if (Date.now() >= upstashOpenUntil) return false; // cooldown elapsed: let the next call probe it
+  return true;
+}
+function recordUpstashResult(ok: boolean) {
+  if (ok) { upstashFailures = 0; return; }
+  upstashFailures++;
+  if (upstashFailures >= BREAKER_THRESHOLD) upstashOpenUntil = Date.now() + BREAKER_COOLDOWN_MS;
+}
+
 type Window = `${number} ${'s' | 'm' | 'h'}`;
 
 /** "5 m" -> 300 */
@@ -46,7 +68,7 @@ async function postgresLimit(action: string, userId: string, limit: number, wind
  */
 export async function rateLimit(action: string, userId: string, limit: number, window: Window, opts: { failClosed?: boolean } = {}) {
   const r = getRedis();
-  if (!r) return postgresLimit(action, userId, limit, window, opts.failClosed);
+  if (!r || upstashBreakerOpen()) return postgresLimit(action, userId, limit, window, opts.failClosed);
   const key = `${action}:${limit}:${window}`;
   let limiter = limiters.get(key);
   if (!limiter) {
@@ -56,7 +78,9 @@ export async function rateLimit(action: string, userId: string, limit: number, w
   let success: boolean;
   try {
     ({ success } = await limiter.limit(userId));
+    recordUpstashResult(true);
   } catch (e) {
+    recordUpstashResult(false);
     console.error('upstash rate limit failed, using postgres', e instanceof Error ? e.message : String(e));
     return postgresLimit(action, userId, limit, window, opts.failClosed);
   }
@@ -73,11 +97,13 @@ export async function rateLimit(action: string, userId: string, limit: number, w
  */
 export async function cachedRead<T>(key: string, ttlSeconds: number, load: () => Promise<T>): Promise<T> {
   const r = getRedis();
-  if (!r) return load();
+  if (!r || upstashBreakerOpen()) return load();
   try {
     const cached = await r.get<T>(key);
+    recordUpstashResult(true);
     if (cached !== null && cached !== undefined) return cached;
   } catch (e) {
+    recordUpstashResult(false);
     console.error('cache read failed, loading from the database', key, e instanceof Error ? e.message : String(e));
   }
   const fresh = await load();

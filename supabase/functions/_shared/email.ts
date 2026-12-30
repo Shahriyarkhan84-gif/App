@@ -1,3 +1,5 @@
+import { fetchTimeout } from './http.ts';
+
 /** Sends a transactional email through Resend. No-op (logged) if not configured. */
 export async function sendEmail({ to, subject, html }: { to: string; subject: string; html: string }) {
   const apiKey = Deno.env.get('RESEND_API_KEY');
@@ -6,11 +8,11 @@ export async function sendEmail({ to, subject, html }: { to: string; subject: st
     console.warn('RESEND_API_KEY not set; skipping email', subject);
     return;
   }
-  const res = await fetch('https://api.resend.com/emails', {
+  const res = await fetchTimeout('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ from, to, subject, html }),
-  });
+  }, 8_000);
   if (!res.ok) console.error('Resend failed', res.status);
 }
 
@@ -53,11 +55,11 @@ export async function sendEmailOrFail(msg: { to: string; subject: string; html: 
     console.error('RESEND_API_KEY not set; cannot send Clerk email', msg.subject);
     return false;
   }
-  const res = await fetch('https://api.resend.com/emails', {
+  const res = await fetchTimeout('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey.slice(0, 256) },
     body: JSON.stringify({ from, ...msg }),
-  });
+  }, 8_000);
   if (!res.ok) console.error('Resend failed', res.status);
   return res.ok;
 }

@@ -63,7 +63,7 @@ function ResellerCenterScreenInner() {
     if (error) throw error;
     return (data ?? null) as Stock;
   }, []);
-  const { data, error, loading, reload } = stock;
+  const { data, error, loading, reload, loadedAt } = stock;
 
   // Right after a send: once the list has the new transfer (newer than anything we had), show its slip.
   useEffect(() => {
@@ -89,7 +89,7 @@ function ResellerCenterScreenInner() {
       <View style={wide ? { flex: 1, flexDirection: 'row' } : { flex: 1 }}>
         {wide && <AdminSidebar section="main" groups={RESELLER_NAV} counts={null} onSelect={() => {}} />}
         <View style={{ flex: 1 }}>
-      <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
+      <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, loadedAt })}>
         {data && (
           <ScrollView contentContainerStyle={{ padding: 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
             <StaffSecurityCard role="Reseller" />

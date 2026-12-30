@@ -32,7 +32,7 @@ export default function ConnectionsScreen() {
   const [changed, setChanged] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState<string | null>(null);
 
-  const { data, error, loading, reload } = useFocusedAsync(async () => {
+  const { data, error, loading, reload, loadedAt } = useFocusedAsync(async () => {
     const [followers, following] = await Promise.all([
       supabase.from('follows').select('follower_id').eq('followee_id', userId!).order('created_at', { ascending: false }).limit(LIMIT),
       supabase.from('follows').select('followee_id').eq('follower_id', userId!).order('created_at', { ascending: false }).limit(LIMIT),
@@ -76,7 +76,7 @@ export default function ConnectionsScreen() {
       <View style={{ padding: 16, paddingBottom: 8, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
         <Segmented options={CONNECTION_TABS.map((t) => ({ id: t.id, label: counts ? `${t.label} ${counts[t.id]}` : t.label }))} value={tab} onChange={setTab} />
       </View>
-      <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: () => rows.length === 0, empty: EMPTY[tab] })}>
+      <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, loadedAt, isEmpty: () => rows.length === 0, empty: EMPTY[tab] })}>
         <FlatList
           data={rows}
           keyExtractor={(p) => p.id}

@@ -62,7 +62,7 @@ export default function WalletScreen() {
   // Set when Stripe sends the web app back here (?status=success|cancelled).
   const { status: returnStatus } = useLocalSearchParams<{ status?: string }>();
 
-  const { data, error, loading, reload } = useFocusedAsync(async () => {
+  const { data, error, loading, reload, loadedAt } = useFocusedAsync(async () => {
     const [wallet, packages, txs, region, earned, resellers] = await Promise.all([
       supabase.from('wallets').select('coin_balance,frozen').eq('user_id', userId!).maybeSingle(),
       supabase.from('coin_packages').select('id,name,coins,price_minor,currency,region,store_product_id').eq('active', true).order('sort'),
@@ -210,7 +210,7 @@ export default function WalletScreen() {
       {tab === 'earnings' && showEarnings ? (
         <EarningsFlow embedded step={eStep} onStep={setEStep} />
       ) : (
-      <StateView state={resolveState({ offline, loading, error, data, onRetry: reload })}>
+      <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, loadedAt })}>
         {data && (() => {
           const packs = appStoreOnly ? data.packages.filter((p) => storePkg(p)) : data.packages;
           // The middle pack is selected first.

@@ -13,6 +13,7 @@
 // password instead of getting a 401 as the caller before ever reaching the RPC above.
 import { requireStaffUser } from '../_shared/auth.ts';
 import { handler, HttpError, json, readJson, requireEnv, rpcError } from '../_shared/cors.ts';
+import { fetchTimeout } from '../_shared/http.ts';
 import { temporaryPassword } from '../_shared/password.ts';
 import { rateLimit } from '../_shared/redis.ts';
 import { adminClient } from '../_shared/supabase.ts';
@@ -40,11 +41,11 @@ Deno.serve(
       }
     } else {
       const clerkSecret = requireEnv('CLERK_SECRET_KEY');
-      const res = await fetch(`https://api.clerk.com/v1/users/${encodeURIComponent(target)}`, {
+      const res = await fetchTimeout(`https://api.clerk.com/v1/users/${encodeURIComponent(target)}`, {
         method: 'PATCH',
         headers: { Authorization: `Bearer ${clerkSecret}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ password, sign_out_of_other_sessions: true }),
-      });
+      }, 8_000);
       if (!res.ok) {
         console.error('clerk password update failed', res.status, await res.text());
         throw new HttpError(502, 'auth_provider_error', 'Could not set the new password. Please try again.');

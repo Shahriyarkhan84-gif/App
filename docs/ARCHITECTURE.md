@@ -96,6 +96,19 @@ ledger) atomic. Split out services only when load or team structure demands it.
 - **In the database**: `get_rankings` serves a shared copy for 60 s (15 s for live viewers) from
   `private.rankings_cache`; one caller recomputes when it expires while the rest get the previous
   copy. Gift totals use tallies (see `docs/ECONOMY.md`).
+- **Showing stale data (30 Dec 2026)**: every screen handles 7 states — loading · success · error
+  · empty · offline · permission · disabled (`src/components/StateView.tsx`). When a background
+  refresh fails or the device is offline *and* the screen still has a last-known-good result
+  (`useAsync`/`useFocusedAsync`'s `loadedAt`), `resolveState` returns `success` with
+  `stale: true` instead of silently dropping that signal; `StateView` then renders a muted
+  "Updated Xm ago" caption (`StaleBadge`, `src/lib/time.ts`'s `agoParts`, translated
+  `state.stale.*` keys) under the screen's header, above its content. Purely informational: it
+  never gates or substitutes for a real check, and money/role/balance reads still go through
+  `security definer` RPCs as normal — this only says the numbers on screen might be a little old.
+  Wired into `wallet.tsx`, `svip.tsx`, `reseller-center.tsx`, `tasks.tsx`, `host/history.tsx`,
+  `host/dashboard.tsx`, `notification-settings.tsx`, `withdrawal-records.tsx`, `blocked.tsx` and
+  `connections.tsx` so far; other `resolveState` call sites can opt in by passing their hook's
+  `loadedAt` through.
 
 ## Request flows
 

@@ -127,7 +127,10 @@ async function handle(event: Stripe.Event) {
         p_amount_minor: session.amount_total,
         p_currency: session.currency,
       });
-      await screenCoinPurchase(session.id);
+      // Monitoring, after the money already moved: a Didit hang or error here must never turn into
+      // a 500 that makes Stripe re-send an event whose credit already landed (it would just re-run
+      // idempotently, but needlessly, until this call happens to succeed).
+      await screenCoinPurchase(session.id).catch((e) => console.error('screenCoinPurchase failed', e instanceof Error ? e.message : String(e)));
       break;
     }
     case 'checkout.session.expired':

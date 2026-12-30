@@ -16,7 +16,7 @@ export default function WithdrawalRecordsScreen() {
   const { userId } = useAuth();
   const { c } = useTheme();
   const offline = useOffline();
-  const { data, error, loading, reload } = useFocusedAsync(async () => {
+  const { data, error, loading, reload, loadedAt } = useFocusedAsync(async () => {
     const r = await supabase.from('withdrawals').select('*').eq('host_id', userId!).order('created_at', { ascending: false }).limit(100);
     if (r.error) throw r.error;
     return (r.data ?? []) as Withdrawal[];
@@ -24,7 +24,7 @@ export default function WithdrawalRecordsScreen() {
 
   return (
     <Screen edges={['bottom']}>
-      <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, isEmpty: (d) => d.length === 0,
+      <StateView state={resolveState({ offline, loading, error, data, onRetry: reload, loadedAt, isEmpty: (d) => d.length === 0,
         empty: { title: 'No withdrawals yet', body: `When you withdraw ${U.earn}, each one shows here with its status.` } })}>
         <FlatList
           data={data ?? []}

@@ -1,5 +1,76 @@
 # Changelog
 
+## 30 Dec 2026: "Updated Xm ago" caption for stale screens (owner's pick, Figma Option A)
+
+When a screen's background refresh fails or the device goes offline and it falls back to showing
+its last-known-good data instead of blanking, it now says so: a small muted "Updated Xm ago"
+caption under the header (owner's pick from a 3-option Figma review, mocked on the wallet screen).
+
+- `src/components/StateView.tsx`: `ViewState`'s `success` can now carry `{ stale: true, loadedAt
+  }`; `resolveState()` sets that when `data` is present but this refresh's `offline`/`error` flag
+  is set and a `loadedAt` was passed in. New `StaleBadge` component renders the caption (muted
+  `Text`, ticking roughly once a minute so it doesn't freeze at "just now" while offline);
+  `StateView` renders it automatically above `children` in the `success` case — screens that don't
+  pass `loadedAt` are unchanged.
+- `src/lib/time.ts`: new `agoParts()` splits the existing `shortTime()` relative-time formatter
+  into the pieces the translated caption needs ("now" / "{time} ago" / "yesterday" / "on {date}"),
+  instead of a second time formatter.
+- New `state.stale.*` i18n keys in all four catalogs (`en`, `ur`, `hi`, `bn`).
+- Wired into `wallet.tsx`, `svip.tsx`, `reseller-center.tsx`, `tasks.tsx`, `host/history.tsx`,
+  `host/dashboard.tsx`, `notification-settings.tsx`, `withdrawal-records.tsx`, `blocked.tsx` and
+  `connections.tsx` by passing their existing `loadedAt` (from `useAsync`/`useFocusedAsync`)
+  through to `resolveState`. Purely informational — it never gates or substitutes for a real
+  balance/price/role check; those still go through `security definer` RPCs as before. Screens with
+  a full-bleed layout, their own header inside `StateView`'s children, or several `StateView`s on
+  one screen were left alone to avoid misplacing or duplicating the caption; they can opt in the
+  same way later.
+
+## 29 Dec 2026: resilience audit — timeouts, a retry-safe VIP/frame purchase, a Redis circuit breaker
+
+Owner's 7-point resilience checklist. Full table (what exists, risk, fix) is in the audit report;
+code-bug fixes only — no price, payment-provider or design changes (none were needed):
+
+- **Timeouts**: new `supabase/functions/_shared/http.ts#fetchTimeout()` wraps `fetch` with
+  `AbortController` so a stuck third-party call fails instead of hanging. Applied to every raw
+  `fetch()` that had none: Pinecone (`smart-search`), Resend (`_shared/email.ts`), Expo push
+  (`push-send`), the alert webhook (`health-check`), Didit (`_shared/didit.ts`,
+  `host-application`), Google Play and the App Store Server API (`_shared/stores.ts`), Clerk
+  (`id-sign-in`, `admin-reset-password`, `delete-account`, `phone-otp`, `email-sign-in-guard`) and
+  Cloudflare D1 (`edge-cache-sync`). Left alone on purpose: `apk-publish`'s APK download/upload,
+  which streams a ~100 MB file and needs a different (idle-based) timeout, not a flat one — call
+  out as a follow-up, not fixed here.
+- **`email-sign-in-guard`**: a Clerk network failure (not just a non-OK response) now releases the
+  reserved login attempt instead of silently leaking toward the 8-strikes-per-15-min lockout — the
+  same bug a timeout would have made more likely to trigger.
+- **Retry-safe purchases**: `svip.tsx` (`buy_vip`) and `frames.tsx` (`buy_frame`) minted a fresh
+  idempotency key on every tap, same as `GiftSheet.tsx` doesn't — if the server had already
+  processed a request but the response was lost (timeout, dropped connection), tapping Buy again
+  used a new key and could double-charge. Both now hold one key per purchase (per VIP level+plan;
+  per frame id) across an "unknown outcome" retry, and mint a new one only after a confirmed
+  success or a definite rejection (`errorCode(e) !== 'unknown'`) — the pattern `GiftSheet.tsx`
+  already had right.
+- **`stripe-webhook`**: `screenCoinPurchase` (fraud screening, runs after the coins are already
+  credited) no longer turns a Didit hang or error into a 500 that makes Stripe needlessly re-send
+  an event whose credit already landed.
+- **Circuit breaker**: `_shared/redis.ts`'s `rateLimit()` and `cachedRead()` shared one Upstash
+  client but no shared-outage memory — every call paid Upstash's own timeout before falling back
+  to Postgres, even mid-outage. Both now share an in-memory (per isolate) breaker: after 5
+  consecutive Upstash failures, calls skip straight to the Postgres fallback / a direct DB read for
+  30 seconds, then probe Upstash again. No new table, so no migration or owner approval needed.
+- **Reviewed, no gap found**: `send_gift`/`buy_vip`/`buy_frame` already use idempotency keys
+  checked by the RPC; `internal_credit_payment` already treats a repeat call as `already_processed`
+  (status check before any second credit); the Stripe webhook already verifies signatures, dedupes
+  replays (`processed_webhook_events`) and lets a 500 trigger Stripe's own retry/backoff; LiveKit
+  already does adaptive stream + dynacast + simulcast with a connection-quality indicator; `useAsync`
+  already keeps showing the last cached result (with its age in `loadedAt`) when a background
+  refresh fails, rather than blanking the screen.
+
+Verified: `npm run typecheck`, `npm run lint`, `node scripts/check-duplicates.mjs` and full
+`npm test` (157 tests, unchanged) all pass. Not run: `npm run build:web`, `bash
+supabase/tests/run.sh`, `cd agents && pytest` — no web, SQL or AI-worker files were touched by
+this change. Left staged, not committed or pushed, per the owner's instruction. The Edge Function
+and Worker changes are not live until deployed with `supabase functions deploy`.
+
 ## 29 Dec 2026: app-wide theme switched to Sunset; SVIP rebuilt on shared components
 
 Owner picked Option A for both parts of the 10-rule design audit:

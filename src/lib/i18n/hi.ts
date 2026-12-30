@@ -17,6 +17,10 @@ export const hi: Catalog = {
   'state.offline.retry': 'फिर से',
   'state.permission.allow': 'अनुमति दें',
   'state.loading': 'लोड हो रहा है',
+  'state.stale.now': 'अभी-अभी अपडेट हुआ',
+  'state.stale.ago': '{time} पहले अपडेट हुआ',
+  'state.stale.yesterday': 'कल अपडेट हुआ',
+  'state.stale.date': '{date} को अपडेट हुआ',
 
   'menu.videos': 'वीडियो',
   'menu.rankings': 'रैंकिंग',
