@@ -71,6 +71,10 @@ supabase/tests/run.sh`, `cd agents && pytest` — no web, SQL or AI-worker files
 this change. Left staged, not committed or pushed, per the owner's instruction. The Edge Function
 and Worker changes are not live until deployed with `supabase functions deploy`.
 
+## 29 Dec 2026: gift region limits in the cached catalogue
+
+- `gift-catalog` now hides region-limited gifts from viewers outside those regions (it returned every active gift).
+
 ## 29 Dec 2026: app-wide theme switched to Sunset; SVIP rebuilt on shared components
 
 Owner picked Option A for both parts of the 10-rule design audit:
