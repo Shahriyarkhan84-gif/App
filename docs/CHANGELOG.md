@@ -1,5 +1,51 @@
 # Changelog
 
+## 31 Dec 2026: Fixed the admin/owner console "Secure your account first" bounce-back
+
+A Supabase-Auth staff account (e.g. marvin, SUPER_ADMIN) signing in to admin.zynalive.com or
+h1.zynalive.com saw "Secure your account first" for under a second, then bounced back to an empty
+sign-in form with no error. Reproduced locally against the real backend with full network logging
+(`admin.localhost`, same production Supabase project): a correct sign-in was immediately followed
+by an explicit `POST /auth/v1/logout` — proving a sign-out was being triggered, not just a passively
+lost session.
+
+**Root cause**: the portal-role pre-check added to `StaffSignIn.tsx` on 31 Dec 2026 (`fd434a7`) read
+`public.profiles` directly with the client's own `.from('profiles').select('role')`. `profiles` has
+never had a table-level `GRANT` for `authenticated` — every other read goes through a security
+definer RPC, same as money/roles/moderation (see AGENTS.md). That raw read 403'd
+("permission denied for table profiles", 42501 — a GRANT error, not an RLS-empty-result), and the
+client never checked `error`, only `data`, so a genuine server/permission failure looked exactly
+like "no access" and signed the account straight back out.
+
+A fix attempted earlier that day (`f1d4372`, disabling `persistSession`/`autoRefreshToken` on the
+main Supabase client to rule out a dual-GoTrueClient storage race) was deployed and confirmed live,
+but did not fix the bug — it was a real anti-pattern worth avoiding, but not the cause.
+
+- `supabase/migrations/20261231000000_staff_own_role_rpc.sql`: new self-only RPC `my_staff_role()`
+  (security definer, same shape as `requesting_user_id()`/`staff_totp_status()`), granted to
+  `authenticated` only.
+- `src/components/StaffSignIn.tsx`: portal-role check now calls `my_staff_role()` instead of reading
+  `profiles` directly; a genuine RPC error now shows a real error instead of being treated as "no
+  access"; the sign-out on a wrong-portal sign-in is now `scope: 'local'` (was `'global'` — ending
+  every other device's session over a wrong-portal sign-in, not a security incident); the resulting
+  error message now survives `RootNavigator` remounting this screen mid-check (a wrong-portal
+  sign-in creates a real session, which flips `isSignedIn` and unmounts `StaffSignIn` before its own
+  role-check `await` resolves, so a plain `setError(...)` was landing on an unmounted component).
+- `src/lib/profile.tsx`: `ProfileProvider` checked only Clerk's `isSignedIn`/`user`, so a
+  Supabase-Auth-only staff session never ran `reload()` — `profile` stayed `null` forever, so every
+  `isPlatformAdmin`/`isOwner` check in `AdminConsole.tsx` silently read false for a real
+  SUPER_ADMIN/OWNER_ADMIN staff account. Now also recognizes `useStaffAuthSession()`.
+- `src/components/admin/ConsoleTopNav.tsx`, `src/components/PortalNoAccess.tsx`: "Sign out" only
+  called Clerk's `signOut()`, so a Supabase-Auth staff session had no way to sign out of the console
+  at all; both now sign out of both systems.
+- Tested live against the real backend (local dev frontend on `admin.localhost`, same production
+  Supabase project, full network/auth-event logging): marvin (SUPER_ADMIN) signs in, lands on
+  "Secure your account first", it holds (no more `/logout`), tapping "Set up two-step verification"
+  reaches the real QR code and manual key screen. A wrong-portal case wasn't separately reproduced
+  live beyond code review of the remount-safe error path. Enrollment was not completed from the
+  test script (left marvin's two-step off, as before) to avoid locking the real account from a
+  secret only this session held.
+
 ## 31 Dec 2026: Sign In redesign (owner's pick, Figma Option A) + "Continue with Apple"
 
 - `src/app/(auth)/sign-in.tsx`: the email and password fields now sit in a single grouped

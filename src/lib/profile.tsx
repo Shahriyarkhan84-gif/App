@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 
 import { rpc } from './api';
 import { Sentry } from './sentry';
+import { useStaffAuthSession } from './staffAuth';
 import { useSupabase } from './supabase';
 import type { Profile } from './types';
 
@@ -35,8 +36,14 @@ const ProfileContext = createContext<ProfileState | null>(null);
 /** Ensures the signed-in user has a profile + wallet and exposes it (role is read-only). */
 export function ProfileProvider({ children }: { children: ReactNode }) {
   const supabase = useSupabase();
-  const { isSignedIn } = useAuth();
+  const { isSignedIn: clerkSignedIn } = useAuth();
   const { user } = useUser();
+  // A staff account signed in through Supabase Auth instead of Clerk (31 Dec 2026) never reached
+  // this far: `isSignedIn`/`userId` below were Clerk-only, so `reload()` never fired and `profile`
+  // stayed null forever -- every `isPlatformAdmin`/`isOwner` check in the consoles (AdminConsole.tsx)
+  // silently read false for a real SUPER_ADMIN/OWNER_ADMIN staff session.
+  const { session: staffSession } = useStaffAuthSession();
+  const isSignedIn = !!clerkSignedIn || !!staffSession;
   const [profile, setProfile] = useState<Profile | null>(null);
   const [host, setHost] = useState<HostInfo | null>(null);
   const [loading, setLoading] = useState(false);
@@ -44,12 +51,15 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   // Email sign-ups have no full name: fall back to the username they chose, so they aren't "Zynalive user".
   const fullName = user?.fullName || user?.username || null;
-  const userId = user?.id ?? null;
+  // Which session is this -- Clerk's user id, or the staff Supabase Auth session's own id. Only
+  // used to notice an account switch and to drop a stale reply; it is not `profile.id` (a staff
+  // profile's id is a separate, server-assigned value, never equal to its auth_user_id).
+  const identityKey = user?.id ?? staffSession?.user.id ?? null;
 
   // Switching accounts on one device must never show the previous user's profile, role or menus.
-  const [seenUser, setSeenUser] = useState(userId);
-  if (seenUser !== userId) {
-    setSeenUser(userId);
+  const [seenUser, setSeenUser] = useState(identityKey);
+  if (seenUser !== identityKey) {
+    setSeenUser(identityKey);
     // Another account (or signed out): forget every cached screen so nothing from the old one shows.
     clearAsyncCache();
     setProfile(null);
@@ -57,34 +67,36 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     setError(null);
   }
 
-  // The user signed in right now (not the one a request started for), so a slow reply for a
+  // The session signed in right now (not the one a request started for), so a slow reply for a
   // previous account can't overwrite the current one.
-  const currentUser = useRef(userId);
+  const currentIdentity = useRef(identityKey);
   useEffect(() => {
-    currentUser.current = userId;
-  }, [userId]);
+    currentIdentity.current = identityKey;
+  }, [identityKey]);
 
   const reload = useCallback(async () => {
+    const requestIdentity = identityKey;
     setLoading(true);
     try {
-      // Both at once (one round trip to the far-away server instead of two). The profile id is the
-      // Clerk user id, so the host row can be read before ensure_profile returns.
+      // Both at once (one round trip to the far-away server instead of two). A consumer profile's
+      // id is the Clerk user id, so the host row can be read before ensure_profile returns; a staff
+      // profile's id isn't, so this just finds no row for them, which is correct (staff aren't hosts).
       const [p, { data: h }] = await Promise.all([
         rpc<Profile>(supabase, 'ensure_profile', { p_display_name: fullName, p_region: getLocales()[0]?.regionCode ?? null }),
-        supabase.from('hosts').select('host_code,agency_id,status,verification_status,grandfathered').eq('user_id', userId!).maybeSingle(),
+        supabase.from('hosts').select('host_code,agency_id,status,verification_status,grandfathered').eq('user_id', requestIdentity!).maybeSingle(),
       ]);
-      if (p.id !== currentUser.current) return;
+      if (currentIdentity.current !== requestIdentity) return;
       setProfile(p);
       setHost(h ?? null);
       setError(null);
     } catch (e) {
-      if (currentUser.current !== userId) return;
+      if (currentIdentity.current !== requestIdentity) return;
       setError(e as Error);
       Sentry.captureException(e);
     } finally {
       setLoading(false);
     }
-  }, [supabase, fullName, userId]);
+  }, [supabase, fullName, identityKey]);
 
   useEffect(() => {
     if (!isSignedIn) return;
@@ -99,7 +111,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     };
   }, [isSignedIn, reload]);
 
-  const mine = isSignedIn && profile?.id === userId ? profile : null;
+  const mine = isSignedIn ? profile : null;
   const myHost = mine ? host : null;
   const value: ProfileState = {
     profile: mine,

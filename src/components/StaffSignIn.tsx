@@ -8,7 +8,7 @@ import { clerkErrorMessage, isAlreadySignedInError, pendingTaskMessage, remember
 import { OtpInput } from './OtpInput';
 import { Button, GlassPanel, GlowBackdrop, Text } from './ui';
 import { friendlyError } from '@/lib/errors';
-import { invokeFn } from '@/lib/api';
+import { invokeFn, rpc } from '@/lib/api';
 import { brand } from '@/lib/brand';
 import { staffAuthClient } from '@/lib/staffAuth';
 import { useSupabase } from '@/lib/supabase';
@@ -34,6 +34,15 @@ const COPY: Record<PortalHost, { badge: string; headline: string; points: string
 type CodeStrategy = 'totp' | 'backup_code' | 'email_code' | 'phone_code';
 
 /**
+ * A wrong-portal sign-in creates a real Supabase Auth session the instant the password checks out,
+ * before this component's own role check even starts awaiting -- `RootNavigator` (`_layout.tsx`)
+ * reacts to that session right away and swaps this whole screen out from under the in-flight
+ * `submitPassword()` call, so a later `setError(...)` lands on an unmounted component and is lost
+ * (31 Dec 2026). Carried here instead of in state, and read back once the sign-in form remounts.
+ */
+let pendingStaffSignInError: string | null = null;
+
+/**
  * Sign-in for admin./agency./reseller.zynalive.com: the person's existing Zynalive account (email or
  * phone + password), then the second step (authenticator code, or a backup code). No sign-up, no
  * Google/Apple and no self-service reset here: staff accounts and resets come from the admin.
@@ -54,7 +63,11 @@ export function StaffSignIn({ portal }: { portal: PortalHost }) {
   const [show, setShow] = useState(false);
   const [code, setCode] = useState('');
   const [strategy, setStrategy] = useState<CodeStrategy | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => {
+    const e = pendingStaffSignInError;
+    pendingStaffSignInError = null;
+    return e;
+  });
   const [loading, setLoading] = useState(false);
 
   const finish = async (sessionId: string | null) => {
@@ -97,14 +110,27 @@ export function StaffSignIn({ portal }: { portal: PortalHost }) {
         // Right-password check passed, but AdminConsole's own role check is deep inside the portal
         // screen -- check here too so a wrong-portal sign-in gets a message instead of bouncing.
         // Enumeration-safe deliberately: this runs only on this device's own just-created session,
-        // so it can't be used to probe anyone else's role.
+        // so it can't be used to probe anyone else's role. `profiles` has no table grant for
+        // `authenticated` (every read goes through a security definer RPC, never a raw `.from()`
+        // read) -- `my_staff_role()` below, not `.from('profiles')`, which 403'd and (since its
+        // error was never checked, only its data) looked exactly like "no access" even on a plain
+        // server/permission failure, signing the account straight back out (31 Dec 2026, confirmed
+        // against a live reproduction's network trace: the 403 on profiles was immediately followed
+        // by a POST to /auth/v1/logout).
         const allowed = PORTAL_ROLES[portal];
         if (allowed) {
-          const { data: ownProfile } = await staffAuthClient.auth.getUser();
-          const { data: row } = await supabase.from('profiles').select('role').eq('auth_user_id', ownProfile.user?.id ?? '').maybeSingle();
-          if (!row || !allowed.includes(row.role as string)) {
-            await staffAuthClient.auth.signOut();
-            return setError(friendlyError({ code: 'staff_no_portal_access' }));
+          try {
+            const role = await rpc<string | null>(supabase, 'my_staff_role');
+            if (!role || !allowed.includes(role)) {
+              // scope: 'local' -- this is "wrong portal for this account," not a security incident;
+              // it must not end every other device this account is signed in on.
+              await staffAuthClient.auth.signOut({ scope: 'local' });
+              pendingStaffSignInError = friendlyError({ code: 'staff_no_portal_access' });
+              return setError(pendingStaffSignInError);
+            }
+          } catch (e) {
+            // A genuine server/permission error here is not "no access" -- don't sign out over it.
+            return setError(friendlyError(e));
           }
         }
         void rememberAuthMethod('email');

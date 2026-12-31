@@ -197,3 +197,12 @@ Ten standard database concepts, each with where Zynalive actually does it (or do
 ## Console Home numbers (`20261224010000_admin_dashboard.sql`)
 
 `admin_dashboard()` (platform admins, read-only): today's paid revenue per currency, gifts and new users today, 13 weeks of gift coins, pending payouts per currency, top 4 hosts of 7 days, 4 latest open reports. Days and weeks are UTC. Tests: `10_must_pass.sql`.
+
+## `my_staff_role()` (`20261231000000_staff_own_role_rpc.sql`)
+
+`profiles` has no table-level `GRANT` for `authenticated` — every read goes through a security
+definer RPC, same as `requesting_user_id()`. `my_staff_role()` returns the caller's own
+`profiles.role` (`select role from profiles where id = requesting_user_id()`), for `StaffSignIn.tsx`'s
+portal-role check — which used to read `profiles` directly and 403, signing staff accounts out
+within a second of a correct sign-in (owner's bug report, 31 Dec 2026). `revoke all ... from public, anon`;
+`grant execute ... to authenticated`. Tests: `10_must_pass.sql`.

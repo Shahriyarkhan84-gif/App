@@ -2505,6 +2505,21 @@ delete from public.staff_totp where user_id = 'su_pwtest';
 delete from public.staff_step_ups where user_id = 'su_pwtest';
 select set_config('request.jwt.claims', '', false);
 
+-- StaffSignIn's "no owner access" portal-role check (31 Dec 2026) used to read `profiles` with the
+-- client's own `.from('profiles')`, which 403'd ("permission denied for table profiles" -- no table
+-- grant for `authenticated`, same as every other sensitive read, which all go through a security
+-- definer RPC instead) and, since the error was never checked, signed the account straight back out
+-- -- reproduced live: a correct password bounced "Secure your account first" back to sign-in within
+-- about a second. `my_staff_role()` is the fix; confirm it actually works for a Supabase-Auth
+-- session, not just as `authenticated` with no session at all.
+select set_config('request.jwt.claims',
+  jsonb_build_object('sub', current_setting('tests.su_auth_uid'), 'iss', 'https://ref.supabase.co/auth/v1', 'session_id', 'sb_sess_3')::text, false);
+set role authenticated;
+select tests.ok(public.my_staff_role() = 'SUPER_ADMIN', 'my_staff_role: returns the Supabase-Auth session''s own role');
+reset role;
+select tests.ok(not has_function_privilege('anon', 'public.my_staff_role()', 'execute'), 'my_staff_role: anon has no execute grant');
+select set_config('request.jwt.claims', '', false);
+
 
 ---------------------------------------------------------------------------------------
 -- Health checks (5-minute monitoring)

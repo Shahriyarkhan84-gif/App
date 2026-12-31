@@ -28,11 +28,13 @@ export function SupabaseProvider({ children }: { children: ReactNode }) {
       createClient(env.supabaseUrl, env.supabaseAnonKey, {
         // Third-party auth via `accessToken` (Clerk, or the staff Supabase-Auth session below) means
         // this client must not also run its own GoTrueClient session: left at the library defaults,
-        // it persists to the SAME storage key `staffAuthClient` uses (same project, no custom
-        // storageKey on either client) and fights over the session -- the two clients' independent
-        // auto-refresh/session-ensure calls raced and cleared a just-created staff session within
-        // under a second of sign-in, bouncing a signed-in-but-not-yet-two-step-verified staff account
-        // straight back to the sign-in screen with no error (owner, 31 Dec 2026).
+        // it would persist to the SAME storage key `staffAuthClient` uses (same project, no custom
+        // storageKey on either client) and run its own independent auto-refresh/session-ensure calls
+        // alongside it, for no purpose this client has any use for.
+        // (Not the cause of the "Secure your account first" bounce-back the owner reported 31 Dec
+        // 2026 -- that was StaffSignIn.tsx's portal-role check reading `profiles` directly, which
+        // 403'd with no table grant and, its error unchecked, looked exactly like "no access";
+        // see my_staff_role() and StaffSignIn.tsx for the real fix.)
         auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
         accessToken: async () => {
           const {
