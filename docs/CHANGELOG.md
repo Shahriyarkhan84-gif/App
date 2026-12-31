@@ -1,5 +1,26 @@
 # Changelog
 
+## 31 Dec 2026: Sign In redesign (owner's pick, Figma Option A) + "Continue with Apple"
+
+- `src/app/(auth)/sign-in.tsx`: the email and password fields now sit in a single grouped
+  iOS-Settings-style card (one rounded container, thin separator between the two rows) instead of
+  two separate floating fields. Same copy, placeholders, validation and submit logic as before.
+- Added a full-width, black "Continue with Apple" button below the existing Sign in button, with an
+  "or" divider between them — same height and pill corner radius as Sign in (52 pt, well over the
+  44 pt minimum), white Ionicons `logo-apple` glyph + label, hidden on Android. Reuses
+  `useSSOSignIn`'s existing `oauth_apple` flow (the same hook `welcome.tsx`'s Apple pill already
+  uses), so there's still only one Apple-SSO code path in the app. This screen's background is
+  always the light "Golden Hour" cream (`ForceGoldenHour`, see `src/lib/theme.ts`), so only the
+  black/white-logo variant is used here.
+- Note: the Apple glyph is Ionicons' built-in `logo-apple`, not Apple's own certified brand asset —
+  this repo has no official Apple-brand asset file yet. Matches the icon `welcome.tsx` already uses
+  for its own Apple pill; flagging in case the owner wants to source the real asset later.
+- Sign Up is unchanged (owner's 9 Dec 2026 decision): it still redirects straight to `/welcome`,
+  which already has its own "Continue with Apple" pill.
+- `docs/DESIGN_SYSTEM.md`: documented the grouped card and Apple button, and corrected a stale line
+  that still said the sign-in pages "always use the dark palette" — they've used the light "Golden
+  Hour" palette via `ForceGoldenHour` since 23 Dec 2026.
+
 ## 30 Dec 2026: "Updated Xm ago" caption for stale screens (owner's pick, Figma Option A)
 
 When a screen's background refresh fails or the device goes offline and it falls back to showing

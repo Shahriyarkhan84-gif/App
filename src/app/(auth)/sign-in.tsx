@@ -1,11 +1,14 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useClerk, useSignIn } from '@clerk/clerk-expo';
 import { Link, router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { ActivityIndicator, Platform, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
-import { AuthShell, Field, FormError, isAlreadySignedInError, PENDING_TASK_MESSAGE, pendingTaskMessage, rememberAuthMethod, signInErrorMessage, useRedirectWhenSignedIn } from '@/components/AuthForm';
+import { AuthShell, FormError, isAlreadySignedInError, OrDivider, PENDING_TASK_MESSAGE, pendingTaskMessage, rememberAuthMethod, signInErrorMessage, useRedirectWhenSignedIn, useSSOSignIn } from '@/components/AuthForm';
+import { PressScale } from '@/components/Motion';
 import { SecondFactorStep } from '@/components/SecondFactorStep';
 import { StaffSignIn } from '@/components/StaffSignIn';
-import { Button } from '@/components/ui';
+import { Button, Text } from '@/components/ui';
 import { invokeFn } from '@/lib/api';
 import { staffAuthClient } from '@/lib/staffAuth';
 import { useSupabase } from '@/lib/supabase';
@@ -31,6 +34,10 @@ export default function SignInScreen() {
   const [loading, setLoading] = useState(false);
   // Clerk's new-device check or the account's two-step verification after a correct password.
   const [secondFactor, setSecondFactor] = useState(false);
+  // Same Clerk SSO hook welcome.tsx uses for its own Apple pill — one Apple-SSO code path app-wide.
+  const { start, pending } = useSSOSignIn(setError);
+  // Apple sign-in isn't offered on Android (matches welcome.tsx's gate).
+  const showApple = Platform.OS !== 'android';
 
   const onSubmit = async () => {
     if (!isLoaded) return;
@@ -82,13 +89,82 @@ export default function SignInScreen() {
 
   return (
     <AuthShell title="Welcome back" subtitle="Sign in with your email and password.">
-      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" placeholder="you@example.com" />
-      <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" placeholder="••••••••" />
+      {/* Grouped card (owner's pick, Option A of the sign-in redesign round, 31 Dec 2026): one
+          iOS-Settings-style rounded card holding both fields, with a thin separator between them,
+          instead of two separate floating fields. */}
+      <GroupedCard>
+        <GroupedField label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" placeholder="you@example.com" />
+        <GroupedField label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" placeholder="••••••••" last />
+      </GroupedCard>
       <Link href={{ pathname: '/forgot-password', params: email.trim() ? { email: email.trim() } : {} }} style={{ alignSelf: 'flex-end', color: c.accent, fontFamily: fonts.bold, paddingVertical: 6 }}>
         Forgot password?
       </Link>
       <FormError message={error} />
       <Button title="Sign in" loading={loading} disabled={!email || !password} onPress={onSubmit} />
+      {showApple && (
+        <>
+          <OrDivider label="or" />
+          <AppleButton loading={pending === 'oauth_apple'} onPress={() => start('oauth_apple')} />
+        </>
+      )}
     </AuthShell>
+  );
+}
+
+/** iOS-Settings-style grouped card: one rounded container holding stacked fields with a thin
+ * separator between them (owner's pick, Option A, 31 Dec 2026), instead of separate floating cards. */
+function GroupedCard({ children }: { children: ReactNode }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ borderRadius: 18, backgroundColor: c.surfaceRaised, borderWidth: 1, borderColor: c.violetBorder, overflow: 'hidden' }}>
+      {children}
+    </View>
+  );
+}
+
+/** One row inside the grouped card: a label and the field, side by side, like an iOS Settings row. */
+function GroupedField({ label, last, style, onFocus, onBlur, ...props }: TextInputProps & { label: string; last?: boolean }) {
+  const { c, type } = useTheme();
+  const [focused, setFocused] = useState(false);
+  return (
+    <View
+      style={{
+        flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 16,
+        backgroundColor: focused ? c.violetSurface : 'transparent',
+        borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: c.divider,
+      }}
+    >
+      <Text variant="bodySmall" muted={!focused} color={focused ? c.primary : undefined} style={{ width: 82 }}>{label}</Text>
+      <TextInput
+        accessibilityLabel={label}
+        autoCapitalize="none"
+        placeholderTextColor={c.textFaint}
+        style={[type.body, { flex: 1, fontFamily: fonts.regular, color: c.text, paddingVertical: 14 }, style]}
+        onFocus={(e) => { setFocused(true); onFocus?.(e); }}
+        onBlur={(e) => { setFocused(false); onBlur?.(e); }}
+        {...props}
+      />
+    </View>
+  );
+}
+
+/** Black "Continue with Apple" button, full width, same height/corner radius as the Sign in button
+ * (>=44pt tall) — this screen's background is always light, so only the black/white-logo variant is
+ * needed here. The Apple glyph is Ionicons' built-in `logo-apple`, not Apple's own certified brand
+ * asset (this repo ships no official Apple-brand asset file; matches the icon welcome.tsx already
+ * uses for consistency) — flagging in case the owner wants to source the real one later. */
+function AppleButton({ loading, onPress }: { loading: boolean; onPress: () => void }) {
+  const { radius } = useTheme();
+  return (
+    <PressScale onPress={onPress} disabled={loading} haptic accessibilityRole="button" accessibilityLabel="Continue with Apple">
+      <View style={{ minHeight: 52, borderRadius: radius.pill, backgroundColor: '#000000', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        {loading ? <ActivityIndicator color="#FFFFFF" /> : (
+          <>
+            <Ionicons name="logo-apple" size={20} color="#FFFFFF" />
+            <Text color="#FFFFFF" style={{ fontFamily: fonts.bold, fontSize: 16 }}>Continue with Apple</Text>
+          </>
+        )}
+      </View>
+    </PressScale>
   );
 }
