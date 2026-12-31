@@ -26,6 +26,14 @@ export function SupabaseProvider({ children }: { children: ReactNode }) {
   const client = useMemo(
     () =>
       createClient(env.supabaseUrl, env.supabaseAnonKey, {
+        // Third-party auth via `accessToken` (Clerk, or the staff Supabase-Auth session below) means
+        // this client must not also run its own GoTrueClient session: left at the library defaults,
+        // it persists to the SAME storage key `staffAuthClient` uses (same project, no custom
+        // storageKey on either client) and fights over the session -- the two clients' independent
+        // auto-refresh/session-ensure calls raced and cleared a just-created staff session within
+        // under a second of sign-in, bouncing a signed-in-but-not-yet-two-step-verified staff account
+        // straight back to the sign-in screen with no error (owner, 31 Dec 2026).
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
         accessToken: async () => {
           const {
             data: { session },
