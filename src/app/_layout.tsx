@@ -29,6 +29,7 @@ import { AppI18n } from '@/lib/i18n/AppI18n';
 import { ProfileProvider, useProfile } from '@/lib/profile';
 import { useClaimInviteCode } from '@/lib/referral';
 import { initSentry, Sentry } from '@/lib/sentry';
+import { useStaffAuthSession } from '@/lib/staffAuth';
 import { subdomainHome } from '@/lib/subdomain';
 import { usePushNotifications } from '@/lib/push';
 import { cleanReloadMarker } from '@/lib/staleChunk';
@@ -48,9 +49,15 @@ SplashScreen.setOptions({ fade: true, duration: 300 });
  * screens load from the phone (capped at half a second). Clerk's resource cache (ClerkProvider
  * below) lets a returning user's session load from the phone instead of the network, so reopening
  * the app goes straight to Home, showing the last feed while the fresh one loads.
+ *
+ * Also waits for the staff/Supabase-Auth session to resolve (28 Dec 2026 migration) before handing
+ * off to <RootNavigator> -- otherwise a Supabase-Auth-only staff account (no Clerk session) could
+ * render one frame with `isLoaded` true and no session yet, which previously had no effect here but
+ * now matters since RootNavigator's guard also looks at this session (see "staffSignedIn" below).
  */
 function LaunchGate({ children }: { children: ReactNode }) {
   const { isLoaded, userId } = useAuth();
+  const { isLoaded: staffAuthLoaded } = useStaffAuthSession();
   const want = userId ?? null;
   const [cacheFor, setCacheFor] = useState<string | null | undefined>(undefined);
   useEffect(() => {
@@ -64,7 +71,7 @@ function LaunchGate({ children }: { children: ReactNode }) {
     };
   }, [isLoaded, want]);
   // A different account (or sign-out) unmounts the screens until its own cache is in place.
-  if (!isLoaded || cacheFor !== want) return <LaunchScreen />;
+  if (!isLoaded || !staffAuthLoaded || cacheFor !== want) return <LaunchScreen />;
   return <>{children}</>;
 }
 
@@ -127,7 +134,12 @@ function IdentityAndScreens() {
 
 /** On creator.zynalive.com / agency.zynalive.com, "/" (e.g. right after sign-in) opens that screen. */
 function SubdomainHome() {
-  const { isSignedIn } = useAuth();
+  const { isSignedIn: clerkSignedIn } = useAuth();
+  // Same Supabase-Auth-staff-session gap as RootNavigator's guard: without this, a staff account
+  // signed in only through Supabase Auth would land on the regular consumer Home feed on h1./admin.
+  // instead of being sent to its portal.
+  const { session: staffSession } = useStaffAuthSession();
+  const isSignedIn = !!clerkSignedIn || !!staffSession;
   const pathname = usePathname();
   useEffect(() => {
     if (Platform.OS !== 'web' || !isSignedIn || pathname !== '/') return;
@@ -178,7 +190,15 @@ function BannedGate() {
 }
 
 function RootNavigator() {
-  const { isSignedIn } = useAuth();
+  const { isSignedIn: clerkSignedIn } = useAuth();
+  // A staff account that moved to Supabase Auth (owner, 17 Dec 2026) has no Clerk session at all --
+  // checking only `useAuth().isSignedIn` here meant the root guard never recognised it as signed
+  // in. `router.replace('/')` after a real, successful Supabase-Auth sign-in (StaffSignIn.tsx) then
+  // hit the `!isSignedIn` branch below, which only renders "(auth)" -- bouncing straight back to the
+  // sign-in screen with no error, since nothing actually failed. Confirmed against real auth logs:
+  // the account's password was accepted (repeated 200s on /token) every time this happened.
+  const { session: staffSession } = useStaffAuthSession();
+  const isSignedIn = !!clerkSignedIn || !!staffSession;
   const { c } = useTheme();
   return (
     <Stack

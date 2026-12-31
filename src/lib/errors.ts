@@ -81,6 +81,13 @@ const MESSAGES: Record<string, string> = {
   wrong_id_or_password: 'That ID or password is not right. No password yet? Sign in another way, then add one in Settings → Account management.',
   // Consumer email sign-in (email-sign-in-guard Edge Function).
   wrong_email_or_password: 'That email or password is not right.',
+  // Staff portal sign-in (StaffSignIn.tsx, Supabase Auth path). Same enumeration-safe wording as
+  // wrong_id_or_password above: whether the password is wrong or was never set (e.g. the account
+  // signed up with Google or Apple) isn't revealed.
+  staff_wrong_email_or_password: 'That email or password is not right. No password yet? Ask your Zynalive admin to set one.',
+  staff_too_many_attempts: 'Too many attempts. Please wait a few minutes and try again.',
+  staff_sign_in_unavailable: 'Sign-in is not available right now. Please try again.',
+  staff_no_portal_access: "You're signed in, but this account doesn't have access here. Ask your Zynalive admin if you think this is wrong.",
   // 5 failed attempts then a daily reset at midnight PKT -- id-sign-in, email-sign-in-guard and
   // the Cloudflare phone-sign-in Worker all raise the same code for this.
   blocked_until_midnight_pkt: 'Too many login attempts. Please try again after 12:00 AM Pakistan time.',

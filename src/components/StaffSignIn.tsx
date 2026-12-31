@@ -7,12 +7,22 @@ import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'rea
 import { clerkErrorMessage, isAlreadySignedInError, pendingTaskMessage, rememberAuthMethod, signInErrorMessage } from './AuthForm';
 import { OtpInput } from './OtpInput';
 import { Button, GlassPanel, GlowBackdrop, Text } from './ui';
+import { friendlyError } from '@/lib/errors';
 import { invokeFn } from '@/lib/api';
 import { brand } from '@/lib/brand';
 import { staffAuthClient } from '@/lib/staffAuth';
 import { useSupabase } from '@/lib/supabase';
 import type { PortalHost } from '@/lib/subdomain';
 import { fonts, useTheme } from '@/lib/theme';
+
+/** Roles allowed into each portal, checked right after a Supabase-Auth sign-in succeeds (not just
+ * deep inside AdminConsole) so a wrong-portal sign-in gets a clear message instead of a silent
+ * bounce. Agency/reseller access isn't carried by `profiles.role` (it's membership-based), so those
+ * two keep relying on the existing deeper, server-enforced check inside their own portal screens. */
+const PORTAL_ROLES: Partial<Record<PortalHost, readonly string[]>> = {
+  owner: ['OWNER_ADMIN'],
+  admin: ['OWNER_ADMIN', 'SUPER_ADMIN'],
+};
 
 const COPY: Record<PortalHost, { badge: string; headline: string; points: string[] }> = {
   admin: { badge: 'ADMIN CONSOLE', headline: 'Run Zynalive.\nSafely.', points: ['Users, payments and withdrawals', 'Reports and moderation', 'Events, gifts and settings'] },
@@ -70,23 +80,49 @@ export function StaffSignIn({ portal }: { portal: PortalHost }) {
   };
 
   const submitPassword = async () => {
-    if (!isLoaded || !identifier.trim() || !password) return;
+    // Read straight from state, not from event targets or stale closures -- these come from
+    // controlled <TextInput>s (onChangeText -> setIdentifier/setPassword), so this always sends
+    // exactly what's in the fields, autofilled or typed.
+    const email = identifier.trim();
+    if (!isLoaded || !email || !password) return;
     setError(null);
     setLoading(true);
     try {
       // Staff accounts moving off Clerk (owner, 17 Dec 2026; docs/SUPABASE_AUTH_MIGRATION.md, Phase 0)
       // sign in here first. Existing Clerk staff have no matching Supabase Auth login, so this always
-      // fails for them and falls straight through to the unchanged Clerk flow below.
-      const { data: staffAuth } = await staffAuthClient.auth.signInWithPassword({ email: identifier.trim(), password });
+      // fails for them (a plain "wrong credentials" response) and falls straight through to the
+      // unchanged Clerk flow below.
+      const { data: staffAuth, error: staffError } = await staffAuthClient.auth.signInWithPassword({ email, password });
       if (staffAuth.session) {
+        // Right-password check passed, but AdminConsole's own role check is deep inside the portal
+        // screen -- check here too so a wrong-portal sign-in gets a message instead of bouncing.
+        // Enumeration-safe deliberately: this runs only on this device's own just-created session,
+        // so it can't be used to probe anyone else's role.
+        const allowed = PORTAL_ROLES[portal];
+        if (allowed) {
+          const { data: ownProfile } = await staffAuthClient.auth.getUser();
+          const { data: row } = await supabase.from('profiles').select('role').eq('auth_user_id', ownProfile.user?.id ?? '').maybeSingle();
+          if (!row || !allowed.includes(row.role as string)) {
+            await staffAuthClient.auth.signOut();
+            return setError(friendlyError({ code: 'staff_no_portal_access' }));
+          }
+        }
         void rememberAuthMethod('email');
         return router.replace('/');
+      }
+      if (staffError) {
+        const status = (staffError as { status?: number }).status;
+        if (status === 429) return setError(friendlyError({ code: 'staff_too_many_attempts' }));
+        // A genuine network/server problem (Supabase unreachable, 5xx) vs. "wrong credentials"
+        // (400 invalid_credentials, including an account with no password set -- Google/Apple
+        // sign-up never gets one here, same enumeration-safe wording as wrong_id_or_password).
+        if (status !== undefined && status !== 400) return setError(friendlyError({ code: 'staff_sign_in_unavailable' }));
       }
       // Same server-side lockout as the consumer sign-in screen (5 then blocked until midnight
       // PKT). Only email identifiers go through it -- email-sign-in-guard checks a Clerk email
       // lookup, which a phone identifier would never match.
-      if (identifier.trim().includes('@')) await invokeFn(supabase, 'email-sign-in-guard', { email: identifier.trim(), password });
-      const attempt = await signIn.create({ identifier: identifier.trim(), password });
+      if (email.includes('@')) await invokeFn(supabase, 'email-sign-in-guard', { email, password });
+      const attempt = await signIn.create({ identifier: email, password });
       if (attempt.status === 'complete') return await finish(attempt.createdSessionId);
       if (attempt.status === 'needs_second_factor') {
         const s = pickStrategy();
@@ -97,7 +133,8 @@ export function StaffSignIn({ portal }: { portal: PortalHost }) {
         setStep('code');
         return;
       }
-      setError('This account can\'t sign in here yet. Ask your Zynalive admin for help.');
+      // Neither Supabase Auth nor Clerk recognised this email/password combination at all.
+      setError(friendlyError({ code: 'staff_wrong_email_or_password' }));
     } catch (e) {
       // This device is already signed in (e.g. a stale sign-in screen left open) -- not a failure.
       if (isAlreadySignedInError(e)) {
@@ -131,8 +168,8 @@ export function StaffSignIn({ portal }: { portal: PortalHost }) {
         <Text variant="display" color={c.text} style={{ fontSize: 28 }}>Sign in</Text>
         <Text color={c.textMuted}>Use your {brand.name} account.</Text>
       </View>
-      <CoralField label="Email or phone" value={identifier} onChangeText={setIdentifier} placeholder="name@agency.com" autoComplete="username" keyboardType="email-address" />
-      <CoralField label="Password" value={password} onChangeText={setPassword} placeholder="Your password" autoComplete="current-password" secure={!show}
+      <CoralField label="Email or phone" value={identifier} onChangeText={setIdentifier} placeholder="name@agency.com" autoComplete="username" keyboardType="email-address" nativeID="staff-sign-in-email" />
+      <CoralField label="Password" value={password} onChangeText={setPassword} placeholder="Your password" autoComplete="current-password" nativeID="staff-sign-in-password" secure={!show}
         right={<Pressable onPress={() => setShow((v) => !v)} accessibilityRole="button" hitSlop={8}><Text color={c.primary} style={{ fontWeight: '700', fontSize: 13 }}>{show ? 'Hide' : 'Show'}</Text></Pressable>}
         onSubmitEditing={() => void submitPassword()} />
       {error && <Text color={c.danger} accessibilityRole="alert">{error}</Text>}
@@ -219,17 +256,20 @@ export function StaffSignIn({ portal }: { portal: PortalHost }) {
   );
 }
 
-function CoralField({ label, value, onChangeText, placeholder, secure, right, autoComplete, keyboardType, onSubmitEditing }: {
+function CoralField({ label, value, onChangeText, placeholder, secure, right, autoComplete, keyboardType, onSubmitEditing, nativeID }: {
   label: string; value: string; onChangeText: (v: string) => void; placeholder?: string; secure?: boolean; right?: React.ReactNode;
-  autoComplete?: 'username' | 'current-password' | 'one-time-code'; keyboardType?: 'email-address'; onSubmitEditing?: () => void;
+  autoComplete?: 'username' | 'current-password' | 'one-time-code'; keyboardType?: 'email-address'; onSubmitEditing?: () => void; nativeID?: string;
 }) {
   const { c } = useTheme();
   return (
     <View style={{ gap: 6 }}>
       <Text color={c.textMuted} style={{ fontSize: 12, fontWeight: '600' }}>{label}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', height: 50, borderRadius: 12, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceRaised, paddingHorizontal: 16 }}>
+        {/* nativeID -> a stable DOM id on web, alongside autoComplete, so Safari's password manager
+            reliably recognises and fills these fields across reloads. */}
         <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={c.textFaint} secureTextEntry={secure}
           autoCapitalize="none" autoCorrect={false} autoComplete={autoComplete} keyboardType={keyboardType} onSubmitEditing={onSubmitEditing}
+          nativeID={nativeID} textContentType={autoComplete === 'current-password' ? 'password' : autoComplete === 'username' ? 'username' : undefined}
           accessibilityLabel={label} style={{ flex: 1, color: c.text, fontFamily: fonts.regular, fontSize: 15 }} />
         {right}
       </View>
