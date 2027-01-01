@@ -120,26 +120,27 @@ wf1=build("Zynalive · Backend automation map",zones,nodes,edges,
 zones2=[
  ("People's devices","Android APK · iPhone · zynalive.com (Vercel)",-40,-120,280,1180,4),
  ("App screens","Expo Router; each screen loads on open",260,-120,300,1180,5),
- ("Sign-in & checks","Clerk accounts · Didit face/ID",580,-120,300,1180,1),
- ("Backend","Supabase now; Cloudflare Workers + D1 + R2 moving in phases",900,-120,620,1180,3),
+ ("Sign-in & checks","Clerk (app) · Supabase Auth + 2FA (staff) · Didit face/ID",580,-120,300,1180,1),
+ ("Backend","Supabase (all data + money); Cloudflare Worker + R2 live, D1 still empty",900,-120,620,1180,3),
  ("Outside services","Video, payments, stores",1540,-120,300,1180,2),
 ]
 nodes2=[
- ("Android APK",0,40),("iPhone app",0,240),("Website zynalive.com",0,440),("Admin / agency / reseller portals",0,640),
+ ("Android APK",0,40),("iPhone app",0,240),("Website zynalive.com",0,440),("Admin / agency / reseller / owner portals",0,640),
  ("Home & Events",320,40),("Live room & Party",320,240),("Messages",320,440),("Wallet & gifts",320,640),("Me & profile",320,840),
- ("Clerk sign-in",640,140),("Didit face check",640,440),
+ ("Clerk sign-in",640,140),("Didit face check",640,440),("Supabase-Auth staff sign-in + 2FA",640,680),
  ("Supabase REST + RPCs",960,40),("Realtime (chat, gifts)",960,240),("livekit-token",960,440),("coins-checkout",960,560),
- ("Storage uploads",960,840),("Cloudflare Worker API",1280,140),("D1 database",1280,440),("R2 photos & files",1280,740),
+ ("Storage uploads",960,840),("Cloudflare Worker API (zynalive-api)",1280,140),("D1 (created, not yet populated)",1280,440),("R2 media / backups / downloads",1280,740),
  ("LiveKit video",1600,240),("Stripe Checkout",1600,560),("Google Play billing",1600,960),
 ]
-edges2=[("Android APK","Home & Events"),("iPhone app","Live room & Party"),("Website zynalive.com","Home & Events"),("Admin / agency / reseller portals","Me & profile"),
+edges2=[("Android APK","Home & Events"),("iPhone app","Live room & Party"),("Website zynalive.com","Home & Events"),("Admin / agency / reseller / owner portals","Supabase-Auth staff sign-in + 2FA"),
  ("Home & Events","Clerk sign-in"),("Live room & Party","Clerk sign-in"),("Messages","Clerk sign-in"),("Wallet & gifts","Clerk sign-in"),("Me & profile","Didit face check"),
  ("Clerk sign-in","Supabase REST + RPCs"),("Clerk sign-in","Realtime (chat, gifts)"),("Clerk sign-in","livekit-token"),("Clerk sign-in","coins-checkout"),
- ("Clerk sign-in","Cloudflare Worker API"),("Didit face check","Supabase REST + RPCs"),("Me & profile","Storage uploads"),
- ("Cloudflare Worker API","D1 database"),("Cloudflare Worker API","R2 photos & files"),
+ ("Clerk sign-in","Cloudflare Worker API (zynalive-api)"),("Didit face check","Supabase REST + RPCs"),("Me & profile","Storage uploads"),
+ ("Supabase-Auth staff sign-in + 2FA","Supabase REST + RPCs"),
+ ("Cloudflare Worker API (zynalive-api)","D1 (created, not yet populated)"),("Storage uploads","R2 media / backups / downloads"),
  ("livekit-token","LiveKit video"),("coins-checkout","Stripe Checkout"),("Wallet & gifts","Google Play billing")]
 wf2=build("Zynalive · App architecture map",zones2,nodes2,edges2,
- "## Diagram only\nEvery step here is a 'No operation' node: importing or running this changes nothing.\nLeft to right: devices → screens → sign-in → backend → outside services.\nSecrets stay on the server; the app only holds public keys.")
+ "## Diagram only\nEvery step here is a 'No operation' node: importing or running this changes nothing.\nLeft to right: devices → screens → sign-in → backend → outside services.\nSecrets stay on the server; the app only holds public keys.\nStaff portals (admin/agency/reseller/owner) sign in with Supabase Auth + 2FA, not Clerk.\nD1 exists on Cloudflare but has 0 tables today; uploads already flow to R2. Cloudflare phase 1 is still in progress.")
 
 for wf,fn,title in [(wf1,"10-diagram-backend-automation.json","Zynalive · Backend automation map"),(wf2,"11-diagram-app-architecture.json","Zynalive · App architecture map")]:
     json.dump(wf,open(f"{OUT}/{fn}","w"),indent=1,ensure_ascii=False)

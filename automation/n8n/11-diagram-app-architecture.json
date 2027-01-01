@@ -35,7 +35,7 @@
   },
   {
    "parameters": {
-    "content": "## Sign-in & checks\nClerk accounts · Didit face/ID",
+    "content": "## Sign-in & checks\nClerk (app) · Supabase Auth + 2FA (staff) · Didit face/ID",
     "height": 1180,
     "width": 300,
     "color": 1
@@ -51,7 +51,7 @@
   },
   {
    "parameters": {
-    "content": "## Backend\nSupabase now; Cloudflare Workers + D1 + R2 moving in phases",
+    "content": "## Backend\nSupabase (all data + money); Cloudflare Worker + R2 live, D1 still empty",
     "height": 1180,
     "width": 620,
     "color": 3
@@ -83,7 +83,7 @@
   },
   {
    "parameters": {
-    "content": "## Diagram only\nEvery step here is a 'No operation' node: importing or running this changes nothing.\nLeft to right: devices → screens → sign-in → backend → outside services.\nSecrets stay on the server; the app only holds public keys.",
+    "content": "## Diagram only\nEvery step here is a 'No operation' node: importing or running this changes nothing.\nLeft to right: devices → screens → sign-in → backend → outside services.\nSecrets stay on the server; the app only holds public keys.\nStaff portals (admin/agency/reseller/owner) sign in with Supabase Auth + 2FA, not Clerk.\nD1 exists on Cloudflare but has 0 tables today; uploads already flow to R2. Cloudflare phase 1 is still in progress.",
     "height": 210,
     "width": 560,
     "color": 7
@@ -132,8 +132,8 @@
   },
   {
    "parameters": {},
-   "id": "05a0e886-7579-5f57-b310-7a766b057d38",
-   "name": "Admin / agency / reseller portals",
+   "id": "b8a8d49b-7874-57a6-8785-fd2fb1ad46d6",
+   "name": "Admin / agency / reseller / owner portals",
    "type": "n8n-nodes-base.noOp",
    "typeVersion": 1,
    "position": [
@@ -220,6 +220,17 @@
   },
   {
    "parameters": {},
+   "id": "df814dbd-97fc-5a8d-8d4d-9fa6d7529537",
+   "name": "Supabase-Auth staff sign-in + 2FA",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    640,
+    680
+   ]
+  },
+  {
+   "parameters": {},
    "id": "5a0e36f7-9405-52e6-932b-77634a9aa3d6",
    "name": "Supabase REST + RPCs",
    "type": "n8n-nodes-base.noOp",
@@ -275,8 +286,8 @@
   },
   {
    "parameters": {},
-   "id": "675a51fa-0a48-5637-8859-190704dfed13",
-   "name": "Cloudflare Worker API",
+   "id": "0a14e0c2-b767-5f04-8155-9d6117ec2886",
+   "name": "Cloudflare Worker API (zynalive-api)",
    "type": "n8n-nodes-base.noOp",
    "typeVersion": 1,
    "position": [
@@ -286,8 +297,8 @@
   },
   {
    "parameters": {},
-   "id": "89e564ac-3f4a-5b42-b9ab-b79bcae406e0",
-   "name": "D1 database",
+   "id": "b13b2546-69a8-5d1c-b288-b94034f4a73c",
+   "name": "D1 (created, not yet populated)",
    "type": "n8n-nodes-base.noOp",
    "typeVersion": 1,
    "position": [
@@ -297,8 +308,8 @@
   },
   {
    "parameters": {},
-   "id": "a9e184be-ebae-561e-a104-415afe99396d",
-   "name": "R2 photos & files",
+   "id": "dcae0372-ffbe-5d0f-b929-8a4d97ed802f",
+   "name": "R2 media / backups / downloads",
    "type": "n8n-nodes-base.noOp",
    "typeVersion": 1,
    "position": [
@@ -374,11 +385,11 @@
     ]
    ]
   },
-  "Admin / agency / reseller portals": {
+  "Admin / agency / reseller / owner portals": {
    "main": [
     [
      {
-      "node": "Me & profile",
+      "node": "Supabase-Auth staff sign-in + 2FA",
       "type": "main",
       "index": 0
      }
@@ -474,7 +485,7 @@
       "index": 0
      },
      {
-      "node": "Cloudflare Worker API",
+      "node": "Cloudflare Worker API (zynalive-api)",
       "type": "main",
       "index": 0
      }
@@ -492,16 +503,33 @@
     ]
    ]
   },
-  "Cloudflare Worker API": {
+  "Supabase-Auth staff sign-in + 2FA": {
    "main": [
     [
      {
-      "node": "D1 database",
+      "node": "Supabase REST + RPCs",
       "type": "main",
       "index": 0
-     },
+     }
+    ]
+   ]
+  },
+  "Cloudflare Worker API (zynalive-api)": {
+   "main": [
+    [
      {
-      "node": "R2 photos & files",
+      "node": "D1 (created, not yet populated)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Storage uploads": {
+   "main": [
+    [
+     {
+      "node": "R2 media / backups / downloads",
       "type": "main",
       "index": 0
      }
