@@ -7,11 +7,15 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 
 import { bearer, verifyClerk } from './auth';
+import { ChatRoomDO, DmThreadDO } from './chat';
+import { dmThreadName, safeId } from './chatValidate';
 import type { Env, Vars } from './env';
 import { ApiError } from './errors';
 import { sendPhoneCode, verifyPhoneCode } from './phoneAuth';
 import { verifySvix } from './svix';
 import { animationSlug, MAX_IMAGE_BYTES, profilePatch, uploadKey } from './validate';
+
+export { ChatRoomDO, DmThreadDO };
 
 const app = new Hono<{ Bindings: Env; Variables: Vars }>();
 
@@ -223,6 +227,71 @@ app.post('/v1/auth/phone/send', async (c) => {
 app.post('/v1/auth/phone/verify', async (c) => {
   const { phone, code } = await c.req.json().catch(() => ({})) as { phone?: unknown; code?: unknown };
   return c.json(await verifyPhoneCode(c.env, phone, code));
+});
+
+// ---------- chat (Phase 2: docs/CLOUDFLARE_MIGRATION.md) ----------
+// Standard browser/RN WebSocket clients can't always set an Authorization header on the upgrade
+// request, so the token travels as a query param here (same approach Cloudflare's own examples
+// use for WS auth) -- verified exactly the same way as every other signed-in route.
+async function wsUser(c: { env: Env; req: { query: (k: string) => string | undefined; header: (n: string) => string | undefined } }): Promise<string> {
+  const token = bearer(c.req.header('authorization')) ?? c.req.query('token') ?? null;
+  const userId = await verifyClerk(token, c.env.CLERK_ISSUER, c.env.CLERK_AUTHORIZED_PARTIES);
+  const p = await c.env.DB.prepare('SELECT status, deleted_at FROM profiles WHERE id = ?').bind(userId).first<{ status: string; deleted_at: string | null }>();
+  if (p?.deleted_at || p?.status === 'banned') throw new ApiError(403, 'account_restricted');
+  return userId;
+}
+
+app.get('/v1/rooms/:roomId/messages', async (c) => {
+  const roomId = safeId(c.req.param('roomId'), 'room_id');
+  const { results } = await c.env.DB.prepare(
+    "SELECT id, sender_id, body, kind, created_at FROM messages WHERE room_id = ? AND status = 'visible' ORDER BY created_at DESC LIMIT 300",
+  ).bind(roomId).all();
+  return c.json(results);
+});
+
+app.get('/v1/rooms/:roomId/chat', async (c) => {
+  if (c.req.header('upgrade')?.toLowerCase() !== 'websocket') throw new ApiError(400, 'expected_websocket');
+  const userId = await wsUser(c);
+  const roomId = safeId(c.req.param('roomId'), 'room_id');
+  const id = c.env.CHAT_ROOM.idFromName(roomId);
+  const stub = c.env.CHAT_ROOM.get(id);
+  const url = new URL(c.req.url);
+  url.searchParams.set('room_id', roomId);
+  return stub.fetch(new Request(url, { headers: { 'X-Zynalive-User': userId, Upgrade: 'websocket' } }));
+});
+
+app.get('/v1/dm/:otherId/messages', auth, async (c) => {
+  const me = c.get('userId'), other = safeId(c.req.param('otherId'), 'user_id');
+  const pref = await c.env.DB.prepare('SELECT cleared_at FROM dm_thread_prefs WHERE user_id = ? AND other_id = ?').bind(me, other).first<{ cleared_at: string | null }>();
+  const clearedAt = pref?.cleared_at ?? null;
+  const { results } = await c.env.DB.prepare(
+    `SELECT id, sender_id, recipient_id, body, read_at, created_at FROM direct_messages
+     WHERE ((sender_id = ? AND recipient_id = ?) OR (sender_id = ? AND recipient_id = ?))
+       AND (? IS NULL OR created_at > ?) ORDER BY created_at DESC LIMIT 200`,
+  ).bind(me, other, other, me, clearedAt, clearedAt).all();
+  return c.json(results);
+});
+
+app.post('/v1/dm/:otherId/clear', auth, async (c) => {
+  const me = c.get('userId'), other = safeId(c.req.param('otherId'), 'user_id');
+  await c.env.DB.prepare(
+    "INSERT INTO dm_thread_prefs (user_id, other_id, cleared_at) VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT (user_id, other_id) DO UPDATE SET cleared_at = excluded.cleared_at",
+  ).bind(me, other).run();
+  return c.json({ ok: true });
+});
+
+app.get('/v1/dm/:otherId/chat', async (c) => {
+  if (c.req.header('upgrade')?.toLowerCase() !== 'websocket') throw new ApiError(400, 'expected_websocket');
+  const userId = await wsUser(c);
+  const other = safeId(c.req.param('otherId'), 'user_id');
+  const name = dmThreadName(userId, other);
+  const [a, b] = name.split(':');
+  const id = c.env.DM_THREAD.idFromName(name);
+  const stub = c.env.DM_THREAD.get(id);
+  const url = new URL(c.req.url);
+  url.searchParams.set('a', a);
+  url.searchParams.set('b', b);
+  return stub.fetch(new Request(url, { headers: { 'X-Zynalive-User': userId, Upgrade: 'websocket' } }));
 });
 
 // ---------- Clerk webhook: creates and updates profiles ----------

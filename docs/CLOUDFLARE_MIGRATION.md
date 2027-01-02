@@ -16,7 +16,7 @@ pass the same must-pass tests before any real money runs through it.
 | Phase | What moves | Status |
 |---|---|---|
 | 1 | Profiles, follows, blocks, notifications, photo uploads, public catalog (gifts, events, live rooms) | **Live** 11 Dec 2026 at https://zynalive-api.kshahriyar888.workers.dev. Data copied (56 profiles, 72 gifts, 1 follow, 3 rooms). **20 Dec 2026: the animation catalog below is the first endpoint the app actually calls** — everything else in this phase is still unused by the app |
-| 2 | Chat (DMs, live chat) and live updates (Durable Objects + WebSockets instead of Supabase Realtime) | Not started |
+| 2 | Chat (DMs, live chat) and live updates (Durable Objects + WebSockets instead of Supabase Realtime) | Built and tested (2 Jan 2027), not wired into the app yet — see below |
 | 3 | Rooms, parties, PK battles, LiveKit tokens and webhooks, hosts and agencies (non-money parts) | Not started |
 | 4 | Staff and admin, moderation, reports, AI job queue, scheduled jobs (Cron Triggers) | Not started |
 | 5 | Money: wallets, coin purchases (Stripe, Google Play, App Store), gifts, VIP, withdrawals, payouts, ledger | Not started. Last, after full tests |
@@ -150,3 +150,55 @@ webhook, once it is set up).
 2. Optional: Clerk → Webhooks → add endpoint `https://zynalive-api.<your-subdomain>.workers.dev/webhooks/clerk` with events user.created, user.updated, user.deleted. The signing secret goes into the Worker with `wrangler secret put CLERK_WEBHOOK_SECRET`.
 3. Then: deploy the Worker, run `scripts/copy-from-supabase.mjs`, and point the app's phase-1 screens at the Worker one by one.
 4. New, 24 Dec 2026, for phone sign-in: run the `0002_phone_auth.sql` migration (`npm run db:migrate` from `workers/api`), create a Twilio Verify Service for Zynalive, and set its four secrets (`CLERK_SECRET_KEY`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID`) with `wrangler secret put <NAME>` — each one prompts for the value, never typed into chat. Then `npx wrangler deploy`.
+
+## Phase 2: chat (owner decision, 2 Jan 2027 — built and tested, not wired into the app)
+
+Chat (DMs, live-room chat) over Durable Objects + WebSockets, replacing what Supabase Realtime
+does for these two surfaces today. Matches the real current contract read from `ChatPanel.tsx`
+and `chat/[userId].tsx` rather than inventing a different one.
+
+- **New D1 tables** (`workers/api/migrations/0004_chat.sql`): `messages` (room chat), `direct_messages`,
+  `dm_thread_prefs` (the "Delete chat" per-user clear point) — same shape as the Supabase tables
+  of the same name, minus the AI-moderation/translation columns that stay out of scope here.
+- **Durable Objects** (`workers/api/src/chat.ts`): `ChatRoomDO` (one per room, `idFromName(roomId)`)
+  and `DmThreadDO` (one per unordered user-id pair, `idFromName(dmThreadName(a, b))` so both
+  participants land on the same instance). Each persists every sent message to D1, then broadcasts
+  the saved row (real id/timestamp) to every connected socket — the same "insert, then fan out"
+  shape the app already expects.
+- **Worker routes** (`src/index.ts`): `GET /v1/rooms/:roomId/chat` and `GET /v1/dm/:otherId/chat`
+  (WebSocket upgrades), `GET /v1/rooms/:roomId/messages` and `GET /v1/dm/:otherId/messages` (history,
+  REST — the initial load ChatPanel/ChatScreen do today), `POST /v1/dm/:otherId/clear`.
+- **Auth**: the verified Clerk user id is checked once in the Worker before a request ever reaches
+  a Durable Object (same `verifyClerk` used everywhere else here), then passed in on an internal
+  header — never trusted from the object's own request. Browser/RN WebSocket clients can't always
+  set a custom header on the upgrade request, so the token travels as `?token=` on that one request
+  (same approach Cloudflare's own docs use for WS auth); every other route still uses the
+  `Authorization` header as normal.
+- **Authorization**: `ChatRoomDO` refuses a post unless the room is currently `live` (same as
+  ChatPanel's own stream-scoping) and the sender isn't banned/deleted. `DmThreadDO` refuses a post
+  if either side has blocked the other (`isBlockedPair`, same invariant as the Supabase
+  `send_direct_message` RPC and `ChatScreen`'s own up-front check).
+- **Genuinely out of scope this pass** — flagging honestly rather than quietly skipping:
+  - **Room moderation (mute/kick/room-admin)** isn't enforced here — it depends on the room/host
+    data model Phase 3 builds (hosts, agencies, room roles don't exist in D1 yet). Every signed-in,
+    non-banned, non-blocked user may post. Do not point the app at this until Phase 3 lands, or
+    live-room chat temporarily loses moderation.
+  - **No real integration test for the WebSocket/Durable Object behavior itself** — this repo's
+    `vitest` setup is plain `vitest run`, not `@cloudflare/vitest-pool-workers`, so only the pure
+    validation/authorization logic (`chatValidate.ts`) has unit tests (8 new, all passing:
+    `cd workers/api && npm test`). The actual DO classes were checked by `npx wrangler deploy
+    --dry-run` (bundles clean, both Durable Object bindings resolve) but not exercised end-to-end
+    over a real WebSocket connection. Do that (e.g. `wrangler dev` + a manual WS client) before
+    pointing any screen at this.
+  - **Not deployed.** `0004_chat.sql` has not been applied to the live `zynalive-db`, and
+    `wrangler deploy` has not been run. Ask the owner before either.
+- **Typecheck**: `npm run typecheck` clean. **Tests**: 23/23 pass (8 new). **Bundle**: `npx wrangler
+  deploy --dry-run` succeeds, ~127 KiB.
+
+## ID-document storage (owner decision, 2 Jan 2027 — design only, not built)
+
+The owner asked to start storing CNIC/passport images in Zynalive's own Cloudflare R2. See
+`docs/ID_DOCUMENT_STORAGE.md` for the full design: what this actually reverses (today's privacy
+page explicitly promises users these photos are never kept), what a safe bucket/access design
+needs, and the open questions (retention period, Didit export) that must be answered before any
+code is written.

@@ -19,3 +19,16 @@ migrations_dir = "migrations"
 [[r2_buckets]]
 binding = "MEDIA"
 bucket_name = "zynalive-media"
+
+# Phase 2 (docs/CLOUDFLARE_MIGRATION.md): chat (DMs, live-room chat) over Durable Objects.
+[[durable_objects.bindings]]
+name = "CHAT_ROOM"
+class_name = "ChatRoomDO"
+
+[[durable_objects.bindings]]
+name = "DM_THREAD"
+class_name = "DmThreadDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ChatRoomDO", "DmThreadDO"]

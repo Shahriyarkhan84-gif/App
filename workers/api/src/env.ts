@@ -15,5 +15,9 @@ export type Env = {
   /** Didit API key (Business Console → API Keys), for phone OTP send/check. Secret: wrangler
    * secret put DIDIT_API_KEY. */
   DIDIT_API_KEY: string;
+  /** Phase 2: one Durable Object per live room, for its chat. */
+  CHAT_ROOM: DurableObjectNamespace;
+  /** Phase 2: one Durable Object per DM thread (unordered user-id pair). */
+  DM_THREAD: DurableObjectNamespace;
 };
 export type Vars = { userId: string };
