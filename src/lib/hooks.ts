@@ -3,6 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { useNetworkState } from 'expo-network';
 import { useCallback, useEffect, useRef, useState, type DependencyList } from 'react';
 
+import { rpc } from './api';
 import { useSupabase } from './supabase';
 
 type AsyncState<T> = { data: T | undefined; error: Error | null; loading: boolean; reload: () => void };
@@ -205,6 +206,20 @@ export function useFocusedAsync<T>(fn: () => Promise<T>, deps: DependencyList, c
     }, [focusedOnce, reload, cacheKey]),
   );
   return state;
+}
+
+/**
+ * Whether the signed-in admin has `permission` (one of `admin_permissions_for`'s keys, e.g.
+ * 'hosts', 'withdrawals'). A failed or still-loading check counts as access -- the caller falls
+ * through to its normal error/offline state instead of wrongly claiming "no access" when the
+ * server was simply unreachable to confirm it.
+ */
+export function useAdminPermission(permission: string) {
+  const supabase = useSupabase();
+  const { data: perms, error: permsError, loading: permsLoading, reload: reloadPerms } = useFocusedAsync(
+    () => rpc<string[]>(supabase, 'my_admin_permissions', {}), []);
+  const hasAccess = permsLoading || permsError || (perms ?? []).includes(permission);
+  return { hasAccess, permsLoading, permsError, reloadPerms };
 }
 
 /** True when the device reports no internet connection. */

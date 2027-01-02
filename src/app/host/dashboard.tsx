@@ -64,9 +64,16 @@ export default function HostDashboardScreen() {
     // A failed query must not show as 0 diamonds / 0 followers / "good standing".
     for (const r of [room, week, recent, giftsToday, followersToday, followersTotal, warnings, fans]) if (r.error) throw r.error;
 
-    const adminIds = room.data ? ((await supabase.from('room_admins').select('user_id').eq('room_id', room.data.id)).data ?? []).map((a) => a.user_id) : [];
-    // People blocked from my room: they stay blocked until I unblock them (owner, 19 Nov).
-    const blockedIds = room.data ? ((await supabase.from('room_bans').select('user_id').eq('room_id', room.data.id).eq('kind', 'block').order('created_at', { ascending: false }).limit(100)).data ?? []).map((b) => b.user_id as string) : [];
+    // Independent reads off the same room id (owner, 2 Jan: run together, not one after the other).
+    const [adminsRes, bansRes] = room.data
+      ? await Promise.all([
+          supabase.from('room_admins').select('user_id').eq('room_id', room.data.id),
+          // People blocked from my room: they stay blocked until I unblock them (owner, 19 Nov).
+          supabase.from('room_bans').select('user_id').eq('room_id', room.data.id).eq('kind', 'block').order('created_at', { ascending: false }).limit(100),
+        ])
+      : [{ data: [] as { user_id: string }[] }, { data: [] as { user_id: string }[] }];
+    const adminIds = (adminsRes.data ?? []).map((a) => a.user_id);
+    const blockedIds = (bansRes.data ?? []).map((b) => b.user_id as string);
     const fanIds = (fans.data ?? []).map((f) => f.follower_id);
     const ids = [...new Set([...adminIds, ...fanIds, ...blockedIds])];
     const { data: people } = ids.length ? await supabase.from('profiles').select('id,display_name,username,avatar_url').in('id', ids) : { data: [] as Person[] };

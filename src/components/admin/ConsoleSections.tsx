@@ -143,6 +143,9 @@ const USER_FILTERS = ['All', 'Hosts', 'Restricted', 'Banned', 'Staff'] as const;
 export const statusTone = (u: Pick<UserRow, 'status' | 'deleted_at'>): [string, Tone] =>
   u.deleted_at ? ['Deleted', 'muted'] : u.status === 'banned' ? ['Banned', 'bad'] : u.status === 'restricted' ? ['Restricted', 'warn'] : ['Active', 'good'];
 
+export const ageCheckTone = (ageCheck: string | null): [string, Tone] =>
+  ageCheck === 'adult' ? ['18+', 'good'] : ageCheck === 'minor' ? ['Under 18', 'warn'] : ['Age unknown', 'warn'];
+
 export function UsersSection({ variant }: { variant: 'admin' | 'owner' }) {
   const supabase = useSupabase();
   const offline = useOffline();

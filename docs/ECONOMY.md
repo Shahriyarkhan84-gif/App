@@ -197,25 +197,29 @@ owner (Retry payout, or reject / pay by hand if the provider never got it). A pa
 in 'sending' after the last try, or one queued while no provider is connected, also goes to the owner. Hosts see "Sending",
 then "Paid".
 
-**Live rates (`pkr_per_coin` updated 2026-12-28 by the owner; `value_pkr_per_coin` and
-`agency_pkr_per_coin` unchanged since 2026-12-16):** `gift_split` is
+**Live rates (`value_pkr_per_coin` and `agency_pkr_per_coin` updated 2027-01-02 by the owner;
+`pkr_per_coin` unchanged since 2026-12-28):** `gift_split` is
 100 / 0 / 0, so every gifted diamond becomes one bean for the host, and the stream pool and owner
-share get nothing at gift time. `withdrawal.value_pkr_per_coin` = 2.5 (1,000 beans are worth Rs
-2,500 — unchanged by the 27 Dec 2026 recharge-rate update, which only changed what users pay
-to buy diamonds, not what hosts see as their withdrawal value) and `withdrawal.pkr_per_coin` = 1.5
-(the host is paid Rs 1,500 for them, 60%), so the platform's cut is 20% before the agency's share.
+share get nothing at gift time. `withdrawal.value_pkr_per_coin` = 2.0 (1,000 beans are worth Rs
+2,000 — this is the withdrawal-side display/fee value, still a separate setting from what users
+pay to buy diamonds in `coin_packages`) and `withdrawal.pkr_per_coin` = 1.5
+(the host is paid Rs 1,500 for them, 75%), so the platform's fee is Rs 500 per 1,000 beans (25%),
+down from Rs 1,000 (40%).
 `pkr_per_coin` is always the rate actually paid: `request_withdrawal` and automatic payouts use it.
 `value_pkr_per_coin` is optional and only for display: Earnings shows value, fee and "you get";
 Admin → Settings edits both. Minimum withdrawal is 625 beans (Rs 1,000).
 
-**Agency commission and owner share (2026-11-01, `pkr_per_coin` updated 2026-12-28):** of the
-Rs 1,000 fee per 1,000 beans, Rs 500 goes to the host's agency (`withdrawal.agency_pkr_per_coin` =
-0.5, 20%) and Rs 500 to the owner (`withdrawal.owner_user_id`, 20%). A host without an active
-agency: the owner gets the full Rs 1,000 (40%). `request_withdrawal` records both on the
+**Agency commission and owner share (2026-11-01, rates updated 2027-01-02):** of the
+Rs 500 fee per 1,000 beans, Rs 100 goes to the host's agency (`withdrawal.agency_pkr_per_coin` =
+0.1, 5%) and Rs 400 to the owner (`withdrawal.owner_user_id`, 20%) — the owner's rate is always
+`value_pkr_per_coin − pkr_per_coin − agency_pkr_per_coin` (flat Rs 0.4/diamond), whether or not the
+host has an active agency. This replaced the older rule where a host with no agency sent the owner
+the whole fee: now that unclaimed agency slice (Rs 100 per 1,000 beans) simply isn't credited to
+anyone when there's no agency to take it. `request_withdrawal` records both on the
 withdrawal (`agency_id`, `agency_amount_minor`, `owner_amount_minor`). When the withdrawal is
 **paid** (by hand or automatically), a trigger adds each share to the agency owner's and the
-owner's Earnings **as beans at the host rate** (Rs 500 ÷ 1.5 = 333 beans each, per 1,000 beans
-withdrawn). A rejected withdrawal earns nothing.
+owner's Earnings **as beans at the host rate** (Rs 100 ÷ 1.5 = 66 beans, Rs 400 ÷ 1.5 = 266 beans,
+per 1,000 beans withdrawn). A rejected withdrawal earns nothing.
 
 They withdraw these beans like hosts, from the Earnings screen. Commission beans are tracked apart
 (`creator_earnings.commission_balance`, spent first): withdrawing them creates no further agency or
@@ -224,10 +228,10 @@ owners and the owner too); shares collect in Earnings until then. Earnings no lo
 host row, so an agency owner who doesn't host still has Earnings.
 
 ```
-1,000 beans withdrawn by a host (worth Rs 2,500)
- ├─ Host      Rs 1,500   paid out (60%)
- ├─ Agency    Rs   500   → 333 beans in the agency owner's Earnings (only with an active agency, 20%)
- └─ Owner     Rs   500   → 333 beans in the owner's Earnings (Rs 1,000 with no agency, 20%/40%)
+1,000 beans withdrawn by a host (worth Rs 2,000)
+ ├─ Host      Rs 1,500   paid out (75%)
+ ├─ Agency    Rs   100   → 66 beans in the agency owner's Earnings (only with an active agency, 5%)
+ └─ Owner     Rs   400   → 266 beans in the owner's Earnings (not credited to anyone extra with no agency, 20%)
 ```
 
 **Resolved (from the architecture's open question):** the coin → PKR rate that bridges

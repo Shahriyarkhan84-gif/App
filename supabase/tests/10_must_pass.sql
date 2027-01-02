@@ -1841,7 +1841,7 @@ select set_config('request.jwt.claims', '{"sub":"ac_solo"}', false);
 set role authenticated;
 select public.request_withdrawal(100000, '{"type":"easypaisa","account":"03001234567"}');
 reset role;
-select tests.ok((select agency_amount_minor = 0 and owner_amount_minor = 50000 and agency_id is null from public.withdrawals where host_id = 'ac_solo'), 'no agency: the owner gets Rs 500');
+select tests.ok((select agency_amount_minor = 0 and owner_amount_minor = 40000 and agency_id is null from public.withdrawals where host_id = 'ac_solo'), 'no agency: the owner still gets only Rs 400, the agency''s Rs 100 goes unclaimed');
 select set_config('request.jwt.claims', '{"sub":"ac_mgr"}', false);
 set role authenticated;
 select tests.ok((public.agency_commission((select agency from ac)) ->> 'earned_minor')::bigint = 0

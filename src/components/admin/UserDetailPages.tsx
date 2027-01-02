@@ -6,7 +6,7 @@ import { ScrollView, View } from 'react-native';
 import { AdminCard, listStyle, useAct } from '@/components/admin/shared';
 import { OwnerControls } from '@/components/admin/OwnerControls';
 import {
-  date, fmt, idText, Person, ReasonSheet, statusTone, StatTiles, StatusPill,
+  ageCheckTone, date, fmt, idText, Person, ReasonSheet, statusTone, StatTiles, StatusPill,
   type UserDetail,
 } from '@/components/admin/ConsoleSections';
 import { PressScale } from '@/components/Motion';
@@ -76,13 +76,15 @@ function NavRow({ icon, label, sub, onPress }: { icon: ComponentProps<typeof Ion
 
 function DetailHeader({ data }: { data: UserDetail }) {
   const p = data.profile;
+  const [statusLabel, statusPillTone] = statusTone(p);
+  const [ageLabel, ageTone] = ageCheckTone(p.age_check);
   return (
     <>
       <Person name={`${p.display_name ?? p.username ?? 'User'} · ID ${idText(p.user_number)}`}
         meta={`${p.email ?? 'no email'} · joined ${date(p.created_at)} · role ${p.role}`} uri={p.avatar_url} />
       <Row gap={8} style={{ flexWrap: 'wrap' }}>
-        <StatusPill label={statusTone(p)[0] + (p.status_until ? ` until ${date(p.status_until)}` : '')} tone={statusTone(p)[1]} />
-        <StatusPill label={p.age_check === 'adult' ? '18+' : p.age_check === 'minor' ? 'Under 18' : 'Age unknown'} tone={p.age_check === 'adult' ? 'good' : 'warn'} />
+        <StatusPill label={statusLabel + (p.status_until ? ` until ${date(p.status_until)}` : '')} tone={statusPillTone} />
+        <StatusPill label={ageLabel} tone={ageTone} />
         {p.verified_at && <StatusPill label="Hosting verified" tone="good" />}
       </Row>
     </>

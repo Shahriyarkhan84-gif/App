@@ -16,7 +16,7 @@ import { U } from '@/lib/brand';
 import { Alert } from '@/lib/alert';
 import { enforceInRoom, invokeFn, rpc } from '@/lib/api';
 import { friendlyError } from '@/lib/errors';
-import { useFocusedAsync, useOffline } from '@/lib/hooks';
+import { useAdminPermission, useFocusedAsync, useOffline } from '@/lib/hooks';
 import { useProfile } from '@/lib/profile';
 import { useSupabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
@@ -593,8 +593,7 @@ function HostApplicationsSection() {
   // host_applications RLS also gates reads on the Hosts permission (20261228180000), so an admin
   // without it sees zero rows here too -- same "No access" fix as item 4 (Withdrawals), different
   // section the same 28 Dec 2026 permission pass newly affected.
-  const { data: perms, error: permsError, loading: permsLoading, reload: reloadPerms } = useFocusedAsync(() => rpc<string[]>(supabase, 'my_admin_permissions', {}), []);
-  const hasAccess = permsLoading || permsError || (perms ?? []).includes('hosts');
+  const { hasAccess, permsLoading, permsError, reloadPerms } = useAdminPermission('hosts');
   const { data, error, loading, reload } = useFocusedAsync(async () => {
     const { data, error } = await supabase.from('host_applications').select('*').eq('status', 'in_review').order('created_at').limit(100);
     if (error) throw error;
@@ -930,11 +929,7 @@ function WithdrawalsSection() {
   // The Withdrawals permission gates the RLS policy this screen reads through, so a staff admin
   // without it just sees zero rows -- indistinguishable from "none to review right now" (owner's
   // bug list, 28 Dec 2026, item 4). Check it separately so the empty state tells the truth.
-  const { data: perms, error: permsError, loading: permsLoading, reload: reloadPerms } = useFocusedAsync(() => rpc<string[]>(supabase, 'my_admin_permissions', {}), []);
-  // Only a successful check that's actually missing the permission counts as "no access" -- a
-  // failed or offline check must fall through to the normal error/offline state below, not claim
-  // the admin (owner included) lacks a permission the server was simply unreachable to confirm.
-  const hasAccess = permsLoading || permsError || (perms ?? []).includes('withdrawals');
+  const { hasAccess, permsLoading, permsError, reloadPerms } = useAdminPermission('withdrawals');
   const { data, error, loading, reload } = useFocusedAsync(async () => {
     // The live withdrawals.host_id FK points straight at profiles (not hosts, despite the repo's
     // migration text) and withdrawals also has a second FK to profiles (reviewed_by), so the

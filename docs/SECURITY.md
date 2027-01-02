@@ -203,6 +203,18 @@ is the write path — covered by `10_must_pass.sql`), *RLS enabled, no policy* o
 client access at all). `10_must_pass.sql` asserts that anon can execute no
 other public function. Anything else the advisor reports is a bug.
 
+## IDOR audit, Stage 2 broader pass (owner's 5-stage engineering pass)
+
+Beyond the agency-poaching fix in `13_idor_audit.sql`, a broader cross-user check
+(`supabase/tests/14_idor_cross_user.sql`) confirms one regular user cannot read or edit another's
+wallet, payments, withdrawals, direct messages, reports or support tickets — live-tested against a
+throwaway local Postgres (`supabase/tests/run.sh`), not production, with synthetic test rows only.
+Every checked table's RLS already scoped correctly to `requesting_user_id()` (or, for DMs, either
+side of the conversation); no bug found or fixed in this pass. `resellers` has RLS enabled with zero
+policies (default-deny for all direct client access) and is reached only through `security definer`
+RPCs (`my_reseller_stock()`, `reseller_send_diamonds()`) that scope to the caller's own row — checked
+and confirmed correct by reading the function bodies.
+
 ## Review checklist (per change)
 
 AuthN/AuthZ · input validation (CHECK constraints + RPC validation) · SQLi
