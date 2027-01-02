@@ -55,7 +55,7 @@ export default async function HomePage() {
             <a href="#how-it-works" className="transition-colors hover:text-text">
               Hosts
             </a>
-            <a href="/login" className="transition-colors hover:text-text">
+            <a href="https://zynalive.com/sign-in" className="transition-colors hover:text-text">
               Sign in
             </a>
           </nav>
@@ -98,7 +98,7 @@ export default async function HomePage() {
               Watch live now
             </a>
             <a
-              href="/login"
+              href="https://zynalive.com/sign-up"
               className="rounded-full border border-border bg-surface px-7 py-3 text-sm font-semibold text-text transition-colors hover:border-primary/50"
             >
               Become a host
@@ -173,7 +173,7 @@ export default async function HomePage() {
             {rooms.map((room) => (
               <a
                 key={room.id}
-                href={`/live/${room.id}`}
+                href={`https://zynalive.com/live/${room.id}`}
                 className="group relative aspect-[3/4] overflow-hidden rounded-xl border border-border bg-gradient-to-br from-[#3a1d05] via-[#5a2c08] to-[#8a4a12] transition-transform hover:scale-[1.02]"
               >
                 <div className="absolute left-2 top-2 flex items-center gap-1 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-bold text-primary">
