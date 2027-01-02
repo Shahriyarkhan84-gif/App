@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
+import { Sentry } from '@/lib/sentry';
 import { useTheme } from '@/lib/theme';
 
 // Google/Apple sign-in (SocialButtons in AuthForm.tsx) opens the OAuth sheet with
@@ -19,6 +20,9 @@ export default function SSOCallback() {
   const needsMoreInfo = signUp?.status === 'missing_requirements';
 
   useEffect(() => {
+    // TEMP diagnostic (2 Jan 2027, Android Google sign-in hang investigation — remove once
+    // resolved): booleans only, never a token/session id.
+    Sentry.addBreadcrumb({ category: 'auth.sso', message: 'sso-callback effect', data: { isLoaded, isSignedIn, needsMoreInfo } });
     if (!isLoaded) return;
     // Session already active (SocialButtons' own setActive + redirect usually
     // gets here first) — push home rather than wait on Stack.Protected.
@@ -37,7 +41,13 @@ export default function SSOCallback() {
     const t = setTimeout(() => {
       // A session held on a Clerk task (e.g. choose an organization) never counts as signed in.
       const notice = clerk.session?.currentTask ? 'pending_task' : 'sso_timeout';
-      if (!isSignedIn) router.replace({ pathname: '/welcome', params: { notice } });
+      if (!isSignedIn) {
+        // TEMP diagnostic: this is the 15s safety-net firing — the deep link reached this screen,
+        // but Clerk never reported a signed-in session. Captured as its own event so it's easy to
+        // find in Sentry after reproducing, separate from the AuthForm.tsx breadcrumb trail above it.
+        Sentry.captureMessage('sso_callback_timeout', { level: 'warning', extra: { notice } });
+        router.replace({ pathname: '/welcome', params: { notice } });
+      }
     }, 15000); // slow networks can take a while to hand the session back
     return () => clearTimeout(t);
   }, [isLoaded, isSignedIn, needsMoreInfo, clerk]);

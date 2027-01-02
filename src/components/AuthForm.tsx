@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { brand } from '@/lib/brand';
 import { errorCode, friendlyError } from '@/lib/errors';
+import { Sentry } from '@/lib/sentry';
 import { fonts, useTheme } from '@/lib/theme';
 
 import { FadeIn, Float, PressScale } from './Motion';
@@ -210,10 +211,24 @@ export function useSSOSignIn(onError: (message: string) => void) {
 
   const start = async (strategy: 'oauth_google' | 'oauth_apple') => {
     setPending(strategy);
+    Sentry.addBreadcrumb({ category: 'auth.sso', message: 'start', data: { strategy } });
     try {
       const { createdSessionId, setActive, authSessionResult, signIn, signUp } = await startSSOFlow({
         strategy,
         redirectUrl: AuthSession.makeRedirectUri({ path: 'sso-callback' }),
+      });
+      // TEMP diagnostic (2 Jan 2027, Android Google sign-in hang investigation — remove once resolved):
+      // never logs a token, code or session id, only booleans/status strings.
+      Sentry.addBreadcrumb({
+        category: 'auth.sso',
+        message: 'startSSOFlow resolved',
+        data: {
+          strategy,
+          hasCreatedSessionId: !!createdSessionId,
+          authSessionResultType: authSessionResult?.type ?? null,
+          signInStatus: signIn?.status ?? null,
+          signUpStatus: signUp?.status ?? null,
+        },
       });
       if (createdSessionId) {
         await setActive?.({ session: createdSessionId });
@@ -233,6 +248,15 @@ export function useSSOSignIn(onError: (message: string) => void) {
         // The browser session ended but Clerk didn't hand back a session: say why instead of
         // looking like the app "did nothing" (an extra Clerk step, or no result at all).
         const status = signUp?.status ?? signIn?.status;
+        // TEMP diagnostic: this is the "Clerk didn't hand back a session" branch — the one a
+        // Clerk Dashboard mobile-SSO-redirect-allowlist or Google OAuth client misconfiguration
+        // would land in. Reported as a message (not just a breadcrumb) so it shows up as its own
+        // searchable Sentry event, with the breadcrumb above attached for the exact shape.
+        Sentry.captureMessage('sso_no_session_handback', {
+          level: 'warning',
+          tags: { strategy },
+          extra: { authSessionResultType: authSessionResult?.type ?? null, status: status ?? null },
+        });
         onError(
           status
             ? `Sign-in needs an extra step (${status}). Try email sign-in instead.`
@@ -246,6 +270,14 @@ export function useSSOSignIn(onError: (message: string) => void) {
         router.replace('/');
         return;
       }
+      // TEMP diagnostic: error shape only (code/message), never the raw error object — Clerk API
+      // errors can carry request metadata we don't want verbatim in Sentry.
+      Sentry.addBreadcrumb({
+        category: 'auth.sso',
+        message: 'startSSOFlow threw',
+        level: 'error',
+        data: { strategy, code: errorCode(err), message: err instanceof Error ? err.message : String(err) },
+      });
       onError(clerkErrorMessage(err));
     } finally {
       setPending(null);
